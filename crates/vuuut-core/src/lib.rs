@@ -4,6 +4,7 @@ pub mod comments;
 pub mod config;
 pub mod countries;
 pub mod currency;
+pub mod custom_fields;
 pub mod dashboard;
 pub mod database;
 pub mod dialect;

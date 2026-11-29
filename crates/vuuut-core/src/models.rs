@@ -33,6 +33,10 @@ pub struct Post {
     pub visibility: String, // public | members | paid | tiers
     #[serde(default)]
     pub tier_ids: Vec<String>,
+    /// Tools → Custom fields: the post's values, a JSON object (or `Null`,
+    /// read as empty). See `crate::custom_fields`.
+    #[serde(default)]
+    pub custom_fields: serde_json::Value,
     pub email_recipient_filter: Option<String>,
     pub created_at: Option<String>,
     pub updated_at: Option<String>,
@@ -319,6 +323,15 @@ pub fn post_to_json(p: &Post, authors: &[User], tags: &[Tag], url: &str) -> Valu
     m.insert("codeinjection_head".into(), json!(p.codeinjection_head));
     m.insert("codeinjection_foot".into(), json!(p.codeinjection_foot));
     m.insert("custom_template".into(), json!(p.custom_template));
+    // Tools → Custom fields, as `{{fields.<key>}}` in a theme and `fields`
+    // in the Content API. Always an object, so `{{#if fields.x}}` is safe.
+    m.insert(
+        "fields".into(),
+        match &p.custom_fields {
+            Value::Object(o) => Value::Object(o.clone()),
+            _ => Value::Object(Map::new()),
+        },
+    );
     m.insert("canonical_url".into(), json!(p.canonical_url));
     m.insert(
         "published_by".into(),

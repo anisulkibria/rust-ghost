@@ -1,0 +1,14 @@
+<header class="sr-head" data-sr-head>
+  <div class="sr-head-bar">
+    <a class="sr-brand" href="{{@site.url}}">
+      {{#if @site.logo}}<img src="{{img_url @site.logo size="s"}}" alt="{{@site.title}}">{{else}}{{> "leaf"}}<span>{{@site.title}}</span>{{/if}}
+    </a>
+    <nav class="sr-nav" aria-label="Main">{{navigation}}</nav>
+    <div class="sr-head-actions">
+      <button class="sr-icon" type="button" data-ghost-search aria-label="Search recipes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.96 12.06l4.24 4.24-1.4 1.4-4.24-4.24A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z" fill="currentColor"/></svg></button>
+      <button class="sr-icon" type="button" data-sr-scheme aria-label="Switch light and dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg></button>
+      {{#unless @member}}{{#if @site.members_enabled}}<a class="sr-btn sr-btn-small" href="#/portal/signup" data-portal="signup">Get the Sunday recipe</a>{{/if}}{{else}}<a class="sr-btn sr-btn-ghost sr-btn-small" href="#/portal/account" data-portal="account">Account</a>{{/unless}}
+      <button class="sr-icon sr-menu-btn" type="button" data-sr-menu aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v2H4zm0 8h16v2H4z" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+</header>

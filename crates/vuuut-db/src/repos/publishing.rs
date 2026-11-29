@@ -23,6 +23,7 @@ impl Snapshot {
             twitter_title:m.twitter_title,twitter_description:m.twitter_description,twitter_image:m.twitter_image,email_subject:m.email_subject,
             feature_image_alt:m.feature_image_alt,feature_image_caption:m.feature_image_caption,
             author_ids:self.author_ids.clone(),tag_ids:self.tag_ids.clone(),tier_ids:p.tier_ids.clone(),reading_time:p.reading_time,
+            custom_fields:p.custom_fields.is_object().then(|| p.custom_fields.to_string()),
         }
     }
 }

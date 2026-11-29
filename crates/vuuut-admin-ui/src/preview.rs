@@ -43,6 +43,9 @@ async fn snapshot(state: &AppState, headers: &HeaderMap, id: &str, resource: &st
         post.codeinjection_head=form.codeinjection_head.clone();post.codeinjection_foot=form.codeinjection_foot.clone();
     }
     if form.tiers_present {post.tier_ids=form.tiers.clone();}
+    // Tools → Custom fields: the unsaved values, as the save would keep them.
+    // A value the save would refuse simply previews as it was.
+    if let Ok(Some(values))=crate::fields::saved_values(&state.db,&post.post_type,&post.custom_fields,&form.cf_groups,&form.cf_values,false).await {post.custom_fields=values;}
     if form.audience_present {post.newsletter_id=form.audience.newsletter_id.clone();}
     post.meta=Some(PostMeta {
         post_id:post.id.clone(),meta_title:form.meta_title.clone(),meta_description:form.meta_description.clone(),

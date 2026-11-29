@@ -184,10 +184,11 @@ async fn main() {
         return;
     }
 
-    // `vuuut seed-theme-demo --demo KEY`: a recorded theme demo.
-    if let cli::Command::SeedThemeDemo(key) = &command {
+    // `vuuut seed-theme-demo --theme NAME`: an installed theme's demo/
+    // folder, as a removable dummy batch.
+    if let cli::Command::SeedThemeDemo(theme) = &command {
         let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
-        match vuuut_admin_ui::dummies::seed_theme_demo(&db, &settings, key).await {
+        match vuuut_admin_ui::dummies::seed_theme_demo(&db, &settings, &config.themes_dir(), theme).await {
             Ok(made) => tracing::info!("theme demo seeded: {}", vuuut_core::dummies::join_and(&made)),
             Err(e) => {
                 tracing::error!("theme demo failed: {}", e.message());

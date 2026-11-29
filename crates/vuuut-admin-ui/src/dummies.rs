@@ -1,12 +1,16 @@
 //! Tools → Dummy content: fill a site with demonstration content, and take it
 //! away again.
 //!
-//! One screen, `/ghost/dummies/`, with four parts:
+//! One screen, `/ghost/dummies/`, organised by where the content belongs:
 //!
-//! * **Full demo site** — one click makes what a theme store's demo shows:
-//!   tags, authors, posts, pages, members, store products and menu links.
-//! * **Custom content** — any of those kinds, in the numbers chosen.
-//! * **Podcast and Portfolio samples** — the sample sets from those tools.
+//! * **Tool content** — each platform tool that keeps a kind of post of its
+//!   own gets its sample: store products, directory listings, courses, a
+//!   booking business, a podcast, a portfolio.
+//! * **Theme demo content** — every installed theme that ships a `demo/`
+//!   folder (a Ghost export, a Shopify product CSV) can install it here; see
+//!   [`theme_files`] for the file format.
+//! * **Core dummy content** and **Custom content** — the site's own posts, pages,
+//!   tags, authors, members and menus.
 //! * **Generated content** — every batch still on the site, each removable,
 //!   or all of it at once.
 //!
@@ -15,6 +19,8 @@
 //! [`vuuut_db::repos::dummies`], which is also where removal decides what may
 //! go. Removal deletes only what is exactly as generated: anything edited
 //! since, or now used by the site's own content, is kept as ordinary content.
+//! The Podcast and Portfolio samples come from those tools' own loaders and
+//! are not recorded: they are removed in their tools.
 //!
 //! ## What generating does not do
 //!
@@ -33,13 +39,15 @@
 //! a password hash nothing can match, so nobody can sign in as one; every
 //! generated address is `@example.com`, and generated members have email
 //! disabled. A batch id from the form is checked to be an object id and to
-//! exist before it is used.
+//! exist before it is used; a theme name is looked up among the installed
+//! themes, never joined onto a path.
 
 use super::*;
-use vuuut_core::dummies::{self as rules, Generator, Kind, Menu, Plan};
+use vuuut_core::dummies::{self as rules, Generator, Kind, Menu, Plan, Sample};
 use vuuut_db::repos::dummies as repo;
 
-mod demos;
+pub(crate) mod theme_files;
+use theme_files::ThemeDemo;
 
 const BASE: &str = "/ghost/dummies/";
 // Concurrent demo requests share the batch tables and the site's menus.
@@ -59,6 +67,49 @@ async fn guard(state: &AppState, headers: &HeaderMap, writes: bool) -> Result<Ac
 
 fn flash_to(kind: &str, message: &str) -> Response {
     crate::tools::tool_flash(BASE, kind, message)
+}
+
+/// The kinds Custom content offers: the site's own content. Each tool's
+/// kinds are offered on that tool's card instead.
+const CUSTOM_KINDS: [Kind; 6] = [Kind::Tags, Kind::Users, Kind::Posts, Kind::Pages, Kind::Members, Kind::Navigation];
+
+/// A tool card: the tool, how it is drawn, and what it makes.
+struct ToolCard {
+    key: &'static str,
+    name: &'static str,
+    tool: &'static str,
+    href: &'static str,
+    icon: &'static str,
+    tint: &'static str,
+    hint: &'static str,
+    /// Whether the content carries photos that can be left out.
+    photos: bool,
+}
+
+const TOOL_CARDS: &[ToolCard] = &[
+    ToolCard { key: "store", name: "Store products", tool: "E-commerce", href: "/ghost/ecom/", icon: "store", tint: "green", hint: "Products with prices, physical and digital, ready to sell.", photos: false },
+    ToolCard { key: "directory", name: "Directory listings", tool: "Directory", href: "/ghost/directories/", icon: "library", tint: "teal", hint: "Places in four cities with categories, hours, maps and contact details. Switches the public directory on.", photos: true },
+    ToolCard { key: "courses", name: "Courses", tool: "LMS", href: "/ghost/lms/", icon: "school", tint: "amber", hint: "Complete courses with lessons, quizzes, students and reviews; paid ones get a store product. Switches the catalogue on.", photos: false },
+    ToolCard { key: "booking", name: "Booking business", tool: "Booking", href: "/ghost/booking/", icon: "calendar", tint: "teal", hint: "A wellness studio's services, team, weekly hours and two weeks of sample bookings. Switches booking on.", photos: false },
+    ToolCard { key: "podcast", name: "Open Workshop", tool: "Podcast", href: "/ghost/podcast/", icon: "mic", tint: "purple", hint: "A show with 11 episodes, hosts, guests, sponsors, reviews and six weeks of downloads.", photos: false },
+    ToolCard { key: "portfolio", name: "Portfolio", tool: "Portfolio", href: "/ghost/portfolio/", icon: "work", tint: "blue", hint: "Six projects with a profile: a designer's résumé and skills, or a studio's services, clients and team.", photos: false },
+];
+
+/// What a batch is called on the screen.
+fn batch_name(label: &str) -> String {
+    if label == "full" {
+        return "Core dummy content".into();
+    }
+    if let Some(key) = label.strip_prefix("tool:") {
+        return TOOL_CARDS.iter().find(|c| c.key == key).map(|c| c.name.to_string()).unwrap_or_else(|| "Tool content".into());
+    }
+    if let Some(theme) = label.strip_prefix("theme:") {
+        return format!("{} theme demo", title_case(theme));
+    }
+    if label.starts_with("demo:") {
+        return "Theme demo".into();
+    }
+    "Custom content".into()
 }
 
 // ---------------------------------------------------------------------------
@@ -86,9 +137,8 @@ pub(crate) async fn dummies_page(
         })
         .collect();
 
-    let custom_rows: String = Kind::ALL
+    let custom_rows: String = CUSTOM_KINDS
         .into_iter()
-        .filter(|k| !k.is_companion())
         .map(|k| {
             let control = if k == Kind::Navigation {
                 r#"<label class="switch"><input type="checkbox" id="dm-count-navigation" name="count_navigation" value="1" aria-describedby="dm-hint-navigation"><span class="track"><span class="thumb"></span></span></label>"#.to_string()
@@ -110,24 +160,28 @@ pub(crate) async fn dummies_page(
         .collect();
 
     let generated = if batches.is_empty() {
-        r#"<div class="card padded"><p class="muted dm-empty">Nothing generated yet. Demo and custom batches appear here when you generate them.</p></div>"#.to_string()
+        r#"<div class="card padded"><p class="muted dm-empty">Nothing generated yet. Every batch of tool, theme, demo and custom content appears here, ready to remove.</p></div>"#.to_string()
     } else {
         let rows: String = batches
             .iter()
             .map(|b| {
                 let left: Vec<String> = b.remaining.iter().map(|(k, n)| rules::counted(*n, *k)).collect();
+                let (tint, icon) = if b.label == "full" {
+                    ("purple", "layout")
+                } else if let Some(card) = b.label.strip_prefix("tool:").and_then(|k| TOOL_CARDS.iter().find(|c| c.key == k)) {
+                    (card.tint, card.icon)
+                } else if b.label.starts_with("theme:") || b.label.starts_with("demo:") {
+                    ("pink", "themes")
+                } else {
+                    ("blue", "tune")
+                };
                 format!(
                     r#"<div class="dm-choice dm-batch"><span class="ic tint-{tint}">{ic}</span><div class="dm-copy"><h3 class="dm-title">{name}</h3>
 <p class="dm-detail">{left} still on the site</p><p class="dm-detail">{when} · {who}</p></div>
 <form class="dm-choice-actions" method="post" action="{BASE}remove/" data-confirm="Remove this batch|Deletes the dummy content from this batch that is still exactly as generated. Anything edited since stays, as your own content.">
 <input type="hidden" name="batch" value="{id}"><button class="btn tonal small danger" type="submit">Remove</button></form></div>"#,
-                    tint = if b.label == "full" { "purple" } else if b.label.starts_with("demo:") { "teal" } else { "blue" },
-                    ic = svg(if b.label == "full" { "layout" } else if b.label.starts_with("demo:") { "themes" } else { "box" }),
-                    name = esc(&match b.label.strip_prefix("demo:").and_then(rules::Demo::from_key) {
-                        Some(d) => format!("{} demo", d.label()),
-                        None if b.label == "full" => "Full demo site".to_string(),
-                        None => "Custom content".to_string(),
-                    }),
+                    ic = svg(icon),
+                    name = esc(&batch_name(&b.label)),
                     when = esc(&friendly_date(&b.created_at)),
                     left = esc(&rules::join_and(&left)),
                     who = esc(b.created_by.as_deref().unwrap_or("a former staff member")),
@@ -138,32 +192,46 @@ pub(crate) async fn dummies_page(
         format!(r#"<div class="card dm-choices">{rows}</div>"#)
     };
 
-    let active_theme = state.theme.read().await.name.clone();
-    let demo_cards: String = rules::Demo::ALL
-        .into_iter()
-        .map(|d| {
-            let (tint, icon) = match d {
-                rules::Demo::Academy => ("amber", "school"),
-                rules::Demo::Documentation => ("blue", "library"),
-                rules::Demo::Studio => ("teal", "calendar"),
+    let loaded = |label: &str| batches.iter().any(|b| b.label == label);
+    let tool_cards: String = TOOL_CARDS
+        .iter()
+        .map(|c| {
+            let control = match Sample::from_key(c.key) {
+                Some(sample) => format!(
+                    r#"<label class="dm-qty"><span class="sr-only">How many</span><input class="dm-number" type="number" name="count" min="1" max="{max}" value="{n}" inputmode="numeric" aria-label="How many {name}"></label>"#,
+                    max = sample.kind().max(),
+                    n = sample.default_count(),
+                    name = esc(&c.name.to_lowercase()),
+                ),
+                None if c.key == "portfolio" => r#"<label class="dm-qty"><span class="sr-only">Which portfolio</span><select class="dm-select" name="variant" aria-label="Which portfolio"><option value="personal">Designer</option><option value="studio">Studio</option></select></label>"#.to_string(),
+                None => String::new(),
             };
-            let theme = d.theme();
-            let active = if active_theme == theme { r#"<span class="chip tonal">Active theme</span>"# } else { "" };
-            let photos = if d == rules::Demo::Documentation { "" } else {
-                r#"<label class="dm-check"><input type="checkbox" name="images" value="1" checked> Photos</label>"#
-            };
+            let photos = if c.photos { r#"<label class="dm-check"><input type="checkbox" name="images" value="1" checked> Photos</label>"# } else { "" };
+            let chip = if loaded(&format!("tool:{}", c.key)) { r#"<span class="chip tonal">Loaded</span>"# } else { "" };
             format!(
-                r#"<form method="post" action="{BASE}demo/" class="dm-choice"><input type="hidden" name="demo" value="{key}">
-<span class="ic tint-{tint}">{ic}</span><div class="dm-copy"><h3 class="dm-title">{label} <span class="dm-theme-name">· {theme_name}</span></h3><p class="dm-detail">{hint}</p>{active}</div>
-<div class="dm-choice-actions">{photos}<button class="btn tonal small" type="submit">Generate</button></div></form>"#,
-                key = d.key(),
-                ic = svg(icon),
-                label = esc(d.label()),
-                theme_name = esc(&title_case(theme)),
-                hint = esc(d.hint()),
+                r#"<form method="post" action="{BASE}tool/" class="dm-choice"><input type="hidden" name="tool" value="{key}">
+<span class="ic tint-{tint}">{ic}</span><div class="dm-copy"><h3 class="dm-title">{name} <span class="dm-theme-name">· <a href="{href}">{tool}</a></span></h3><p class="dm-detail">{hint}</p>{chip}</div>
+<div class="dm-choice-actions">{control}{photos}<button class="btn tonal small" type="submit">Generate</button></div></form>"#,
+                key = c.key,
+                tint = c.tint,
+                ic = svg(c.icon),
+                name = esc(c.name),
+                href = c.href,
+                tool = esc(c.tool),
+                hint = esc(c.hint),
             )
         })
         .collect();
+
+    let active_theme = state.theme.read().await.name.clone();
+    let mut themes = theme_files::discover(&state.config.themes_dir());
+    themes.sort_by_key(|d| d.theme != active_theme);
+    let theme_cards = if themes.is_empty() {
+        format!(r#"<div class="dm-choice"><span class="ic tint-pink">{}"#, svg("themes"))
+            + r#"</span><div class="dm-copy"><h3 class="dm-title">No installed theme ships demo content</h3><p class="dm-detail">A theme can include a <code>demo/</code> folder with a Ghost content export (<code>.json</code>) or a Shopify product CSV. It shows up here, ready to install and remove.</p></div></div>"#
+    } else {
+        themes.iter().map(|d| theme_card(d, &active_theme, loaded(&format!("theme:{}", d.theme)))).collect()
+    };
 
     let remove_all = if batches.is_empty() {
         String::new()
@@ -183,44 +251,31 @@ pub(crate) async fn dummies_page(
             r#"{head}{banner}
 <div class="dm-grid">
 <div class="dm-stack">
+<section aria-labelledby="dm-tools-title">
+<div class="dm-section-head"><h2 id="dm-tools-title">Tool content</h2><a href="/ghost/tools/">All tools</a></div>
+<p class="dm-detail dm-intro">Sample content for each tool with its own kind of post. Every batch can be removed again below.</p>
+<div class="card dm-choices">{tool_cards}</div>
+</section>
+
+<section aria-labelledby="dm-themes-title">
+<div class="dm-section-head"><h2 id="dm-themes-title">Theme demo content</h2><a href="/ghost/themes/">Manage themes</a></div>
+<p class="dm-detail dm-intro">Demo content that installed themes ship in their <code>demo/</code> folder. Existing posts, pages and menu links are kept.</p>
+<div class="card dm-choices">{theme_cards}</div>
+</section>
+</div>
+
+<div class="dm-stack">
 <section class="card padded dm-card" aria-labelledby="dm-full-title">
 <header class="dm-card-head"><span class="ic tint-purple">{full_ic}</span><div>
-<h2 id="dm-full-title">Full demo site</h2>
-<p class="dm-detail">Populate the site with these items. Existing pages and menu links are kept.</p>
+<h2 id="dm-full-title">Core dummy content</h2>
+<p class="dm-detail">The site's own content: posts, pages, tags, authors, members and menus. Tool content is generated on its own card. Existing pages and menu links are kept.</p>
 </div></header>
 <ul class="dm-list">{full_list}</ul>
 <form method="post" action="{BASE}full/" class="dm-actions">
 <label class="dm-check"><input type="checkbox" name="images" value="1" checked> Include Unsplash photos</label>
-<button class="btn" type="submit">Generate full demo</button>
+<button class="btn" type="submit">Generate core dummy content</button>
 </form>
 </section>
-
-<section aria-labelledby="dm-samples-title">
-<div class="dm-section-head">
-<h2 id="dm-samples-title">Podcast and Portfolio samples</h2>
-<div class="dm-links"><a href="/ghost/podcast/">Manage Podcast</a><a href="/ghost/portfolio/">Manage Portfolio</a></div>
-</div>
-<div class="card dm-choices">
-<form method="post" action="{BASE}sample/" class="dm-choice">
-<span class="ic tint-purple">{podcast_ic}</span><div class="dm-copy"><h3 class="dm-title">Open Workshop</h3><p class="dm-detail">Podcast with 11 episodes, hosts, guests, sponsors and reviews.</p></div>
-<div class="dm-choice-actions"><button class="btn tonal small" type="submit" name="sample" value="podcast">Load podcast</button></div>
-</form>
-<form method="post" action="{BASE}sample/" class="dm-choice" data-confirm="Load the designer portfolio?|This sets up the sample profile and turns on the public portfolio.">
-<span class="ic tint-blue">{portfolio_ic}</span><div class="dm-copy"><h3 class="dm-title">Lena Hart</h3><p class="dm-detail">Designer portfolio with six projects, a résumé and skills.</p></div>
-<div class="dm-choice-actions"><button class="btn tonal small" type="submit" name="sample" value="portfolio-personal">Load designer</button></div>
-</form>
-<form method="post" action="{BASE}sample/" class="dm-choice" data-confirm="Load the studio portfolio?|This sets up the sample profile and turns on the public portfolio.">
-<span class="ic tint-teal">{portfolio_ic}</span><div class="dm-copy"><h3 class="dm-title">Harbour Lane</h3><p class="dm-detail">Studio portfolio with six projects, services, clients and a team.</p></div>
-<div class="dm-choice-actions"><button class="btn tonal small" type="submit" name="sample" value="portfolio-studio">Load studio</button></div>
-</form>
-</div>
-</section>
-
-<section aria-labelledby="dm-demos-title">
-<div class="dm-section-head"><h2 id="dm-demos-title">Theme demos</h2><a href="/ghost/themes/">Manage themes</a></div>
-<div class="card dm-choices">{demo_cards}</div>
-</section>
-</div>
 
 <section class="card padded dm-card dm-custom" aria-labelledby="dm-custom-title">
 <header class="dm-card-head"><span class="ic tint-blue">{custom_ic}</span><div>
@@ -231,12 +286,13 @@ pub(crate) async fn dummies_page(
 <div class="dm-rows">{custom_rows}</div>
 <div class="dm-options">
 <div><label class="field fixed"><select name="status" aria-describedby="dm-status-hint"><option value="published" selected>Published</option><option value="draft">Draft</option></select><span>Publishing status</span>{caret}</label>
-<p class="dm-detail" id="dm-status-hint">For posts, pages, products and listings.</p></div>
+<p class="dm-detail" id="dm-status-hint">For posts and pages.</p></div>
 <label class="dm-check"><input type="checkbox" name="images" value="1"> Include Unsplash photos</label>
 </div>
 <div class="dm-actions"><button class="btn" type="submit">Generate custom content</button></div>
 </form>
 </section>
+</div>
 </div>
 <section class="dm-generated" aria-labelledby="dm-generated-title">
 <div class="dm-section-head"><h2 id="dm-generated-title">Generated content</h2>{remove_all}</div>
@@ -246,8 +302,6 @@ pub(crate) async fn dummies_page(
             banner = flash_banner(&q),
             full_ic = svg("layout"),
             custom_ic = svg("tune"),
-            podcast_ic = svg("mic"),
-            portfolio_ic = svg("work"),
             caret = SELECT_CARET,
         ),
         true,
@@ -255,13 +309,42 @@ pub(crate) async fn dummies_page(
     .into_response()
 }
 
-/// What a batch is called in the record: `full`, `custom` or `demo:<key>`.
-fn batch_label(plan: &Plan) -> String {
-    match (plan.full, plan.demo) {
-        (true, _) => "full".into(),
-        (_, Some(demo)) => format!("demo:{}", demo.key()),
-        _ => "custom".into(),
+fn theme_card(d: &ThemeDemo, active_theme: &str, loaded: bool) -> String {
+    let theme_name = title_case(&d.theme);
+    let title = if d.title.is_empty() { format!("{theme_name} demo") } else { d.title.clone() };
+    let tools: Vec<String> = d
+        .tools
+        .iter()
+        .map(|t| match t.as_str() {
+            "portfolio-studio" => "Portfolio (studio)".to_string(),
+            key => TOOL_CARDS.iter().find(|c| c.key == key).map(|c| c.tool.to_string()).unwrap_or_default(),
+        })
+        .filter(|t| !t.is_empty())
+        .collect();
+    let mut makes = Vec::new();
+    if !d.contents().is_empty() {
+        makes.push(d.contents());
     }
+    if !tools.is_empty() {
+        makes.push(format!("{} sample", rules::join_and(&tools)));
+    }
+    let description = if d.description.is_empty() { String::new() } else { format!(r#"<p class="dm-detail">{}</p>"#, esc(&d.description)) };
+    let chips = format!(
+        "{}{}",
+        if d.theme == active_theme { r#"<span class="chip tonal">Active theme</span> "# } else { "" },
+        if loaded { r#"<span class="chip tonal">Installed</span>"# } else { "" },
+    );
+    format!(
+        r#"<form method="post" action="{BASE}theme/" class="dm-choice"><input type="hidden" name="theme" value="{key}">
+<span class="ic tint-pink">{ic}</span><div class="dm-copy"><h3 class="dm-title">{title} <span class="dm-theme-name">· {theme_name}</span></h3>{description}<p class="dm-detail">{makes}</p>{chips}</div>
+<div class="dm-choice-actions">{photos}<button class="btn tonal small" type="submit">Install</button></div></form>"#,
+        photos = if d.contents().is_empty() { "" } else { r#"<label class="dm-check"><input type="checkbox" name="images" value="1" checked> Photos</label>"# },
+        key = esc(&d.theme),
+        ic = svg("themes"),
+        title = esc(&title),
+        theme_name = esc(&theme_name),
+        makes = esc(&rules::join_and(&makes)),
+    )
 }
 
 /// "24 Nov 2026" from a stored timestamp.
@@ -287,7 +370,7 @@ pub(crate) async fn generate_full(State(state): State<AppState>, headers: Header
         Err(r) => return r,
     };
     let plan = Plan::full(!form.images.is_empty());
-    finish(&state, &actor, &plan).await
+    finish(&state, &actor, &plan, "full", None).await
 }
 
 pub(crate) async fn generate_custom(State(state): State<AppState>, headers: HeaderMap, Form(fields): Form<Vec<(String, String)>>) -> Response {
@@ -296,66 +379,115 @@ pub(crate) async fn generate_custom(State(state): State<AppState>, headers: Head
         Err(r) => return r,
     };
     match Plan::custom(&fields) {
-        Ok(plan) => finish(&state, &actor, &plan).await,
+        Ok(plan) => finish(&state, &actor, &plan, "custom", None).await,
         Err(message) => flash_to("error", &message),
     }
 }
 
 #[derive(serde::Deserialize, Default)]
 #[serde(default)]
-pub(crate) struct DemoForm {
-    demo: String,
+pub(crate) struct ToolForm {
+    tool: String,
+    count: String,
     images: String,
+    /// Portfolio: `personal` or `studio`.
+    variant: String,
 }
 
-pub(crate) async fn generate_demo(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<DemoForm>) -> Response {
+pub(crate) async fn generate_tool(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<ToolForm>) -> Response {
     let actor = match guard(&state, &headers, true).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    match rules::Demo::from_key(&form.demo) {
-        Some(demo) => finish(&state, &actor, &demo.plan(!form.images.is_empty())).await,
-        None => flash_to("error", "Choose one of the theme demos."),
+    if let Some(sample) = Sample::from_key(&form.tool) {
+        let plan = sample.plan(form.count.trim().parse().unwrap_or(0), !form.images.is_empty());
+        return finish(&state, &actor, &plan, &format!("tool:{}", sample.key()), None).await;
+    }
+    let key = match (form.tool.as_str(), form.variant.as_str()) {
+        ("podcast", _) => "podcast",
+        ("portfolio", "studio") => "portfolio-studio",
+        ("portfolio", _) => "portfolio",
+        _ => return flash_to("error", "Choose one of the tools."),
+    };
+    let _guard = DUMMY_WRITES.lock().await;
+    match load_sample(&state.db, &state.settings, key).await {
+        Ok(message) => flash_to("ok", &message),
+        Err(message) => flash_to("error", &message),
     }
 }
 
-#[derive(serde::Deserialize)]
-pub(crate) struct SampleForm {
-    sample: String,
-}
-
-pub(crate) async fn load_sample(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<SampleForm>) -> Response {
-    if let Err(response) = guard(&state, &headers, true).await {
-        return response;
-    }
-    let (result, label, item, existing) = match form.sample.as_str() {
-        "podcast" => (
-            crate::podcast::seed_sample_podcast(&state.db, &state.settings).await,
-            "Open Workshop", "episodes", "a podcast show",
-        ),
-        "portfolio-personal" | "portfolio-studio" => {
-            let studio = form.sample == "portfolio-studio";
+/// A Podcast or Portfolio sample, from that tool's own loader. `Err` is the
+/// message to show.
+async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, key: &str) -> Result<String, String> {
+    let (result, label, item, existing) = match key {
+        "podcast" => (crate::podcast::seed_sample_podcast(db, settings).await, "Open Workshop", "episodes", "a podcast show"),
+        "portfolio" | "portfolio-studio" => {
+            let studio = key == "portfolio-studio";
             (
-                crate::portfolio::seed_sample_portfolio(&state.db, &state.settings, studio).await,
-                if studio { "Harbour Lane" } else { "Lena Hart" }, "projects", "portfolio projects",
+                crate::portfolio::seed_sample_portfolio(db, settings, studio).await,
+                if studio { "the Harbour Lane studio portfolio" } else { "the Lena Hart portfolio" },
+                "projects",
+                "portfolio projects",
             )
         }
-        _ => return flash_to("error", "Choose a podcast or portfolio sample."),
+        _ => return Err("Choose one of the tools.".into()),
     };
     match result {
-        Ok(0) => flash_to("error", &format!("This site already has {existing}.")),
-        Ok(count) => flash_to("ok", &format!("Loaded {label} with {count} {item}.")),
+        Ok(0) => Err(format!("This site already has {existing}, so nothing was added.")),
+        Ok(count) => Ok(format!("Loaded {label} with {count} {item}.")),
         Err(error) => {
             tracing::error!("dummy content: {label} sample failed: {error}");
-            flash_to("error", "The sample could not be loaded.")
+            Err("The sample could not be loaded.".into())
         }
     }
 }
 
-/// Also the `vuuut seed-theme-demo --demo KEY` command: the theme demo,
-/// recorded like one made on the screen, by the site's owner.
-pub async fn seed_theme_demo(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, key: &str) -> vuuut_core::Result<Vec<String>> {
-    let demo = rules::Demo::from_key(key).ok_or_else(|| vuuut_core::GhostError::Internal(format!("unknown demo {key:?}: use academy, documentation, or studio")))?;
+#[derive(serde::Deserialize, Default)]
+#[serde(default)]
+pub(crate) struct ThemeForm {
+    theme: String,
+    images: String,
+}
+
+pub(crate) async fn install_theme(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<ThemeForm>) -> Response {
+    let actor = match guard(&state, &headers, true).await {
+        Ok(a) => a,
+        Err(r) => return r,
+    };
+    let Some(demo) = theme_files::find(&state.config.themes_dir(), &form.theme) else {
+        return flash_to("error", "That theme has no demo content to install.");
+    };
+    let _guard = DUMMY_WRITES.lock().await;
+    match install(&state.db, &state.settings, &actor.user.id, &demo, !form.images.is_empty()).await {
+        Ok(made) if made.is_empty() => flash_to("error", "Nothing new was made: everything in this demo already exists on the site."),
+        Ok(made) => flash_to("ok", &format!("Installed {}.", rules::join_and(&made))),
+        Err(e) => {
+            tracing::error!("dummy content: theme demo {} stopped: {e}", demo.theme);
+            flash_to("error", "Installing stopped part-way. What was made is listed below and can be removed.")
+        }
+    }
+}
+
+/// A theme's demo: its tool samples and files as one recorded batch, then
+/// any Podcast or Portfolio sample it asks for.
+async fn install(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, user_id: &str, demo: &ThemeDemo, images: bool) -> vuuut_core::Result<Vec<String>> {
+    let plan = demo.tools.iter().filter_map(|t| Sample::from_key(t)).fold(Plan::menus_only(images), Plan::with_sample);
+    let mut made = generate(db, settings, user_id, &plan, &format!("theme:{}", demo.theme), Some(demo)).await?;
+    for key in demo.tools.iter().filter(|t| Sample::from_key(t).is_none()) {
+        if let Ok(message) = load_sample(db, settings, key).await {
+            made.push(message.trim_start_matches("Loaded ").trim_end_matches('.').to_string());
+        }
+    }
+    Ok(made)
+}
+
+/// Also the `vuuut seed-theme-demo --theme NAME` command: an installed
+/// theme's demo, recorded like one installed on the screen, by the owner.
+pub async fn seed_theme_demo(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, themes_dir: &std::path::Path, theme: &str) -> vuuut_core::Result<Vec<String>> {
+    let demo = theme_files::find(themes_dir, theme).ok_or_else(|| {
+        let names: Vec<String> = theme_files::discover(themes_dir).into_iter().map(|d| d.theme).collect();
+        vuuut_core::GhostError::Internal(format!("theme {theme:?} has no demo/ folder; themes with one: {}", names.join(", ")))
+    })?;
     let owner: String = sqlx::query_scalar("SELECT u.id FROM users u JOIN roles_users ru ON ru.user_id = u.id JOIN roles r ON r.id = ru.role_id WHERE r.name = 'Owner' LIMIT 1")
         .fetch_optional(db)
         .await
@@ -363,17 +495,23 @@ pub async fn seed_theme_demo(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCac
         .flatten()
         .ok_or_else(|| vuuut_core::GhostError::Internal("the site has no owner yet".into()))?;
     let _guard = DUMMY_WRITES.lock().await;
-    generate(db, settings, &owner, &demo.plan(true)).await
+    install(db, settings, &owner, &demo, true).await
 }
 
 fn title_case(s: &str) -> String {
-    let mut c = s.chars();
-    c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+    s.split(['-', '_'])
+        .filter(|w| !w.is_empty())
+        .map(|w| {
+            let mut c = w.chars();
+            c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
-async fn finish(state: &AppState, actor: &Actor, plan: &Plan) -> Response {
+async fn finish(state: &AppState, actor: &Actor, plan: &Plan, label: &str, theme: Option<&ThemeDemo>) -> Response {
     let _guard = DUMMY_WRITES.lock().await;
-    match generate(&state.db, &state.settings, &actor.user.id, plan).await {
+    match generate(&state.db, &state.settings, &actor.user.id, plan, label, theme).await {
         Ok(made) if made.is_empty() => flash_to("error", "Nothing new was made: everything asked for already exists on the site."),
         Ok(made) => flash_to("ok", &format!("Generated {}.", rules::join_and(&made))),
         Err(e) => {
@@ -383,10 +521,12 @@ async fn finish(state: &AppState, actor: &Actor, plan: &Plan) -> Response {
     }
 }
 
-/// Make everything in `plan`, recording each item as it goes, so a failure
-/// part-way still leaves a removable batch. Returns what was made, in words.
-pub async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, user_id: &str, plan: &Plan) -> vuuut_core::Result<Vec<String>> {
-    let batch = repo::create_batch(db, &batch_label(plan), &plan.summary(), user_id).await?;
+/// Make everything in `plan` (and `theme`'s files), recording each item as
+/// it goes, so a failure part-way still leaves a removable batch. `label`
+/// names the batch: `full`, `custom`, `tool:<key>` or `theme:<name>`.
+/// Returns what was made, in words.
+pub(crate) async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, user_id: &str, plan: &Plan, label: &str, theme: Option<&ThemeDemo>) -> vuuut_core::Result<Vec<String>> {
+    let batch = repo::create_batch(db, label, &plan.summary(), user_id).await?;
     let seed = u64::from_str_radix(&batch[batch.len().saturating_sub(16)..], 16).unwrap_or(1);
     let mut g = Generator::new(seed);
     let mut made: Vec<(Kind, i64)> = Vec::new();
@@ -528,7 +668,7 @@ pub async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, use
     let (cats_made, listings_made, places_link) = directory(db, &settings, &batch, &mut g, plan).await?;
     note(Kind::ListingCategories, cats_made);
     note(Kind::Listings, listings_made);
-    if let Some(url) = places_link {
+    if let Some(url) = places_link.filter(|_| theme.is_none()) {
         menu.push((Menu::Primary, "Places".to_string(), url));
     }
 
@@ -542,7 +682,7 @@ pub async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, use
             }
             note(kind, ids.len() as i64);
         }
-        if !loaded.courses.is_empty() {
+        if !loaded.courses.is_empty() && theme.is_none() {
             let base = format!("/{}/", vuuut_core::lms::Paths::read(|k| settings.get_str(k)).base);
             menu.push((Menu::Primary, "Courses".to_string(), base));
         }
@@ -558,23 +698,24 @@ pub async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, use
             }
             note(kind, ids.len() as i64);
         }
-        // Atrium links to the booking pages from its own header.
-        if !loaded.services.is_empty() && plan.demo != Some(rules::Demo::Studio) {
+        // A theme demo brings its own menu.
+        if !loaded.services.is_empty() && theme.is_none() {
             let base = format!("/{}/", vuuut_core::booking::Paths::read(|k| settings.get_str(k)).base);
             menu.push((Menu::Primary, "Book".to_string(), base));
         }
     }
 
-    // A theme demo's own journal, pages and settings.
-    if let Some(demo) = plan.demo {
-        for (kind, n) in demos::extras(db, settings, &batch, user_id, demo, plan.images, &mut menu).await? {
+    // A theme's own demo files: its content, menus and settings.
+    if let Some(demo) = theme {
+        for (kind, n) in theme_files::install(db, settings, &batch, user_id, demo, plan.images, &mut menu).await? {
             note(kind, n);
         }
     }
 
     // Append links while preserving any links already in either menu.
     if plan.count(Kind::Navigation) > 0 {
-        if plan.demo.is_none() && plan.count(Kind::Pages) == 0 && plan.count(Kind::Tags) == 0 {
+        let menus_only = Kind::ALL.into_iter().all(|k| k == Kind::Navigation || plan.count(k) == 0);
+        if theme.is_none() && menus_only {
             for page in rules::PAGES {
                 if repos::posts::find_by_slug(db, page.slug, "page", true).await?
                     .is_some_and(|post| post.visibility == "public")
@@ -828,7 +969,7 @@ pub async fn seed_directory_demo(db: &vuuut_db::Db, settings: &vuuut_db::Setting
     .await
     .ok()
     .flatten();
-    let batch = repo::create_batch(db, "custom", &plan.summary(), owner.as_deref().unwrap_or("")).await?;
+    let batch = repo::create_batch(db, "tool:directory", &plan.summary(), owner.as_deref().unwrap_or("")).await?;
     let seed = u64::from_str_radix(&batch[batch.len().saturating_sub(16)..], 16).unwrap_or(1);
     let mut g = Generator::new(seed);
     let (cats, listings, link) = directory(db, settings, &batch, &mut g, &plan).await?;

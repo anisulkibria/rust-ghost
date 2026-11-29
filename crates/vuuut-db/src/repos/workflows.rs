@@ -173,6 +173,7 @@ pub async fn create_idea(pool: &Db, title: &str, author_id: &str, item: &ItemInp
         author_ids: vec![author_id.to_string()],
         tag_ids: vec![],
         tier_ids: vec![],
+        custom_fields: None,
         reading_time: 0,
     };
     let post = super::posts::insert(pool, &new, author_id).await?;

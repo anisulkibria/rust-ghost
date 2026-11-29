@@ -995,6 +995,9 @@ fn post_input_to_new(body: &Value, post_type: &str) -> repos::posts::NewPost {
             a.iter().filter_map(|x| x.get("id").and_then(|i| i.as_str()).map(str::to_string)).collect()
         }).unwrap_or_default(),
         reading_time,
+        // Tools → Custom fields are written in the admin's editor, where
+        // they are checked against their definitions; the API leaves them.
+        custom_fields: None,
     }
 }
 
@@ -1189,6 +1192,7 @@ async fn admin_edit_post(State(state): State<AppState>, Path(id): Path<String>, 
         editor_id: Some(user.id.clone()),
         // An API call is a deliberate write; there is no autosave behind it.
         explicit_save: true,
+        custom_fields: None,
         // Accepted only in canonical form; an explicit empty string resets
         // the entry to the site's default language.
         locale: posts.get("locale").and_then(|v| v.as_str()).map(|raw| {

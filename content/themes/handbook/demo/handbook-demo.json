@@ -1,4 +1,4 @@
-{
+{"vuuut":{"theme": "handbook", "title": "Documentation", "description": "Fifteen guides in six ordered sections, an About page and navigation.", "tools": [], "theme_settings": {"sections": "getting-started,publishing,customization,reference,support,troubleshooting"}},
  "db": [
   {
    "meta": {

@@ -1,0 +1,333 @@
+{
+ "vuuut": {
+  "theme": "atrium",
+  "title": "Wellness studio",
+  "description": "A booking business in Bath: services, a team of four with weekly hours and two weeks of bookings, plus a wellness journal, About and Visit pages and the menu.",
+  "tools": [
+   "booking"
+  ],
+  "theme_settings": {
+   "visit_address": "14 Willow Lane, Bath BA1 2QT",
+   "visit_phone": "+44 117 496 0123",
+   "visit_hours": "Mon–Fri 9am–7pm · Sat 9am–2pm"
+  }
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1795000000000,
+    "version": "6.0.0"
+   },
+   "data": {
+    "tags": [
+     {
+      "id": "6b0bb68e2bfdc08a18000058",
+      "name": "Journal",
+      "slug": "journal",
+      "description": "Notes from the studio: rest, skin, movement and the small habits that hold them together.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#2f5d50",
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22"
+     },
+     {
+      "id": "6b0bb68e2bfdc08a1800005a",
+      "name": "Rest",
+      "slug": "rest",
+      "description": "Massage, sleep and the art of switching off.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#3f7a68",
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22"
+     },
+     {
+      "id": "6b0bb68e2bfdc08a1800005c",
+      "name": "Skin",
+      "slug": "skin",
+      "description": "Gentle, honest skin care from our treatment rooms.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#c4785a",
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22"
+     },
+     {
+      "id": "6b0bb68e2bfdc08a1800005e",
+      "name": "Movement",
+      "slug": "movement",
+      "description": "Pilates, barre and moving well every day.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#d39b4a",
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22"
+     },
+     {
+      "id": "6b0bb68e2bfdc08a18000060",
+      "name": "Nourish",
+      "slug": "nourish",
+      "description": "Simple, lasting habits from our nutritionist.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#7a6aa8",
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22"
+     }
+    ],
+    "posts": [
+     {
+      "id": "6b0bb68e2bfdc08a1800007f",
+      "uuid": "2551d149d9aa541fc24aee5b8bb76cf2",
+      "title": "About",
+      "slug": "about",
+      "type": "page",
+      "lexical": "{\"root\":{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"We opened the studio in 2019 with a simple idea: care should fit around your life, not the other way round. Four practitioners, three treatment rooms and one light-filled studio for small classes.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"What we believe\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"extended-heading\",\"version\":1,\"tag\":\"h2\"},{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Unhurried appointments, with time built in between every one.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Honest advice — including when you don't need to book again yet.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":2},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Clean, gentle products from small makers.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":3}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"list\",\"version\":1,\"listType\":\"bullet\",\"start\":1,\"tag\":\"ul\"},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Book online any time; you'll have a confirmation in seconds and can move or cancel it from the email.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"root\",\"version\":1}}",
+      "html": "<p>We opened the studio in 2019 with a simple idea: care should fit around your life, not the other way round. Four practitioners, three treatment rooms and one light-filled studio for small classes.</p><h2 id=\"what-we-believe\">What we believe</h2><ul><li>Unhurried appointments, with time built in between every one.</li><li>Honest advice — including when you don't need to book again yet.</li><li>Clean, gentle products from small makers.</li></ul><p>Book online any time; you'll have a confirmation in seconds and can move or cancel it from the email.</p>",
+      "plaintext": "We opened the studio in 2019 with a simple idea: care should fit around your life, not the other way round. Four practitioners, three treatment rooms and one light-filled studio for small classes.\n\nWhat we believe\n\nUnhurried appointments, with time built in between every one.Honest advice — including when you don't need to book again yet.Clean, gentle products from small makers.\n\nBook online any time; you'll have a confirmation in seconds and can move or cancel it from the email.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "A small studio in Bath for massage, skin care, movement and nutrition.",
+      "reading_time": 1,
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22",
+      "published_at": "2026-11-29 05:22:22"
+     },
+     {
+      "id": "6b0bb68e2bfdc08a18000082",
+      "uuid": "b822de6b8e064ca5ed59967b595fefb6",
+      "title": "Visit",
+      "slug": "visit",
+      "type": "page",
+      "lexical": "{\"root\":{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"We are at 14 Willow Lane, a five-minute walk from Bath Spa station. Step-free access is through the garden gate on the left.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Opening hours\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"extended-heading\",\"version\":1,\"tag\":\"h2\"},{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Monday to Friday, 9am to 7pm\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Saturday, 9am to 2pm\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":2},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Sunday, closed\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":3}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"list\",\"version\":1,\"listType\":\"bullet\",\"start\":1,\"tag\":\"ul\"},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Good to know\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"extended-heading\",\"version\":1,\"tag\":\"h2\"},{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Please arrive ten minutes before your appointment.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Changes and cancellations are free up to 24 hours before.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":2},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"There is paid parking on Southgate Street.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":3}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"list\",\"version\":1,\"listType\":\"bullet\",\"start\":1,\"tag\":\"ul\"}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"root\",\"version\":1}}",
+      "html": "<p>We are at 14 Willow Lane, a five-minute walk from Bath Spa station. Step-free access is through the garden gate on the left.</p><h2 id=\"opening-hours\">Opening hours</h2><ul><li>Monday to Friday, 9am to 7pm</li><li>Saturday, 9am to 2pm</li><li>Sunday, closed</li></ul><h2 id=\"good-to-know\">Good to know</h2><ul><li>Please arrive ten minutes before your appointment.</li><li>Changes and cancellations are free up to 24 hours before.</li><li>There is paid parking on Southgate Street.</li></ul>",
+      "plaintext": "We are at 14 Willow Lane, a five-minute walk from Bath Spa station. Step-free access is through the garden gate on the left.\n\nOpening hours\n\nMonday to Friday, 9am to 7pmSaturday, 9am to 2pmSunday, closed\n\nGood to know\n\nPlease arrive ten minutes before your appointment.Changes and cancellations are free up to 24 hours before.There is paid parking on Southgate Street.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "How to find us, when we are open, and what to bring.",
+      "reading_time": 1,
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22",
+      "published_at": "2026-11-29 05:22:22"
+     },
+     {
+      "id": "6b0bb68e2bfdc08a18000085",
+      "uuid": "80a120e3fcfd00c8b3d43baffcfb1d2f",
+      "title": "Cancellation policy",
+      "slug": "cancellation-policy",
+      "type": "page",
+      "lexical": "{\"root\":{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"You can move or cancel an appointment from the link in your confirmation email, free of charge, up to 24 hours before it starts.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Within 24 hours we may charge half the price of the treatment, because we are rarely able to fill the time. A missed appointment is charged in full. If something unexpected happens, call us — we are always reasonable.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"root\",\"version\":1}}",
+      "html": "<p>You can move or cancel an appointment from the link in your confirmation email, free of charge, up to 24 hours before it starts.</p><p>Within 24 hours we may charge half the price of the treatment, because we are rarely able to fill the time. A missed appointment is charged in full. If something unexpected happens, call us — we are always reasonable.</p>",
+      "plaintext": "You can move or cancel an appointment from the link in your confirmation email, free of charge, up to 24 hours before it starts.\n\nWithin 24 hours we may charge half the price of the treatment, because we are rarely able to fill the time. A missed appointment is charged in full. If something unexpected happens, call us — we are always reasonable.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Moving or cancelling an appointment.",
+      "reading_time": 1,
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22",
+      "published_at": "2026-11-29 05:22:22"
+     },
+     {
+      "id": "6b0bb68e2bfdc08a18000062",
+      "uuid": "1d7a6d3a392b39271b7db6f16332a47b",
+      "title": "Why a massage works better when you book it before you need it",
+      "slug": "why-a-massage-works-better-when-you-book-it-before-you-need-it",
+      "type": "post",
+      "lexical": "{\"root\":{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Most people book a massage on the day their shoulders finally give up. It helps, of course — but by then the muscles have been guarding for weeks, and the first session is spent simply persuading them to let go.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Booked a little ahead, the same hour goes much further. Your therapist can work on what is actually there rather than undoing a month of desk posture in sixty minutes.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"How often is often enough?\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"extended-heading\",\"version\":1,\"tag\":\"h2\"},{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Desk-bound and generally well: every four to six weeks keeps things moving.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Training for an event: every two to three weeks through the heavy block, then after race day.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":2},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Recovering from a busy season: two sessions close together, then settle into a rhythm.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":3}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"list\",\"version\":1,\"listType\":\"bullet\",\"start\":1,\"tag\":\"ul\"},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Make the most of the hour\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"extended-heading\",\"version\":1,\"tag\":\"h2\"},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Arrive ten minutes early, drink water afterwards, and tell your therapist what you did last week as well as where it hurts. The more we know, the better we can help.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"root\",\"version\":1}}",
+      "html": "<p>Most people book a massage on the day their shoulders finally give up. It helps, of course — but by then the muscles have been guarding for weeks, and the first session is spent simply persuading them to let go.</p><p>Booked a little ahead, the same hour goes much further. Your therapist can work on what is actually there rather than undoing a month of desk posture in sixty minutes.</p><h2 id=\"how-often-is-often-enough\">How often is often enough?</h2><ul><li>Desk-bound and generally well: every four to six weeks keeps things moving.</li><li>Training for an event: every two to three weeks through the heavy block, then after race day.</li><li>Recovering from a busy season: two sessions close together, then settle into a rhythm.</li></ul><h2 id=\"make-the-most-of-the-hour\">Make the most of the hour</h2><p>Arrive ten minutes early, drink water afterwards, and tell your therapist what you did last week as well as where it hurts. The more we know, the better we can help.</p>",
+      "plaintext": "Most people book a massage on the day their shoulders finally give up. It helps, of course — but by then the muscles have been guarding for weeks, and the first session is spent simply persuading them to let go.\n\nBooked a little ahead, the same hour goes much further. Your therapist can work on what is actually there rather than undoing a month of desk posture in sixty minutes.\n\nHow often is often enough?\n\nDesk-bound and generally well: every four to six weeks keeps things moving.Training for an event: every two to three weeks through the heavy block, then after race day.Recovering from a busy season: two sessions close together, then settle into a rhythm.\n\nMake the most of the hour\n\nArrive ten minutes early, drink water afterwards, and tell your therapist what you did last week as well as where it hurts. The more we know, the better we can help.",
+      "feature_image": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=2000&q=80",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Tension builds quietly for weeks. A regular treatment catches it early — here is how often our therapists suggest coming in, and why.",
+      "reading_time": 1,
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22",
+      "published_at": "2026-11-27 02:22:22"
+     },
+     {
+      "id": "6b0bb68e2bfdc08a18000067",
+      "uuid": "5c3824eda7e29faa2fdd0ef2f94043e3",
+      "title": "A five-minute evening routine for calmer skin",
+      "slug": "a-five-minute-evening-routine-for-calmer-skin",
+      "type": "post",
+      "lexical": "{\"root\":{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Skin does most of its repair overnight, which makes the last five minutes before bed the most useful of the day. You do not need a twelve-step routine — you need a gentle, consistent one.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"The routine\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"extended-heading\",\"version\":1,\"tag\":\"h2\"},{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Cleanse twice: an oil or balm to lift sunscreen and make-up, then a soft cream cleanser.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Treat once: one active, not three. Alternate nights if you use retinol and acids.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":2},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Seal it in: a simple moisturiser while skin is still slightly damp.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":3}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"list\",\"version\":1,\"listType\":\"bullet\",\"start\":1,\"tag\":\"ul\"},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"The habit most of us skip? Washing the pillowcase. Change it twice a week and you will see the difference sooner than with any serum.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"root\",\"version\":1}}",
+      "html": "<p>Skin does most of its repair overnight, which makes the last five minutes before bed the most useful of the day. You do not need a twelve-step routine — you need a gentle, consistent one.</p><h2 id=\"the-routine\">The routine</h2><ul><li>Cleanse twice: an oil or balm to lift sunscreen and make-up, then a soft cream cleanser.</li><li>Treat once: one active, not three. Alternate nights if you use retinol and acids.</li><li>Seal it in: a simple moisturiser while skin is still slightly damp.</li></ul><p>The habit most of us skip? Washing the pillowcase. Change it twice a week and you will see the difference sooner than with any serum.</p>",
+      "plaintext": "Skin does most of its repair overnight, which makes the last five minutes before bed the most useful of the day. You do not need a twelve-step routine — you need a gentle, consistent one.\n\nThe routine\n\nCleanse twice: an oil or balm to lift sunscreen and make-up, then a soft cream cleanser.Treat once: one active, not three. Alternate nights if you use retinol and acids.Seal it in: a simple moisturiser while skin is still slightly damp.\n\nThe habit most of us skip? Washing the pillowcase. Change it twice a week and you will see the difference sooner than with any serum.",
+      "feature_image": "https://images.unsplash.com/photo-1515377905703-c4788e51af15?w=2000&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Sofia's pared-back routine for skin that has had a long day: three steps, no gadgets, and one habit most of us skip.",
+      "reading_time": 1,
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22",
+      "published_at": "2026-11-23 02:22:22"
+     },
+     {
+      "id": "6b0bb68e2bfdc08a1800006c",
+      "uuid": "45b10028e295b20f2f7a6d1e66cda7bc",
+      "title": "Pilates for people who sit all day",
+      "slug": "pilates-for-people-who-sit-all-day",
+      "type": "post",
+      "lexical": "{\"root\":{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Eight hours in a chair teaches the body some unhelpful lessons: hips that forget how to extend, a back that rounds forward, breathing that stays high in the chest. Pilates is a patient way to unlearn them.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Three to start with\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"extended-heading\",\"version\":1,\"tag\":\"h2\"},{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Bridge: lifts the hips and wakes up the glutes that sitting switches off.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Swimming: a gentle back extension that counters the desk slump.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":2},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Dead bug: deep core control without straining the neck.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":3}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"list\",\"version\":1,\"listType\":\"bullet\",\"start\":1,\"tag\":\"ul\"},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Ten minutes a day, three times a week, is enough to feel a difference within a month. Our small-group classes cap at ten so there is always time for a correction.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"root\",\"version\":1}}",
+      "html": "<p>Eight hours in a chair teaches the body some unhelpful lessons: hips that forget how to extend, a back that rounds forward, breathing that stays high in the chest. Pilates is a patient way to unlearn them.</p><h2 id=\"three-to-start-with\">Three to start with</h2><ul><li>Bridge: lifts the hips and wakes up the glutes that sitting switches off.</li><li>Swimming: a gentle back extension that counters the desk slump.</li><li>Dead bug: deep core control without straining the neck.</li></ul><p>Ten minutes a day, three times a week, is enough to feel a difference within a month. Our small-group classes cap at ten so there is always time for a correction.</p>",
+      "plaintext": "Eight hours in a chair teaches the body some unhelpful lessons: hips that forget how to extend, a back that rounds forward, breathing that stays high in the chest. Pilates is a patient way to unlearn them.\n\nThree to start with\n\nBridge: lifts the hips and wakes up the glutes that sitting switches off.Swimming: a gentle back extension that counters the desk slump.Dead bug: deep core control without straining the neck.\n\nTen minutes a day, three times a week, is enough to feel a difference within a month. Our small-group classes cap at ten so there is always time for a correction.",
+      "feature_image": "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=2000&q=80",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Three mat exercises Daniel teaches in every beginners' class — and why they matter most if you work at a desk.",
+      "reading_time": 1,
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22",
+      "published_at": "2026-11-18 02:22:22"
+     },
+     {
+      "id": "6b0bb68e2bfdc08a18000071",
+      "uuid": "f8f0df87280c2e89af997260df516fdf",
+      "title": "Eating for steady energy, not perfect energy",
+      "slug": "eating-for-steady-energy-not-perfect-energy",
+      "type": "post",
+      "lexical": "{\"root\":{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"When clients ask for more energy, they usually mean fewer crashes. The goal is not a perfect diet — it is a steadier afternoon.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"The everyday plate\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"extended-heading\",\"version\":1,\"tag\":\"h2\"},{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Half vegetables or salad, for volume and fibre.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"A palm of protein, which keeps you full for longer.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":2},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"A fist of slow carbohydrate — grains, potatoes, beans.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":3},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"A thumb of fat, for flavour and to make it satisfying.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":4}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"list\",\"version\":1,\"listType\":\"bullet\",\"start\":1,\"tag\":\"ul\"},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Build lunch that way for a fortnight and notice four o'clock. If it still drags, book a consultation and we will look at sleep, timing and hydration together.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"root\",\"version\":1}}",
+      "html": "<p>When clients ask for more energy, they usually mean fewer crashes. The goal is not a perfect diet — it is a steadier afternoon.</p><h2 id=\"the-everyday-plate\">The everyday plate</h2><ul><li>Half vegetables or salad, for volume and fibre.</li><li>A palm of protein, which keeps you full for longer.</li><li>A fist of slow carbohydrate — grains, potatoes, beans.</li><li>A thumb of fat, for flavour and to make it satisfying.</li></ul><p>Build lunch that way for a fortnight and notice four o'clock. If it still drags, book a consultation and we will look at sleep, timing and hydration together.</p>",
+      "plaintext": "When clients ask for more energy, they usually mean fewer crashes. The goal is not a perfect diet — it is a steadier afternoon.\n\nThe everyday plate\n\nHalf vegetables or salad, for volume and fibre.A palm of protein, which keeps you full for longer.A fist of slow carbohydrate — grains, potatoes, beans.A thumb of fat, for flavour and to make it satisfying.\n\nBuild lunch that way for a fortnight and notice four o'clock. If it still drags, book a consultation and we will look at sleep, timing and hydration together.",
+      "feature_image": "https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=2000&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Ella on the afternoon slump, why breakfast matters less than lunch, and the plate she suggests to almost everyone.",
+      "reading_time": 1,
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22",
+      "published_at": "2026-11-12 02:22:22"
+     },
+     {
+      "id": "6b0bb68e2bfdc08a18000076",
+      "uuid": "69c732c7bb127dbbd51f211485c2929e",
+      "title": "What to expect at your first visit",
+      "slug": "what-to-expect-at-your-first-visit",
+      "type": "post",
+      "lexical": "{\"root\":{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"A first appointment anywhere comes with small unknowns. Here is ours, step by step, so the only thing left to do is relax.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Before you arrive\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"extended-heading\",\"version\":1,\"tag\":\"h2\"},{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"You will get a confirmation email with a link to reschedule or cancel — no phone calls needed.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"A reminder arrives the day before.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":2},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"If anything changes with your health, reply and let us know.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":3}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"list\",\"version\":1,\"listType\":\"bullet\",\"start\":1,\"tag\":\"ul\"},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"On the day\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"extended-heading\",\"version\":1,\"tag\":\"h2\"},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Come ten minutes early. We will offer tea, run through a short consultation and show you to your room. Afterwards there is no rush to leave — the lounge is yours for as long as you like.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"root\",\"version\":1}}",
+      "html": "<p>A first appointment anywhere comes with small unknowns. Here is ours, step by step, so the only thing left to do is relax.</p><h2 id=\"before-you-arrive\">Before you arrive</h2><ul><li>You will get a confirmation email with a link to reschedule or cancel — no phone calls needed.</li><li>A reminder arrives the day before.</li><li>If anything changes with your health, reply and let us know.</li></ul><h2 id=\"on-the-day\">On the day</h2><p>Come ten minutes early. We will offer tea, run through a short consultation and show you to your room. Afterwards there is no rush to leave — the lounge is yours for as long as you like.</p>",
+      "plaintext": "A first appointment anywhere comes with small unknowns. Here is ours, step by step, so the only thing left to do is relax.\n\nBefore you arrive\n\nYou will get a confirmation email with a link to reschedule or cancel — no phone calls needed.A reminder arrives the day before.If anything changes with your health, reply and let us know.\n\nOn the day\n\nCome ten minutes early. We will offer tea, run through a short consultation and show you to your room. Afterwards there is no rush to leave — the lounge is yours for as long as you like.",
+      "feature_image": "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=2000&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "From booking to the moment you leave: everything that happens at your first appointment, so you can simply arrive.",
+      "reading_time": 1,
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22",
+      "published_at": "2026-11-05 02:22:22"
+     },
+     {
+      "id": "6b0bb68e2bfdc08a1800007a",
+      "uuid": "8e23595b2608e16abee83485dd3f4214",
+      "title": "The case for a proper day off",
+      "slug": "the-case-for-a-proper-day-off",
+      "type": "post",
+      "lexical": "{\"root\":{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"A day off spent catching up on errands is not a day off. Real rest has a different shape: unhurried mornings, time outdoors, something for the body and nothing on the calendar after six.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1},{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Leave the phone in another room for the first hour.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Walk somewhere green, without headphones.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":2},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Book something that is purely for you — a treatment, a class, a long lunch.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":3},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Go to bed early, without guilt.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":4}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"list\",\"version\":1,\"listType\":\"bullet\",\"start\":1,\"tag\":\"ul\"},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Try it once a month. You may find the other days get easier too.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"root\",\"version\":1}}",
+      "html": "<p>A day off spent catching up on errands is not a day off. Real rest has a different shape: unhurried mornings, time outdoors, something for the body and nothing on the calendar after six.</p><ul><li>Leave the phone in another room for the first hour.</li><li>Walk somewhere green, without headphones.</li><li>Book something that is purely for you — a treatment, a class, a long lunch.</li><li>Go to bed early, without guilt.</li></ul><p>Try it once a month. You may find the other days get easier too.</p>",
+      "plaintext": "A day off spent catching up on errands is not a day off. Real rest has a different shape: unhurried mornings, time outdoors, something for the body and nothing on the calendar after six.\n\nLeave the phone in another room for the first hour.Walk somewhere green, without headphones.Book something that is purely for you — a treatment, a class, a long lunch.Go to bed early, without guilt.\n\nTry it once a month. You may find the other days get easier too.",
+      "feature_image": "https://images.unsplash.com/photo-1499209974431-9dddcece7f88?w=2000&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Rest is a skill, and like any skill it improves with practice. A few ideas for a day that actually restores you.",
+      "reading_time": 1,
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22",
+      "published_at": "2026-10-27 02:22:22"
+     }
+    ],
+    "posts_tags": [
+     {
+      "id": "6b0bb68e2bfdc08a18000064",
+      "post_id": "6b0bb68e2bfdc08a18000062",
+      "tag_id": "6b0bb68e2bfdc08a18000058",
+      "sort_order": 0
+     },
+     {
+      "id": "6b0bb68e2bfdc08a18000065",
+      "post_id": "6b0bb68e2bfdc08a18000062",
+      "tag_id": "6b0bb68e2bfdc08a1800005a",
+      "sort_order": 1
+     },
+     {
+      "id": "6b0bb68e2bfdc08a18000069",
+      "post_id": "6b0bb68e2bfdc08a18000067",
+      "tag_id": "6b0bb68e2bfdc08a18000058",
+      "sort_order": 0
+     },
+     {
+      "id": "6b0bb68e2bfdc08a1800006a",
+      "post_id": "6b0bb68e2bfdc08a18000067",
+      "tag_id": "6b0bb68e2bfdc08a1800005c",
+      "sort_order": 1
+     },
+     {
+      "id": "6b0bb68e2bfdc08a1800006e",
+      "post_id": "6b0bb68e2bfdc08a1800006c",
+      "tag_id": "6b0bb68e2bfdc08a18000058",
+      "sort_order": 0
+     },
+     {
+      "id": "6b0bb68e2bfdc08a1800006f",
+      "post_id": "6b0bb68e2bfdc08a1800006c",
+      "tag_id": "6b0bb68e2bfdc08a1800005e",
+      "sort_order": 1
+     },
+     {
+      "id": "6b0bb68e2bfdc08a18000073",
+      "post_id": "6b0bb68e2bfdc08a18000071",
+      "tag_id": "6b0bb68e2bfdc08a18000058",
+      "sort_order": 0
+     },
+     {
+      "id": "6b0bb68e2bfdc08a18000074",
+      "post_id": "6b0bb68e2bfdc08a18000071",
+      "tag_id": "6b0bb68e2bfdc08a18000060",
+      "sort_order": 1
+     },
+     {
+      "id": "6b0bb68e2bfdc08a18000078",
+      "post_id": "6b0bb68e2bfdc08a18000076",
+      "tag_id": "6b0bb68e2bfdc08a18000058",
+      "sort_order": 0
+     },
+     {
+      "id": "6b0bb68e2bfdc08a1800007c",
+      "post_id": "6b0bb68e2bfdc08a1800007a",
+      "tag_id": "6b0bb68e2bfdc08a18000058",
+      "sort_order": 0
+     },
+     {
+      "id": "6b0bb68e2bfdc08a1800007d",
+      "post_id": "6b0bb68e2bfdc08a1800007a",
+      "tag_id": "6b0bb68e2bfdc08a1800005a",
+      "sort_order": 1
+     }
+    ],
+    "settings": [
+     {
+      "key": "navigation",
+      "value": "[{\"label\": \"Journal\", \"url\": \"/tag/journal/\"}, {\"label\": \"About\", \"url\": \"/about/\"}, {\"label\": \"Visit\", \"url\": \"/visit/\"}]"
+     },
+     {
+      "key": "secondary_navigation",
+      "value": "[{\"label\": \"Cancellation policy\", \"url\": \"/cancellation-policy/\"}]"
+     }
+    ]
+   }
+  }
+ ]
+}

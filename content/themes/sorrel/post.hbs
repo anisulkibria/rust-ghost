@@ -1,0 +1,81 @@
+{{!< default}}
+{{#post}}
+<article class="sr-post {{post_class}}" style="--tint: {{#if fields.accent}}{{fields.accent}}{{else}}var(--tomato){{/if}}">
+  <header class="sr-post-head">
+    <div class="sr-post-copy">
+      <p class="sr-kicker sr-rise" style="--d:0">{{#if primary_tag}}<a href="{{primary_tag.url}}">{{primary_tag.name}}</a>{{/if}}{{#if fields.course}}<span> · {{fields.course}}</span>{{/if}}{{#if fields.cuisine}}<span> · {{fields.cuisine}}</span>{{/if}}</p>
+      <h1 class="sr-post-title sr-rise" style="--d:1">{{title}}</h1>
+      {{#if custom_excerpt}}<p class="sr-post-standfirst sr-rise" style="--d:2">{{custom_excerpt}}</p>{{/if}}
+      <p class="sr-byline sr-rise" style="--d:3">{{#primary_author}}{{#if profile_image}}<img src="{{img_url profile_image size="xs"}}" alt="">{{/if}}<a href="{{url}}">{{name}}</a>{{/primary_author}}<time datetime="{{date format="YYYY-MM-DD"}}">{{date format="D MMMM YYYY"}}</time></p>
+      {{#if fields.ingredients}}
+      <div class="sr-post-actions sr-rise" style="--d:4">
+        <a class="sr-btn" href="#recipe">Jump to recipe <span aria-hidden="true">↓</span></a>
+        <button type="button" class="sr-btn sr-btn-ghost" data-sr-cook hidden>Cook mode</button>
+        <button type="button" class="sr-btn sr-btn-ghost" data-sr-print hidden>Print</button>
+      </div>
+      {{/if}}
+    </div>
+    {{#if feature_image}}
+    <figure class="sr-post-hero sr-rise" style="--d:1">
+      <img srcset="{{img_url feature_image size="m"}} 900w, {{img_url feature_image size="l"}} 1400w, {{img_url feature_image size="xl"}} 2000w" sizes="(max-width: 900px) 94vw, 52vw" src="{{img_url feature_image size="l"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}">
+      <span class="sr-stamps">{{#if fields.vegan}}<span class="sr-stamp">Vegan</span>{{/if}}{{#unless fields.vegan}}{{#if fields.vegetarian}}<span class="sr-stamp">Vegetarian</span>{{/if}}{{/unless}}{{#if fields.gluten_free}}<span class="sr-stamp sr-stamp-alt">Gluten-free</span>{{/if}}</span>
+      {{#if feature_image_caption}}<figcaption>{{{feature_image_caption}}}</figcaption>{{/if}}
+    </figure>
+    {{/if}}
+  </header>
+
+  {{#if fields.cook_time}}
+  <dl class="sr-strip" data-sr-strip>
+    <div><dt>Prep</dt><dd>{{fields.prep_time}}<small>min</small></dd></div>
+    <div><dt>Cook</dt><dd>{{fields.cook_time}}<small>min</small></dd></div>
+    <div class="sr-strip-total"><dt>Ready in</dt><dd data-sr-dial data-prep="{{fields.prep_time}}" data-cook="{{fields.cook_time}}"><b data-sr-total>{{fields.cook_time}}</b><small>min</small></dd></div>
+    {{#if fields.servings}}<div><dt>Serves</dt><dd>{{fields.servings}}</dd></div>{{/if}}
+    {{#if fields.difficulty}}<div><dt>Level</dt><dd class="sr-level" data-level="{{fields.difficulty}}"><i></i><i></i><i></i><span>{{fields.difficulty}}</span></dd></div>{{/if}}
+    {{#if fields.season}}<div><dt>Season</dt><dd class="sr-strip-word">{{fields.season}}</dd></div>{{/if}}
+  </dl>
+  {{/if}}
+
+  {{#if @custom.recipe_first}}{{> "recipe"}}{{/if}}
+
+  {{#if html}}
+  <section class="sr-story">
+    {{#if fields.ingredients}}<p class="sr-kicker sr-story-kicker">The story</p>{{/if}}
+    <div class="sr-content gh-content">{{content}}</div>
+  </section>
+  {{/if}}
+
+  {{#unless @custom.recipe_first}}{{> "recipe"}}{{/unless}}
+
+  {{#if tags}}<footer class="sr-post-tags">{{#foreach tags}}<a class="sr-chip" href="{{url}}">{{name}}</a>{{/foreach}}</footer>{{/if}}
+
+  {{#if fields.ingredients}}
+  <script type="application/json" id="sr-recipe-data">{{{json fields}}}</script>
+  <script type="application/json" id="sr-recipe-meta">{{{json name=title image=feature_image published=published_at url=url}}}</script>
+  {{/if}}
+</article>
+
+{{#if primary_tag}}
+{{#get "posts" filter="tags:{{primary_tag.slug}}+id:-{{id}}" limit="3" include="tags"}}
+{{#if posts}}
+<section class="sr-more" aria-labelledby="sr-more-title">
+  <h2 id="sr-more-title" class="sr-section-title">You might cook next</h2>
+  <div class="sr-grid sr-grid-three">{{#foreach posts}}{{> "card"}}{{/foreach}}</div>
+</section>
+{{/if}}
+{{/get}}
+{{/if}}
+{{/post}}
+
+<dialog class="sr-cook" data-sr-cook-dialog aria-label="Cook mode">
+  <div class="sr-cook-top">
+    <p class="sr-kicker" data-sr-cook-progress></p>
+    <button type="button" class="sr-icon" data-sr-cook-close aria-label="Close cook mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z" fill="currentColor"/></svg></button>
+  </div>
+  <p class="sr-cook-step" data-sr-cook-step></p>
+  <div class="sr-cook-nav">
+    <button type="button" class="sr-btn sr-btn-ghost" data-sr-cook-prev>← Back</button>
+    <div class="sr-cook-dots" data-sr-cook-dots></div>
+    <button type="button" class="sr-btn" data-sr-cook-next>Next →</button>
+  </div>
+  <p class="sr-cook-hint">The screen stays awake while you cook. Use ← → to move.</p>
+</dialog>

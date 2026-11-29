@@ -1,0 +1,20 @@
+{
+ "vuuut": {
+  "theme": "earshot",
+  "title": "Podcast",
+  "description": "The Open Workshop show: 11 episodes, hosts, guests, sponsors and reviews.",
+  "tools": [
+   "podcast"
+  ],
+  "theme_settings": {}
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1795000000000,
+    "version": "6.0.0"
+   },
+   "data": {}
+  }
+ ]
+}

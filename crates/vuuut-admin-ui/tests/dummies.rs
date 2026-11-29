@@ -69,9 +69,13 @@ async fn fixture_with_theme(theme: &str) -> Fixture {
         ("title".into(), serde_json::json!("Dummy content test")),
         ("timezone".into(), serde_json::json!("Etc/UTC")),
     ]));
+    // The bundled themes are the installed themes, so their demo folders
+    // are what Theme demo content offers.
+    let content = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content");
     let config = serde_json::from_value(serde_json::json!({
         "url": ORIGIN, "server": {},
-        "database": {"connection": {"filename": ":memory:"}}, "paths": {}
+        "database": {"connection": {"filename": ":memory:"}},
+        "paths": {"contentPath": content.to_string_lossy()}
     }))
     .unwrap();
     let routes = vuuut_routing::routes_yaml::parse_routes_yaml(
@@ -205,40 +209,119 @@ async fn batch_id(f: &Fixture, kind: &str) -> String {
 }
 
 #[tokio::test]
-async fn podcast_and_portfolio_samples_load_from_dummy_content() {
+async fn podcast_and_portfolio_samples_load_from_tool_content() {
     let f = fixture().await;
     let cookie = f.session().await;
     let page = send(&f.state, "GET", BASE, Some(&cookie), None, None).await;
     assert_eq!(page.status, StatusCode::OK);
-    for sample in ["podcast", "portfolio-personal", "portfolio-studio"] {
-        assert!(page.body.contains(&format!(r#"name="sample" value="{sample}""#)));
+    for tool in ["store", "directory", "courses", "booking", "podcast", "portfolio"] {
+        assert!(page.body.contains(&format!(r#"name="tool" value="{tool}""#)), "{tool} card");
     }
+    assert!(page.body.contains(r#"<option value="studio">Studio</option>"#));
 
-    let forbidden = send(&f.state, "POST", "/dummies/sample/", Some(&cookie), Some("https://other.test"), Some(&[("sample", "podcast")])).await;
+    let forbidden = send(&f.state, "POST", "/dummies/tool/", Some(&cookie), Some("https://other.test"), Some(&[("tool", "podcast")])).await;
     assert_eq!(forbidden.status, StatusCode::FORBIDDEN);
-    let invalid = submit(&f, &cookie, "sample", &[("sample", "unknown")]).await;
-    assert!(invalid.flash().contains("Choose a podcast or portfolio sample"));
+    let invalid = submit(&f, &cookie, "tool", &[("tool", "unknown")]).await;
+    assert!(invalid.flash().contains("Choose one of the tools"));
 
-    let podcast = &[("sample", "podcast")];
-    let loaded = submit(&f, &cookie, "sample", podcast).await;
+    let podcast = &[("tool", "podcast")];
+    let loaded = submit(&f, &cookie, "tool", podcast).await;
     assert!(loaded.location.starts_with("/ghost/dummies/?ok="), "{}", loaded.location);
     assert!(loaded.flash().contains("11 episodes"));
     assert!(f.state.settings.get_bool(vuuut_core::podcast::SETTING_ENABLED));
     let shows = vuuut_db::repos::podcast::shows(&f.state.db, false).await;
     assert_eq!(shows.len(), 1);
     assert_eq!(shows[0].title, "Open Workshop");
-    assert!(submit(&f, &cookie, "sample", podcast).await.flash().contains("already"));
+    assert!(submit(&f, &cookie, "tool", podcast).await.flash().contains("already"));
 
-    for (f, sample, name) in [(f, "portfolio-personal", "Lena Hart"), (fixture().await, "portfolio-studio", "Harbour Lane")] {
+    for (f, variant, name) in [(f, "personal", "Lena Hart"), (fixture().await, "studio", "Harbour Lane")] {
         let cookie = f.session().await;
-        let fields = &[("sample", sample)];
-        let loaded = submit(&f, &cookie, "sample", fields).await;
+        let fields = &[("tool", "portfolio"), ("variant", variant)];
+        let loaded = submit(&f, &cookie, "tool", fields).await;
         assert!(loaded.location.starts_with("/ghost/dummies/?ok="), "{}", loaded.location);
         assert!(loaded.flash().contains("6 projects"));
         assert!(f.state.settings.get_bool(vuuut_core::portfolio::SETTING_ENABLED));
         assert_eq!(f.state.settings.get_str(vuuut_core::portfolio::SETTING_NAME).as_deref(), Some(name));
-        assert!(submit(&f, &cookie, "sample", fields).await.flash().contains("already"));
+        assert!(submit(&f, &cookie, "tool", fields).await.flash().contains("already"));
     }
+}
+
+#[tokio::test]
+async fn tool_samples_are_recorded_batches_with_the_numbers_asked_for() {
+    use vuuut_core::dummies::Kind;
+    use vuuut_db::repos::dummies;
+    let f = fixture().await;
+    let db = &f.state.db;
+    let cookie = f.session().await;
+
+    let store = submit(&f, &cookie, "tool", &[("tool", "store"), ("count", "3")]).await;
+    assert_eq!(store.flash(), "Generated 3 products.");
+    let booking = submit(&f, &cookie, "tool", &[("tool", "booking"), ("count", "999")]).await;
+    assert!(booking.flash().contains("8 bookable services"), "{}", booking.flash());
+    assert!(booking.flash().contains("1 menu link"), "{}", booking.flash());
+
+    let batches = dummies::batches(db).await;
+    let labels: Vec<&str> = batches.iter().map(|b| b.label.as_str()).collect();
+    assert!(labels.contains(&"tool:store") && labels.contains(&"tool:booking"), "{labels:?}");
+    let store_batch = batches.iter().find(|b| b.label == "tool:store").unwrap();
+    assert_eq!(store_batch.remaining, vec![(Kind::Products, 3)]);
+
+    let page = send(&f.state, "GET", BASE, Some(&cookie), None, None).await;
+    assert!(page.body.contains("Store products</h3>"));
+    assert!(page.body.contains("Booking business</h3>"));
+    assert!(page.body.contains(r#"<span class="chip tonal">Loaded</span>"#));
+
+    let removed = submit(&f, &cookie, "remove", &[("batch", &store_batch.id)]).await;
+    assert_eq!(removed.flash(), "Removed 3 dummy items.");
+    let products: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_products").fetch_one(db).await.unwrap();
+    assert_eq!(products, 0);
+}
+
+#[tokio::test]
+async fn installed_themes_with_demo_folders_are_offered_and_install_as_one_batch() {
+    use serde_json::json;
+    use vuuut_core::dummies::Kind;
+    use vuuut_db::repos::{dummies, posts};
+
+    let f = fixture().await; // Atrium is active.
+    let db = &f.state.db;
+    let cookie = f.session().await;
+    let page = send(&f.state, "GET", BASE, Some(&cookie), None, None).await;
+    for theme in ["atrium", "lantern", "handbook", "plinth", "earshot"] {
+        assert!(page.body.contains(&format!(r#"name="theme" value="{theme}""#)), "{theme} card");
+    }
+    let atrium_card = page.body.find(r#"value="atrium""#).unwrap();
+    assert!(atrium_card < page.body.find(r#"value="broadsheet""#).unwrap(), "the active theme comes first");
+    assert!(page.body.contains("Booking sample"));
+
+    let unknown = submit(&f, &cookie, "theme", &[("theme", "../atrium")]).await;
+    assert!(unknown.flash().contains("no demo content"));
+
+    let nav = json!([{"label":"Home","url":"/"}]);
+    f.state.settings.set(db, "navigation", &nav).await.unwrap();
+    // The fixture already has an About page: it is kept and linked.
+    let installed = submit(&f, &cookie, "theme", &[("theme", "atrium"), ("images", "1")]).await;
+    let flash = installed.flash();
+    assert!(flash.starts_with("Installed "), "{flash}");
+    assert!(flash.contains("8 bookable services") && flash.contains("6 posts") && flash.contains("2 pages"), "{flash}");
+
+    let batches = dummies::batches(db).await;
+    assert_eq!(batches.len(), 1);
+    assert_eq!(batches[0].label, "theme:atrium");
+    assert!(batches[0].remaining.contains(&(Kind::Services, 8)));
+    let custom = f.state.settings.get("custom_theme_settings").unwrap();
+    assert_eq!(custom["atrium"]["visit_phone"], "+44 117 496 0123");
+    let menu = f.state.settings.get("navigation").unwrap();
+    let urls: Vec<&str> = menu.as_array().unwrap().iter().filter_map(|l| l["url"].as_str()).collect();
+    assert_eq!(urls, vec!["/", "/tag/journal/", "/about/", "/visit/"], "the theme's own menu, no tool link");
+    assert!(posts::find_by_slug(db, "visit", "page", true).await.unwrap().is_some());
+
+    assert!(submit(&f, &cookie, "theme", &[("theme", "atrium")]).await.flash().contains("Nothing new"));
+    assert_eq!(dummies::batches(db).await.len(), 1);
+    let removed = submit(&f, &cookie, "remove", &[("batch", "all")]).await;
+    assert!(removed.flash().starts_with("Removed "), "{}", removed.flash());
+    assert!(posts::find_by_slug(db, "visit", "page", true).await.unwrap().is_none());
+    assert_eq!(f.state.settings.get("navigation"), Some(nav));
 }
 
 #[tokio::test]
@@ -250,20 +333,18 @@ async fn handbook_demo_renders_reuses_existing_content_and_can_be_removed() {
     let f = fixture_with_theme("handbook").await;
     let db = &f.state.db;
     let cookie = f.session().await;
-    let page = send(&f.state, "GET", BASE, Some(&cookie), None, None).await;
-    assert!(page.body.contains(r#"name="demo" value="documentation""#));
 
     let nav = json!([{"label":"Home","url":"/"}]);
     f.state.settings.set(db, "navigation", &nav).await.unwrap();
     f.state.settings.set(db, "custom_theme_settings", &json!({"handbook":{"hero_heading":"Welcome"}})).await.unwrap();
     let publishing = tags::insert(db, &tags::NewTag { name: "Publishing".into(), ..Default::default() }).await.unwrap();
 
-    let demo = &[("demo", "documentation")];
-    let generated = submit(&f, &cookie, "demo", demo).await;
-    assert_eq!(generated.flash(), "Generated 5 tags, 15 posts, 1 page and 2 menu links.");
+    let demo = &[("theme", "handbook")];
+    let generated = submit(&f, &cookie, "theme", demo).await;
+    assert_eq!(generated.flash(), "Installed 5 tags, 1 author, 15 posts, 1 page and 2 menu links.");
     let batches = dummies::batches(db).await;
     assert_eq!(batches.len(), 1);
-    assert_eq!(batches[0].label, "demo:documentation");
+    assert_eq!(batches[0].label, "theme:handbook");
     assert!(batches[0].remaining.contains(&(Kind::Posts, 15)));
     let custom = f.state.settings.get("custom_theme_settings").unwrap();
     assert_eq!(custom["handbook"]["hero_heading"], "Welcome");
@@ -279,12 +360,12 @@ async fn handbook_demo_renders_reuses_existing_content_and_can_be_removed() {
     assert!(html.find("Create your publication").unwrap() < html.find("Plan your handbook").unwrap());
     assert!(html.contains("/about-handbook/"));
 
-    assert!(submit(&f, &cookie, "demo", demo).await.flash().contains("Nothing new"));
+    assert!(submit(&f, &cookie, "theme", demo).await.flash().contains("Nothing new"));
     assert_eq!(dummies::batches(db).await.len(), 1);
     sqlx::query("UPDATE posts SET title = 'My own publishing guide' WHERE slug = 'write-a-step-by-step-guide'")
         .execute(db).await.unwrap();
     let removed = submit(&f, &cookie, "remove", &[("batch", &batches[0].id)]).await;
-    assert!(removed.flash().contains("Kept 1"), "{}", removed.flash());
+    assert!(removed.flash().contains("Kept 2"), "the edited guide and its author: {}", removed.flash());
     assert!(dummies::batches(db).await.is_empty());
     assert!(posts::find_by_slug(db, "create-your-publication", "post", true).await.unwrap().is_none());
     assert!(posts::find_by_slug(db, "write-a-step-by-step-guide", "post", true).await.unwrap().is_some());
@@ -293,7 +374,21 @@ async fn handbook_demo_renders_reuses_existing_content_and_can_be_removed() {
 }
 
 #[tokio::test]
-async fn full_demo_generates_every_kind_and_removes_only_its_own_content() {
+async fn a_themes_product_csv_installs_as_store_products() {
+    use vuuut_core::dummies::Kind;
+    let f = fixture_with_theme("plinth").await;
+    let cookie = f.session().await;
+    let installed = submit(&f, &cookie, "theme", &[("theme", "plinth")]).await;
+    assert!(installed.flash().contains(" products"), "{}", installed.flash());
+    let batches = vuuut_db::repos::dummies::batches(&f.state.db).await;
+    let products = batches[0].remaining.iter().find(|(k, _)| *k == Kind::Products).map(|(_, n)| *n).unwrap_or(0);
+    assert!(products > 0);
+    let images: String = sqlx::query_scalar("SELECT images FROM ecom_products LIMIT 1").fetch_one(&f.state.db).await.unwrap();
+    assert!(images == "[]" || images.is_empty(), "Photos unchecked leaves pictures out: {images}");
+}
+
+#[tokio::test]
+async fn core_demo_generates_only_site_content_and_removes_only_its_own() {
     use vuuut_core::dummies::Kind;
     let f = fixture().await;
     let db = &f.state.db;
@@ -333,7 +428,7 @@ async fn full_demo_generates_every_kind_and_removes_only_its_own_content() {
         }
         let expected = match kind {
             Kind::Pages => 4,      // The installation already has an About page.
-            Kind::Navigation => 6, // The five demo pages across both menus, and Places.
+            Kind::Navigation => 5, // The five demo pages across both menus.
             _ => i64::from(kind.full()),
         };
         assert_eq!(actual.map_or(0, |(_, count)| *count), expected, "{kind:?}");
@@ -350,11 +445,12 @@ async fn full_demo_generates_every_kind_and_removes_only_its_own_content() {
         .await
         .unwrap();
     assert_eq!(disabled, 40);
-    let live: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM directory_listings WHERE status = 'published' AND hours <> '' AND gallery <> ''")
-        .fetch_one(db)
-        .await
-        .unwrap();
-    assert_eq!(live, 24, "every demo place is live with hours and photos");
+    for table in ["ecom_products", "directory_listings", "directory_categories", "lms_courses", "booking_services"] {
+        let n: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table}")).fetch_one(db).await.unwrap();
+        assert_eq!(n, 0, "core dummy content makes no {table}");
+    }
+    let page = get(&cookie).await.body;
+    assert!(page.contains("Core dummy content</h2>") && !page.contains("Full demo site"));
     assert!(get(&cookie).await.body.contains("Remove all dummy content"));
 
     let removal = submit(&f, &cookie, "remove", &[("batch", "all")]).await;
@@ -364,8 +460,6 @@ async fn full_demo_generates_every_kind_and_removes_only_its_own_content() {
         removal.flash()
     );
     assert!(vuuut_db::repos::dummies::totals(db).await.is_empty());
-    let places: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM directory_listings").fetch_one(db).await.unwrap();
-    assert_eq!(places, 0, "the demo's directory goes with it");
     let original_pages: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM posts WHERE slug = 'about' OR slug = 'coming-soon'",
     )

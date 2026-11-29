@@ -1,0 +1,178 @@
+{
+ "vuuut": {
+  "theme": "lantern",
+  "title": "Online academy",
+  "description": "Seven complete courses with lessons, quizzes, students and reviews, paid courses in the store, plus a learning journal, an About page and the menu.",
+  "tools": [
+   "courses"
+  ],
+  "theme_settings": {}
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1795000000000,
+    "version": "6.0.0"
+   },
+   "data": {
+    "tags": [
+     {
+      "id": "6b0bb68eb63563224b00018d",
+      "name": "Learning",
+      "slug": "learning",
+      "description": "Notes on studying well, from the people who teach here.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#c9822b",
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22"
+     },
+     {
+      "id": "6b0bb68eb63563224b00018f",
+      "name": "Study skills",
+      "slug": "study-skills",
+      "description": "Techniques that make learning stick.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#3e6fb0",
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22"
+     },
+     {
+      "id": "6b0bb68eb63563224b000191",
+      "name": "Careers",
+      "slug": "careers",
+      "description": "Turning new skills into new work.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#4b8a6b",
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22"
+     }
+    ],
+    "posts": [
+     {
+      "id": "6b0bb68eb63563224b0001a2",
+      "uuid": "137b6d9eda0011077c3901c4e5d27481",
+      "title": "About",
+      "slug": "about",
+      "type": "page",
+      "lexical": "{\"root\":{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"We make practical, self-paced courses taught by people who do the work every day. Every course has short lessons, quizzes that help it stick and a certificate when you finish.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"How it works\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"extended-heading\",\"version\":1,\"tag\":\"h2\"},{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Start with a free preview lesson.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Learn at your own pace, on any device.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":2},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Earn a certificate you can share.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":3}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"list\",\"version\":1,\"listType\":\"bullet\",\"start\":1,\"tag\":\"ul\"}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"root\",\"version\":1}}",
+      "html": "<p>We make practical, self-paced courses taught by people who do the work every day. Every course has short lessons, quizzes that help it stick and a certificate when you finish.</p><h2 id=\"how-it-works\">How it works</h2><ul><li>Start with a free preview lesson.</li><li>Learn at your own pace, on any device.</li><li>Earn a certificate you can share.</li></ul>",
+      "plaintext": "We make practical, self-paced courses taught by people who do the work every day. Every course has short lessons, quizzes that help it stick and a certificate when you finish.\n\nHow it works\n\nStart with a free preview lesson.Learn at your own pace, on any device.Earn a certificate you can share.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Practical courses, taught by people who do the work.",
+      "reading_time": 1,
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22",
+      "published_at": "2026-11-29 05:22:22"
+     },
+     {
+      "id": "6b0bb68eb63563224b000193",
+      "uuid": "2bb2dce0afec292494bf9dc145843383",
+      "title": "How to actually finish an online course",
+      "slug": "how-to-actually-finish-an-online-course",
+      "type": "post",
+      "lexical": "{\"root\":{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"The courses people finish are rarely the easiest ones. They are the ones that became part of the week.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1},{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Pick a fixed slot — the same two evenings — and protect it like a meeting.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Stop mid-lesson, so the next session starts with momentum.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":2},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Do the quizzes even when they are optional: recall is how memory forms.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":3},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Tell someone what you are learning. Explaining is the best revision.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":4}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"list\",\"version\":1,\"listType\":\"bullet\",\"start\":1,\"tag\":\"ul\"}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"root\",\"version\":1}}",
+      "html": "<p>The courses people finish are rarely the easiest ones. They are the ones that became part of the week.</p><ul><li>Pick a fixed slot — the same two evenings — and protect it like a meeting.</li><li>Stop mid-lesson, so the next session starts with momentum.</li><li>Do the quizzes even when they are optional: recall is how memory forms.</li><li>Tell someone what you are learning. Explaining is the best revision.</li></ul>",
+      "plaintext": "The courses people finish are rarely the easiest ones. They are the ones that became part of the week.\n\nPick a fixed slot — the same two evenings — and protect it like a meeting.Stop mid-lesson, so the next session starts with momentum.Do the quizzes even when they are optional: recall is how memory forms.Tell someone what you are learning. Explaining is the best revision.",
+      "feature_image": "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=2000&q=80",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Most online courses are never finished. Four small habits that change that — none of which need more willpower.",
+      "reading_time": 1,
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22",
+      "published_at": "2026-11-26 02:22:22"
+     },
+     {
+      "id": "6b0bb68eb63563224b000198",
+      "uuid": "793c0e8ae529f88dba583c3404c59687",
+      "title": "Spaced repetition, explained in five minutes",
+      "slug": "spaced-repetition-explained-in-five-minutes",
+      "type": "post",
+      "lexical": "{\"root\":{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"We forget most of what we learn within days, unless we meet it again just as it begins to fade. Each review then lasts longer than the one before.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Using it in practice\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"extended-heading\",\"version\":1,\"tag\":\"h2\"},{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Review a lesson the next day.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Then after three days.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":2},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Then after a week, and a month.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":3}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"list\",\"version\":1,\"listType\":\"bullet\",\"start\":1,\"tag\":\"ul\"},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Drip-scheduled courses on this site release lessons on a similar rhythm, so the spacing happens without you planning it.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"root\",\"version\":1}}",
+      "html": "<p>We forget most of what we learn within days, unless we meet it again just as it begins to fade. Each review then lasts longer than the one before.</p><h2 id=\"using-it-in-practice\">Using it in practice</h2><ul><li>Review a lesson the next day.</li><li>Then after three days.</li><li>Then after a week, and a month.</li></ul><p>Drip-scheduled courses on this site release lessons on a similar rhythm, so the spacing happens without you planning it.</p>",
+      "plaintext": "We forget most of what we learn within days, unless we meet it again just as it begins to fade. Each review then lasts longer than the one before.\n\nUsing it in practice\n\nReview a lesson the next day.Then after three days.Then after a week, and a month.\n\nDrip-scheduled courses on this site release lessons on a similar rhythm, so the spacing happens without you planning it.",
+      "feature_image": "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=2000&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Why reviewing a little, at growing intervals, beats a long cram — and how our courses build it in for you.",
+      "reading_time": 1,
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22",
+      "published_at": "2026-11-20 02:22:22"
+     },
+     {
+      "id": "6b0bb68eb63563224b00019d",
+      "uuid": "a6a4734dcc6f0033f076d1ba63065291",
+      "title": "Building a portfolio while you learn",
+      "slug": "building-a-portfolio-while-you-learn",
+      "type": "post",
+      "lexical": "{\"root\":{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Employers want to see what you can do, not just what you have completed. The good news: you are already making the evidence.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1},{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Keep every assignment, and write three sentences on the decisions behind it.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Pick your best three and polish them after the course ends.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":2},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Share your certificate link alongside the work, not instead of it.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"listitem\",\"version\":1,\"value\":3}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"list\",\"version\":1,\"listType\":\"bullet\",\"start\":1,\"tag\":\"ul\"}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"root\",\"version\":1}}",
+      "html": "<p>Employers want to see what you can do, not just what you have completed. The good news: you are already making the evidence.</p><ul><li>Keep every assignment, and write three sentences on the decisions behind it.</li><li>Pick your best three and polish them after the course ends.</li><li>Share your certificate link alongside the work, not instead of it.</li></ul>",
+      "plaintext": "Employers want to see what you can do, not just what you have completed. The good news: you are already making the evidence.\n\nKeep every assignment, and write three sentences on the decisions behind it.Pick your best three and polish them after the course ends.Share your certificate link alongside the work, not instead of it.",
+      "feature_image": "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=2000&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Every assignment can become a portfolio piece. How past students turned coursework into interviews.",
+      "reading_time": 1,
+      "created_at": "2026-11-29 05:22:22",
+      "updated_at": "2026-11-29 05:22:22",
+      "published_at": "2026-11-13 02:22:22"
+     }
+    ],
+    "posts_tags": [
+     {
+      "id": "6b0bb68eb63563224b000195",
+      "post_id": "6b0bb68eb63563224b000193",
+      "tag_id": "6b0bb68eb63563224b00018d",
+      "sort_order": 0
+     },
+     {
+      "id": "6b0bb68eb63563224b000196",
+      "post_id": "6b0bb68eb63563224b000193",
+      "tag_id": "6b0bb68eb63563224b00018f",
+      "sort_order": 1
+     },
+     {
+      "id": "6b0bb68eb63563224b00019a",
+      "post_id": "6b0bb68eb63563224b000198",
+      "tag_id": "6b0bb68eb63563224b00018d",
+      "sort_order": 0
+     },
+     {
+      "id": "6b0bb68eb63563224b00019b",
+      "post_id": "6b0bb68eb63563224b000198",
+      "tag_id": "6b0bb68eb63563224b00018f",
+      "sort_order": 1
+     },
+     {
+      "id": "6b0bb68eb63563224b00019f",
+      "post_id": "6b0bb68eb63563224b00019d",
+      "tag_id": "6b0bb68eb63563224b00018d",
+      "sort_order": 0
+     },
+     {
+      "id": "6b0bb68eb63563224b0001a0",
+      "post_id": "6b0bb68eb63563224b00019d",
+      "tag_id": "6b0bb68eb63563224b000191",
+      "sort_order": 1
+     }
+    ],
+    "settings": [
+     {
+      "key": "navigation",
+      "value": "[{\"label\": \"Courses\", \"url\": \"/courses/\"}, {\"label\": \"Learning\", \"url\": \"/tag/learning/\"}, {\"label\": \"About\", \"url\": \"/about/\"}]"
+     }
+    ]
+   }
+  }
+ ]
+}

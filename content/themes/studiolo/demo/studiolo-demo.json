@@ -1,0 +1,20 @@
+{
+ "vuuut": {
+  "theme": "studiolo",
+  "title": "Studio portfolio",
+  "description": "The Harbour Lane studio: six projects, services, clients and a team.",
+  "tools": [
+   "portfolio-studio"
+  ],
+  "theme_settings": {}
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1795000000000,
+    "version": "6.0.0"
+   },
+   "data": {}
+  }
+ ]
+}

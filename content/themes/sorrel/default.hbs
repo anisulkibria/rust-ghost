@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="{{@site.locale}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{meta_title}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&amp;family=Martian+Mono:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&amp;display=swap">
+<link rel="stylesheet" href="{{asset "css/screen.css"}}">
+<script>try{var t=localStorage.getItem('sorrel-scheme');if(t)document.documentElement.dataset.scheme=t;}catch(e){}</script>
+{{ghost_head}}
+</head>
+<body class="{{body_class}}">
+<a class="sr-skip" href="#main">Skip to content</a>
+<svg width="0" height="0" class="sr-defs" aria-hidden="true"><filter id="sr-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .1  0 0 0 0 .08  0 0 0 0 .06  0 0 0 .55 0"/></filter></svg>
+{{> "header"}}
+<main id="main" class="sr-main">
+{{{body}}}
+</main>
+{{> "footer"}}
+<script src="{{asset "js/sorrel.js"}}" defer></script>
+{{ghost_foot}}
+</body>
+</html>

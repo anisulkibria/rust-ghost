@@ -69,6 +69,11 @@ pub(crate) struct EditorForm {
     /// see [`vuuut_api::collision`]. Absent on a hand-made request, which
     /// skips the check the same way Ghost's does.
     pub(crate) updated_at: Option<String>,
+    /// Tools → Custom fields: the groups whose panels this form carried
+    /// (`_cfg`), and every `cf__<key>` value. A form without panels leaves
+    /// the post's values alone; see [`crate::fields::saved_values`].
+    pub(crate) cf_groups: Vec<String>,
+    pub(crate) cf_values: Vec<(String, String)>,
 }
 
 impl EditorForm {
@@ -133,6 +138,16 @@ impl EditorForm {
                 "authors" => {
                     if !value.trim().is_empty() {
                         form.authors.push(value);
+                    }
+                }
+                "_cfg" => {
+                    if vuuut_core::ids::is_objectid(value.trim()) && form.cf_groups.len() < 100 {
+                        form.cf_groups.push(value.trim().to_string());
+                    }
+                }
+                key if key.starts_with("cf__") => {
+                    if form.cf_values.len() < 2000 {
+                        form.cf_values.push((key["cf__".len()..].to_string(), value));
                     }
                 }
                 _ => {}
@@ -223,6 +238,7 @@ pub(crate) fn form_to_new(form: &EditorForm, post_type: &str) -> repos::posts::N
         tag_ids: form.tags.clone(),
         tier_ids: form.tiers.clone(),
         reading_time,
+        custom_fields: None,
     }
 }
 
@@ -432,6 +448,11 @@ pub(crate) async fn editor_create_impl(state: &AppState, headers: &HeaderMap, mu
         && action.sends_email()
         && (form.status == "published" || action == PublishAction::EmailOnly);
     let mut new = form_to_new(&form, post_type);
+    let publishing = matches!(schedule, Scheduling::At(_)) || matches!(form.status.as_str(), "published") || action == PublishAction::EmailOnly;
+    match crate::fields::saved_values(&state.db, post_type, &serde_json::Value::Null, &form.cf_groups, &form.cf_values, publishing).await {
+        Ok(values) => new.custom_fields = values.map(|v| v.to_string()),
+        Err(message) => return editor_error_json(&message, StatusCode::UNPROCESSABLE_ENTITY),
+    }
     // `status_for` turns an email-only post into Ghost's `sent`, which is
     // where it lands when it actually goes out, not while it waits.
     new.status = match schedule {
@@ -1644,7 +1665,20 @@ pub(crate) async fn editor_save(State(state): State<AppState>, Path(id): Path<St
                 .then(|| vuuut_core::locales::normalise(code).unwrap_or_default())
                 .unwrap_or_default(),
         }),
+        custom_fields: None,
     };
+    // Tools → Custom fields: checked against their definitions, merged into
+    // what the post holds, and asked for when the post is (or stays) out.
+    let mut changes = changes;
+    let stays_out = match changes.status.as_deref() {
+        Some(s) => matches!(s, "published" | "scheduled" | "sent"),
+        None => already_out,
+    };
+    let existing_values = existing.as_ref().map(|p| p.custom_fields.clone()).unwrap_or_default();
+    match crate::fields::saved_values(&state.db, &post_type, &existing_values, &form.cf_groups, &form.cf_values, stays_out).await {
+        Ok(values) => changes.custom_fields = values.map(|v| v.to_string()),
+        Err(message) => return editor_error_json(&message, StatusCode::UNPROCESSABLE_ENTITY),
+    }
     let json_mode = wants_json(&headers);
     match repos::posts::update(&state.db, &id, &changes).await {
         Ok(post) => {

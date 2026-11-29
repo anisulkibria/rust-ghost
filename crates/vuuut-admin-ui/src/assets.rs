@@ -88,6 +88,9 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
         "checkout-design.js" => include_str!("../assets/checkout-design.js"),
         "analytics-map.js" => include_str!("../assets/analytics-map.js"),
         "tools-editor.js" => include_str!("../assets/tools-editor.js"),
+        // Tools → Custom fields: the group editor's rows and the post
+        // editor's field panels (tag-only groups, image upload, colours).
+        "custom-fields.js" => include_str!("../assets/custom-fields.js"),
         "tools-finder.js" => include_str!("../assets/tools-finder.js"),
         "workflows-board.js" => include_str!("../assets/workflows-board.js"),
         // Tools → Page Builder: the visual editor and its own stylesheet.

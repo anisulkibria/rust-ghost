@@ -1113,6 +1113,7 @@ pub(crate) const SITE_TABLES: &[&str] = &[
     // Responses are visitors' personal data, so deleting the site deletes
     // them; children first, so it holds whether or not the engine cascades.
     "form_submissions", "forms",
+    "custom_field_groups",
     // Leads are the same kind of thing: addresses people handed over. The
     // popups go with them, children first.
     "popup_leads", "popups",

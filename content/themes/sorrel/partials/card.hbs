@@ -1,0 +1,17 @@
+{{!-- One recipe. Everything on it but the title and picture is a custom field
+     (Tools → Custom fields → Recipe); the data-* attributes are what the
+     filters read. --}}
+<article class="sr-card{{#if featured}} is-featured{{/if}}" style="--tint: {{#if fields.accent}}{{fields.accent}}{{else}}var(--tomato){{/if}}" data-recipe data-course="{{fields.course}}" data-season="{{fields.season}}" data-prep="{{fields.prep_time}}" data-cook="{{fields.cook_time}}" data-level="{{fields.difficulty}}" data-diet="{{#if fields.vegetarian}} vegetarian{{/if}}{{#if fields.vegan}} vegan vegetarian{{/if}}{{#if fields.gluten_free}} gluten-free{{/if}}">
+  <a class="sr-card-link" href="{{url}}">
+    <figure class="sr-card-img">
+      {{#if feature_image}}<img srcset="{{img_url feature_image size="s"}} 480w, {{img_url feature_image size="m"}} 900w" sizes="(max-width: 700px) 92vw, 30vw" src="{{img_url feature_image size="m"}}" alt="{{title}}" loading="lazy">{{else}}<span class="sr-card-noimg">{{> "leaf"}}</span>{{/if}}
+      <span class="sr-stamps">{{#if fields.vegan}}<span class="sr-stamp">Vegan</span>{{/if}}{{#unless fields.vegan}}{{#if fields.vegetarian}}<span class="sr-stamp">Veggie</span>{{/if}}{{/unless}}{{#if fields.gluten_free}}<span class="sr-stamp sr-stamp-alt">GF</span>{{/if}}</span>
+      {{#if fields.cook_time}}<span class="sr-dial" data-sr-dial data-prep="{{fields.prep_time}}" data-cook="{{fields.cook_time}}"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="sr-dial-track" cx="22" cy="22" r="19"/><circle class="sr-dial-arc" cx="22" cy="22" r="19" pathLength="100"/></svg><b data-sr-total>{{fields.cook_time}}</b><small>min</small></span>{{/if}}
+    </figure>
+    <div class="sr-card-body">
+      <p class="sr-kicker">{{#if fields.course}}{{fields.course}}{{else}}{{#if primary_tag}}{{primary_tag.name}}{{else}}Journal{{/if}}{{/if}}{{#if fields.cuisine}}<span> · {{fields.cuisine}}</span>{{/if}}</p>
+      <h3 class="sr-card-title">{{title}}</h3>
+      {{#if fields.servings}}<p class="sr-card-meta"><span>Serves {{fields.servings}}</span>{{#if fields.difficulty}}<span class="sr-level" data-level="{{fields.difficulty}}"><i></i><i></i><i></i>{{fields.difficulty}}</span>{{/if}}</p>{{else}}<p class="sr-card-excerpt">{{excerpt words="18"}}</p>{{/if}}
+    </div>
+  </a>
+</article>

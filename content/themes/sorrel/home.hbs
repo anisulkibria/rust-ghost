@@ -1,0 +1,42 @@
+{{!< default}}
+{{!-- The front page: the newest featured recipe as a cover, the browsable
+     grid, what is in season, and the Sunday letter. --}}
+{{#get "posts" filter="featured:true" limit="1" include="tags"}}
+{{#foreach posts}}
+<section class="sr-cover" style="--tint: {{#if fields.accent}}{{fields.accent}}{{else}}var(--tomato){{/if}}">
+  <div class="sr-cover-copy">
+    <p class="sr-kicker sr-rise" style="--d:0">{{@custom.hero_kicker}}{{#if fields.season}} <span>· {{fields.season}}</span>{{/if}}</p>
+    <h1 class="sr-cover-title sr-rise" style="--d:1"><a href="{{url}}">{{title}}</a></h1>
+    <p class="sr-cover-excerpt sr-rise" style="--d:2">{{excerpt words="34"}}</p>
+    {{#if fields.cook_time}}
+    <dl class="sr-facts sr-rise" style="--d:3">
+      <div><dt>Prep</dt><dd>{{fields.prep_time}}<small>min</small></dd></div>
+      <div><dt>Cook</dt><dd>{{fields.cook_time}}<small>min</small></dd></div>
+      {{#if fields.servings}}<div><dt>Serves</dt><dd>{{fields.servings}}</dd></div>{{/if}}
+      {{#if fields.difficulty}}<div><dt>Level</dt><dd class="sr-level" data-level="{{fields.difficulty}}"><i></i><i></i><i></i></dd></div>{{/if}}
+    </dl>
+    {{/if}}
+    <a class="sr-btn sr-btn-big sr-rise" style="--d:4" href="{{url}}">Cook this <span aria-hidden="true">→</span></a>
+  </div>
+  <figure class="sr-cover-art sr-rise" style="--d:1">
+    {{#if feature_image}}<img srcset="{{img_url feature_image size="m"}} 900w, {{img_url feature_image size="l"}} 1400w" sizes="(max-width: 900px) 92vw, 46vw" src="{{img_url feature_image size="l"}}" alt="{{title}}">{{/if}}
+    {{#if fields.cook_time}}<span class="sr-cover-dial" data-sr-dial data-prep="{{fields.prep_time}}" data-cook="{{fields.cook_time}}"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="sr-dial-track" cx="22" cy="22" r="19"/><circle class="sr-dial-arc" cx="22" cy="22" r="19" pathLength="100"/></svg><b data-sr-total>{{fields.cook_time}}</b><small>minutes</small></span>{{/if}}
+    {{#if fields.vegetarian}}<span class="sr-cover-stamp" aria-hidden="true"><svg class="sr-stamp-ring" viewBox="0 0 120 120"><defs><path id="sr-ring" d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0"/></defs><text><textPath href="#sr-ring" textLength="272" lengthAdjust="spacing">{{#if fields.vegan}}plant based · vegan · plant based · vegan ·{{else}}vegetarian · meat free · vegetarian ·{{/if}}</textPath></text></svg>{{> "leaf"}}</span>{{/if}}
+  </figure>
+</section>
+{{/foreach}}
+{{/get}}
+
+{{> "grid" heading="Latest from the kitchen"}}
+
+{{#if @custom.show_season}}
+<section class="sr-season" data-sr-season hidden aria-labelledby="sr-season-title">
+  <div class="sr-season-head">
+    <p class="sr-kicker">In season now</p>
+    <h2 id="sr-season-title" class="sr-section-title" data-sr-season-name>This season</h2>
+  </div>
+  <div class="sr-season-row" data-sr-season-row></div>
+</section>
+{{/if}}
+
+{{> "letter"}}

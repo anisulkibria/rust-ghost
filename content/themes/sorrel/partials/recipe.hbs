@@ -1,0 +1,41 @@
+{{!-- The recipe itself, from the post's custom fields: ingredients (a list,
+     scaled and ticked off in the browser), method (a list, one step per
+     line), the cook's note and what to pour. --}}
+{{#if fields.ingredients}}
+<section class="sr-recipe" id="recipe" aria-labelledby="sr-recipe-title">
+  <div class="sr-recipe-head">
+    <p class="sr-kicker">The recipe</p>
+    <h2 id="sr-recipe-title" class="sr-section-title">{{title}}</h2>
+  </div>
+  <div class="sr-recipe-grid">
+    <aside class="sr-ingredients">
+      <div class="sr-ing-head">
+        <h3>Ingredients</h3>
+        {{#if fields.servings}}
+        <div class="sr-scaler" data-sr-scaler data-base="{{fields.servings}}" hidden>
+          <button type="button" data-sr-less aria-label="Fewer servings">−</button>
+          <output data-sr-serves aria-live="polite">{{fields.servings}}</output>
+          <span>servings</span>
+          <button type="button" data-sr-more aria-label="More servings">+</button>
+        </div>
+        {{/if}}
+      </div>
+      <ul class="sr-ing-list" data-sr-ingredients>
+        {{#foreach fields.ingredients}}<li><label><input type="checkbox"><span data-sr-line>{{this}}</span></label></li>{{/foreach}}
+      </ul>
+      <button type="button" class="sr-link" data-sr-clear hidden>Clear the ticks</button>
+    </aside>
+    <div class="sr-method">
+      <div class="sr-method-head">
+        <h3>Method</h3>
+        <button type="button" class="sr-btn sr-btn-ghost sr-btn-small" data-sr-cook hidden>Cook mode</button>
+      </div>
+      <ol class="sr-steps" data-sr-steps>
+        {{#foreach fields.method}}<li><span class="sr-step-n" aria-hidden="true">{{@number}}</span><p>{{this}}</p></li>{{/foreach}}
+      </ol>
+      {{#if fields.cooks_note}}<aside class="sr-note"><p class="sr-kicker">Cook’s note</p><p class="sr-note-text">{{fields.cooks_note}}</p></aside>{{/if}}
+      {{#if fields.pairing}}<p class="sr-pairing"><span class="sr-kicker">Pour with</span>{{fields.pairing}}</p>{{/if}}
+    </div>
+  </div>
+</section>
+{{/if}}

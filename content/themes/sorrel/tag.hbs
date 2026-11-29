@@ -1,0 +1,9 @@
+{{!< default}}
+{{#tag}}
+<header class="sr-page-head"{{#if accent_color}} style="--tint: {{accent_color}}"{{/if}}>
+  <p class="sr-kicker">Collection</p>
+  <h1 class="sr-page-title">{{name}}</h1>
+  {{#if description}}<p class="sr-page-standfirst">{{description}}</p>{{/if}}
+</header>
+{{/tag}}
+{{> "grid" heading="Recipes"}}

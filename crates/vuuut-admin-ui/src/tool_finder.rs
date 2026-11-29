@@ -36,6 +36,7 @@ pub(crate) const CONTENT: &[(&str, &[&str])] = &[
     ("podcast", &["Podcast", "Shows", "Episodes", "Audio", "MP3", "RSS feed", "Apple Podcasts", "Spotify", "YouTube Music", "Seasons", "Trailer", "Bonus episode", "Show notes", "Chapters", "Transcript", "Hosts", "Guests", "Sponsors", "Promo code", "Downloads", "Listening apps", "Members-only episodes", "Private feed", "Guest requests", "Listener questions", "Reviews", "Import feed", "Transistor", "Buzzsprout", "Captivate", "Podbean", "Libsyn", "Podcasting 2.0", "Explicit"]),
     ("booking", &["Bookings", "Appointments", "Scheduling", "Calendar", "Services", "Staff", "Working hours", "Business hours", "Time off", "Holidays", "Availability", "Buffers", "Group classes", "Approve bookings", "Reschedule", "Cancel booking", "Reminders", "Deposits", "Pay online", "Customers", "No-show", "Calendly", "Acuity", "Cal.com", "Bookly", "Amelia", "SimplyBook", "Square Appointments"]),
     ("lms", &["Courses", "Online courses", "Lessons", "Curriculum", "Sections", "Quizzes", "Questions", "Assignments", "Grading", "Students", "Enrolments", "Enrol a student", "Progress", "Drip content", "Free preview", "Certificates", "Course reviews", "Ratings", "Instructor", "Pass mark", "Sell courses", "LearnDash", "LifterLMS", "Tutor LMS", "LearnPress", "Sensei", "E-learning", "My learning"]),
+    ("fields", &["Custom fields", "Field groups", "Meta fields", "ACF", "Advanced custom fields", "Post fields", "Extra fields", "Key", "Number field", "Choice", "Switch", "List", "Required to publish", "Only for posts tagged", "In your theme", "fields.key"]),
     ("dummies", &["Dummy content", "Demo content", "Sample content", "Demo site", "Placeholder posts", "Lorem ipsum", "Generate posts", "Generate members", "Test data", "Remove dummy content"]),
     ("analytics", &["Total views", "Unique visitors", "Top content", "Top sources", "Locations", "Campaigns", "Audience", "Signup sources", "New members per day", "Recent members", "Newsletters sent", "Traffic", "Referrers", "Web analytics"]),
     ("announcement", &["Announcement bar", "Banner text", "Background colour", "Visibility", "Visitors", "Free members", "Paid members", "Dismiss"]),
@@ -196,6 +197,13 @@ pub(crate) async fn former_module_states(state: &AppState) -> Vec<(&'static str,
         (_, n) if n > 0 => format!("{} · {}", plural(n, "new enquiry", "new enquiries"), plural(projects, "project", "projects")),
         (true, _) => format!("Live · {}", plural(projects, "project", "projects")),
         (false, _) => format!("Not public · {}", plural(projects, "project", "projects")),
+    })));
+
+    let field_groups = vuuut_db::repos::custom_fields::groups(&state.db).await;
+    let field_count: usize = field_groups.iter().map(|g| g.def.fields.len()).sum();
+    out.push(("fields", (!field_groups.is_empty(), match field_groups.len() {
+        0 => "No fields yet".to_string(),
+        n => format!("{} · {}", plural(n as i64, "group", "groups"), plural(field_count as i64, "field", "fields")),
     })));
 
     let ps = crate::podcast::podcast_settings(state);

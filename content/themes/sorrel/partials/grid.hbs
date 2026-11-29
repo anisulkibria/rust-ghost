@@ -1,0 +1,23 @@
+{{!-- The filter rail and the recipe grid. The filters are the custom fields:
+     total time, diet switches, difficulty and course. --}}
+<section class="sr-browse" data-sr-browse aria-labelledby="sr-browse-title">
+  <div class="sr-browse-head">
+    <h2 id="sr-browse-title" class="sr-section-title">{{#if heading}}{{heading}}{{else}}Latest from the kitchen{{/if}}</h2>
+    <p class="sr-count" data-sr-count aria-live="polite"></p>
+  </div>
+  <div class="sr-filters" data-sr-filters hidden>
+    <button type="button" class="sr-chip is-on" data-filter="all">Everything</button>
+    <button type="button" class="sr-chip" data-filter="quick">Under 30 min</button>
+    <button type="button" class="sr-chip" data-filter="diet:vegetarian">Vegetarian</button>
+    <button type="button" class="sr-chip" data-filter="diet:vegan">Vegan</button>
+    <button type="button" class="sr-chip" data-filter="diet:gluten-free">Gluten-free</button>
+    <button type="button" class="sr-chip" data-filter="level:Easy">Easy</button>
+    <span class="sr-chip-sep" aria-hidden="true"></span>
+    <span class="sr-courses" data-sr-courses></span>
+  </div>
+  <div class="sr-grid" data-sr-grid>
+    {{#foreach posts}}{{> "card"}}{{/foreach}}
+  </div>
+  <p class="sr-empty" data-sr-empty hidden>Nothing on this page matches. <button type="button" class="sr-link" data-filter="all">Show everything</button></p>
+  {{pagination}}
+</section>

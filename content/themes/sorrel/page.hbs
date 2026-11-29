@@ -1,0 +1,14 @@
+{{!< default}}
+{{#post}}
+<article class="sr-page {{post_class}}">
+  {{#match @page.show_title_and_feature_image}}
+  <header class="sr-page-head sr-page-head-left">
+    <p class="sr-kicker">{{#if fields.kicker}}{{fields.kicker}}{{else}}{{@site.title}}{{/if}}</p>
+    <h1 class="sr-page-title">{{title}}</h1>
+    {{#if fields.standfirst}}<p class="sr-page-standfirst">{{fields.standfirst}}</p>{{else}}{{#if custom_excerpt}}<p class="sr-page-standfirst">{{custom_excerpt}}</p>{{/if}}{{/if}}
+  </header>
+  {{#if feature_image}}<figure class="sr-page-hero"><img src="{{img_url feature_image size="l"}}" alt="{{title}}"></figure>{{/if}}
+  {{/match}}
+  <div class="sr-content sr-page-content gh-content">{{content}}</div>
+</article>
+{{/post}}

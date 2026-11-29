@@ -1,0 +1,65 @@
+{
+    "name": "sorrel",
+    "description": "A seasonal recipe theme built on Tools → Custom fields: times, servings, difficulty, ingredients and method come from each post's fields, with a servings scaler, ingredient checklist, cook mode and recipe filters.",
+    "version": "1.0.0",
+    "engines": {
+        "ghost": ">=5.0.0"
+    },
+    "license": "MIT",
+    "author": {
+        "name": "Vuuut",
+        "email": "themes@vuuut.com",
+        "url": "https://vuuut.com"
+    },
+    "keywords": [
+        "vuuut",
+        "vuuut-theme",
+        "ghost-theme",
+        "recipes",
+        "food",
+        "custom-fields",
+        "magazine"
+    ],
+    "config": {
+        "posts_per_page": 13,
+        "image_sizes": {
+            "xs": { "width": 160 },
+            "s": { "width": 480 },
+            "m": { "width": 900 },
+            "l": { "width": 1400 },
+            "xl": { "width": 2000 }
+        },
+        "card_assets": true,
+        "custom": {
+            "hero_kicker": {
+                "type": "text",
+                "default": "This week at the table",
+                "group": "homepage",
+                "description": "The small line above the featured recipe."
+            },
+            "show_season": {
+                "type": "boolean",
+                "default": true,
+                "group": "homepage",
+                "description": "The In season band: recipes whose Season field matches the month."
+            },
+            "letter_title": {
+                "type": "text",
+                "default": "One recipe, every Sunday.",
+                "group": "homepage",
+                "description": "The signup band's heading. Empty hides the band."
+            },
+            "letter_text": {
+                "type": "text",
+                "default": "Tested twice, written plainly, sent before you shop. Leave whenever you like.",
+                "group": "homepage"
+            },
+            "recipe_first": {
+                "type": "boolean",
+                "default": true,
+                "group": "post",
+                "description": "Show the recipe before the story on a recipe page."
+            }
+        }
+    }
+}

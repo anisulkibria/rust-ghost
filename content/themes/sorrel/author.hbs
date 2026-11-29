@@ -1,0 +1,10 @@
+{{!< default}}
+{{#author}}
+<header class="sr-page-head sr-author-head">
+  {{#if profile_image}}<img class="sr-author-img" src="{{img_url profile_image size="s"}}" alt="{{name}}">{{/if}}
+  <p class="sr-kicker">Cook</p>
+  <h1 class="sr-page-title">{{name}}</h1>
+  {{#if bio}}<p class="sr-page-standfirst">{{bio}}</p>{{/if}}
+</header>
+{{/author}}
+{{> "grid" heading="Recipes"}}

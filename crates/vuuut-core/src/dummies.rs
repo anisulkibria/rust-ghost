@@ -2,12 +2,14 @@
 //!
 //! Dummy content is demonstration material an administrator generates so a
 //! new site (or a theme being tried) has something real-shaped to show: the
-//! way a theme store's demo site looks full. It comes in two forms:
+//! way a theme store's demo site looks full. It comes in three forms:
 //!
-//! * **The full demo** — one click, a finished-looking site: tags, authors,
-//!   posts, pages, members, store products and both menus ([`Plan::full`]).
+//! * **Core dummy content** — one click, the site's own content looking finished:
+//!   tags, authors, posts, pages, members and both menus ([`Plan::full`]).
 //! * **Custom** — any of those kinds, in the numbers asked for
 //!   ([`Plan::custom`]).
+//! * **Tool samples** — a platform tool's own content: store products,
+//!   directory listings, courses, a booking business ([`Sample`]).
 //!
 //! Everything generated is recorded (see `vuuut_db::repos::dummies`) so it can
 //! be removed again; removal deletes only what is still exactly as generated.
@@ -181,7 +183,8 @@ impl Kind {
         }
     }
 
-    /// What the one-click full demo makes of each kind.
+    /// What the one-click core dummy content makes of each kind: the site's own
+    /// content only. Every tool's content comes from its sample ([`Sample`]).
     pub fn full(self) -> u32 {
         match self {
             Kind::Tags => 6,
@@ -189,12 +192,14 @@ impl Kind {
             Kind::Posts => 16,
             Kind::Pages => 5,
             Kind::Members => 40,
-            Kind::Products => 6,
-            Kind::ListingCategories => LISTING_CATEGORIES.len() as u32,
-            Kind::Listings => LISTINGS.len() as u32,
-            // Courses and a booking business change what the site is, so
-            // they come from their theme demos (see [`Demo`]), not here.
-            Kind::Courses | Kind::CourseCategories | Kind::Services | Kind::ServiceCategories | Kind::BookingStaff => 0,
+            Kind::Products
+            | Kind::ListingCategories
+            | Kind::Listings
+            | Kind::Courses
+            | Kind::CourseCategories
+            | Kind::Services
+            | Kind::ServiceCategories
+            | Kind::BookingStaff => 0,
             Kind::Navigation => 1,
         }
     }
@@ -211,74 +216,71 @@ pub struct Plan {
     pub publish: bool,
     /// Whether this is the one-click demo, for the record it leaves.
     pub full: bool,
-    /// A theme demo: the plan also writes that theme's own content, pages,
-    /// menu and settings.
-    pub demo: Option<Demo>,
 }
 
-/// A ready-made site for one of the bundled themes that needs a platform
-/// tool's content to look like itself.
+/// A platform tool's own sample content: the tools that keep a kind of post
+/// of their own. Podcast and Portfolio have samples too, but they come from
+/// those tools' own loaders, so they are not plans.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Demo {
-    /// Lantern: an online academy.
-    Academy,
-    /// Handbook: a documentation site.
-    Documentation,
-    /// Atrium: an appointment business.
-    Studio,
+pub enum Sample {
+    /// E-commerce: store products.
+    Store,
+    /// Directory: categories and listings, and the public directory.
+    Directory,
+    /// LMS: courses, their categories, students and store products.
+    Courses,
+    /// Booking: services, categories, team and sample bookings.
+    Booking,
 }
 
-impl Demo {
-    pub const ALL: [Demo; 3] = [Demo::Academy, Demo::Documentation, Demo::Studio];
+impl Sample {
+    pub const ALL: [Sample; 4] = [Sample::Store, Sample::Directory, Sample::Courses, Sample::Booking];
 
     pub fn key(self) -> &'static str {
         match self {
-            Demo::Academy => "academy",
-            Demo::Documentation => "documentation",
-            Demo::Studio => "studio",
+            Sample::Store => "store",
+            Sample::Directory => "directory",
+            Sample::Courses => "courses",
+            Sample::Booking => "booking",
         }
     }
 
-    pub fn from_key(key: &str) -> Option<Demo> {
-        Demo::ALL.into_iter().find(|d| d.key() == key)
+    pub fn from_key(key: &str) -> Option<Sample> {
+        Sample::ALL.into_iter().find(|s| s.key() == key)
     }
 
-    /// The bundled theme it is made for.
-    pub fn theme(self) -> &'static str {
+    /// The kind the request's number counts.
+    pub fn kind(self) -> Kind {
         match self {
-            Demo::Academy => "lantern",
-            Demo::Documentation => "handbook",
-            Demo::Studio => "atrium",
+            Sample::Store => Kind::Products,
+            Sample::Directory => Kind::Listings,
+            Sample::Courses => Kind::Courses,
+            Sample::Booking => Kind::Services,
         }
     }
 
-    pub fn label(self) -> &'static str {
+    /// How many the screen offers before anyone changes the number.
+    pub fn default_count(self) -> u32 {
         match self {
-            Demo::Academy => "Online academy",
-            Demo::Documentation => "Documentation",
-            Demo::Studio => "Wellness studio",
+            Sample::Store => 6,
+            _ => self.kind().max(),
         }
     }
 
-    pub fn hint(self) -> &'static str {
-        match self {
-            Demo::Academy => "Seven complete courses with lessons, quizzes, students and reviews, paid courses in the store, plus a learning journal, pages and menu.",
-            Demo::Documentation => "Fifteen guides in six ordered sections, an About page and navigation for the Handbook theme.",
-            Demo::Studio => "A booking business: eight services, a team of four with weekly hours, two weeks of bookings, a wellness journal, About and Visit pages, menu and the theme's settings.",
+    /// The plan for `n` of the sample's kind, clamped to its ceiling. Zero
+    /// asks for the default.
+    pub fn plan(self, n: u32, images: bool) -> Plan {
+        let n = if n == 0 { self.default_count() } else { n.min(self.kind().max()) };
+        let mut plan = Plan { counts: [0; KINDS], images, publish: true, full: false };
+        plan.set(self.kind(), n);
+        if self == Sample::Directory {
+            plan.set(Kind::ListingCategories, Kind::ListingCategories.max());
         }
-    }
-
-    /// What the demo makes.
-    pub fn plan(self, images: bool) -> Plan {
-        let mut counts = [0; KINDS];
-        let mut set = |kind: Kind, n: u32| counts[Kind::ALL.iter().position(|k| *k == kind).unwrap_or(0)] = n;
-        match self {
-            Demo::Academy => set(Kind::Courses, SAMPLE_COURSES),
-            Demo::Documentation => {}
-            Demo::Studio => set(Kind::Services, SAMPLE_SERVICES),
+        // The tool's public pages get a menu link; a store has no single page.
+        if self != Sample::Store {
+            plan.set(Kind::Navigation, 1);
         }
-        set(Kind::Navigation, 1);
-        Plan { counts, images, publish: true, full: false, demo: Some(self) }
+        plan
     }
 }
 
@@ -288,7 +290,28 @@ impl Plan {
         for (i, kind) in Kind::ALL.into_iter().enumerate() {
             counts[i] = kind.full();
         }
-        Plan { counts, images, publish: true, full: true, demo: None }
+        Plan { counts, images, publish: true, full: true }
+    }
+
+    /// Nothing but a menu: a theme demo's own content is added to this, along
+    /// with whatever tool samples its file asks for.
+    pub fn menus_only(images: bool) -> Plan {
+        let mut plan = Plan { counts: [0; KINDS], images, publish: true, full: false };
+        plan.set(Kind::Navigation, 1);
+        plan
+    }
+
+    /// Add a tool sample's kinds to this plan, at their defaults.
+    pub fn with_sample(mut self, sample: Sample) -> Plan {
+        let extra = sample.plan(0, self.images);
+        for (i, n) in extra.counts.into_iter().enumerate() {
+            self.counts[i] = self.counts[i].max(n);
+        }
+        self
+    }
+
+    fn set(&mut self, kind: Kind, n: u32) {
+        self.counts[Kind::ALL.iter().position(|k| *k == kind).unwrap_or(0)] = n;
     }
 
     /// A custom plan from the form's fields: `count_<kind>` for each kind,
@@ -311,7 +334,6 @@ impl Plan {
             images: matches!(field("images").as_deref(), Some("on" | "1" | "true")),
             publish: field("status").as_deref() != Some("draft"),
             full: false,
-            demo: None,
         };
         if plan.is_empty() {
             return Err("Choose at least one kind of content and how many to make.".into());
@@ -1162,13 +1184,34 @@ mod tests {
     }
 
     #[test]
-    fn the_full_demo_fits_inside_every_ceiling() {
+    fn tool_samples_are_clamped_and_default_when_zero() {
+        let store = Sample::Store.plan(0, false);
+        assert_eq!(store.count(Kind::Products), 6);
+        assert_eq!(store.count(Kind::Navigation), 0);
+        assert_eq!(Sample::Booking.plan(999, false).count(Kind::Services), SAMPLE_SERVICES);
+        let directory = Sample::Directory.plan(3, true);
+        assert_eq!(directory.count(Kind::Listings), 3);
+        assert_eq!(directory.count(Kind::ListingCategories), Kind::ListingCategories.max());
+        assert_eq!(directory.count(Kind::Navigation), 1);
+        let theme = Plan::menus_only(true).with_sample(Sample::Courses);
+        assert_eq!(theme.count(Kind::Courses), SAMPLE_COURSES);
+        assert_eq!(theme.count(Kind::Posts), 0);
+        for s in Sample::ALL {
+            assert_eq!(Sample::from_key(s.key()), Some(s));
+        }
+    }
+
+    #[test]
+    fn the_core_demo_fits_inside_every_ceiling_and_makes_no_tool_content() {
         let plan = Plan::full(true);
         for kind in Kind::ALL {
             assert!(plan.count(kind) <= kind.max(), "{kind:?}");
             assert!(plan.count(kind) > 0 || kind.full() == 0, "{kind:?}");
         }
-        assert_eq!(plan.summary(), "6 tags, 3 authors, 16 posts, 5 pages, 40 members, 6 products, 6 directory categories, 24 directory listings and navigation links");
+        assert_eq!(plan.summary(), "6 tags, 3 authors, 16 posts, 5 pages, 40 members and navigation links");
+        for sample in Sample::ALL {
+            assert_eq!(plan.count(sample.kind()), 0, "{sample:?}");
+        }
     }
 
     #[test]

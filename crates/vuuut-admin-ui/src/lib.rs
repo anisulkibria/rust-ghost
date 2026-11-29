@@ -19,6 +19,8 @@ pub mod automations;
 pub mod comments;
 pub mod dashboard;
 pub mod forms;
+// Tools → Custom fields: field groups on posts and pages; values live on the post.
+pub mod fields;
 pub mod history;
 pub mod languages;
 pub mod memberships;
@@ -485,11 +487,19 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/directories/settings/", get(directories::dir_settings_page).post(directories::dir_settings_save))
         // Tools → Caching & Performance.
         // Tools → Dummy content.
+        // Tools → Custom fields. Static segments before {id}.
+        .route("/fields/", get(fields::fields_page))
+        .route("/fields/new/", get(fields::group_new).post(fields::group_create))
+        .route("/fields/theme/", post(fields::theme_add))
+        .route("/fields/orphans/delete/", post(fields::orphans_delete))
+        .route("/fields/{id}/", get(fields::group_edit).post(fields::group_update))
+        .route("/fields/{id}/delete/", post(fields::group_delete))
+        .route("/fields/{id}/move/", post(fields::group_move))
         .route("/dummies/", get(dummies::dummies_page))
         .route("/dummies/full/", post(dummies::generate_full))
         .route("/dummies/custom/", post(dummies::generate_custom))
-        .route("/dummies/demo/", post(dummies::generate_demo))
-        .route("/dummies/sample/", post(dummies::load_sample))
+        .route("/dummies/tool/", post(dummies::generate_tool))
+        .route("/dummies/theme/", post(dummies::install_theme))
         .route("/dummies/remove/", post(dummies::remove))
         .route("/caching/", get(caching::caching_page))
         .route("/caching/purge/", post(caching::purge_all))

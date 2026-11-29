@@ -2,6 +2,7 @@
 //!
 //! Row structs are private to vuuut-db; repos map them to domain structs.
 pub mod posts;
+pub mod custom_fields;
 pub mod publishing;
 pub mod gift_links;
 pub mod members;
@@ -91,6 +92,7 @@ pub(crate) struct PostRow {
     pub custom_template: Option<String>,
     pub canonical_url: Option<String>,
     pub show_title_and_feature_image: Option<bool>,
+    pub custom_fields: Option<String>,
 }
 
 /// Read by hand rather than derived, because of the boolean columns.
@@ -135,11 +137,12 @@ impl<'r> sqlx::FromRow<'r, sqlx::any::AnyRow> for PostRow {
             custom_template: row.try_get("custom_template")?,
             canonical_url: row.try_get("canonical_url")?,
             show_title_and_feature_image: crate::types::flag_opt(row, "show_title_and_feature_image"),
+            custom_fields: crate::types::long_opt(row, "custom_fields")?,
         })
     }
 }
 
-pub(crate) const POST_COLS: &str = "id, uuid, title, slug, mobiledoc, lexical, markdown, html, plaintext, feature_image, featured, type, status, visibility, locale, translation_group, created_at, updated_at, published_at, published_by, custom_excerpt, reading_time, codeinjection_head, codeinjection_foot, custom_template, canonical_url, show_title_and_feature_image, email_recipient_filter, newsletter_id";
+pub(crate) const POST_COLS: &str = "id, uuid, title, slug, mobiledoc, lexical, markdown, html, plaintext, feature_image, featured, type, status, visibility, locale, translation_group, created_at, updated_at, published_at, published_by, custom_excerpt, reading_time, codeinjection_head, codeinjection_foot, custom_template, canonical_url, show_title_and_feature_image, email_recipient_filter, newsletter_id, custom_fields";
 
 impl From<PostRow> for Post {
     fn from(r: PostRow) -> Self {
@@ -177,6 +180,7 @@ impl From<PostRow> for Post {
             translation_group: r.translation_group,
             comment_id: None,
             newsletter_id: r.newsletter_id,
+            custom_fields: r.custom_fields.as_deref().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(serde_json::Value::Null),
         }
     }
 }

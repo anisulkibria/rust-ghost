@@ -461,6 +461,9 @@ pub struct NewPost {
     pub tag_ids: Vec<String>,
     pub tier_ids: Vec<String>,
     pub reading_time: i64,
+    /// Tools → Custom fields: the values as a JSON object, already checked
+    /// by `vuuut_core::custom_fields`. `None` stores nothing.
+    pub custom_fields: Option<String>,
 }
 
 pub async fn slug_exists(pool: &Db, slug_: &str, post_type: &str, self_id: Option<&str>) -> Result<bool> {
@@ -566,7 +569,7 @@ pub async fn insert(pool: &Db, new: &NewPost, author_id: &str) -> Result<Post> {
         return Err(GhostError::ValidationError { message: "Choose at least one paid tier before publishing.".into(), context: Some("tiers".into()) });
     }
     let mut tx = pool.begin().await.map_err(dberr)?;
-    sqlx::query("INSERT INTO posts (id, uuid, title, slug, lexical, markdown, html, plaintext, type, status, visibility, featured, feature_image, custom_excerpt, reading_time, codeinjection_head, codeinjection_foot, custom_template, canonical_url, created_at, updated_at, published_at, published_by, show_title_and_feature_image) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    sqlx::query("INSERT INTO posts (id, uuid, title, slug, lexical, markdown, html, plaintext, type, status, visibility, featured, feature_image, custom_excerpt, reading_time, codeinjection_head, codeinjection_foot, custom_template, canonical_url, created_at, updated_at, published_at, published_by, show_title_and_feature_image, custom_fields) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
         .bind(&id)
         .bind(&ids::random_hex(16))
         .bind(&new.title)
@@ -591,6 +594,7 @@ pub async fn insert(pool: &Db, new: &NewPost, author_id: &str) -> Result<Post> {
         .bind(&published_at)
         .bind(author_id)
         .bind(new.show_title_and_feature_image.unwrap_or(true))
+        .bind(&new.custom_fields)
         .execute(&mut *tx)
         .await
         .map_err(dberr)?;
@@ -722,6 +726,9 @@ pub struct PostChanges {
     /// behind it — the scheduler publishing a post on its date — and the
     /// history shows those as the system.
     pub editor_id: Option<String>,
+    /// Tools → Custom fields: the post's whole values object, already merged
+    /// and checked by the caller. `None` leaves the column as it is.
+    pub custom_fields: Option<String>,
 }
 
 /// How many revisions this post has, and when the newest was taken.
@@ -859,7 +866,7 @@ pub async fn update(pool: &Db, id: &str, changes: &PostChanges) -> Result<Post> 
             .bind(snapshot_json).execute(&mut *tx).await.map_err(dberr)?;
         prune_revisions(&mut tx, id).await?;
     }
-    sqlx::query("UPDATE posts SET title = ?, slug = ?, lexical = ?, markdown = ?, html = ?, plaintext = ?, custom_excerpt = ?, feature_image = ?, featured = ?, status = ?, visibility = ?, locale = ?, published_at = ?, codeinjection_head = ?, codeinjection_foot = ?, custom_template = ?, canonical_url = ?, show_title_and_feature_image = ?, reading_time = ?, updated_at = ? WHERE id = ?")
+    sqlx::query("UPDATE posts SET title = ?, slug = ?, lexical = ?, markdown = ?, html = ?, plaintext = ?, custom_excerpt = ?, feature_image = ?, featured = ?, status = ?, visibility = ?, locale = ?, published_at = ?, codeinjection_head = ?, codeinjection_foot = ?, custom_template = ?, canonical_url = ?, show_title_and_feature_image = ?, reading_time = ?, custom_fields = COALESCE(?, custom_fields), updated_at = ? WHERE id = ?")
         .bind(&title)
         .bind(&slug_)
         .bind(stored(&pick(&changes.lexical, &existing.lexical, "lexical")))
@@ -886,6 +893,7 @@ pub async fn update(pool: &Db, id: &str, changes: &PostChanges) -> Result<Post> 
         .bind(pick(&changes.canonical_url, &existing.canonical_url, "canonical_url"))
         .bind(changes.show_title_and_feature_image.unwrap_or(existing.show_title_and_feature_image))
         .bind(changes.reading_time.unwrap_or(existing.reading_time))
+        .bind(&changes.custom_fields)
         .bind(&now)
         .bind(id)
         .execute(&mut *tx)

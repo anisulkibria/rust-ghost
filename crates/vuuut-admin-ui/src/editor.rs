@@ -78,6 +78,9 @@ pub(crate) struct Editor<'a> {
     /// Whether this person may create tags (Editor and above), which puts a
     /// "Find or add a tag" field in the Tags panel.
     can_add_tags: bool,
+    /// Tools → Custom fields: the groups this kind of entry may show, each a
+    /// panel below Tags (a tag-only group stays hidden until its tag is on).
+    field_groups: Vec<vuuut_db::repos::custom_fields::Group>,
 }
 
 /// Ghost's registered Unsplash application — a public Client-ID, the one
@@ -731,6 +734,14 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
         format!("{}<input type=\"hidden\" name=\"_tiers\" value=\"1\"><p class=\"hint\">Allowed tiers · used when access is set to Specific paid tiers.</p>{}", access_body,
             chip_set("tiers", &ed.all_tiers, ed.post.map(|p| p.tier_ids.as_slice()).unwrap_or(&[]), "Create a paid tier under Membership to restrict access by tier."))
     } else { access_body };
+    // Tools → Custom fields: one panel per group, right under Tags because
+    // a tag can be what decides whether a group shows.
+    if !ed.field_groups.is_empty() {
+        let tag_ids: Vec<(String, String)> = ed.all_tags.iter().filter_map(|t| t.slug.clone().map(|s| (s, t.id.clone()))).collect();
+        let post_tags: Vec<String> = ed.tags.iter().filter_map(|t| t.slug.clone()).collect();
+        let values = ed.post.map(|p| p.custom_fields.clone()).unwrap_or_default();
+        side.push_str(&crate::fields::editor_panels(&ed.field_groups, &values, ed.post_type, &tag_ids, &post_tags));
+    }
     side.push_str(&panel("lock", "slate", "Access", &access_body, false));
 
     // Email, when this post can still become one.
@@ -959,6 +970,7 @@ html {{ font-size: 62.5%; }}
 <script src="{assets}/koenig-integrations.js" defer></script>
 <script src="{assets}/koenig-forms.js" defer></script>
 <script src="{assets}/koenig-bridge.js" defer></script>
+{fields_script}
 <script>
 /* Hide the Markdown fallback before anything is painted, and disable it so a
    stale copy of the content cannot be posted alongside the editor's. The
@@ -1005,6 +1017,7 @@ html {{ font-size: 62.5%; }}
         side = side,
         assets = ASSETS,
         pintura_assets = pintura_asset_tags(&ed.pintura_config),
+        fields_script = if ed.field_groups.is_empty() { String::new() } else { crate::fields::script_tag() },
     )
 }
 
@@ -1103,6 +1116,7 @@ pub(crate) async fn editor_context<'a>(
             None => 0,
         },
         timezone: state.settings.get_str("timezone").unwrap_or_else(|| "Etc/UTC".into()),
+        field_groups: crate::fields::editor_groups(&state.db, post_type, &state.theme.read().await.name.clone()).await,
         locales: crate::settings::site_locales(state),
         siblings: match post {
             Some(p) => repos::locales::siblings(&state.db, &p.id).await.unwrap_or_default(),

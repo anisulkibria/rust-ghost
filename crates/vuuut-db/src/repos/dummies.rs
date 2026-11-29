@@ -163,6 +163,17 @@ pub async fn set_user_profile(pool: &Db, id: &str, bio: &str, location: &str) ->
     Ok(())
 }
 
+/// A profile picture for an author a theme demo brings.
+pub async fn set_user_image(pool: &Db, id: &str, url: &str) -> Result<()> {
+    sqlx::query("UPDATE users SET profile_image = ? WHERE id = ?")
+        .bind(url)
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    Ok(())
+}
+
 /// A free member who is never emailed. `email_disabled` is what keeps every
 /// newsletter and automation away from the address, on top of it being at a
 /// domain that accepts no mail. Returns `None` when the address is taken.

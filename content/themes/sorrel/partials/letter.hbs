@@ -1,0 +1,20 @@
+{{#if @custom.letter_title}}{{#unless @member}}
+<section class="sr-letter" aria-labelledby="sr-letter-title">
+  <div class="sr-letter-inner">
+    <div class="sr-letter-art" aria-hidden="true">{{> "leaf"}}</div>
+    <div>
+      <h2 id="sr-letter-title">{{@custom.letter_title}}</h2>
+      <p>{{@custom.letter_text}}</p>
+    </div>
+    {{#if @site.members_enabled}}
+    <form class="sr-letter-form" data-members-form="signup">
+      <label class="sr-sr" for="sr-letter-email">Email address</label>
+      <input id="sr-letter-email" data-members-email type="email" required placeholder="you@kitchen.com" autocomplete="email">
+      <button class="sr-btn" type="submit">Subscribe</button>
+      <p class="sr-letter-msg" data-members-success>Check your inbox to confirm.</p>
+      <p class="sr-letter-msg" data-members-error>That didn’t work — try again?</p>
+    </form>
+    {{/if}}
+  </div>
+</section>
+{{/unless}}{{/if}}

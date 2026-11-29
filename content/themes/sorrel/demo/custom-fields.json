@@ -1,0 +1,36 @@
+{
+  "groups": [
+    {
+      "name": "Recipe",
+      "description": "Sorrel builds the recipe card, the filters and the cook mode from these.",
+      "location": "post",
+      "tag": "recipes",
+      "fields": [
+        { "key": "prep_time", "label": "Prep time", "type": "number", "unit": "min", "required": true },
+        { "key": "cook_time", "label": "Cook time", "type": "number", "unit": "min", "required": true },
+        { "key": "servings", "label": "Serves", "type": "number", "unit": "people", "required": true, "help": "The scaler on the recipe page starts here." },
+        { "key": "difficulty", "label": "Difficulty", "type": "select", "options": ["Easy", "Medium", "Hard"] },
+        { "key": "course", "label": "Course", "type": "select", "options": ["Breakfast", "Lunch", "Dinner", "Side", "Dessert", "Baking", "Drinks"] },
+        { "key": "season", "label": "Season", "type": "select", "options": ["Spring", "Summer", "Autumn", "Winter", "All year"], "help": "Shown in the homepage's In season band in its months." },
+        { "key": "cuisine", "label": "Cuisine", "type": "text", "placeholder": "Levantine" },
+        { "key": "ingredients", "label": "Ingredients", "type": "list", "required": true, "help": "One per line, quantity first (“200 g flour”, “1½ tbsp honey”) so the scaler can multiply it. A line ending in “:” is a sub-heading." },
+        { "key": "method", "label": "Method", "type": "list", "required": true, "help": "One step per line. Cook mode shows them one at a time." },
+        { "key": "vegetarian", "label": "Vegetarian", "type": "toggle" },
+        { "key": "vegan", "label": "Vegan", "type": "toggle" },
+        { "key": "gluten_free", "label": "Gluten-free", "type": "toggle" },
+        { "key": "accent", "label": "Card colour", "type": "color", "help": "Tints this recipe's card and page. Pick a colour from the dish." },
+        { "key": "cooks_note", "label": "Cook’s note", "type": "textarea", "placeholder": "Make it a day ahead; it only gets better." },
+        { "key": "pairing", "label": "Pour with", "type": "text", "placeholder": "A cold Grüner Veltliner" }
+      ]
+    },
+    {
+      "name": "Page header",
+      "description": "Sorrel's big page header.",
+      "location": "page",
+      "fields": [
+        { "key": "kicker", "label": "Kicker", "type": "text", "placeholder": "About the kitchen" },
+        { "key": "standfirst", "label": "Standfirst", "type": "textarea", "help": "The large introduction under the title." }
+      ]
+    }
+  ]
+}

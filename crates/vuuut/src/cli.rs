@@ -24,7 +24,7 @@ pub enum Command {
     SeedPodcast,
     /// `seed-portfolio [--studio]`: a personal (default) or studio portfolio.
     SeedPortfolio(bool),
-    /// `seed-theme-demo --demo KEY`: a theme demo from Tools → Dummy content.
+    /// `seed-theme-demo --theme NAME`: a theme's demo/ folder, via Tools → Dummy content.
     SeedThemeDemo(String),
     SeedLanguages,
     /// `import-content FILE [--keep-settings]`: a Ghost export (a theme's
@@ -89,7 +89,7 @@ pub fn parse() -> Command {
         "seed-booking" => Command::SeedBooking,
         "seed-podcast" => Command::SeedPodcast,
         "seed-portfolio" => Command::SeedPortfolio(args.get("studio").is_some()),
-        "seed-theme-demo" => Command::SeedThemeDemo(args.get("demo").unwrap_or("studio").to_string()),
+        "seed-theme-demo" => Command::SeedThemeDemo(args.get("theme").unwrap_or_default().to_string()),
         "seed-languages" => Command::SeedLanguages,
         "import-content" => {
             let mut a = args;
@@ -122,7 +122,7 @@ COMMANDS
     seed-booking     Add the sample business (services, staff, hours, bookings), then exit
     seed-podcast     Add the sample show (hosts, guests, episodes, downloads), then exit
     seed-portfolio   Add a sample portfolio (--studio for a design studio), then exit
-    seed-theme-demo  --demo academy|documentation|studio: load a removable theme demo
+    seed-theme-demo  --theme NAME: install a theme's demo/ folder as removable dummy content
     seed-languages   Add the Arabic, English and French sample courses, then exit
     import-content FILE  Import a Ghost export (e.g. a theme's demo/*.json); --with-settings also loads its menus
     version          Print the version
