@@ -370,19 +370,29 @@ pub fn active_theme_name(state: &AppState) -> String {
 /// Every installed theme, with its package metadata and validation status.
 pub fn list(state: &AppState) -> Vec<InstalledTheme> {
     let active = active_theme_name(state);
-    vuuut_render::list_themes(&state.config.themes_dir())
-        .into_iter()
-        .map(|(name, path)| {
-            let pkg = vuuut_render::read_pkg(&path);
-            InstalledTheme {
-                active: name == active,
-                version: pkg.as_ref().and_then(|p| p.version.clone()),
-                description: pkg.as_ref().and_then(|p| p.description.clone()),
-                error: vuuut_render::validate(&path).err().map(|e| e.message()),
-                name,
-            }
-        })
-        .collect()
+    // Validation is a GScan per theme. It is cached per theme until a file
+    // changes, but the first load after a start (or after an edit) still
+    // scans, so themes are scanned side by side rather than one after another.
+    let themes = vuuut_render::list_themes(&state.config.themes_dir());
+    std::thread::scope(|scope| {
+        let handles: Vec<_> = themes
+            .into_iter()
+            .map(|(name, path)| {
+                let active = name == active;
+                scope.spawn(move || {
+                    let pkg = vuuut_render::read_pkg(&path);
+                    InstalledTheme {
+                        active,
+                        version: pkg.as_ref().and_then(|p| p.version.clone()),
+                        description: pkg.as_ref().and_then(|p| p.description.clone()),
+                        error: vuuut_render::validate(&path).err().map(|e| e.message()),
+                        name,
+                    }
+                })
+            })
+            .collect();
+        handles.into_iter().map(|h| h.join().expect("theme scan panicked")).collect()
+    })
 }
 
 /// Compile `name` and swap it in as the live theme, persisting the choice.

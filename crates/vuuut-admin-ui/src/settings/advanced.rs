@@ -1144,6 +1144,12 @@ pub(crate) const SITE_TABLES: &[&str] = &[
     "portfolio_enquiries", "portfolio_project_categories", "portfolio_project_services", "portfolio_projects",
     "portfolio_categories", "portfolio_services", "portfolio_clients", "portfolio_testimonials", "portfolio_team",
     "portfolio_entries", "portfolio_skills",
+    // Community: what members wrote and sent, then their groups and profiles.
+    "community_reports", "community_notifications", "community_messages", "community_thread_members", "community_threads",
+    "community_likes", "community_posts", "community_follows", "community_blocks", "community_group_members", "community_groups", "community_profiles",
+    // Events: registrations (attendees' details) and ticket types, then the
+    // events, venues and calendars.
+    "event_registrations", "event_tickets", "events", "event_venues", "event_calendars",
     // The CDN connection, credentials included.
     "cdn_config",
     // Which rows were generated as dummy content (the rows themselves are

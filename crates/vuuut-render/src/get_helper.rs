@@ -30,7 +30,7 @@ impl GetHelper {
 ///
 /// And the directory's `listings`, `listing_categories` and `listing_places`
 /// (see [`browse_directory`]).
-const RESOURCES: &[&str] = &["posts", "pages", "tags", "authors", "tiers", "newsletters", "products", "collections", "listings", "listing_categories", "listing_places", "courses", "course_categories", "services", "service_categories", "booking_staff", "podcasts", "episodes", "podcast_people", "projects", "project_categories", "portfolio_services", "clients", "testimonials", "team_members", "resume", "skills"];
+const RESOURCES: &[&str] = &["posts", "pages", "tags", "authors", "tiers", "newsletters", "products", "collections", "listings", "listing_categories", "listing_places", "courses", "course_categories", "services", "service_categories", "booking_staff", "podcasts", "episodes", "podcast_people", "projects", "project_categories", "portfolio_services", "clients", "testimonials", "team_members", "resume", "skills", "events", "event_calendars"];
 
 /// Ghost's `optimization:maxLimit`. Since 6.x `limit="all"` is capped here too
 /// rather than fetching the whole table.
@@ -494,6 +494,7 @@ async fn run_get(
         "listings" | "listing_categories" | "listing_places" => browse_directory(deps, resource, filter_expr.as_ref(), order, limit, page).await,
         "courses" | "course_categories" => browse_courses(deps, resource, filter_expr.as_ref(), order, limit, page).await,
         "services" | "service_categories" | "booking_staff" => browse_booking(deps, resource, filter_expr.as_ref(), limit, page).await,
+        "events" | "event_calendars" => browse_events(deps, resource, filter_expr.as_ref(), limit, page).await,
         "podcasts" | "episodes" | "podcast_people" => browse_podcast(deps, resource, filter_expr.as_ref(), order, limit, page, member_status).await,
         "projects" | "project_categories" | "portfolio_services" | "clients" | "testimonials" | "team_members" | "resume" | "skills" => browse_portfolio(deps, resource, filter_expr.as_ref(), order, limit, page).await,
         _ => Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, limit.max(1), 0))),
@@ -743,6 +744,49 @@ async fn browse_booking(deps: &HelperDeps, resource: &str, filter: Option<&vuuut
     let total = items.len() as i64;
     let items: Vec<Value> = if limit < 0 { items } else { items.into_iter().skip(((page.max(1) - 1) * per_page) as usize).take(per_page as usize).collect() };
     Ok((Value::Array(items), vuuut_core::models::pagination_json(page, per_page, total)))
+}
+
+/// The events calendar for themes. Nothing while events are off.
+///
+/// * `events` — upcoming sessions (a repeating event appears once per
+///   session) as `vuuut_db::repos::events::event_json`: `title`, `url`,
+///   `when`, `day`, `month`, `time`, `feature_image`, `summary`, `location`,
+///   `venue`, `calendar.slug`, `price_label`, `places_left`, `sold_out`,
+///   `featured`, `recurring`… Filter with NQL, e.g. `filter="featured:true"`
+///   or `filter="calendar.slug:workshops"`.
+/// * `event_calendars` — public calendars with `count`, `url`, `feed_url`.
+async fn browse_events(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, limit: i64, page: i64) -> vuuut_core::Result<(Value, Value)> {
+    use vuuut_db::repos::events as repo;
+    let per_page = if limit > 0 { limit } else { 15 };
+    let stored: std::collections::HashMap<String, String> =
+        vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+    let s = vuuut_core::events::Settings::read(|k| stored.get(k).cloned());
+    if !s.enabled {
+        return Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, per_page, 0)));
+    }
+    let zone = s.tz(stored.get("timezone").map(String::as_str).unwrap_or(""));
+    let cals = repo::calendars(&deps.pool).await;
+    let public_cal = |e: &repo::Event| e.calendar_id.as_deref().is_none_or(|id| cals.iter().any(|c| c.id == id && c.public != 0));
+    let events: Vec<repo::Event> = repo::events(&deps.pool, true).await.into_iter().filter(|e| e.is_listed() && public_cal(e)).collect();
+    let now = chrono::Utc::now();
+    let items: Vec<Value> = match resource {
+        "event_calendars" => cals.iter().filter(|c| c.public != 0).map(|c| repo::calendar_json(&s, c, events.iter().filter(|e| e.calendar_id.as_deref() == Some(c.id.as_str())).count())).collect(),
+        _ => {
+            let venues = repo::venues(&deps.pool).await;
+            let tickets = repo::all_tickets(&deps.pool).await;
+            let taken = repo::taken_all(&deps.pool).await;
+            let mut sessions: Vec<(&repo::Event, vuuut_core::events::Occurrence)> = events.iter().flat_map(|e| e.sessions(zone, now, now + chrono::Duration::days(366)).into_iter().take(60).map(move |o| (e, o))).collect();
+            sessions.sort_by_key(|(_, o)| o.start);
+            sessions.into_iter().take(500).map(|(e, o)| {
+                let cal = e.calendar_id.as_deref().and_then(|id| cals.iter().find(|c| c.id == id));
+                let venue = e.venue_id.as_deref().and_then(|id| venues.iter().find(|v| v.id == id));
+                let t: Vec<repo::Ticket> = if e.registration == "tickets" { tickets.iter().filter(|t| t.event_id == e.id).cloned().collect() } else { Vec::new() };
+                let n = taken.get(&(e.id.clone(), repo::db_time(o.start))).copied().unwrap_or(0);
+                repo::event_json(&s, zone, e, &o, cal, venue, &t, n, now)
+            }).collect()
+        }
+    };
+    Ok(page_of(items, filter, limit, page))
 }
 
 fn page_of(items: Vec<Value>, filter: Option<&vuuut_nql::Expr>, limit: i64, page: i64) -> (Value, Value) {

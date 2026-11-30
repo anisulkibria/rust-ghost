@@ -21,6 +21,8 @@ pub enum Command {
     SeedDirectory,
     SeedLms,
     SeedBooking,
+    SeedEvents,
+    SeedCommunity,
     SeedPodcast,
     /// `seed-portfolio [--studio]`: a personal (default) or studio portfolio.
     SeedPortfolio(bool),
@@ -87,6 +89,8 @@ pub fn parse() -> Command {
         "seed-directory" => Command::SeedDirectory,
         "seed-lms" => Command::SeedLms,
         "seed-booking" => Command::SeedBooking,
+        "seed-events" => Command::SeedEvents,
+        "seed-community" => Command::SeedCommunity,
         "seed-podcast" => Command::SeedPodcast,
         "seed-portfolio" => Command::SeedPortfolio(args.get("studio").is_some()),
         "seed-theme-demo" => Command::SeedThemeDemo(args.get("theme").unwrap_or_default().to_string()),
@@ -120,6 +124,8 @@ COMMANDS
     seed-directory   Add the directory demo (places, categories, photos), then exit
     seed-lms         Add the sample academy (courses, lessons, quizzes, students), then exit
     seed-booking     Add the sample business (services, staff, hours, bookings), then exit
+    seed-events      Add the sample events (calendars, venues, events, attendees), then exit
+    seed-community   Add the sample community (members, groups, posts, messages), then exit
     seed-podcast     Add the sample show (hosts, guests, episodes, downloads), then exit
     seed-portfolio   Add a sample portfolio (--studio for a design studio), then exit
     seed-theme-demo  --theme NAME: install a theme's demo/ folder as removable dummy content

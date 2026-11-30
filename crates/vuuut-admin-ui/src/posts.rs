@@ -91,9 +91,17 @@ pub async fn load_cards(state: &AppState, posts: Vec<Post>) -> Vec<Card> {
     // Views, counted the same way the analytics screen counts them: a view
     // belongs to a post when the path is its `/slug/`, or something beneath
     // it (pagination, anchors).
+    //
+    // Count per path first (a covering-index scan, a few hundred rows), then
+    // match paths to posts. Joining raw page_views to posts made the LIKE run
+    // once per view per post — 3.9s on 127k views. CROSS JOIN pins the
+    // aggregate as the outer loop: as the inner side SQLite re-ran it for
+    // every post, which was still 1.1s.
     let view_rows: Vec<(String, i64)> = sqlx::query_as(
-        "SELECT p.id, COUNT(*) FROM page_views v \
-         JOIN posts p ON v.path = '/' || p.slug || '/' OR v.path LIKE '/' || p.slug || '/%' \
+        "SELECT p.id, CAST(SUM(v.n) AS SIGNED) FROM \
+         (SELECT path, COUNT(*) AS n FROM page_views GROUP BY path) v \
+         CROSS JOIN posts p \
+         WHERE v.path = '/' || p.slug || '/' OR v.path LIKE '/' || p.slug || '/%' \
          GROUP BY p.id",
     )
     .fetch_all(&state.db)

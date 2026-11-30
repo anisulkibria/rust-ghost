@@ -30,6 +30,8 @@ pub(crate) const CONTENT: &[(&str, &[&str])] = &[
     ("workflows", &["Editorial board", "Kanban", "Stages", "Ideas", "Writing", "In review", "Approved", "Assigned to", "Reviewer", "Due date", "Overdue", "Priority", "Calendar", "Editorial calendar", "Checklist", "Notes", "History", "Require approval to publish", "Approval stage", "Work in progress limit"]),
     ("builder", &["Page builder", "Visual editor", "Drag and drop", "Sections", "Columns", "Widgets", "Heading", "Button", "Icon box", "Gallery", "Testimonial", "Accordion", "FAQ", "Pricing table", "Counter", "Video", "Map", "Templates", "Global colours", "Content width", "Responsive", "Mobile preview", "Landing page", "Elementor", "Hero section"]),
     ("caching", &["Page cache", "Purge everything", "Cached pages", "Hit rate", "Response time", "Slowest pages", "Cache-Control", "max-age", "s-maxage", "ETag", "304 Not Modified", "gzip", "Compression", "Lazy-load images", "Speculation rules", "Prerender", "Preconnect", "Cloudflare", "CDN", "Purge cache", "Performance", "Speed", "TTFB"]),
+    ("communities", &["Community", "Social network", "Forum", "Activity feed", "Activity stream", "Profiles", "Member profiles", "Handles", "Groups", "Private groups", "Hidden groups", "Follow", "Followers", "Private messages", "Direct messages", "Notifications", "Likes", "Comments", "Mentions", "Hashtags", "Moderation", "Approve posts", "Reports", "Block", "Suspend", "Blocked words", "Profile fields", "Community guidelines", "BuddyPress", "BuddyBoss", "PeepSo"]),
+    ("events", &["Events", "Event calendar", "Calendars", "What's on", "Recurring events", "Repeating events", "Series", "Venues", "Locations", "RSVP", "Tickets", "Ticket types", "Early bird", "Capacity", "Sold out", "Waitlist", "Attendees", "Registrations", "Check-in", "Guest list", "Approve sign-ups", "Online events", "Hybrid events", "Webinar", "iCal feed", "ICS", "Subscribe to calendar", "Google Calendar", "Reminders", "Cancel event", "Email attendees", "The Events Calendar", "Eventbrite", "Luma", "Meetup"]),
     ("ecom", &["Store", "Shop", "Products", "Variants", "Options", "Inventory", "Stock", "SKU", "Collections", "Smart collections", "Orders", "Fulfil", "Refund", "Customers", "Discount codes", "Coupons", "Shipping rates", "Taxes", "VAT", "Checkout", "Cart", "Abandoned checkouts", "Payments", "Bank transfer", "Cash on delivery", "Stripe", "Packing slip", "Refund policy", "Digital downloads", "Downloadable files", "Download limit", "Revoke downloads"]),
     ("directories", &["Directory", "Classifieds", "Listings", "Business listings", "For sale", "Wanted", "Jobs", "Categories", "Waiting for review", "Approve", "Reject", "Featured", "Expiry", "Renew", "Submit a listing", "Visitor submissions", "Price", "Location", "Contact details"]),
     ("portfolio", &["Portfolio", "Projects", "Case studies", "Work", "Gallery", "Lightbox", "Disciplines", "Categories", "Services", "Pricing", "Clients", "Logo wall", "Testimonials", "Team", "Résumé", "Resume", "CV", "Experience", "Education", "Awards", "Press", "Skills", "Availability", "Hire me", "Contact form", "Project brief", "Budget", "Enquiries", "Leads", "Password-protected project", "NDA", "Results", "Credits", "Personal portfolio", "Studio", "Agency", "Behance", "Dribbble"]),
@@ -44,6 +46,7 @@ pub(crate) const CONTENT: &[(&str, &[&str])] = &[
     ("backups", &["Backup now", "Automatic backups", "Restore", "Download backup", "Export content", "Schedule", "Keep backups"]),
     ("code-injection", &["Site header", "Site footer", "Head", "Foot", "Scripts", "Styles", "Tracking code", "Google Analytics snippet"]),
     ("comments", &["All comments", "Reported", "Reply", "Commenting", "Moderation", "Hide comment", "Spam"]),
+    ("crm", &["CRM", "Contacts", "Leads", "Companies", "Accounts", "Deals", "Pipeline", "Sales", "Kanban", "Tasks", "Follow-ups", "Notes", "Calls", "Meetings", "Lifecycle stage", "Lead scoring", "Segments", "Audiences", "Journeys", "Marketing automation", "Drip campaigns", "Email sequences", "Nurture", "Workflows", "Tags", "Import contacts", "Export contacts", "Unsubscribe", "HubSpot", "Salesforce", "Pipedrive", "Zoho CRM", "ActiveCampaign", "Mailchimp", "Klaviyo", "FluentCRM"]),
     ("cookies", &["Consent banner", "Cookie banner", "GDPR", "CCPA", "Opt-in", "Opt-out", "Consent model", "Compliance check", "Trackers found", "Found on this site", "Cookie declaration", "Add a cookie", "Consent log", "Proof of consent", "Ask everyone again", "Global Privacy Control", "Hold back embedded content", "Privacy policy link", "Delete records after"]),
     ("forms", &["Fields", "Responses", "Answers", "Notifications", "Email me about new responses", "Spam protection", "Hidden decoy field", "Minimum fill time", "Rate limits", "Privacy & retention", "Keep responses for", "Export CSV", "Contact form"]),
     ("growth", &["Recommendations", "Signup forms", "Offers", "Ghost Explore", "Embed signup form", "Discount", "Trial"]),
@@ -188,6 +191,24 @@ pub(crate) async fn former_module_states(state: &AppState) -> Vec<(&'static str,
         (_, n) if n > 0 => format!("{} to approve · {services} services", plural(n, "request", "requests")),
         (true, _) => format!("Open · {}", plural(services, "service", "services")),
         (false, _) => format!("Closed · {}", plural(services, "service", "services")),
+    })));
+
+    let cs = vuuut_api::community::settings(state);
+    let people = count("SELECT COUNT(*) FROM community_profiles").await;
+    let to_review = count("SELECT COUNT(*) FROM community_posts WHERE status = 'pending'").await + count("SELECT COUNT(*) FROM community_reports WHERE status = 'open'").await;
+    out.push(("communities", (cs.enabled, match (cs.enabled, to_review) {
+        (_, n) if n > 0 => format!("{n} to review · {}", plural(people, "member", "members")),
+        (true, _) => format!("Open · {}", plural(people, "member", "members")),
+        (false, _) => format!("Closed · {}", plural(people, "member", "members")),
+    })));
+
+    let evs = vuuut_api::events::settings(state);
+    let upcoming = count("SELECT COUNT(*) FROM events WHERE status = 'published'").await;
+    let waiting = count("SELECT COUNT(*) FROM event_registrations WHERE status = 'pending'").await;
+    out.push(("events", (evs.enabled, match (evs.enabled, waiting) {
+        (_, n) if n > 0 => format!("{} to approve · {}", plural(n, "sign-up", "sign-ups"), plural(upcoming, "event", "events")),
+        (true, _) => format!("Live · {}", plural(upcoming, "event", "events")),
+        (false, _) => format!("Not public · {}", plural(upcoming, "event", "events")),
     })));
 
     let fs = crate::portfolio::portfolio_settings(state);

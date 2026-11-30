@@ -61,9 +61,9 @@ pub struct AdminPostsPage {
     pub counts: std::collections::HashMap<String, i64>,
 }
 
-fn admin_query(sql: String, q: &AdminBrowsePosts) -> Result<QueryBuilder<'static, Any>> {
+fn admin_query(sql: String, join: &str, q: &AdminBrowsePosts) -> Result<QueryBuilder<'static, Any>> {
     let mut query = QueryBuilder::new(sql);
-    query.push(" FROM posts WHERE posts.type = ").push_bind(q.post_type.clone());
+    query.push(" FROM posts").push(join).push(" WHERE posts.type = ").push_bind(q.post_type.clone());
     if let Some(author) = &q.author_id {
         query.push(" AND EXISTS (SELECT 1 FROM posts_authors own WHERE own.post_id = posts.id AND own.author_id = ")
             .push_bind(author.clone()).push(")");
@@ -94,7 +94,7 @@ fn admin_query(sql: String, q: &AdminBrowsePosts) -> Result<QueryBuilder<'static
 }
 
 pub async fn browse_admin(pool: &Db, q: &AdminBrowsePosts) -> Result<AdminPostsPage> {
-    let mut grouped = admin_query("SELECT posts.status, COUNT(*)".into(), q)?;
+    let mut grouped = admin_query("SELECT posts.status, COUNT(*)".into(), "", q)?;
     grouped.push(" GROUP BY posts.status");
     let counts: std::collections::HashMap<String, i64> = grouped.build_query_as::<(String, i64)>()
         .fetch_all(pool).await.map_err(dberr)?.into_iter().collect();
@@ -103,7 +103,29 @@ pub async fn browse_admin(pool: &Db, q: &AdminBrowsePosts) -> Result<AdminPostsP
     let limit = q.limit.clamp(1, 100);
     let pages = ((total + limit - 1) / limit).max(1);
     let page = q.page.clamp(1, pages);
-    let mut query = admin_query(format!("SELECT {POST_COLS}"), q)?;
+    // Sorting by views joins a per-post view count. Paths are counted first
+    // (a covering-index scan, a few hundred rows) and only then matched to
+    // slugs; matching raw page_views per post — the old correlated subquery
+    // in ORDER BY — ran the LIKE once per view per post, 3.8s on 127k views.
+    // CROSS JOIN keeps the path aggregate as the outer loop, else SQLite
+    // re-runs it for every post. Concatenation spelled per engine: this is
+    // a QueryBuilder, so the dialect translator never sees it, and `||` is
+    // logical OR on MySQL.
+    let views_join = if q.sort == "views" {
+        let (equals, prefix) = match crate::pool::engine() {
+            vuuut_core::database::Engine::Sqlite => ("'/' || p.slug || '/'", "'/' || p.slug || '/%'"),
+            vuuut_core::database::Engine::MySql => ("CONCAT('/', p.slug, '/')", "CONCAT('/', p.slug, '/%')"),
+        };
+        format!(
+            " LEFT JOIN (SELECT p.id AS post_id, SUM(v.n) AS views \
+             FROM (SELECT path, COUNT(*) AS n FROM page_views GROUP BY path) v CROSS JOIN posts p \
+             WHERE v.path = {equals} OR v.path LIKE {prefix} GROUP BY p.id) pv ON pv.post_id = posts.id"
+        )
+    } else {
+        String::new()
+    };
+    let cols = POST_COLS.split(", ").map(|c| format!("posts.{c}")).collect::<Vec<_>>().join(", ");
+    let mut query = admin_query(format!("SELECT {cols}"), &views_join, q)?;
     if let Some(status) = &q.status {
         query.push(" AND posts.status = ").push_bind(status.clone());
     }
@@ -113,22 +135,7 @@ pub async fn browse_admin(pool: &Db, q: &AdminBrowsePosts) -> Result<AdminPostsP
         "oldest" => { query.push(format!("{DATE} ASC, posts.id ASC")); }
         "title" => { query.push("LOWER(COALESCE(posts.title, 'Untitled')) ASC, posts.id ASC"); }
         "views" => {
-            // Concatenation spelled per engine — this is a QueryBuilder, so
-            // the dialect translator never sees it. `||` is string
-            // concatenation on SQLite but logical OR on MySQL, which would
-            // turn the path match into a boolean and rank by nonsense.
-            let (equals, prefix) = match crate::pool::engine() {
-                vuuut_core::database::Engine::Sqlite => {
-                    ("'/' || posts.slug || '/'", "'/' || posts.slug || '/%'")
-                }
-                vuuut_core::database::Engine::MySql => {
-                    ("CONCAT('/', posts.slug, '/')", "CONCAT('/', posts.slug, '/%')")
-                }
-            };
-            query.push(format!(
-                "(SELECT COUNT(*) FROM page_views v WHERE v.path = {equals} OR v.path LIKE {prefix}) DESC, "
-            ));
-            query.push(format!("{DATE} DESC, posts.id DESC"));
+            query.push(format!("COALESCE(pv.views, 0) DESC, {DATE} DESC, posts.id DESC"));
         }
         _ => { query.push(format!("{DATE} DESC, posts.id DESC")); }
     }

@@ -36,7 +36,7 @@ async fn main() {
             }
             return;
         }
-        cli::Command::Doctor | cli::Command::SeedDemo | cli::Command::SeedDirectory | cli::Command::SeedLms | cli::Command::SeedLanguages | cli::Command::SeedBooking | cli::Command::SeedPodcast | cli::Command::SeedPortfolio(_) | cli::Command::SeedThemeDemo(_) | cli::Command::ImportContent(_) | cli::Command::Start => {}
+        cli::Command::Doctor | cli::Command::SeedDemo | cli::Command::SeedDirectory | cli::Command::SeedLms | cli::Command::SeedLanguages | cli::Command::SeedBooking | cli::Command::SeedEvents | cli::Command::SeedCommunity | cli::Command::SeedPodcast | cli::Command::SeedPortfolio(_) | cli::Command::SeedThemeDemo(_) | cli::Command::ImportContent(_) | cli::Command::Start => {}
     }
 
     tracing_subscriber::fmt()
@@ -218,6 +218,32 @@ async fn main() {
             Ok(n) => tracing::info!("sample portfolio seeded: {n} projects"),
             Err(e) => {
                 tracing::error!("portfolio seeding failed: {}", e.message());
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
+
+    // `vuuut seed-community`: the sample community for Tools → Community.
+    if matches!(command, cli::Command::SeedCommunity) {
+        let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+        match vuuut_admin_ui::communities::seed_sample_community(&db, &settings).await {
+            Ok(made) => tracing::info!("sample community seeded: {made} members"),
+            Err(e) => {
+                tracing::error!("community seeding failed: {}", e.message());
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
+
+    // `vuuut seed-events`: the sample programme for Tools → Events.
+    if matches!(command, cli::Command::SeedEvents) {
+        let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+        match vuuut_admin_ui::events::seed_sample_events(&db, &settings).await {
+            Ok(made) => tracing::info!("sample events seeded: {made} events"),
+            Err(e) => {
+                tracing::error!("events seeding failed: {}", e.message());
                 std::process::exit(1);
             }
         }
@@ -409,6 +435,8 @@ async fn main() {
     vuuut_api::automations_engine::spawn(state.clone());
     // Tools → Booking: release unpaid holds, send reminders.
     vuuut_api::booking::spawn(state.clone());
+    vuuut_api::events::spawn(state.clone());
+    vuuut_api::crm::spawn(state.clone());
     vuuut_api::members::spawn_gift_delivery(state.clone());
     vuuut_api::email_analytics::spawn(state.clone());
     // Ships operational rows to the analytics warehouse, if one is

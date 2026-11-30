@@ -20,7 +20,7 @@ pub(crate) fn themes_flash(kind: &str, message: &str) -> Response {
 /// not cost a line. Fatal findings are named first and separately: they are
 /// the ones that stop the theme being activated at all.
 pub(crate) fn theme_validation_summary(theme_dir: &std::path::Path) -> String {
-    let report = vuuut_render::gscan::scan(theme_dir);
+    let report = vuuut_render::gscan::scan_cached(theme_dir);
     if report.findings.is_empty() {
         return String::new();
     }

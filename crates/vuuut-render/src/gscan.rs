@@ -102,6 +102,45 @@ impl Report {
 /// somebody noticing.
 pub use crate::gscan_rules::KNOWN_HELPERS;
 
+/// `scan`, remembered until any file in the theme changes.
+///
+/// A full scan parses every template against 266 rules — tens of
+/// milliseconds a theme — and the themes screen, the theme API and the
+/// backups page each scanned every installed theme on every load (the themes
+/// screen twice over). A theme's files rarely change between those loads, so
+/// the report is kept against a fingerprint of every file's path, size and
+/// modification time: a stat walk, far cheaper than the scan. Any edit,
+/// upload or deletion changes the fingerprint and the next call rescans.
+pub fn scan_cached(theme_dir: &Path) -> Report {
+    static CACHE: Lazy<std::sync::Mutex<HashMap<std::path::PathBuf, (u64, Report)>>> =
+        Lazy::new(Default::default);
+    let print = fingerprint(theme_dir);
+    if let Some((seen, report)) = CACHE.lock().unwrap().get(theme_dir) {
+        if *seen == print {
+            return report.clone();
+        }
+    }
+    let report = scan(theme_dir);
+    CACHE.lock().unwrap().insert(theme_dir.to_path_buf(), (print, report.clone()));
+    report
+}
+
+fn fingerprint(theme_dir: &Path) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    let mut entries: Vec<_> = walkdir::WalkDir::new(theme_dir)
+        .into_iter()
+        .filter_map(|e| e.ok())
+        .filter_map(|e| {
+            let meta = e.metadata().ok()?;
+            Some((e.into_path(), meta.len(), meta.modified().ok(), meta.is_dir()))
+        })
+        .collect();
+    entries.sort_by(|a, b| a.0.cmp(&b.0));
+    entries.hash(&mut hasher);
+    hasher.finish()
+}
+
 pub fn scan(theme_dir: &Path) -> Report {
     let mut report = Report::default();
     let package = read_package_json(theme_dir);

@@ -79,6 +79,8 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
         "media-library.js" => include_str!("../assets/media-library.js"),
         "lms-editor.js" => include_str!("../assets/lms-editor.js"),
         "booking-editor.js" => include_str!("../assets/booking-editor.js"),
+        // Tools → Events: recurrence, place and ticket-type rows in the editor.
+        "events-editor.js" => include_str!("../assets/events-editor.js"),
         "podcast-editor.js" => include_str!("../assets/podcast-editor.js"),
         "portfolio-editor.js" => include_str!("../assets/portfolio-editor.js"),
         "unsplash-picker.js" => include_str!("../assets/unsplash-picker.js"),
@@ -93,6 +95,7 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
         "custom-fields.js" => include_str!("../assets/custom-fields.js"),
         "tools-finder.js" => include_str!("../assets/tools-finder.js"),
         "workflows-board.js" => include_str!("../assets/workflows-board.js"),
+        "crm.js" => include_str!("../assets/crm.js"),
         // Tools → Page Builder: the visual editor and its own stylesheet.
         "builder-editor.js" => include_str!("../assets/builder-editor.js"),
         "builder-editor.css" => BUILDER_EDITOR_CSS,
