@@ -255,9 +255,21 @@ pub struct Property {
     pub closed_at: Option<String>,
     pub created_at: String,
     pub updated_at: String,
+    /// `manual` or `idx` (from an MLS feed).
+    pub source: String,
+    pub feed_id: Option<String>,
+    pub listing_key: String,
+    pub mls_number: String,
+    pub list_office: String,
+    pub list_agent: String,
+    pub list_date: String,
+    pub mls_updated_at: String,
 }
 
 impl Property {
+    pub fn is_idx(&self) -> bool {
+        self.source == "idx"
+    }
     pub fn purpose(&self) -> Purpose {
         Purpose::from_key(&self.purpose)
     }
@@ -320,6 +332,9 @@ impl Property {
             .join(", ")
     }
     pub fn short_location(&self) -> String {
+        if self.neighborhood.eq_ignore_ascii_case(&self.city) {
+            return self.city.clone();
+        }
         [&self.neighborhood, &self.city].iter().filter(|p| !p.is_empty()).map(|s| s.as_str()).collect::<Vec<_>>().join(", ")
     }
     /// The pin the public sees; with the address hidden, about a kilometre out.
@@ -340,7 +355,8 @@ COALESCE(description_lexical, '') AS description_lexical, COALESCE(description_h
 COALESCE(gallery, '') AS gallery, bedrooms, bathrooms, half_baths, rooms, parking, area, lot_area, year_built, floors, energy_rating, \
 available_from, address, neighborhood, city, region, postal_code, country, latitude, longitude, hide_address, features, \
 COALESCE(extra_features, '') AS extra_features, COALESCE(floor_plans, '') AS floor_plans, COALESCE(open_houses, '') AS open_houses, \
-video_url, tour_url, brochure_url, featured, keywords, seo_title, seo_description, views, enquiries, published_at, closed_at, created_at, updated_at";
+video_url, tour_url, brochure_url, featured, keywords, seo_title, seo_description, views, enquiries, published_at, closed_at, created_at, updated_at, \
+source, feed_id, listing_key, mls_number, list_office, list_agent, list_date, mls_updated_at";
 
 pub async fn find(pool: &Db, id: &str) -> Option<Property> {
     sqlx::query_as::<_, Property>(&format!("SELECT {COLS} FROM properties WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
@@ -552,6 +568,12 @@ pub struct Browse<'a> {
     pub min_area: i64,
     pub features: &'a [&'a str],
     pub featured_only: bool,
+    /// `manual` or `idx`.
+    pub source: Option<&'a str>,
+    /// Published since (YYYY-MM-DD HH:MM:SS) — new matches for alerts.
+    pub since: Option<&'a str>,
+    /// Only properties with a map pin.
+    pub with_pin: bool,
     /// Published only, and sold/let ones only when `show_sold`.
     pub public: bool,
     pub show_sold: bool,
@@ -566,8 +588,8 @@ fn where_clause(b: &Browse) -> (String, Vec<Bind>) {
     let mut binds: Vec<Bind> = Vec::new();
     for t in b.terms {
         let like = format!("%{}%", t.replace(['%', '_'], ""));
-        sql.push_str(" AND (LOWER(title) LIKE ? OR LOWER(summary) LIKE ? OR LOWER(keywords) LIKE ? OR LOWER(city) LIKE ? OR LOWER(neighborhood) LIKE ? OR LOWER(reference) LIKE ? OR LOWER(postal_code) LIKE ?)");
-        for _ in 0..7 {
+        sql.push_str(" AND (LOWER(title) LIKE ? OR LOWER(summary) LIKE ? OR LOWER(keywords) LIKE ? OR LOWER(city) LIKE ? OR LOWER(neighborhood) LIKE ? OR LOWER(reference) LIKE ? OR LOWER(postal_code) LIKE ? OR LOWER(address) LIKE ? OR LOWER(mls_number) LIKE ?)");
+        for _ in 0..9 {
             binds.push(Bind::S(like.clone()));
         }
     }
@@ -614,6 +636,17 @@ fn where_clause(b: &Browse) -> (String, Vec<Bind>) {
     }
     if b.featured_only {
         sql.push_str(" AND featured = 1");
+    }
+    if let Some(src) = b.source {
+        sql.push_str(" AND source = ?");
+        binds.push(Bind::S(src.into()));
+    }
+    if let Some(t) = b.since {
+        sql.push_str(" AND published_at IS NOT NULL AND published_at >= ?");
+        binds.push(Bind::S(t.into()));
+    }
+    if b.with_pin {
+        sql.push_str(" AND latitude <> '' AND longitude <> ''");
     }
     (sql, binds)
 }

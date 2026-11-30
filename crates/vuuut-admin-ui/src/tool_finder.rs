@@ -30,7 +30,9 @@ pub(crate) const CONTENT: &[(&str, &[&str])] = &[
     ("workflows", &["Editorial board", "Kanban", "Stages", "Ideas", "Writing", "In review", "Approved", "Assigned to", "Reviewer", "Due date", "Overdue", "Priority", "Calendar", "Editorial calendar", "Checklist", "Notes", "History", "Require approval to publish", "Approval stage", "Work in progress limit"]),
     ("builder", &["Page builder", "Visual editor", "Drag and drop", "Sections", "Columns", "Widgets", "Heading", "Button", "Icon box", "Gallery", "Testimonial", "Accordion", "FAQ", "Pricing table", "Counter", "Video", "Map", "Templates", "Global colours", "Content width", "Responsive", "Mobile preview", "Landing page", "Elementor", "Hero section"]),
     ("caching", &["Page cache", "Purge everything", "Cached pages", "Hit rate", "Response time", "Slowest pages", "Cache-Control", "max-age", "s-maxage", "ETag", "304 Not Modified", "gzip", "Compression", "Lazy-load images", "Speculation rules", "Prerender", "Preconnect", "Cloudflare", "CDN", "Purge cache", "Performance", "Speed", "TTFB"]),
-    ("communities", &["Community", "Social network", "Forum", "Activity feed", "Activity stream", "Profiles", "Member profiles", "Handles", "Groups", "Private groups", "Hidden groups", "Follow", "Followers", "Private messages", "Direct messages", "Notifications", "Likes", "Comments", "Mentions", "Hashtags", "Moderation", "Approve posts", "Reports", "Block", "Suspend", "Blocked words", "Profile fields", "Community guidelines", "BuddyPress", "BuddyBoss", "PeepSo"]),
+    ("communities", &["Community", "Social network", "Activity feed", "Activity stream", "Profiles", "Member profiles", "Handles", "Groups", "Private groups", "Hidden groups", "Follow", "Followers", "Private messages", "Direct messages", "Notifications", "Likes", "Comments", "Mentions", "Hashtags", "Moderation", "Approve posts", "Reports", "Block", "Suspend", "Blocked words", "Profile fields", "Community guidelines", "BuddyPress", "BuddyBoss", "PeepSo"]),
+    ("properties", &["Real estate", "Properties", "Property listings", "Homes for sale", "To rent", "Rentals", "Listings", "Agents", "Realtor", "Broker", "Enquiries", "Viewing requests", "Open houses", "Floor plans", "Virtual tour", "Mortgage calculator", "Map search", "Price", "Bedrooms", "Bathrooms", "Square feet", "Property types", "Sold", "Under offer", "Let", "IDX", "MLS", "RESO", "RESO Web API", "Listing feed", "Sync listings", "Listing courtesy", "MLS disclaimer", "Saved searches", "Listing alerts", "Favorites", "Forced registration", "Compare", "Estatik", "Easy Property Listings", "Essential Real Estate", "IDX Broker", "iHomefinder", "Showcase IDX"]),
+    ("forums", &["Forums", "Forum", "Discussion board", "Message board", "Bulletin board", "Categories", "Subforums", "Topics", "Threads", "Replies", "Posts", "Sticky", "Pinned", "Announcements", "Lock topic", "Close topic", "Move topic", "Q&A", "Questions and answers", "Accepted answer", "Solved", "Tags", "Likes", "Mentions", "Quote", "Markdown", "Watching", "Subscriptions", "Bookmarks", "Unread", "Ranks", "Signatures", "Who's online", "Moderators", "Review queue", "Approve posts", "Reports", "Suspend", "Blocked words", "Edit window", "Discourse", "phpBB", "bbPress", "wpForo", "Asgaros Forum", "vBulletin", "XenForo"]),
     ("events", &["Events", "Event calendar", "Calendars", "What's on", "Recurring events", "Repeating events", "Series", "Venues", "Locations", "RSVP", "Tickets", "Ticket types", "Early bird", "Capacity", "Sold out", "Waitlist", "Attendees", "Registrations", "Check-in", "Guest list", "Approve sign-ups", "Online events", "Hybrid events", "Webinar", "iCal feed", "ICS", "Subscribe to calendar", "Google Calendar", "Reminders", "Cancel event", "Email attendees", "The Events Calendar", "Eventbrite", "Luma", "Meetup"]),
     ("ecom", &["Store", "Shop", "Products", "Variants", "Options", "Inventory", "Stock", "SKU", "Collections", "Smart collections", "Orders", "Fulfil", "Refund", "Customers", "Discount codes", "Coupons", "Shipping rates", "Taxes", "VAT", "Checkout", "Cart", "Abandoned checkouts", "Payments", "Bank transfer", "Cash on delivery", "Stripe", "Packing slip", "Refund policy", "Digital downloads", "Downloadable files", "Download limit", "Revoke downloads"]),
     ("directories", &["Directory", "Classifieds", "Listings", "Business listings", "For sale", "Wanted", "Jobs", "Categories", "Waiting for review", "Approve", "Reject", "Featured", "Expiry", "Renew", "Submit a listing", "Visitor submissions", "Price", "Location", "Contact details"]),
@@ -200,6 +202,24 @@ pub(crate) async fn former_module_states(state: &AppState) -> Vec<(&'static str,
         (_, n) if n > 0 => format!("{n} to review · {}", plural(people, "member", "members")),
         (true, _) => format!("Open · {}", plural(people, "member", "members")),
         (false, _) => format!("Closed · {}", plural(people, "member", "members")),
+    })));
+
+    let ps = crate::properties::property_settings(state);
+    let live = count("SELECT COUNT(*) FROM properties WHERE status = 'published'").await;
+    let new_enq = count("SELECT COUNT(*) FROM property_enquiries WHERE status = 'new'").await;
+    out.push(("properties", (ps.enabled, match (ps.enabled, new_enq) {
+        (_, n) if n > 0 => format!("{} · {}", plural(n, "new enquiry", "new enquiries"), plural(live, "listing", "listings")),
+        (true, _) => format!("Live · {}", plural(live, "listing", "listings")),
+        (false, _) => format!("Not public · {}", plural(live, "listing", "listings")),
+    })));
+
+    let fos = vuuut_api::forums::settings(state);
+    let topics = count("SELECT COUNT(*) FROM forum_topics WHERE status = 'published'").await;
+    let to_review = count("SELECT COUNT(*) FROM forum_posts WHERE status = 'pending'").await + count("SELECT COUNT(*) FROM forum_reports WHERE status = 'open'").await;
+    out.push(("forums", (fos.enabled, match (fos.enabled, to_review) {
+        (_, n) if n > 0 => format!("{n} to review · {}", plural(topics, "topic", "topics")),
+        (true, _) => format!("Open · {}", plural(topics, "topic", "topics")),
+        (false, _) => format!("Closed · {}", plural(topics, "topic", "topics")),
     })));
 
     let evs = vuuut_api::events::settings(state);

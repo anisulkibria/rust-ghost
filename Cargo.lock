@@ -8486,6 +8486,7 @@ version = "6.75.0"
 dependencies = [
  "chrono",
  "chrono-tz",
+ "comrak",
  "hex",
  "html5ever",
  "once_cell",

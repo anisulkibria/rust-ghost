@@ -332,8 +332,8 @@ body .vk-external { padding: 48px 28px; }
 .content figure img { border-radius: var(--radius); } .content figcaption { text-align: center; color: var(--muted); font-size: 14px; margin-top: 10px; }
 .content .kg-width-wide { width: min(1100px, 100vw - 48px); margin-left: 50%; transform: translateX(-50%); }
 .content .kg-width-full { width: 100vw; margin-left: 50%; transform: translateX(-50%); } .content .kg-width-full img { border-radius: 0; }
-.content:has(> :is(.vs, .vd, .vl, .vk, .vb-page)) { width: min(var(--wrap), 100% - 48px); }
-.content > :is(.vs, .vd, .vl, .vk, .vb-page) { left: auto; width: 100%; transform: none; }
+.content:has(> :is(.vs, .vd, .vl, .vq, .vh, .vk, .vb-page)) { width: min(var(--wrap), 100% - 48px); }
+.content > :is(.vs, .vd, .vl, .vq, .vh, .vk, .vb-page) { left: auto; width: 100%; transform: none; }
 .post-cta { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 56px; padding: 24px 28px; border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
 .post-cta div { display: grid; } .post-cta b { font-family: var(--serif); font-weight: 400; font-size: 26px; } .post-cta span { color: var(--ink-2); }
 .error { padding: 120px 0 40px; display: grid; justify-items: start; gap: 16px; } .error h1 { font-size: clamp(52px, 7vw, 96px); } .error .lede { margin: 0 0 10px; }

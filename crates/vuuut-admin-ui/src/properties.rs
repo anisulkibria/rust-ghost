@@ -34,12 +34,14 @@ use vuuut_db::repos::properties as repo;
 mod agents;
 mod editor;
 mod enquiries;
+mod idx;
 mod sample;
 mod settings;
 mod types;
 pub(crate) use agents::*;
 pub(crate) use editor::*;
 pub(crate) use enquiries::*;
+pub(crate) use idx::*;
 pub(crate) use sample::sample_load;
 pub use sample::{seed_sample_properties, Loaded};
 pub(crate) use settings::*;
@@ -84,11 +86,12 @@ fn tabs(active: &str, admin: bool, new_enquiries: i64) -> String {
         )
     };
     format!(
-        r#"<div class="seg-bar rise" style="--i:1">{}{}{}{}{}{}</div>"#,
+        r#"<div class="seg-bar rise" style="--i:1">{}{}{}{}{}{}{}</div>"#,
         tab("overview", "Overview", BASE, 0),
         tab("listings", "Properties", LISTINGS, 0),
         tab("enquiries", "Enquiries", ENQUIRIES, new_enquiries),
         tab("agents", "Agents", AGENTS, 0),
+        if admin { tab("idx", "IDX & MLS", "/ghost/properties/idx/", 0) } else { String::new() },
         if admin { tab("types", "Types", "/ghost/properties/types/", 0) } else { String::new() },
         if admin { tab("settings", "Settings", "/ghost/properties/settings/", 0) } else { String::new() },
     )
@@ -170,7 +173,7 @@ fn property_row(s: &Settings, p: &repo::Property, types: &[repo::PropertyType], 
         id = esc(&p.id),
         title = esc(&p.title),
         market = market_chip(p),
-        feat = if p.is_featured() { r#" <span class="chip tonal">Featured</span>"# } else { "" },
+        feat = if p.is_idx() { format!(r#" <span class="chip tonal" title="From an MLS feed">IDX · {}</span>"#, esc(&p.mls_number)) } else if p.is_featured() { r#" <span class="chip tonal">Featured</span>"#.to_string() } else { String::new() },
         detail = esc(&detail),
         eye = svg("eye"),
         views = p.views,

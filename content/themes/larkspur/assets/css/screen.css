@@ -195,7 +195,7 @@ button, input, select { font: inherit; color: inherit; }
 .reading article > figure { margin-block: 18px 25px; }
 .reading article > figure img { border-radius: 10px; }
 .prose { color: var(--ink); overflow-wrap: anywhere; }
-.prose:not(:has(> :is(.vs, .vd, .vl, .vb-page))) { max-width: 72ch; }
+.prose:not(:has(> :is(.vs, .vd, .vl, .vq, .vh, .vb-page))) { max-width: 72ch; }
 .prose > * + * { margin-top: .9em; }
 .reading .prose:has(> :is(.kg-width-wide, .kg-width-full)) {
     display: grid;

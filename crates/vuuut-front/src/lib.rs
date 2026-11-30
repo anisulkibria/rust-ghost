@@ -9,6 +9,8 @@ mod lms;
 mod booking;
 mod events;
 mod community;
+mod forums;
+mod properties;
 mod podcast;
 mod portfolio;
 // The online store (Tools → E-commerce & Online Stores).
@@ -53,6 +55,8 @@ pub fn site_router(state: AppState) -> Router {
         .layer(axum::middleware::from_fn_with_state(state.clone(), booking::addresses))
         .layer(axum::middleware::from_fn_with_state(state.clone(), events::addresses))
         .layer(axum::middleware::from_fn_with_state(state.clone(), community::addresses))
+        .layer(axum::middleware::from_fn_with_state(state.clone(), forums::addresses))
+        .layer(axum::middleware::from_fn_with_state(state.clone(), properties::addresses))
         .layer(axum::middleware::from_fn_with_state(state.clone(), podcast::addresses))
         .layer(axum::middleware::from_fn_with_state(state, portfolio::addresses))
 }
@@ -78,6 +82,10 @@ fn site_routes(state: AppState) -> Router {
         .merge(booking::router())
         .merge(events::router())
         .merge(community::router())
+        // Tools → Forums & Discussion Boards: the board at /forums/.
+        .merge(forums::router())
+        // Tools → Real Estate & Property Listings: the catalogue at /properties/.
+        .merge(properties::router())
         // Tools → Podcast: shows, episodes and feeds at /podcast/.
         .merge(podcast::router())
         // Tools → Portfolio: projects, case studies and the CV at /portfolio/.

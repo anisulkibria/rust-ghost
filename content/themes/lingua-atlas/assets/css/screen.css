@@ -452,8 +452,8 @@ body:has(.player) .site-footer { margin-top: 0; }
 .content .kg-width-wide { width: min(1100px, 100vw - 48px); margin-left: 50%; transform: translateX(-50%); }
 .content .kg-width-full { width: 100vw; margin-left: 50%; transform: translateX(-50%); } .content .kg-width-full img { border-radius: 0; }
 /* Vuuut's built-in platform pages (store, directory, LMS fallback, builder) take the full width. */
-.content:has(> :is(.vs, .vd, .vl, .vb-page)) { width: min(var(--wrap), 100% - 48px); }
-.content > :is(.vs, .vd, .vl, .vb-page) { left: auto; width: 100%; transform: none; }
+.content:has(> :is(.vs, .vd, .vl, .vq, .vh, .vb-page)) { width: min(var(--wrap), 100% - 48px); }
+.content > :is(.vs, .vd, .vl, .vq, .vh, .vb-page) { left: auto; width: 100%; transform: none; }
 .error-page { padding: 120px 0 40px; display: grid; justify-items: start; gap: 18px; } .error-page h1 { font-size: clamp(44px, 6vw, 80px); } .error-page .lede { margin: 0; }
 
 /* 13. Responsive -------------------------------------------------------- */

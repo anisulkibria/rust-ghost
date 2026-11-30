@@ -83,6 +83,8 @@ pub mod lms;
 pub mod booking;
 pub mod events;
 pub mod communities;
+pub mod forums;
+pub mod properties;
 pub mod podcast;
 pub mod portfolio;
 // Tools → Dummy content: demonstration content, generated and removed.
@@ -468,6 +470,53 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/crm/journeys/{id}/status/", post(crm::journey_status))
         .route("/crm/journeys/{id}/enroll/", post(crm::journey_enroll))
         .route("/crm/journeys/{id}/delete/", post(crm::journey_delete))
+        // Tools → Real Estate & Property Listings. Static segments before {id}.
+        .route("/properties/", get(properties::properties_page))
+        .route("/properties", get(|| async { Redirect::permanent("/ghost/properties/") }))
+        .route("/properties/sample/", post(properties::sample_load))
+        .route("/properties/listings/", get(properties::listings_page))
+        .route("/properties/listings/export.csv", get(properties::export_csv))
+        .route("/properties/listings/new/", get(properties::listing_new).post(properties::listing_create))
+        .route("/properties/listings/{id}/", get(properties::listing_edit).post(properties::listing_save))
+        .route("/properties/listings/{id}/delete/", post(properties::listing_delete))
+        .route("/properties/listings/{id}/duplicate/", post(properties::listing_duplicate))
+        .route("/properties/enquiries/", get(properties::enquiries_page))
+        .route("/properties/enquiries/export.csv", get(properties::enquiries_csv))
+        .route("/properties/enquiries/{id}/", get(properties::enquiry_page).post(properties::enquiry_save))
+        .route("/properties/enquiries/{id}/delete/", post(properties::enquiry_delete))
+        .route("/properties/agents/", get(properties::agents_page))
+        .route("/properties/agents/new/", get(properties::agent_new).post(properties::agent_create))
+        .route("/properties/agents/{id}/", get(properties::agent_edit).post(properties::agent_save))
+        .route("/properties/agents/{id}/delete/", post(properties::agent_delete))
+        .route("/properties/types/", get(properties::types_page).post(properties::type_create))
+        .route("/properties/types/{id}/", post(properties::type_save))
+        .route("/properties/types/{id}/delete/", post(properties::type_delete))
+        .route("/properties/idx/", get(properties::idx_page))
+        .route("/properties/idx/settings/", post(properties::idx_settings_save))
+        .route("/properties/idx/new/", get(properties::feed_new).post(properties::feed_create))
+        .route("/properties/idx/{id}/", get(properties::feed_edit).post(properties::feed_save))
+        .route("/properties/idx/{id}/sync/", post(properties::feed_sync))
+        .route("/properties/idx/{id}/test/", post(properties::feed_test))
+        .route("/properties/idx/{id}/delete/", post(properties::feed_delete))
+        .route("/properties/settings/", get(properties::property_settings_page).post(properties::property_settings_save))
+        // Tools → Forums & Discussion Boards. Static segments before {id}.
+        .route("/forums/", get(forums::forums_page))
+        .route("/forums", get(|| async { Redirect::permanent("/ghost/forums/") }))
+        .route("/forums/sample/", post(forums::forums_sample_load))
+        .route("/forums/boards/", get(forums::boards_page))
+        .route("/forums/boards/order/", post(forums::boards_order))
+        .route("/forums/boards/new/", get(forums::board_new).post(forums::board_create))
+        .route("/forums/boards/{id}/", get(forums::board_edit).post(forums::board_save))
+        .route("/forums/boards/{id}/delete/", post(forums::board_delete))
+        .route("/forums/topics/", get(forums::topics_page))
+        .route("/forums/topics/{id}/", post(forums::topic_action))
+        .route("/forums/queue/", get(forums::queue_page))
+        .route("/forums/posts/{id}/", post(forums::post_action))
+        .route("/forums/reports/", get(forums::reports_page))
+        .route("/forums/reports/{id}/", post(forums::report_action))
+        .route("/forums/members/", get(forums::members_page))
+        .route("/forums/members/{id}/", post(forums::member_action))
+        .route("/forums/settings/", get(forums::forums_settings_page).post(forums::forums_settings_save))
         // Tools → Community & Social Networking. Static segments before {id}.
         .route("/communities/", get(communities::communities_page))
         .route("/communities", get(|| async { Redirect::permanent("/ghost/communities/") }))

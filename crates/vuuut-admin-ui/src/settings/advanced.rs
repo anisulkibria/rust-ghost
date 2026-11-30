@@ -1144,6 +1144,12 @@ pub(crate) const SITE_TABLES: &[&str] = &[
     "portfolio_enquiries", "portfolio_project_categories", "portfolio_project_services", "portfolio_projects",
     "portfolio_categories", "portfolio_services", "portfolio_clients", "portfolio_testimonials", "portfolio_team",
     "portfolio_entries", "portfolio_skills",
+    // Properties: IDX state and member lists, then enquiries, listings, agents and types.
+    "property_idx_runs", "property_alerts", "property_favorites", "property_saved_searches", "property_feeds",
+    "property_enquiries", "properties", "property_agents", "property_types",
+    // Forums: reading state and notices, then posts, topics, the board and profiles.
+    "forum_reports", "forum_notifications", "forum_bookmarks", "forum_subscriptions", "forum_reads", "forum_likes",
+    "forum_posts", "forum_topics", "forum_forums", "forum_profiles",
     // Community: what members wrote and sent, then their groups and profiles.
     "community_reports", "community_notifications", "community_messages", "community_thread_members", "community_threads",
     "community_likes", "community_posts", "community_follows", "community_blocks", "community_group_members", "community_groups", "community_profiles",

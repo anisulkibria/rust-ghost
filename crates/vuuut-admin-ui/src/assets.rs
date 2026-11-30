@@ -82,6 +82,8 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
         // Tools → Events: recurrence, place and ticket-type rows in the editor.
         "events-editor.js" => include_str!("../assets/events-editor.js"),
         "podcast-editor.js" => include_str!("../assets/podcast-editor.js"),
+        // Tools → Properties: sale/rent fields, floor plans, uploads, the map pin.
+        "properties-editor.js" => include_str!("../assets/properties-editor.js"),
         "portfolio-editor.js" => include_str!("../assets/portfolio-editor.js"),
         "unsplash-picker.js" => include_str!("../assets/unsplash-picker.js"),
         "publishing-workflows.js" => PUBLISHING_WORKFLOWS_JS,
