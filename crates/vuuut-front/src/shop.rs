@@ -1522,6 +1522,8 @@ async fn checkout_submit(
         Ok(o) => o,
         Err(e) => return checkout_view(&state, &headers, &HashMap::new(), &form, &[e.to_string()]).await,
     };
+    // Tools → Affiliates: remember who referred it, until it is paid.
+    vuuut_api::affiliates::attach_order(&state, &headers, &order.id, &order.email).await;
     if matches!(method, Some(PaymentMethod::Polar | PaymentMethod::Gumroad)) {
         return continue_hosted_payment(&state, &order).await;
     }

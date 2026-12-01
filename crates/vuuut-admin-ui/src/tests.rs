@@ -838,12 +838,12 @@ fn settings_groups_match_ghosts_navigation() {
     }
     assert_eq!(
         crate::tools::TOOLS.iter().map(|t| t.href).collect::<Vec<_>>(),
-        ["/ghost/ads/", "/ghost/analytics/", "/ghost/announcement/", "/ghost/automations/", "/ghost/backups/",
+        ["/ghost/ads/", "/ghost/affiliates/", "/ghost/analytics/", "/ghost/announcement/", "/ghost/automations/", "/ghost/backups/",
          "/ghost/caching/", "/ghost/code-injection/", "/ghost/comments/", "/ghost/communities/", "/ghost/cookies/", "/ghost/directories/", "/ghost/ecom/", "/ghost/events/", "/ghost/forms/", "/ghost/forums/", "/ghost/growth/",
-         "/ghost/history/", "/ghost/integrations/", "/ghost/languages/", "/ghost/machine-payments/",
+         "/ghost/history/", "/ghost/integrations/", "/ghost/jobs/", "/ghost/languages/", "/ghost/machine-payments/",
          "/ghost/media/", "/ghost/memberships/", "/ghost/migrations/", "/ghost/navigations/",
-         "/ghost/newsletters/", "/ghost/builder/", "/ghost/permissions/", "/ghost/popups/", "/ghost/redirects/", "/ghost/routes/",
-         "/ghost/search/", "/ghost/security/", "/ghost/seo/", "/ghost/social/", "/ghost/staffs/", "/ghost/workflows/"]
+         "/ghost/newsletters/", "/ghost/builder/", "/ghost/popups/", "/ghost/redirects/", "/ghost/routes/",
+         "/ghost/search/", "/ghost/security/", "/ghost/seo/", "/ghost/social/", "/ghost/staffs/", "/ghost/permissions/", "/ghost/workflows/"]
     );
 }
 

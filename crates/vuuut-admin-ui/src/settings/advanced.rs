@@ -1147,6 +1147,16 @@ pub(crate) const SITE_TABLES: &[&str] = &[
     // Properties: IDX state and member lists, then enquiries, listings, agents and types.
     "property_idx_runs", "property_alerts", "property_favorites", "property_saved_searches", "property_feeds",
     "property_enquiries", "properties", "property_agents", "property_types",
+    // User Roles & Permissions: who held which custom role, their exceptions
+    // and the log — they name people. The custom roles themselves survive,
+    // like the built-in roles' access does.
+    "permission_events", "staff_user_overrides", "staff_role_assignments",
+    // Affiliates: clicks and visits, referrals and payouts, then the rest.
+    "affiliate_link_clicks", "affiliate_links", "affiliate_creatives", "affiliate_orders", "affiliate_payouts", "affiliate_referrals", "affiliate_visits", "affiliates",
+    // Live chat: messages, then conversations, visitors and the rest.
+    "support_messages", "support_conversations", "support_visitors", "support_presence", "support_canned", "support_articles",
+    // Jobs: alerts and applications, then jobs, companies and categories.
+    "job_alerts", "job_applications", "jobs", "job_companies", "job_categories",
     // Forums: reading state and notices, then posts, topics, the board and profiles.
     "forum_reports", "forum_notifications", "forum_bookmarks", "forum_subscriptions", "forum_reads", "forum_likes",
     "forum_posts", "forum_topics", "forum_forums", "forum_profiles",

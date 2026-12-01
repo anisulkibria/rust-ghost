@@ -386,6 +386,10 @@ pub async fn record_payment_once(state: &AppState, member_id: &str, amount: i64,
     let id=hex::encode(Sha256::digest(format!("{source}:{provider_id}").as_bytes()))[..24].to_owned();
     sqlx::query(vuuut_db::dialect::sql("INSERT OR IGNORE INTO members_payment_events (id,member_id,amount,currency,source,created_at) VALUES(?,?,?,?,?,?)"))
         .bind(id).bind(member_id).bind(amount).bind(currency).bind(source).bind(dates::now_db()).execute(&state.db).await.map_err(|e|GhostError::Db(e.to_string()))?;
+    // Tools → Affiliates: recurring commission for a referred member.
+    if amount > 0 {
+        crate::affiliates::on_member_payment(state, member_id, amount, currency, &format!("{source}:{provider_id}")).await;
+    }
     Ok(())
 }
 

@@ -33,6 +33,9 @@ pub(crate) const CONTENT: &[(&str, &[&str])] = &[
     ("communities", &["Community", "Social network", "Activity feed", "Activity stream", "Profiles", "Member profiles", "Handles", "Groups", "Private groups", "Hidden groups", "Follow", "Followers", "Private messages", "Direct messages", "Notifications", "Likes", "Comments", "Mentions", "Hashtags", "Moderation", "Approve posts", "Reports", "Block", "Suspend", "Blocked words", "Profile fields", "Community guidelines", "BuddyPress", "BuddyBoss", "PeepSo"]),
     ("properties", &["Real estate", "Properties", "Property listings", "Homes for sale", "To rent", "Rentals", "Listings", "Agents", "Realtor", "Broker", "Enquiries", "Viewing requests", "Open houses", "Floor plans", "Virtual tour", "Mortgage calculator", "Map search", "Price", "Bedrooms", "Bathrooms", "Square feet", "Property types", "Sold", "Under offer", "Let", "IDX", "MLS", "RESO", "RESO Web API", "Listing feed", "Sync listings", "Listing courtesy", "MLS disclaimer", "Saved searches", "Listing alerts", "Favorites", "Forced registration", "Compare", "Estatik", "Easy Property Listings", "Essential Real Estate", "IDX Broker", "iHomefinder", "Showcase IDX"]),
     ("forums", &["Forums", "Forum", "Discussion board", "Message board", "Bulletin board", "Categories", "Subforums", "Topics", "Threads", "Replies", "Posts", "Sticky", "Pinned", "Announcements", "Lock topic", "Close topic", "Move topic", "Q&A", "Questions and answers", "Accepted answer", "Solved", "Tags", "Likes", "Mentions", "Quote", "Markdown", "Watching", "Subscriptions", "Bookmarks", "Unread", "Ranks", "Signatures", "Who's online", "Moderators", "Review queue", "Approve posts", "Reports", "Suspend", "Blocked words", "Edit window", "Discourse", "phpBB", "bbPress", "wpForo", "Asgaros Forum", "vBulletin", "XenForo"]),
+    ("affiliates", &["Affiliates", "Affiliate programme", "Partner programme", "Referral program", "Referral links", "Referral code", "ref=", "Commission", "Percentage commission", "Flat commission", "Recurring commission", "Lifetime commission", "Cookie length", "First click", "Last click", "Visits", "Conversions", "Referrals", "Approve referrals", "Payouts", "Mass payment", "PayPal", "Minimum payout", "Creatives", "Banners", "Affiliate portal", "Affiliate dashboard", "Cloaked links", "Link cloaking", "Short links", "Pretty links", "Redirects", "301", "307", "nofollow", "sponsored", "Link clicks", "AffiliateWP", "Pretty Links", "ThirstyAffiliates", "Easy Affiliate", "Refersion"]),
+    ("support", &["Live chat", "Chat widget", "Customer support", "Help desk", "Helpdesk", "Inbox", "Conversations", "Tickets", "Messages", "Agents", "Assign", "Private notes", "Canned replies", "Saved replies", "Shortcuts", "Help articles", "Knowledge base", "FAQ", "Help center", "Pre-chat form", "Offline messages", "Away message", "Greeting", "Opening hours", "Business hours", "Availability", "Online", "Away", "Typing indicator", "Ratings", "CSAT", "Satisfaction", "First response time", "Labels", "Block visitor", "Widget colour", "Chatway", "Tawk.to", "Tidio", "Chatwoot", "LiveChat", "Brevo", "Intercom", "Crisp", "Zendesk"]),
+    ("jobs", &["Jobs", "Job board", "Careers", "Recruitment", "Hiring", "Vacancies", "Job listings", "Post a job", "Employers", "Companies", "Categories", "Job types", "Full-time", "Part-time", "Contract", "Freelance", "Internship", "Remote", "Hybrid", "On-site", "Salary", "Salary range", "Applications", "Applicants", "Candidates", "CV", "Resume", "Cover letter", "Screening questions", "Pipeline", "Shortlist", "Interview", "Hired", "Rejected", "Rating", "Job alerts", "Expiry", "Closing date", "Filled", "Featured jobs", "Moderation", "Google for Jobs", "JobPosting", "RSS", "WP Job Manager", "Simple Job Board", "JobSearch", "Greenhouse", "Workable"]),
     ("events", &["Events", "Event calendar", "Calendars", "What's on", "Recurring events", "Repeating events", "Series", "Venues", "Locations", "RSVP", "Tickets", "Ticket types", "Early bird", "Capacity", "Sold out", "Waitlist", "Attendees", "Registrations", "Check-in", "Guest list", "Approve sign-ups", "Online events", "Hybrid events", "Webinar", "iCal feed", "ICS", "Subscribe to calendar", "Google Calendar", "Reminders", "Cancel event", "Email attendees", "The Events Calendar", "Eventbrite", "Luma", "Meetup"]),
     ("ecom", &["Store", "Shop", "Products", "Variants", "Options", "Inventory", "Stock", "SKU", "Collections", "Smart collections", "Orders", "Fulfil", "Refund", "Customers", "Discount codes", "Coupons", "Shipping rates", "Taxes", "VAT", "Checkout", "Cart", "Abandoned checkouts", "Payments", "Bank transfer", "Cash on delivery", "Stripe", "Packing slip", "Refund policy", "Digital downloads", "Downloadable files", "Download limit", "Revoke downloads"]),
     ("directories", &["Directory", "Classifieds", "Listings", "Business listings", "For sale", "Wanted", "Jobs", "Categories", "Waiting for review", "Approve", "Reject", "Featured", "Expiry", "Renew", "Submit a listing", "Visitor submissions", "Price", "Location", "Contact details"]),
@@ -61,7 +64,7 @@ pub(crate) const CONTENT: &[(&str, &[&str])] = &[
     ("migrations", &["Import", "Export", "WordPress", "Substack", "Medium", "Ghost import", "Members CSV", "Universal import"]),
     ("navigations", &["Primary navigation", "Secondary navigation", "Menu items", "Footer links", "Language switcher"]),
     ("newsletters", &["Latest editions", "Delivery & measurement", "Open tracking", "Click tracking", "Newsletter sending", "Sending allowance", "Mailgun", "Retry failed edition", "Open rate", "Subscribers"]),
-    ("permissions", &["Roles", "Administrator", "Editor", "Author", "Contributor", "Access", "View", "Edit", "Posts", "Pages", "Tags"]),
+    ("permissions", &["Roles", "User roles", "Custom roles", "New role", "Clone role", "Capabilities", "Administrator", "Editor", "Author", "Contributor", "Access", "View", "Edit", "Posts", "Pages", "Tags", "Users", "Assign role", "Personal exceptions", "Overrides", "Effective access", "Compare roles", "Activity", "Audit log", "Backup", "Export roles", "Import roles", "User Role Editor", "Members", "PublishPress Capabilities"]),
     ("popups", &["New popup", "Modal", "Slide-in", "Bar", "Who sees it", "What makes it appear", "Exit intent", "Scroll", "Frequency", "Leads", "Leads captured", "Collect email addresses", "Hide popups on phones", "Space between popups", "Consent note", "Lead generation"]),
     ("redirects", &["Rules", "Test an address", "301 Permanent", "302 Temporary", "redirects.yaml", "redirects.json", "Upload", "Download", "Old address", "New address"]),
     ("routes", &["Collections", "Custom routes", "Taxonomies", "Tag archive", "Author archive", "Posts per page", "Template", "routes.yaml", "Permalink", "Test an address"]),
@@ -211,6 +214,36 @@ pub(crate) async fn former_module_states(state: &AppState) -> Vec<(&'static str,
         (_, n) if n > 0 => format!("{} · {}", plural(n, "new enquiry", "new enquiries"), plural(live, "listing", "listings")),
         (true, _) => format!("Live · {}", plural(live, "listing", "listings")),
         (false, _) => format!("Not public · {}", plural(live, "listing", "listings")),
+    })));
+
+    let afs = vuuut_api::affiliates::settings(state);
+    let active_affs = count("SELECT COUNT(*) FROM affiliates WHERE status = 'active'").await;
+    let aff_todo = count("SELECT COUNT(*) FROM affiliates WHERE status = 'pending'").await + count("SELECT COUNT(*) FROM affiliate_referrals WHERE status = 'pending'").await;
+    let link_n = count("SELECT COUNT(*) FROM affiliate_links").await;
+    out.push(("affiliates", (afs.enabled || link_n > 0, match (afs.enabled, aff_todo) {
+        (_, n) if n > 0 => format!("{n} to review · {}", plural(active_affs, "affiliate", "affiliates")),
+        (true, _) => format!("Live · {}", plural(active_affs, "affiliate", "affiliates")),
+        (false, _) if link_n > 0 => format!("Programme off · {}", plural(link_n, "link", "links")),
+        (false, _) => "Not set up".to_string(),
+    })));
+
+    let sps = vuuut_api::support::settings(state);
+    let waiting = count("SELECT COUNT(*) FROM support_conversations WHERE status <> 'resolved' AND unread_agent > 0").await;
+    let open_convs = count("SELECT COUNT(*) FROM support_conversations WHERE status = 'open'").await;
+    out.push(("support", (sps.enabled, match (sps.enabled, waiting) {
+        (_, n) if n > 0 => format!("{} · {}", plural(n, "waiting for a reply", "waiting for a reply"), plural(open_convs, "open", "open")),
+        (true, _) => format!("Live · {}", plural(open_convs, "open conversation", "open conversations")),
+        (false, _) => "Widget off".to_string(),
+    })));
+
+    let jbs = vuuut_api::jobs::settings(state);
+    let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
+    let open_jobs = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM jobs WHERE status = 'published' AND filled = 0 AND (expires_at = '' OR expires_at >= ?)").bind(&today).fetch_one(&state.db).await.unwrap_or(0);
+    let job_todo = count("SELECT COUNT(*) FROM job_applications WHERE status = 'new'").await + count("SELECT COUNT(*) FROM jobs WHERE status = 'pending'").await;
+    out.push(("jobs", (jbs.enabled, match (jbs.enabled, job_todo) {
+        (_, n) if n > 0 => format!("{n} to review · {}", plural(open_jobs, "open job", "open jobs")),
+        (true, _) => format!("Live · {}", plural(open_jobs, "open job", "open jobs")),
+        (false, _) => format!("Not public · {}", plural(open_jobs, "job", "jobs")),
     })));
 
     let fos = vuuut_api::forums::settings(state);

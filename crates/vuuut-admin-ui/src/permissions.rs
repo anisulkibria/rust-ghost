@@ -49,6 +49,9 @@ use super::*;
 use vuuut_core::permissions::{self as rules, Access, Content, Grants, Rules, Tags};
 use std::collections::BTreeMap;
 
+mod manage;
+pub(crate) use manage::*;
+
 // ---------------------------------------------------------------------------
 // the catalogue: everything that can be granted, and the paths it owns
 // ---------------------------------------------------------------------------
@@ -173,9 +176,32 @@ pub(crate) fn resource_for_path(path: &str) -> Option<Resource> {
 // reading a viewer's grants
 // ---------------------------------------------------------------------------
 
-/// Everything `role` is allowed on this site.
+/// Everything the viewer is allowed on this site.
+///
+/// Inside a request this is the signed-in person's *effective* grants — their
+/// custom role and personal overrides included — which [`enforce`] worked
+/// out once for the request. Every caller asks about the viewer, so the
+/// built-in `role` is only the fallback outside a request (tests, background
+/// work), where it gives that role's grants as before.
 pub(crate) fn grants_for(state: &AppState, role: Role) -> Grants {
+    if let Some(g) = DECISION.try_with(|d| d.grants.clone()).ok().flatten() {
+        return g;
+    }
+    role_grants(state, role)
+}
+
+/// What a built-in role is allowed, ignoring anybody's custom role or
+/// overrides.
+pub(crate) fn role_grants(state: &AppState, role: Role) -> Grants {
     rules::for_role(state.settings.get(rules::SETTING_KEY).as_ref(), role.label())
+}
+
+/// One person's effective grants and where they come from — what the
+/// middleware enforces and what the Users screen explains.
+pub(crate) async fn effective_for(state: &AppState, user_id: &str, role: Role) -> (Grants, rules::RoleSource, rules::Overrides) {
+    let (custom, overrides) = vuuut_db::repos::staff_roles::access_for(&state.db, user_id).await;
+    let (g, src) = rules::effective(state.settings.get(rules::SETTING_KEY).as_ref(), role.label(), custom.as_ref(), &overrides);
+    (g, src, overrides)
 }
 
 /// Every role's grants, for the editor.
@@ -368,7 +394,8 @@ pub(crate) async fn enforce(
         let decision = Decision { granted: true, grants: Some(Grants::owner()) };
         return DECISION.scope(decision, next.run(req)).await;
     }
-    let grants = grants_for(&state, actor.role);
+    // Their role — a custom one if they hold it — with their overrides.
+    let (grants, _, _) = effective_for(&state, &actor.user.id, actor.role).await;
     if let Some(resource) = &resource {
         let access = access_to(&grants, resource);
         let enough = if needs_edit(req.method()) { access.may_write() } else { access.may_read() };
@@ -441,7 +468,7 @@ fn refused(actor: &Actor, headers: &HeaderMap, resource: &Resource, access: Acce
 /// Owner only, and an origin check on the save. Nothing below Owner may read
 /// this screen either: the matrix names every module on the site, which is a
 /// map of the admin for somebody who was given one corner of it.
-async fn guard(state: &AppState, headers: &HeaderMap, writes: bool) -> Result<Actor, Response> {
+pub(crate) async fn guard(state: &AppState, headers: &HeaderMap, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, Role::Owner).await?;
     if writes && !vuuut_api::forms::same_origin(headers, &state.site_url()) {
         return Err((StatusCode::FORBIDDEN, "This request did not come from the admin.").into_response());
@@ -449,14 +476,38 @@ async fn guard(state: &AppState, headers: &HeaderMap, writes: bool) -> Result<Ac
     Ok(actor)
 }
 
-/// The role whose matrix is on screen. Anything unrecognised — including
-/// `Owner`, who is deliberately not editable — falls back to the first tab.
-fn selected_role(q: &HashMap<String, String>) -> String {
-    q.get("role")
-        .map(|r| r.trim())
-        .filter(|r| rules::EDITABLE_ROLES.contains(r))
-        .unwrap_or(rules::EDITABLE_ROLES[0])
-        .to_string()
+/// The role whose matrix is on screen: a built-in one, or a custom one.
+/// Anything unrecognised — including `Owner`, who is deliberately not
+/// editable — falls back to the first built-in tab.
+pub(crate) enum Selected {
+    BuiltIn(String),
+    Custom(rules::CustomRole),
+}
+
+impl Selected {
+    fn key(&self) -> String {
+        match self {
+            Selected::BuiltIn(r) => r.clone(),
+            Selected::Custom(c) => c.slug.clone(),
+        }
+    }
+    fn name(&self) -> String {
+        match self {
+            Selected::BuiltIn(r) => r.clone(),
+            Selected::Custom(c) => c.name.clone(),
+        }
+    }
+}
+
+fn selected_role(q: &HashMap<String, String>, custom: &[rules::CustomRole]) -> Selected {
+    let want = q.get("role").map(|r| r.trim()).unwrap_or("");
+    if let Some(r) = rules::EDITABLE_ROLES.iter().find(|r| **r == want) {
+        return Selected::BuiltIn(r.to_string());
+    }
+    match custom.iter().find(|c| c.slug == want) {
+        Some(c) => Selected::Custom(c.clone()),
+        None => Selected::BuiltIn(rules::EDITABLE_ROLES[0].to_string()),
+    }
 }
 
 fn access_select(name: &str, current: Access) -> String {
@@ -556,21 +607,34 @@ pub(crate) async fn permissions_page(
         Ok(actor) => actor,
         Err(response) => return response,
     };
-    let role = selected_role(&q);
-    let all = all_grants(&state);
-    let grants = all.get(&role).cloned().unwrap_or_else(|| rules::defaults(&role));
-
-    let tabs: String = rules::EDITABLE_ROLES
+    let custom = vuuut_db::repos::staff_roles::roles(&state.db).await;
+    let selected = selected_role(&q, &custom);
+    let role = selected.name();
+    let key = selected.key();
+    let grants = match &selected {
+        Selected::BuiltIn(r) => all_grants(&state).get(r).cloned().unwrap_or_else(|| rules::defaults(r)),
+        Selected::Custom(c) => c.grants.clone(),
+    };
+    let staff = vuuut_db::repos::staff::list_staff(&state.db).await.unwrap_or_default();
+    let assigned = vuuut_db::repos::staff_roles::assignments(&state.db).await;
+    let holders: Vec<&vuuut_db::repos::staff::StaffMember> = staff
         .iter()
-        .map(|r| {
-            format!(
-                r#"<a class="seg{on}" href="/ghost/permissions/?role={r}">{label}</a>"#,
-                on = if *r == role { " on" } else { "" },
-                r = r,
-                label = esc(r),
-            )
+        .filter(|m| match &selected {
+            Selected::BuiltIn(r) => &m.role == r && !assigned.contains_key(&m.id),
+            Selected::Custom(c) => assigned.get(&m.id) == Some(&c.slug),
         })
         .collect();
+
+    let tab = |k: &str, label: &str, tint: Option<&str>| {
+        format!(
+            r#"<a class="seg{on}" href="/ghost/permissions/?role={k}">{dot}{label}</a>"#,
+            on = if k == key { " on" } else { "" },
+            k = esc(k),
+            dot = tint.map(|t| format!(r#"<span class="pm-dot tint-{}"></span>"#, esc(t))).unwrap_or_default(),
+            label = esc(label),
+        )
+    };
+    let tabs: String = rules::EDITABLE_ROLES.iter().map(|r| tab(r, r, None)).chain(custom.iter().map(|c| tab(&c.slug, &c.name, Some(&c.color)))).collect();
 
     let content = format!(
         r#"<div class="section">Content</div>
@@ -587,93 +651,101 @@ pub(crate) async fn permissions_page(
         tags = tags_select(grants.tags),
     );
 
+    let people: String = if holders.is_empty() {
+        r#"<p class="muted" style="margin:0">Nobody holds this role right now.</p>"#.to_string()
+    } else {
+        holders
+            .iter()
+            .take(12)
+            .map(|m| format!(r#"<a class="chip" href="/ghost/permissions/users/{id}/">{n}</a>"#, id = esc(&m.id), n = esc(m.name.as_deref().unwrap_or("Unnamed"))))
+            .collect::<String>()
+            + if holders.len() > 12 { format!(r#"<span class="muted"> and {} more</span>"#, holders.len() - 12) } else { String::new() }.as_str()
+    };
+    let about = match &selected {
+        Selected::BuiltIn(r) => format!(
+            r#"<div class="card padded pm-about rise" style="--i:1"><div><b>{r}</b> <span class="chip tonal">Built-in</span><p class="muted">A built-in role. Its holders below; change who holds it under Users or Settings → Staff.</p></div><div class="pr-chips">{people}</div></div>"#,
+            r = esc(r),
+        ),
+        Selected::Custom(c) => {
+            let bases: String = rules::EDITABLE_ROLES.iter().map(|b| format!(r#"<option value="{b}"{s}>{b}</option>"#, s = if *b == c.base { " selected" } else { "" })).collect();
+            let colors: String = rules::ROLE_COLORS.iter().map(|t| format!(r#"<option value="{t}"{s}>{t}</option>"#, s = if *t == c.color { " selected" } else { "" })).collect();
+            format!(
+                r#"<details class="card padded pm-about rise" style="--i:1"><summary><div><b>{name}</b> <span class="chip tonal">Custom · based on {base}</span><p class="muted">{desc}</p></div><div class="pr-chips">{people}</div><span class="btn text small">{edit} Details</span></summary>
+<form method="post" action="/ghost/permissions/roles/{slug}/" class="pm-details">
+<div class="ec-grid2"><label class="field"><input name="name" value="{name}" required maxlength="80" placeholder=" "><span>Name</span></label>
+<label class="field fixed"><select name="base">{bases}</select><span>Based on — what its holders are underneath</span>{car}</label></div>
+<label class="field"><input name="description" value="{desc}" maxlength="300" placeholder=" "><span>What this role is for</span></label>
+<label class="field fixed" style="max-width:200px"><select name="color">{colors}</select><span>Colour</span>{car}</label>
+<p class="muted ec-hint">Changing the base moves everyone holding this role to the new built-in role too.</p>
+<div class="pr-form-actions"><button class="btn text danger" type="submit" form="pm-role-delete">{del} Delete role</button><button class="btn tonal" type="submit">{check} Save details</button></div></form>
+<form method="post" action="/ghost/permissions/roles/{slug}/delete/" id="pm-role-delete" data-confirm="Delete {name}|Its {n} holders keep their built-in role ({base}) and lose what this role added."></form></details>"#,
+                name = esc(&c.name),
+                base = esc(&c.base),
+                desc = esc(&c.description),
+                slug = esc(&c.slug),
+                edit = svg("edit"),
+                car = SELECT_CARET,
+                del = svg("delete"),
+                check = svg("check"),
+                n = holders.len(),
+            )
+        }
+    };
+
     let body = format!(
-        r#"<header class="page-head rise"><div><h1>Permissions</h1>
-<p class="sub">What each role may reach. The Owner always reaches everything.</p></div>
-<div class="actions">
-<button class="btn text" type="submit" name="action" value="reset" form="permissions-form"
- data-confirm="Reset {role}|Every choice on this tab goes back to what {article} {role} could reach before anybody changed it. The other roles are not touched.">{undo} Reset to default</button>
-<button class="btn" type="submit" form="permissions-form">{check} Save</button></div></header>
-{banner}
-<div class="seg-bar rise" style="--i:1" role="tablist">{tabs}</div>
-<p class="muted pm-intro">Editing <b>{role}</b>. Changes apply to everyone holding that role, the next time they load a page.</p>
+        r#"{nav}{banner}
+<div class="pm-roles rise" style="--i:1"><div class="seg-bar" role="tablist">{tabs}</div><a class="btn tonal small" href="/ghost/permissions/roles/new/">{add} New role</a></div>
+{about}
 <form method="post" action="/ghost/permissions/" id="permissions-form">
 <input type="hidden" name="role" value="{role_value}">
+<div class="pm-savebar"><p class="muted pm-intro">Editing <b>{role}</b>. Changes apply to everyone holding it, the next time they load a page.</p>
+<span><button class="btn text" type="submit" name="action" value="reset" data-confirm="Reset {role}|Every choice on this tab goes back to the default for {reset_to}.">{undo} Reset</button>
+<button class="btn" type="submit">{check} Save</button></span></div>
 {content}
 {tools}
 {settings}
 </form>"#,
+        nav = nav("roles"),
         check = svg("check"),
-        // "history" is the clock-with-an-arrow-back: the admin's existing
-        // glyph for putting something back as it was.
         undo = svg("history"),
-        // Three of the four role names begin with a vowel, so a hardcoded
-        // "a" is wrong more often than it is right.
-        article = if role.starts_with(['A', 'E', 'I', 'O', 'U']) { "an" } else { "a" },
+        add = svg("add"),
         banner = flash_banner(&q),
         tabs = tabs,
+        about = about,
         role = esc(&role),
-        role_value = esc(&role),
+        role_value = esc(&key),
+        reset_to = esc(match &selected {
+            Selected::BuiltIn(r) => r.as_str(),
+            Selected::Custom(c) => c.base.as_str(),
+        }),
         content = content,
         tools = family_card(Family::Tool, "Tools", &grants.tools, 3),
         settings = family_card(Family::Settings, "Settings", &grants.settings, 4),
     );
-    page_for_role(actor.role, "Permissions", "permissions", Some(&actor.user), &body, true).into_response()
+    page_for_role(actor.role, "User Roles & Permissions", "permissions", Some(&actor.user), &body, true).into_response()
 }
 
-pub(crate) async fn permissions_save(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Form(form): Form<HashMap<String, String>>,
-) -> Response {
-    if let Err(response) = guard(&state, &headers, true).await {
-        return response;
-    }
-    // The role comes back in the body, and is checked against the list rather
-    // than trusted: a forged value must not create a role nobody can see.
-    let Some(role) = form
-        .get("role")
-        .map(|r| r.trim())
-        .filter(|r| rules::EDITABLE_ROLES.contains(r))
-        .map(str::to_string)
-    else {
-        return flash("error", "That is not a role this screen can set.");
-    };
+/// The section tabs every screen of this tool carries.
+pub(crate) fn nav(active: &str) -> String {
+    let tab = |k: &str, label: &str, href: &str| format!(r#"<a class="seg{on}" href="{href}">{label}<span style="width:8px"></span></a>"#, on = if k == active { " on" } else { "" });
+    format!(
+        r#"{head}<div class="seg-bar rise" style="--i:1">{}{}{}{}{}</div>"#,
+        tab("roles", "Roles", "/ghost/permissions/"),
+        tab("users", "Users", "/ghost/permissions/users/"),
+        tab("compare", "Compare", "/ghost/permissions/compare/"),
+        tab("activity", "Activity", "/ghost/permissions/activity/"),
+        tab("backup", "Backup", "/ghost/permissions/backup/"),
+        head = crate::tools::tool_head("permissions", None, ""),
+    )
+}
 
-    let mut all = all_grants(&state);
-
-    // Reset puts this one role back to `vuuut_core::permissions::defaults` —
-    // what it could reach before this module existed — and leaves the other
-    // roles alone. It shares the Save form, so the selects come with it; they
-    // are ignored rather than read, because the point of the button is to
-    // discard what is on screen.
-    if form.get("action").map(String::as_str) == Some("reset") {
-        all.insert(role.clone(), rules::defaults(&role));
-        return match state.settings.set(&state.db, rules::SETTING_KEY, &rules::write(&all)).await {
-            Ok(()) => {
-                fire_site_changed(&state);
-                flash_for(&role, "ok", &format!("Put {role} back to the default access."))
-            }
-            Err(e) => {
-                tracing::error!("permissions reset failed: {e}");
-                flash_for(&role, "error", "That could not be reset.")
-            }
-        };
-    }
-
-    let grants = all.entry(role.clone()).or_insert_with(|| rules::defaults(&role));
-
-    // Rebuilt from the catalogue rather than from the submitted names, so a
-    // posted key nobody offered cannot enter the stored object.
-    for (family, prefix) in [
-        (Family::Tool, "tools"),
-        (Family::Settings, "settings"),
-    ] {
+/// Rebuild one role's grants from the editor form, from the catalogue rather
+/// than from the submitted names, so a posted key nobody offered cannot
+/// enter the stored object.
+fn grants_from_form(form: &HashMap<String, String>, mut grants: Grants) -> Grants {
+    for (family, prefix) in [(Family::Tool, "tools"), (Family::Settings, "settings")] {
         let mut rebuilt = Rules {
-            default: form
-                .get(&format!("{prefix}:{}", rules::DEFAULT_KEY))
-                .map(|v| Access::from_name(v))
-                .unwrap_or(Access::None),
+            default: form.get(&format!("{prefix}:{}", rules::DEFAULT_KEY)).map(|v| Access::from_name(v)).unwrap_or(Access::None),
             by_key: BTreeMap::new(),
         };
         for entry in entries(family) {
@@ -695,12 +767,61 @@ pub(crate) async fn permissions_save(
     if let Some(v) = form.get("tags") {
         grants.tags = Tags::from_name(v);
     }
+    grants
+}
 
-    let value = rules::write(&all);
-    match state.settings.set(&state.db, rules::SETTING_KEY, &value).await {
+/// How many answers differ between two sets of grants — for the log.
+pub(crate) fn changes_between(a: &Grants, b: &Grants) -> usize {
+    let mut n = usize::from(a.posts != b.posts) + usize::from(a.pages != b.pages) + usize::from(a.tags != b.tags);
+    for family in [Family::Tool, Family::Settings] {
+        let (ra, rb) = (family_rules(a, family), family_rules(b, family));
+        n += usize::from(ra.default != rb.default);
+        n += entries(family).iter().filter(|e| ra.access(&e.key) != rb.access(&e.key)).count();
+    }
+    n
+}
+
+pub(crate) async fn permissions_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
+    let actor = match guard(&state, &headers, true).await {
+        Ok(a) => a,
+        Err(response) => return response,
+    };
+    let custom = vuuut_db::repos::staff_roles::roles(&state.db).await;
+    let wanted = form.get("role").map(|r| r.trim()).unwrap_or("");
+    let reset = form.get("action").map(String::as_str) == Some("reset");
+    let who = actor.user.name.clone().unwrap_or_default();
+
+    // A custom role.
+    if let Some(c) = custom.iter().find(|c| c.slug == wanted) {
+        let next = if reset { rules::defaults(&c.base) } else { grants_from_form(&form, c.grants.clone()) };
+        let n = changes_between(&c.grants, &next);
+        return match vuuut_db::repos::staff_roles::set_grants(&state.db, &c.slug, &next).await {
+            Ok(()) => {
+                vuuut_db::repos::staff_roles::log(&state.db, &actor.user.id, &who, if reset { "role.reset" } else { "role.grants" }, &c.name, &format!("{n} answers changed")).await;
+                fire_site_changed(&state);
+                flash_for(&c.slug, "ok", &if reset { format!("Put {} back to {}'s defaults.", c.name, c.base) } else { format!("Saved {} — {}.", c.name, countable(n as i64, "change")) })
+            }
+            Err(_) => flash_for(&c.slug, "error", "That could not be saved."),
+        };
+    }
+    // A built-in role — checked against the list rather than trusted.
+    let Some(role) = rules::EDITABLE_ROLES.iter().find(|r| **r == wanted).map(|r| r.to_string()) else {
+        return flash("error", "That is not a role this screen can set.");
+    };
+    let mut all = all_grants(&state);
+    let before = all.get(&role).cloned().unwrap_or_else(|| rules::defaults(&role));
+    let next = if reset { rules::defaults(&role) } else { grants_from_form(&form, before.clone()) };
+    let n = changes_between(&before, &next);
+    all.insert(role.clone(), next);
+    match state.settings.set(&state.db, rules::SETTING_KEY, &rules::write(&all)).await {
         Ok(()) => {
+            vuuut_db::repos::staff_roles::log(&state.db, &actor.user.id, &who, if reset { "role.reset" } else { "role.grants" }, &role, &format!("{n} answers changed")).await;
             fire_site_changed(&state);
-            flash_for(&role, "ok", &format!("Saved what {role}s may reach."))
+            flash_for(&role, "ok", &if reset { format!("Put {role} back to the default access.") } else { format!("Saved what {role}s may reach.") })
         }
         Err(e) => {
             tracing::error!("permissions save failed: {e}");
@@ -713,7 +834,7 @@ fn flash(kind: &str, message: &str) -> Response {
     flash_for(rules::EDITABLE_ROLES[0], kind, message)
 }
 
-fn flash_for(role: &str, kind: &str, message: &str) -> Response {
+pub(crate) fn flash_for(role: &str, kind: &str, message: &str) -> Response {
     let query = form_urlencoded::Serializer::new(String::new())
         .append_pair("role", role)
         .append_pair(kind, message)

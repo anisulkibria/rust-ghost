@@ -314,6 +314,8 @@ pub async fn render_template(
     // popups this reader may see on this path is answered by
     // `/popups/api/active`, from the member cookie and the schedule.
     let html = vuuut_api::popups::inject(state, html).await;
+    // The live chat widget, while Tools → Live Chat is on.
+    let html = vuuut_api::support::inject(state, html);
     // The page-wide half of the ads: sticky bar, slots, script.
     let html = match &ad_plan {
         Some(plan) => plan.finish(html),

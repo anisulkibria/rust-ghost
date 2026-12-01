@@ -24,6 +24,9 @@ pub enum Command {
     SeedEvents,
     SeedCommunity,
     SeedForums,
+    SeedJobs,
+    SeedAffiliates,
+    SeedSupport,
     SeedProperties,
     SeedPodcast,
     /// `seed-portfolio [--studio]`: a personal (default) or studio portfolio.
@@ -94,6 +97,9 @@ pub fn parse() -> Command {
         "seed-events" => Command::SeedEvents,
         "seed-community" => Command::SeedCommunity,
         "seed-forums" => Command::SeedForums,
+        "seed-jobs" => Command::SeedJobs,
+        "seed-affiliates" => Command::SeedAffiliates,
+        "seed-support" => Command::SeedSupport,
         "seed-properties" => Command::SeedProperties,
         "seed-podcast" => Command::SeedPodcast,
         "seed-portfolio" => Command::SeedPortfolio(args.get("studio").is_some()),
@@ -131,6 +137,9 @@ COMMANDS
     seed-events      Add the sample events (calendars, venues, events, attendees), then exit
     seed-community   Add the sample community (members, groups, posts, messages), then exit
     seed-forums      Add the sample discussion board (forums, members, topics, replies), then exit
+    seed-affiliates  Add the sample affiliate programme (affiliates, referrals, payouts, links), then exit
+    seed-support     Add a sample live-chat inbox (conversations, canned replies, help articles), then exit
+    seed-jobs        Add the sample job board (categories, companies, jobs, applications), then exit
     seed-properties  Add the sample real-estate agency (types, agents, listings, enquiries), then exit
     seed-podcast     Add the sample show (hosts, guests, episodes, downloads), then exit
     seed-portfolio   Add a sample portfolio (--studio for a design studio), then exit

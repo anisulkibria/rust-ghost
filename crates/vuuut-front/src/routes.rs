@@ -921,7 +921,7 @@ async fn render_preview(state: AppState, uuid: String, path: &str, query: Option
 /// layout being edited; the published page keeps every one of them.
 fn strip_overlays(html: &str) -> String {
     static RE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r#"(?is)<script\b[^>]*\bsrc="[^"]*(?:/popups/api/|/cookies/api/|/ads/api/|staff-toolbar\.js|portal\.min\.js)[^"]*"[^>]*>\s*</script>"#).unwrap()
+        regex::Regex::new(r#"(?is)<script\b[^>]*\bsrc="[^"]*(?:/popups/api/|/support/api/|/cookies/api/|/ads/api/|staff-toolbar\.js|portal\.min\.js)[^"]*"[^>]*>\s*</script>"#).unwrap()
     });
     RE.replace_all(html, "").into_owned()
 }

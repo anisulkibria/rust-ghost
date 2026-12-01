@@ -84,6 +84,14 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
         "podcast-editor.js" => include_str!("../assets/podcast-editor.js"),
         // Tools → Properties: sale/rent fields, floor plans, uploads, the map pin.
         "properties-editor.js" => include_str!("../assets/properties-editor.js"),
+        // Tools → Jobs: workplace / how-to-apply fields, logo upload, the pipeline.
+        "jobs-editor.js" => include_str!("../assets/jobs-editor.js"),
+        // Tools → Live Chat: the live inbox — polling, replies, canned replies.
+        "support-inbox.js" => include_str!("../assets/support-inbox.js"),
+        // Tools → Affiliates: copy buttons.
+        "affiliates-admin.js" => include_str!("../assets/affiliates-admin.js"),
+        // Tools → User Roles & Permissions: the Compare filter.
+        "permissions-admin.js" => include_str!("../assets/permissions-admin.js"),
         "portfolio-editor.js" => include_str!("../assets/portfolio-editor.js"),
         "unsplash-picker.js" => include_str!("../assets/unsplash-picker.js"),
         "publishing-workflows.js" => PUBLISHING_WORKFLOWS_JS,

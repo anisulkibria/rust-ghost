@@ -477,6 +477,382 @@ pub fn for_role(stored: Option<&Value>, role: &str) -> Grants {
     read(stored).remove(role).unwrap_or_else(|| defaults(role))
 }
 
+// ---------------------------------------------------------------------------
+// custom roles, personal overrides and effective access
+//
+// Added 2026-11-30 (Tools → User Roles & Permissions). The built-in roles
+// above stay exactly as they were; these sit on top of them.
+//
+// - A **custom role** ("Shop manager") has its own grants and a *base* — one
+//   of the editable built-in roles. Its holders keep the base in
+//   `roles_users`, so everything this module does not decide (staff
+//   management, the Admin API, the editor's own checks) behaves as the base.
+//   The custom role decides tools, settings and content.
+// - A **personal override** changes single answers for one person on top of
+//   whatever role they hold: "Sam may also edit Redirects".
+// - [`effective`] combines them, and [`Source`] says where each answer came
+//   from, so the screen that explains a person's access cannot disagree
+//   with the middleware that enforces it.
+// ---------------------------------------------------------------------------
+
+impl Grants {
+    /// The stored JSON shape of one role's grants.
+    pub fn to_value(&self) -> Value {
+        self.to_json()
+    }
+    /// Read one role's grants, with `defaults` behind anything missing.
+    pub fn from_value(value: Option<&Value>, defaults: &Grants) -> Grants {
+        let parsed;
+        let value = match value {
+            Some(Value::String(raw)) => {
+                parsed = serde_json::from_str::<Value>(raw).ok();
+                parsed.as_ref()
+            }
+            v => v,
+        };
+        Grants::from_json(value, defaults)
+    }
+}
+
+/// Built-in role names, lowercased, plus "owner": no custom role may take one.
+const RESERVED_ROLE_SLUGS: &[&str] = &["owner", "administrator", "editor", "author", "contributor", "super-editor", "new"];
+
+/// A custom role's slug: 2–40 of `[a-z0-9-]`, never a built-in name.
+pub fn role_slug(raw: &str) -> Option<String> {
+    let mut out = String::new();
+    for c in raw.trim().to_lowercase().chars() {
+        if c.is_ascii_alphanumeric() {
+            out.push(c);
+        } else if !out.ends_with('-') && !out.is_empty() {
+            out.push('-');
+        }
+        if out.len() >= 40 {
+            break;
+        }
+    }
+    let out = out.trim_matches('-').to_string();
+    (out.len() >= 2 && !RESERVED_ROLE_SLUGS.contains(&out.as_str())).then_some(out)
+}
+
+pub const ROLE_COLORS: &[&str] = &["blue", "teal", "green", "amber", "purple", "pink", "red", "slate"];
+
+/// A custom role as stored.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CustomRole {
+    pub slug: String,
+    pub name: String,
+    pub description: String,
+    /// One of [`EDITABLE_ROLES`].
+    pub base: String,
+    pub color: String,
+    pub grants: Grants,
+}
+
+/// The "new role" / "role details" form, rebuilt.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RoleInput {
+    pub name: String,
+    pub slug: String,
+    pub description: String,
+    pub base: String,
+    pub color: String,
+}
+
+impl RoleInput {
+    pub fn from_form(get: impl Fn(&str) -> Option<String>) -> Result<RoleInput, String> {
+        let g = |k: &str| get(k).unwrap_or_default();
+        let name: String = g("name").trim().chars().filter(|c| !c.is_control()).take(80).collect::<String>().trim().to_string();
+        if name.chars().count() < 2 {
+            return Err("Give the role a name of at least two characters.".into());
+        }
+        let wanted = g("slug");
+        let slug = role_slug(if wanted.trim().is_empty() { &name } else { &wanted }).ok_or("That name is taken by a built-in role — choose another.")?;
+        let base = g("base");
+        let base = EDITABLE_ROLES.iter().find(|r| **r == base.trim()).ok_or("Choose the built-in role this one is based on.")?;
+        let color = g("color");
+        Ok(RoleInput {
+            name,
+            slug,
+            description: g("description").trim().chars().filter(|c| !c.is_control()).take(300).collect::<String>().trim().to_string(),
+            base: base.to_string(),
+            color: ROLE_COLORS.iter().find(|c| **c == color.trim()).unwrap_or(&"blue").to_string(),
+        })
+    }
+}
+
+/// One person's exceptions to their role.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Overrides {
+    pub tools: BTreeMap<String, Access>,
+    pub settings: BTreeMap<String, Access>,
+    pub posts: Option<Content>,
+    pub pages: Option<Content>,
+    pub tags: Option<Tags>,
+}
+
+impl Overrides {
+    pub fn is_empty(&self) -> bool {
+        self.tools.is_empty() && self.settings.is_empty() && self.posts.is_none() && self.pages.is_none() && self.tags.is_none()
+    }
+
+    pub fn count(&self) -> usize {
+        self.tools.len() + self.settings.len() + usize::from(self.posts.is_some()) + usize::from(self.pages.is_some()) + usize::from(self.tags.is_some())
+    }
+
+    pub fn to_value(&self) -> Value {
+        let map = |m: &BTreeMap<String, Access>| Value::Object(m.iter().map(|(k, v)| (k.clone(), Value::String(v.name().into()))).collect());
+        serde_json::json!({
+            "tools": map(&self.tools),
+            "settings": map(&self.settings),
+            "posts": self.posts.map(|c| c.name()),
+            "pages": self.pages.map(|c| c.name()),
+            "tags": self.tags.map(|t| t.name()),
+        })
+    }
+
+    /// Read stored overrides. Keys are kept only if they look like keys, and
+    /// a value that is not a known level is dropped rather than read as
+    /// `None` — an override that cannot be read must not *remove* access the
+    /// role gives either.
+    pub fn from_value(value: Option<&Value>) -> Overrides {
+        let parsed;
+        let value = match value {
+            Some(Value::String(raw)) => {
+                parsed = serde_json::from_str::<Value>(raw).ok();
+                parsed.as_ref()
+            }
+            v => v,
+        };
+        let Some(Value::Object(map)) = value else { return Overrides::default() };
+        let rules = |k: &str| -> BTreeMap<String, Access> {
+            map.get(k)
+                .and_then(Value::as_object)
+                .map(|m| {
+                    m.iter()
+                        .filter(|(key, _)| valid_key(key))
+                        .filter_map(|(key, v)| match v.as_str() {
+                            Some(n @ ("none" | "view" | "edit")) => Some((key.clone(), Access::from_name(n))),
+                            _ => None,
+                        })
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        let content = |k: &str| map.get(k).and_then(Value::as_str).filter(|n| Content::LADDER.iter().any(|c| c.name() == *n)).map(Content::from_name);
+        Overrides {
+            tools: rules("tools"),
+            settings: rules("settings"),
+            posts: content("posts"),
+            pages: content("pages"),
+            tags: map.get("tags").and_then(Value::as_str).filter(|n| matches!(*n, "none" | "view" | "manage")).map(Tags::from_name),
+        }
+    }
+
+    /// The role's grants with these exceptions laid on top.
+    pub fn apply(&self, mut g: Grants) -> Grants {
+        for (k, a) in &self.tools {
+            g.tools.set(k, *a);
+        }
+        for (k, a) in &self.settings {
+            g.settings.set(k, *a);
+        }
+        if let Some(c) = self.posts {
+            g.posts = c;
+        }
+        if let Some(c) = self.pages {
+            g.pages = c;
+        }
+        if let Some(t) = self.tags {
+            g.tags = t;
+        }
+        g
+    }
+}
+
+/// A grantable key: what a tool key, settings slug or module slug looks like.
+pub fn valid_key(k: &str) -> bool {
+    !k.is_empty() && k.len() <= 60 && k != DEFAULT_KEY && k.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
+}
+
+/// Which role a person's access comes from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RoleSource {
+    Owner,
+    BuiltIn(String),
+    Custom { slug: String, name: String, base: String },
+    /// They hold a custom role whose base is not their built-in role any
+    /// more; it is ignored and the built-in role applies.
+    Stale { slug: String, builtin: String },
+}
+
+/// Where one answer came from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Source {
+    Role,
+    Override,
+}
+
+/// A person's effective grants: their role (the custom one, if they hold one
+/// that is still built on their built-in role), then their overrides. The
+/// Owner is everything, always, and overrides cannot touch them.
+pub fn effective(stored: Option<&Value>, builtin: &str, custom: Option<&CustomRole>, overrides: &Overrides) -> (Grants, RoleSource) {
+    if builtin == "Owner" {
+        return (Grants::owner(), RoleSource::Owner);
+    }
+    let (base, source) = match custom {
+        Some(c) if c.base == builtin => (c.grants.clone(), RoleSource::Custom { slug: c.slug.clone(), name: c.name.clone(), base: c.base.clone() }),
+        Some(c) => (for_role(stored, builtin), RoleSource::Stale { slug: c.slug.clone(), builtin: builtin.to_string() }),
+        None => (for_role(stored, builtin), RoleSource::BuiltIn(builtin.to_string())),
+    };
+    (overrides.apply(base), source)
+}
+
+/// Where one tool / settings answer comes from, for the explanation screen.
+pub fn source_of(overrides: &Overrides, family: &str, key: &str) -> Source {
+    let set = match family {
+        "settings" => &overrides.settings,
+        _ => &overrides.tools,
+    };
+    if set.contains_key(key) { Source::Override } else { Source::Role }
+}
+
+// ---------------------------------------------------------------------------
+// backup and restore
+// ---------------------------------------------------------------------------
+
+pub const EXPORT_FORMAT: &str = "vuuut-roles";
+
+/// Everything this module stores, as one JSON document. Assignments and
+/// overrides name users by email, so a backup can be restored onto another
+/// site where the same people have different ids.
+pub fn export(builtin: &BTreeMap<String, Grants>, custom: &[CustomRole], assignments: &[(String, String)], overrides: &[(String, Overrides)]) -> Value {
+    serde_json::json!({
+        "format": EXPORT_FORMAT,
+        "version": 1,
+        "builtin": write(builtin),
+        "custom": custom.iter().map(|c| serde_json::json!({
+            "slug": c.slug, "name": c.name, "description": c.description, "base": c.base, "color": c.color, "grants": c.grants.to_value(),
+        })).collect::<Vec<_>>(),
+        "assignments": assignments.iter().map(|(email, slug)| serde_json::json!({ "email": email, "role": slug })).collect::<Vec<_>>(),
+        "overrides": overrides.iter().map(|(email, o)| serde_json::json!({ "email": email, "overrides": o.to_value() })).collect::<Vec<_>>(),
+    })
+}
+
+/// A backup, checked. Everything is rebuilt through the same readers the
+/// screens use, so an edited file cannot store anything they would not.
+#[derive(Debug, Clone, Default)]
+pub struct Import {
+    pub builtin: BTreeMap<String, Grants>,
+    pub custom: Vec<CustomRole>,
+    pub assignments: Vec<(String, String)>,
+    pub overrides: Vec<(String, Overrides)>,
+}
+
+pub fn import(doc: &Value) -> Result<Import, String> {
+    if doc.get("format").and_then(Value::as_str) != Some(EXPORT_FORMAT) {
+        return Err("That is not a roles backup from this tool.".into());
+    }
+    let mut out = Import { builtin: read(doc.get("builtin")), ..Default::default() };
+    let mut seen: Vec<String> = Vec::new();
+    for c in doc.get("custom").and_then(Value::as_array).into_iter().flatten().take(100) {
+        let get = |k: &str| c.get(k).and_then(Value::as_str).map(str::to_string);
+        let input = RoleInput::from_form(|k| get(k)).map_err(|e| format!("A role in the file: {e}"))?;
+        if seen.contains(&input.slug) {
+            continue;
+        }
+        seen.push(input.slug.clone());
+        out.custom.push(CustomRole { grants: Grants::from_value(c.get("grants"), &defaults(&input.base)), slug: input.slug, name: input.name, description: input.description, base: input.base, color: input.color });
+    }
+    let email_ok = |e: &str| e.contains('@') && e.len() <= 191 && !e.chars().any(|c| c.is_whitespace() || matches!(c, '<' | '>' | '"'));
+    for a in doc.get("assignments").and_then(Value::as_array).into_iter().flatten().take(5000) {
+        if let (Some(email), Some(role)) = (a.get("email").and_then(Value::as_str), a.get("role").and_then(Value::as_str)) {
+            if email_ok(email) && seen.iter().any(|s| s == role) {
+                out.assignments.push((email.to_lowercase(), role.to_string()));
+            }
+        }
+    }
+    for o in doc.get("overrides").and_then(Value::as_array).into_iter().flatten().take(5000) {
+        if let Some(email) = o.get("email").and_then(Value::as_str).filter(|e| email_ok(e)) {
+            let ov = Overrides::from_value(o.get("overrides"));
+            if !ov.is_empty() {
+                out.overrides.push((email.to_lowercase(), ov));
+            }
+        }
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod custom_tests {
+    use super::*;
+
+    fn role(base: &str) -> CustomRole {
+        let mut g = defaults("Editor");
+        g.tools.set("ecom", Access::Edit);
+        g.tags = Tags::View;
+        CustomRole { slug: "shop-manager".into(), name: "Shop manager".into(), description: String::new(), base: base.into(), color: "green".into(), grants: g }
+    }
+
+    #[test]
+    fn a_custom_role_applies_only_while_its_base_is_the_persons_role() {
+        let (g, src) = effective(None, "Editor", Some(&role("Editor")), &Overrides::default());
+        assert_eq!(g.tools.access("ecom"), Access::Edit);
+        assert!(matches!(src, RoleSource::Custom { .. }));
+        // Changed to Author under Settings → Staff: the custom role is ignored.
+        let (g, src) = effective(None, "Author", Some(&role("Editor")), &Overrides::default());
+        assert_eq!(g.tools.access("ecom"), Access::None);
+        assert_eq!(g.posts, Content::EditOwn);
+        assert!(matches!(src, RoleSource::Stale { .. }));
+    }
+
+    #[test]
+    fn overrides_sit_on_top_and_never_touch_the_owner() {
+        let mut o = Overrides::default();
+        o.tools.insert("redirects".into(), Access::Edit);
+        o.posts = Some(Content::ViewAll);
+        let (g, _) = effective(None, "Author", None, &o);
+        assert_eq!(g.tools.access("redirects"), Access::Edit);
+        assert_eq!(g.tools.access("seo"), Access::None);
+        assert_eq!(g.posts, Content::ViewAll);
+        o.tools.insert("seo".into(), Access::None);
+        let (g, src) = effective(None, "Owner", None, &o);
+        assert_eq!((g, src), (Grants::owner(), RoleSource::Owner));
+    }
+
+    #[test]
+    fn a_stored_override_that_cannot_be_read_removes_nothing() {
+        let v = serde_json::json!({ "tools": { "seo": "superuser", "BAD KEY": "edit", "*": "edit", "redirects": "view" }, "posts": "god", "tags": "manage" });
+        let o = Overrides::from_value(Some(&v));
+        assert_eq!(o.tools.len(), 1);
+        assert_eq!(o.tools.get("redirects"), Some(&Access::View));
+        assert_eq!((o.posts, o.tags), (None, Some(Tags::Manage)));
+        assert_eq!(Overrides::from_value(Some(&Value::String(o.to_value().to_string()))), o, "round-trips through its stored form");
+    }
+
+    #[test]
+    fn role_slugs_never_take_a_built_in_name() {
+        assert_eq!(role_slug("Shop Manager!").as_deref(), Some("shop-manager"));
+        assert!(role_slug("Editor").is_none() && role_slug("OWNER").is_none() && role_slug("x").is_none());
+        assert!(RoleInput::from_form(|k| Some(match k { "name" => "SEO", "base" => "Owner", _ => "" }.to_string())).is_err(), "never based on the Owner");
+    }
+
+    #[test]
+    fn a_backup_round_trips_and_a_tampered_one_is_rebuilt() {
+        let all = read(None);
+        let doc = export(&all, &[role("Editor")], &[("sam@example.com".into(), "shop-manager".into())], &[]);
+        let back = import(&doc).unwrap();
+        assert_eq!(back.custom, vec![role("Editor")]);
+        assert_eq!(back.assignments, vec![("sam@example.com".into(), "shop-manager".into())]);
+        let mut bad = doc.clone();
+        bad["custom"][0]["base"] = Value::String("Owner".into());
+        assert!(import(&bad).is_err());
+        let mut bad = doc;
+        bad["assignments"][0]["role"] = Value::String("administrator".into());
+        assert!(import(&bad).unwrap().assignments.is_empty(), "only to roles in the file");
+        assert!(import(&serde_json::json!({ "format": "other" })).is_err());
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

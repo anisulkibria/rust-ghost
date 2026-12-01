@@ -37,6 +37,8 @@ pub(crate) struct Tool {
 pub(crate) const TOOLS: &[Tool] = &[
     Tool { key: "ads", title: "Advertising & Ad Management", href: "/ghost/ads/", icon: "campaign", tint: "amber",
         description: "Sell and run ads: banners, sponsors and network code, with reports for each advertiser." },
+    Tool { key: "affiliates", title: "Affiliate Marketing & Management", href: "/ghost/affiliates/", icon: "handshake", tint: "green",
+        description: "An affiliate programme with referral links, commissions, payouts and a partner portal — plus cloaked /go/ links with click counts." },
     Tool { key: "analytics", title: "Analytics", href: "/ghost/analytics/", icon: "chart", tint: "green",
         description: "Track visitors, content performance, and member growth." },
     Tool { key: "announcement", title: "Announcement", href: "/ghost/announcement/", icon: "flag", tint: "amber",
@@ -77,8 +79,12 @@ pub(crate) const TOOLS: &[Tool] = &[
         description: "Everything that changed on the site, who changed it and when." },
     Tool { key: "integrations", title: "Integrations", href: "/ghost/integrations/", icon: "integrations", tint: "pink",
         description: "Built-in apps, API keys for your own scripts, and webhooks." },
+    Tool { key: "jobs", title: "Job Boards & Recruitment", href: "/ghost/jobs/", icon: "badge", tint: "blue",
+        description: "A job board with companies, categories and salaries; applications with CVs in a hiring pipeline; job alerts and Google for Jobs." },
     Tool { key: "languages", title: "Languages", href: "/ghost/languages/", icon: "globe", tint: "teal",
         description: "Publish this site in more than one language, and keep the translations in step." },
+    Tool { key: "support", title: "Live Chat & Customer Support", href: "/ghost/support/", icon: "support", tint: "pink",
+        description: "A chat widget on every page and a live team inbox: canned replies, private notes, help articles, offline messages by email, ratings and opening hours." },
     Tool { key: "lms", title: "LMS & Online Courses", href: "/ghost/lms/", icon: "school", tint: "purple",
         description: "Sell and teach courses: lessons, video, quizzes, assignments, drip, progress, reviews and certificates." },
     Tool { key: "machine-payments", title: "Machine payments", href: "/ghost/machine-payments/", icon: "integrations", tint: "amber",
@@ -97,9 +103,6 @@ pub(crate) const TOOLS: &[Tool] = &[
         description: "Take appointments and class bookings online: services, staff hours, time off, payments, reminders and a calendar." },
     Tool { key: "builder", title: "Page Builder & Visual Editor", href: "/ghost/builder/", icon: "layout", tint: "pink",
         description: "Design any page visually: drag-and-drop sections, columns and widgets, inside your theme." },
-    // Owner only, and never grantable — see `crate::permissions::UNGRANTABLE`.
-    Tool { key: "permissions", title: "Permissions", href: "/ghost/permissions/", icon: "person", tint: "slate",
-        description: "What each staff role may reach: tools, settings and content." },
     Tool { key: "podcast", title: "Podcast", href: "/ghost/podcast/", icon: "mic", tint: "purple",
         description: "Host a podcast: shows, episodes, an Apple- and Spotify-ready feed, player, chapters, transcripts, members-only episodes and download stats." },
     Tool { key: "popups", title: "Popups & Lead Generation", href: "/ghost/popups/", icon: "panel-show", tint: "pink",
@@ -124,6 +127,9 @@ pub(crate) const TOOLS: &[Tool] = &[
         description: "Share posts to X, Bluesky, LinkedIn, Mastodon and more, add share buttons, and publish to the fediverse." },
     Tool { key: "staff", title: "Staffs", href: "/ghost/staffs/", icon: "person", tint: "teal",
         description: "The people who can sign in, their roles and invitations." },
+    // Owner only, and never grantable — see `crate::permissions::UNGRANTABLE`.
+    Tool { key: "permissions", title: "User Roles & Permissions", href: "/ghost/permissions/", icon: "person", tint: "slate",
+        description: "What each staff member may reach: edit the built-in roles, create custom ones, give one person exceptions, compare and back them up." },
     Tool { key: "workflows", title: "Workflow & Editorial Management", href: "/ghost/workflows/", icon: "flow", tint: "teal",
         description: "An editorial board for drafts: stages, assignments, due dates, notes and approval before publishing." },
 ];
@@ -303,9 +309,12 @@ async fn tool_states(state: &AppState) -> HashMap<&'static str, (bool, String)> 
         .iter()
         .filter(|(role, grants)| **grants != vuuut_core::permissions::defaults(role))
         .count();
-    out.insert("permissions", match changed {
-        0 => (false, "Default access".to_string()),
-        n => (true, format!("{} changed", plural(n, "role", "roles"))),
+    let custom_roles: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM staff_roles").fetch_one(&state.db).await.unwrap_or(0);
+    out.insert("permissions", match (changed, custom_roles) {
+        (0, 0) => (false, "Default access".to_string()),
+        (n, 0) => (true, format!("{} changed", plural(n, "role", "roles"))),
+        (0, c) => (true, format!("{}", plural(c as usize, "custom role", "custom roles"))),
+        (n, c) => (true, format!("{} changed · {}", plural(n, "role", "roles"), plural(c as usize, "custom role", "custom roles"))),
     });
 
     let social_on = state.settings.get_bool("social_web_enabled");

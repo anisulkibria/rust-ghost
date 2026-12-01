@@ -1,0 +1,87 @@
+/* The affiliate portal (`.va`): the programme, the application, and an
+ * affiliate's dashboard — inside any theme's page, in its font and accent
+ * colour, light or dark. */
+.va {
+  --va-accent: var(--ghost-accent-color, #15803d);
+  --va-accent-soft: color-mix(in srgb, var(--va-accent) 11%, transparent);
+  --va-line: color-mix(in srgb, currentColor 11%, transparent);
+  --va-line-strong: color-mix(in srgb, currentColor 20%, transparent);
+  --va-tint: color-mix(in srgb, currentColor 4%, transparent);
+  --va-soft: color-mix(in srgb, currentColor 62%, transparent);
+  --va-card: color-mix(in srgb, Canvas 92%, transparent);
+  position: relative; left: 50%; width: min(1120px, calc(100vw - 24px)); transform: translateX(-50%);
+  margin: 8px 0 72px; font-size: 15.5px; line-height: 1.55; text-align: left; display: grid; gap: 18px;
+}
+.va *, .va *::before, .va *::after { box-sizing: border-box; }
+.va h1, .va h2 { margin: 0; line-height: 1.15; letter-spacing: -.015em; }
+.va h2 { font-size: 19px; margin-bottom: 12px; }
+.va button, .va input, .va textarea, .va select { font: inherit; color: inherit; }
+.va a { color: inherit; }
+.va-muted { color: var(--va-soft); } .va-small { font-size: 13.5px; }
+.va-ok, .va-error { padding: 12px 16px; border-radius: 12px; margin: 0; background: color-mix(in srgb, #2f9e5b 14%, transparent); }
+.va-error { background: color-mix(in srgb, #d9483b 13%, transparent); }
+.va-kicker { display: inline-block; font-size: 12.5px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--va-accent); margin-bottom: 8px; }
+.va-hero { padding: 26px 0 6px; } .va-hero h1 { font-size: clamp(32px, 4.4vw, 52px); font-weight: 800; }
+.va-lede { color: var(--va-soft); font-size: 18px; margin: 10px 0 0; max-width: 62ch; }
+.va-card { padding: 22px; border-radius: 18px; background: var(--va-card); box-shadow: inset 0 0 0 1px var(--va-line); }
+.va-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.va-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 11px; border: 0; background: var(--va-accent); color: #fff !important; font-weight: 650; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.va-btn:hover { filter: brightness(1.08); }
+.va-btn-ghost { background: transparent; color: inherit !important; box-shadow: inset 0 0 0 1.5px var(--va-line-strong); }
+.va-btn-ghost:hover { background: var(--va-tint); filter: none; }
+.va-btn-sm { min-height: 34px; padding: 0 12px; font-size: 13.5px; }
+.va-perks { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.va-perk { display: grid; gap: 4px; padding: 20px; border-radius: 16px; background: linear-gradient(160deg, var(--va-accent-soft), var(--va-card) 75%); box-shadow: inset 0 0 0 1px var(--va-line); }
+.va-perk b { font-size: 26px; letter-spacing: -.02em; }
+.va-perk-k { font-size: 13px; font-weight: 650; color: var(--va-soft); }
+.va-perk .va-muted { font-size: 13.5px; }
+.va-join { display: flex; gap: 18px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.va-join h2 { margin-bottom: 4px; } .va-join p { margin: 0; }
+.va-form { display: grid; gap: 14px; }
+.va-form h2 { margin: 0; } .va-form p { margin: 0; }
+.va-form label { display: grid; gap: 6px; font-weight: 600; font-size: 14.5px; }
+.va-form label small { font-weight: 500; color: var(--va-soft); }
+.va-form input, .va-form textarea, .va-builder input, .va-copy input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 0; background: var(--va-tint); box-shadow: inset 0 0 0 1px var(--va-line); }
+.va-form input:focus, .va-form textarea:focus, .va-builder input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--va-accent); }
+.va-form .va-btn { justify-self: start; }
+.va-check { display: flex !important; grid-auto-flow: column; align-items: center; gap: 8px !important; font-weight: 500 !important; }
+.va-check input { width: auto; accent-color: var(--va-accent); }
+.va-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.va-split { gap: 18px; align-items: start; }
+.va-state { text-align: center; padding: 44px 24px; } .va-state-ic { font-size: 34px; display: block; margin-bottom: 8px; }
+.va-terms summary { cursor: pointer; font-weight: 600; color: var(--va-soft); }
+.va-prose { font-size: 14.5px; color: var(--va-soft); }
+.va-dash-head h1 { font-size: clamp(28px, 3.6vw, 40px); font-weight: 800; } .va-dash-head p { margin: 6px 0 0; }
+.va-link-card { background: linear-gradient(150deg, var(--va-accent-soft), var(--va-card) 60%); }
+.va-copy { display: flex; gap: 8px; } .va-copy input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; background: Canvas; }
+.va-link-card code { padding: 1px 6px; border-radius: 6px; background: var(--va-tint); }
+.va-builder { margin-top: 12px; display: grid; gap: 8px; } .va-builder label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.va-builder output { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px; word-break: break-all; color: var(--va-accent); min-height: 1em; }
+.va-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.va-tile { display: grid; gap: 2px; padding: 16px 18px; border-radius: 16px; background: var(--va-card); box-shadow: inset 0 0 0 1px var(--va-line); }
+.va-tile b { font-size: 24px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.va-tile > .va-muted:first-child { font-size: 13px; font-weight: 600; }
+.va-chart-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; } .va-chart-head h2 { margin: 0; }
+.va-chart { display: grid; grid-template-columns: repeat(30, 1fr); gap: 4px; align-items: end; height: 130px; margin-top: 14px; }
+.va-bar { height: var(--h); border-radius: 5px 5px 2px 2px; background: color-mix(in srgb, var(--va-accent) 35%, transparent); }
+.va-bar-hit { background: var(--va-accent); }
+.va-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin: 0 4px 0 10px; background: color-mix(in srgb, var(--va-accent) 35%, transparent); } .va-key-hit { background: var(--va-accent); }
+.va-table-wrap { overflow-x: auto; }
+.va-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.va-table th { text-align: left; font-size: 12.5px; color: var(--va-soft); font-weight: 650; padding: 0 8px 8px 0; }
+.va-table td { padding: 10px 8px 10px 0; border-top: 1px solid var(--va-line); vertical-align: top; }
+.va-num { text-align: right !important; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 650; }
+.va-kind { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 6px; background: var(--va-tint); margin-right: 4px; }
+.va-status { font-size: 12.5px; font-weight: 650; padding: 2px 8px; border-radius: 999px; background: var(--va-tint); white-space: nowrap; }
+.va-status-unpaid { background: color-mix(in srgb, #d97706 15%, transparent); }
+.va-status-paid { background: color-mix(in srgb, #16a34a 16%, transparent); }
+.va-status-rejected { opacity: .6; text-decoration: line-through; }
+.va-pages { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; }
+.va-pages li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--va-line); } .va-pages span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.va-creatives { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin-top: 12px; }
+.va-creative { display: grid; gap: 8px; padding: 14px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--va-line); }
+.va-creative img { width: 100%; max-height: 160px; object-fit: contain; border-radius: 8px; background: var(--va-tint); }
+.va-creative textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 8px; border-radius: 8px; border: 0; background: var(--va-tint); resize: none; }
+.va-creative-text { margin: 0; padding: 14px; border-radius: 8px; background: var(--va-tint); font-weight: 600; }
+.va-creative .va-btn { justify-self: start; }
+@media (max-width: 900px) { .va-tiles { grid-template-columns: repeat(2, 1fr); } .va-grid2 { grid-template-columns: 1fr; } }

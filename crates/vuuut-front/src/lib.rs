@@ -10,6 +10,8 @@ mod booking;
 mod events;
 mod community;
 mod forums;
+mod jobs;
+mod affiliates;
 mod properties;
 mod podcast;
 mod portfolio;
@@ -56,6 +58,9 @@ pub fn site_router(state: AppState) -> Router {
         .layer(axum::middleware::from_fn_with_state(state.clone(), events::addresses))
         .layer(axum::middleware::from_fn_with_state(state.clone(), community::addresses))
         .layer(axum::middleware::from_fn_with_state(state.clone(), forums::addresses))
+        .layer(axum::middleware::from_fn_with_state(state.clone(), jobs::addresses))
+        // Tools → Affiliates: cloaked links, ?ref= visits, the portal's address.
+        .layer(axum::middleware::from_fn_with_state(state.clone(), affiliates::track))
         .layer(axum::middleware::from_fn_with_state(state.clone(), properties::addresses))
         .layer(axum::middleware::from_fn_with_state(state.clone(), podcast::addresses))
         .layer(axum::middleware::from_fn_with_state(state, portfolio::addresses))
@@ -69,6 +74,8 @@ fn site_routes(state: AppState) -> Router {
         // them like any page
         .merge(vuuut_api::forms::public_router())
         .merge(vuuut_api::popups::public_router())
+        // Tools → Live Chat & Customer Support: the widget's JSON and assets.
+        .merge(vuuut_api::support::public_router())
         .merge(vuuut_api::crm::public_router())
         .merge(vuuut_api::cookies::public_router())
         .merge(vuuut_api::site_search::public_router())
@@ -84,6 +91,10 @@ fn site_routes(state: AppState) -> Router {
         .merge(community::router())
         // Tools → Forums & Discussion Boards: the board at /forums/.
         .merge(forums::router())
+        // Tools → Job Boards & Recruitment: the board at /jobs/.
+        .merge(jobs::router())
+        // Tools → Affiliate Marketing: the portal at /affiliates/.
+        .merge(affiliates::router())
         // Tools → Real Estate & Property Listings: the catalogue at /properties/.
         .merge(properties::router())
         // Tools → Podcast: shows, episodes and feeds at /podcast/.

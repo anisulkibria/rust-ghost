@@ -215,9 +215,9 @@ fn tracking(param: &str) -> bool {
 /// Paths that are never pages: the admin, APIs, previews, members, feeds of
 /// per-request data.
 fn system(path: &str) -> bool {
-    const PREFIXES: [&str; 25] = [
+    const PREFIXES: [&str; 28] = [
         "/ghost", "/members/", "/p/", "/.ghost/", "/.well-known/", "/webmentions/",
-        "/cookies/api/", "/search/api/", "/ads/api/", "/popups/api/", "/forms/", "/unsubscribe",
+        "/cookies/api/", "/search/api/", "/ads/api/", "/popups/api/", "/support/api/", "/forms/", "/unsubscribe",
         // The store's personal pages: a cart, a checkout, one buyer's order.
         "/shop/cart/", "/shop/checkout/", "/shop/orders/", "/shop/account/", "/shop/downloads/", "/shop/dashboard/",
         // A member's private podcast feed, and the download counter.
@@ -230,6 +230,10 @@ fn system(path: &str) -> bool {
         "/forums",
         // Property pages count views for IDX sign-in and show your favourites.
         "/properties",
+        // The job board: flash messages, application forms, alert links.
+        "/jobs",
+        // An affiliate's dashboard is theirs alone.
+        "/affiliates",
     ];
     PREFIXES.iter().any(|p| path.starts_with(p))
 }

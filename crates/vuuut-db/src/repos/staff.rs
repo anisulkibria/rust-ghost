@@ -277,6 +277,9 @@ pub async fn delete_staff(pool: &Db, user_id: &str) -> Result<()> {
         "DELETE FROM posts_authors WHERE author_id = ?",
         "DELETE FROM sessions WHERE user_id = ?",
         "DELETE FROM permissions_users WHERE user_id = ?",
+        // Tools → User Roles & Permissions: their custom role and overrides.
+        "DELETE FROM staff_role_assignments WHERE user_id = ?",
+        "DELETE FROM staff_user_overrides WHERE user_id = ?",
         "DELETE FROM users WHERE id = ?",
     ] {
         sqlx::query(sql).bind(user_id).execute(pool).await.map_err(dberr)?;

@@ -470,6 +470,8 @@ pub(crate) async fn order_refund(State(state): State<AppState>, headers: HeaderM
     }
     if amount >= left {
         vuuut_api::ecom::set_downloads_revoked(&state, &o, true, "fully refunded", &who(&actor)).await;
+        // Tools → Affiliates: a refunded sale earns no commission.
+        vuuut_api::affiliates::on_order_refunded(&state, &o.id).await;
     }
     let reason = rules::clean(&f.reason, 300);
     repo::add_event(

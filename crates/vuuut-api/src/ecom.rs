@@ -232,6 +232,8 @@ pub fn downloads_url(state: &AppState) -> String {
 /// grants are unique per line and a second call only re-sends the email.
 pub async fn on_paid(state: &AppState, order: &repo::Order) -> bool {
     let Some(order) = repo::find_order(&state.db, &order.id).await else { return false };
+    // Tools → Affiliates: credit whoever referred the order.
+    crate::affiliates::on_order_paid(state, &order).await;
     if !rules::order_unlocks_downloads(&order.status, &order.financial_status) || order.email.is_empty() {
         return false;
     }

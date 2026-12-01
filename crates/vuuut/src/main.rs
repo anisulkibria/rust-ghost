@@ -36,7 +36,7 @@ async fn main() {
             }
             return;
         }
-        cli::Command::Doctor | cli::Command::SeedDemo | cli::Command::SeedDirectory | cli::Command::SeedLms | cli::Command::SeedLanguages | cli::Command::SeedBooking | cli::Command::SeedEvents | cli::Command::SeedCommunity | cli::Command::SeedForums | cli::Command::SeedProperties | cli::Command::SeedPodcast | cli::Command::SeedPortfolio(_) | cli::Command::SeedThemeDemo(_) | cli::Command::ImportContent(_) | cli::Command::Start => {}
+        cli::Command::Doctor | cli::Command::SeedDemo | cli::Command::SeedDirectory | cli::Command::SeedLms | cli::Command::SeedLanguages | cli::Command::SeedBooking | cli::Command::SeedEvents | cli::Command::SeedCommunity | cli::Command::SeedForums | cli::Command::SeedJobs | cli::Command::SeedAffiliates | cli::Command::SeedSupport | cli::Command::SeedProperties | cli::Command::SeedPodcast | cli::Command::SeedPortfolio(_) | cli::Command::SeedThemeDemo(_) | cli::Command::ImportContent(_) | cli::Command::Start => {}
     }
 
     tracing_subscriber::fmt()
@@ -218,6 +218,45 @@ async fn main() {
             Ok(n) => tracing::info!("sample portfolio seeded: {n} projects"),
             Err(e) => {
                 tracing::error!("portfolio seeding failed: {}", e.message());
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
+
+    // `vuuut seed-support`: a sample inbox for Tools → Live Chat.
+    if matches!(command, cli::Command::SeedSupport) {
+        let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+        match vuuut_admin_ui::support::seed_sample_support(&db, &settings).await {
+            Ok(l) => tracing::info!("sample support seeded: {} conversations, {} canned replies, {} articles", l.conversations, l.canned, l.articles),
+            Err(e) => {
+                tracing::error!("support seeding failed: {}", e.message());
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
+
+    // `vuuut seed-affiliates`: the sample programme for Tools → Affiliates.
+    if matches!(command, cli::Command::SeedAffiliates) {
+        let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+        match vuuut_admin_ui::affiliates::seed_sample_affiliates(&db, &settings).await {
+            Ok(l) => tracing::info!("sample affiliates seeded: {} affiliates, {} links", l.affiliates, l.links),
+            Err(e) => {
+                tracing::error!("affiliate seeding failed: {}", e.message());
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
+
+    // `vuuut seed-jobs`: the sample board for Tools → Jobs.
+    if matches!(command, cli::Command::SeedJobs) {
+        let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+        match vuuut_admin_ui::jobs::seed_sample_jobs(&db, &settings).await {
+            Ok(l) => tracing::info!("sample jobs seeded: {} jobs, {} companies", l.jobs, l.companies),
+            Err(e) => {
+                tracing::error!("job seeding failed: {}", e.message());
                 std::process::exit(1);
             }
         }
@@ -464,6 +503,8 @@ async fn main() {
     vuuut_api::events::spawn(state.clone());
     // Tools → Properties: IDX feed syncs and saved-search alerts.
     vuuut_api::properties_idx::spawn(state.clone());
+    vuuut_api::jobs::spawn(state.clone());
+    vuuut_api::support::spawn(state.clone());
     vuuut_api::crm::spawn(state.clone());
     vuuut_api::members::spawn_gift_delivery(state.clone());
     vuuut_api::email_analytics::spawn(state.clone());
