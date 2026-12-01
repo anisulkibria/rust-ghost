@@ -1,0 +1,45 @@
+{{!< default}}
+{{!-- Vuuut events: an attendee's own registration, from the link in their
+      email. Drawn as the ticket it is: the event on the left, the reference
+      on the stub. `forms.cancel` / `forms.pay` are Vuuut's own forms. --}}
+{{> "events-assets"}}
+{{#registration}}
+<main id="main" class="ev-page reg-page">
+    <div class="wrap reg-wrap">
+        {{#if ../flash}}<p class="notice{{#if ../flash.error}} notice-off{{/if}}" role="status">{{../flash.message}}</p>{{/if}}
+        <header class="reg-head">
+            <h1>{{heading}}</h1>
+            {{#if lede}}<p class="lede">{{lede}}</p>{{/if}}
+        </header>
+        <article class="stub stub-{{status}}{{#if new}} is-new{{/if}}" aria-label="Your ticket">
+            <div class="stub-main">
+                {{#with image}}<img class="stub-art" src="{{this}}" alt="">{{/with}}
+                <div class="stub-date" aria-hidden="true"><span>{{weekday}}</span><b>{{day}}</b><span>{{month}}</span></div>
+                <h2><a href="{{event_url}}">{{event}}</a></h2>
+                <dl class="stub-facts">
+                    <div><dt>When</dt><dd>{{when}}<small>{{timezone}}</small></dd></div>
+                    {{#if where}}<div><dt>Where</dt><dd>{{where}}</dd></div>{{/if}}
+                    <div><dt>Name</dt><dd>{{name}}</dd></div>
+                    <div><dt>Places</dt><dd>{{what}}</dd></div>
+                    {{#if total}}<div><dt>Total</dt><dd>{{total}} <small>{{#if paid}}Paid{{else}}Not paid yet{{/if}}</small></dd></div>{{/if}}
+                </dl>
+                {{#if online_url}}<a class="btn" href="{{online_url}}" target="_blank" rel="noopener">{{> "icons/globe"}}<span>Join online</span></a>{{/if}}
+            </div>
+            <div class="stub-tear" aria-hidden="true"></div>
+            <div class="stub-side">
+                <span class="stub-status">{{status_label}}</span>
+                <span class="stub-ref-label">Reference</span>
+                <b class="stub-ref">{{ref}}</b>
+                {{#if checked_in}}<span class="stub-in">Checked in</span>{{else}}<span class="stub-hint">Show this at the door</span>{{/if}}
+            </div>
+        </article>
+        <div class="reg-act">
+            {{{../forms.pay}}}
+            <a class="btn btn-quiet" href="{{google_url}}" target="_blank" rel="noopener">{{> "icons/calendar"}}<span>Add to Google Calendar</span></a>
+            <a class="btn btn-quiet" href="{{ics_url}}">{{> "icons/calendar"}}<span>Apple or Outlook</span></a>
+        </div>
+        {{#if can_cancel}}<div class="reg-cancel"><p>Can't make it? Cancel up to {{cancel_hours}} hours before and your place goes to someone else.</p>{{{../forms.cancel}}}</div>{{/if}}
+        <p class="reg-back"><a href="{{events_url}}">See what else is on</a></p>
+    </div>
+</main>
+{{/registration}}

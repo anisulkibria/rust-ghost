@@ -1,0 +1,15 @@
+{{!< default}}
+{{!-- Vuuut jobs: the page an alert email links to — confirm an alert,
+      see it's active, unsubscribe, or a link that has expired.
+      `forms.token` is Vuuut's own heading, line and button. --}}
+{{> "jobs-assets"}}
+<main id="main" class="vj sl-vj token-page kind-{{kind}}">
+    <div class="wrap-text">
+        <div class="token-card">
+            <span class="token-ic" aria-hidden="true">{{#match kind "unsubscribe"}}{{> "icons/close"}}{{else match kind "expired"}}{{> "icons/clock"}}{{else match kind "active"}}{{> "icons/check"}}{{else}}{{> "icons/bell"}}{{/match}}</span>
+            {{#if flash}}<p class="notice{{#if flash.error}} notice-off{{/if}}" role="status">{{flash.message}}</p>{{/if}}
+            <div class="token-body">{{{forms.token}}}</div>
+            <p class="token-back"><a class="link" href="{{jobs.url}}">Browse jobs</a>{{#if jobs.alerts_url}}<a class="link" href="{{jobs.alerts_url}}">Create another alert</a>{{/if}}</p>
+        </div>
+    </div>
+</main>

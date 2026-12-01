@@ -3,6 +3,15 @@
 //! Jobs, the companies posting them and the way to apply — rendered inside
 //! the active theme's layout with their own markup (`vj-`).
 //!
+//! A theme can take over the board (`jobs/index.hbs`, also used for a
+//! category), a job (`jobs/job.hbs`), the companies (`jobs/companies.hbs`)
+//! a company (`jobs/company.hbs`), posting a job (`jobs/post.hbs`), job
+//! alerts (`jobs/alerts.hbs`) and an alert's confirm or unsubscribe page
+//! (`jobs/alert.hbs`). It gets the data as JSON
+//! (`vuuut_db::repos::jobs::job_json` and friends) and the forms that post
+//! — search, alert, application, posting — as ready-made HTML in
+//! `forms.*`, so every check around them stays here.
+//!
 //! * `/jobs/` — search: keywords, place, category, job type, on-site /
 //!   hybrid / remote, level, minimum salary, sort. A side column with the
 //!   categories, "Get job alerts" and "Post a job".
@@ -194,6 +203,55 @@ async fn open(state: &AppState, headers: &HeaderMap, q: &HashMap<String, String>
 
 async fn page(state: &AppState, headers: &HeaderMap, path: &str, title: &str, excerpt: &str, image: Option<String>, html: String) -> Response {
     let mut r = render_virtual_page_as(state, headers, &public(path), title, excerpt, html, image, false, &[], serde_json::Map::new(), &["jobs"]).await;
+    r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
+    r
+}
+
+
+// ---------------------------------------------------------------------------
+// theme templates
+// ---------------------------------------------------------------------------
+
+/// The `jobs/*.hbs` templates the active theme has, of `names`.
+async fn theme_templates(state: &AppState, names: &[&str]) -> Vec<String> {
+    let theme = state.theme.read().await.clone();
+    names.iter().filter(|n| theme.has_template(n)).map(|n| n.to_string()).collect()
+}
+
+/// The `jobs` object every theme template gets: the board's name, its
+/// addresses, and its categories with how many jobs each has open.
+async fn board_json(state: &AppState, c: &Ctx) -> serde_json::Value {
+    let counts = repo::category_counts(&state.db, true).await;
+    json!({
+        "title": c.s.title,
+        "intro": c.s.intro,
+        "url": link(BASE),
+        "remote_url": format!("{}?workplace=remote", link(BASE)),
+        "companies_url": link("/jobs/companies/"),
+        "alerts_url": if c.s.alerts { json!(link("/jobs/alerts/")) } else { serde_json::Value::Null },
+        "post_url": if c.s.submissions != Submissions::Off { json!(link("/jobs/post/")) } else { serde_json::Value::Null },
+        "feed_url": link("/jobs/feed/"),
+        "style_url": link(&format!("/jobs/assets/{}/jobs.css", css_version())),
+        "script_url": link(&format!("/jobs/assets/{}/jobs.js", js_version())),
+        "show_salary": c.s.show_salary,
+        "categories": c.categories.iter().map(|x| repo::category_json(&c.s, x, counts.get(&x.id).copied().unwrap_or(0))).collect::<Vec<_>>(),
+    })
+}
+
+fn job_json(c: &Ctx, j: &repo::Job) -> serde_json::Value {
+    repo::job_json(&c.s, j, c.company(j), c.category(j), &c.today)
+}
+
+fn flash_json(c: &Ctx) -> serde_json::Value {
+    c.flash.as_ref().map(|(e, m)| json!({ "error": e, "message": m })).unwrap_or(serde_json::Value::Null)
+}
+
+/// Renders `template` with `data` (plus `jobs` and `flash`), never cached.
+#[allow(clippy::too_many_arguments)]
+async fn theme_page(state: &AppState, headers: &HeaderMap, c: &Ctx, path: &str, title: &str, excerpt: &str, image: Option<String>, templates: &[String], mut data: serde_json::Map<String, serde_json::Value>) -> Response {
+    data.insert("jobs".into(), board_json(state, c).await);
+    data.insert("flash".into(), flash_json(c));
+    let mut r = render_virtual_page_as(state, headers, &public(path), title, excerpt, String::new(), image, false, templates, data, &["jobs"]).await;
     r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
     r
 }
@@ -415,6 +473,24 @@ async fn results(state: &AppState, headers: &HeaderMap, c: &Ctx, mut f: Filters,
         (None, _) if !f.location.is_empty() => format!("Jobs in {}", f.location),
         _ => c.s.title.clone(),
     };
+    let templates = theme_templates(state, &["jobs/index"]).await;
+    if !templates.is_empty() {
+        let mut data = serde_json::Map::new();
+        data.insert("heading".into(), json!(heading));
+        data.insert("intro".into(), json!(match cat { Some(x) => x.description.clone(), None if f.is_empty() => c.s.intro.clone(), None => String::new() }));
+        data.insert("total".into(), json!(total));
+        data.insert("list".into(), json!(list.iter().map(|j| job_json(c, j)).collect::<Vec<_>>()));
+        data.insert("category".into(), cat.map(|x| repo::category_json(&c.s, x, total)).unwrap_or(serde_json::Value::Null));
+        data.insert("searching".into(), json!(!f.is_empty()));
+        data.insert("filters".into(), json!({ "q": f.q, "location": f.location, "workplace": f.workplace, "type": f.job_type, "experience": f.experience }));
+        data.insert("pagination".into(), json!({
+            "page": f.page, "pages": pages,
+            "prev_url": if f.page > 1 { json!(page_link(f.page - 1)) } else { serde_json::Value::Null },
+            "next_url": if f.page < pages { json!(page_link(f.page + 1)) } else { serde_json::Value::Null },
+        }));
+        data.insert("forms".into(), json!({ "search": search_form(c, &f, &places, &link(path)), "alert": alert_box(c, &f, true) }));
+        return theme_page(state, headers, c, path, &heading, &c.s.intro, None, &templates, data).await;
+    }
     let counts = repo::category_counts(&state.db, true).await;
     let side_cats: String = c
         .categories
@@ -567,6 +643,37 @@ async fn job_page(State(state): State<AppState>, headers: HeaderMap, Path(slug):
 
     let abs = vuuut_core::url::absolute(&state.site_url(), &job_url(&j));
     let ld = job_posting_ld(&state, &c, &j, company.as_ref(), &abs);
+
+    let templates = theme_templates(&state, &["jobs/job"]).await;
+    if !templates.is_empty() {
+        let (others, _) = repo::browse(&state.db, &repo::Browse { public: true, hide_filled: true, category_id: j.category_id.as_deref(), limit: 5, ..Default::default() }).await.unwrap_or_default();
+        let mut jj = job_json(&c, &j);
+        jj["description_html"] = json!(j.description_markup());
+        jj["facts"] = json!(facts.iter().filter(|(_, v)| !v.is_empty()).map(|(k, v)| json!({ "label": k, "value": v })).collect::<Vec<_>>());
+        jj["closed"] = if j.is_filled() { json!("This position has been filled.") } else if rules::past_deadline(&j.deadline, &c.today) { json!("Applications for this job have closed.") } else { serde_json::Value::Null };
+        jj["apply"] = if !open_now { serde_json::Value::Null } else {
+            match j.apply_method() {
+                ApplyMethod::Form if c.s.applications => json!({ "method": "form", "url": "#apply", "label": "Apply now" }),
+                ApplyMethod::Form => serde_json::Value::Null,
+                ApplyMethod::Email => json!({ "method": "email", "email": j.apply_email, "url": format!("mailto:{}?subject={}", j.apply_email, vuuut_core::social_media::encode(&format!("Application: {}", j.title))), "label": "Apply by email" }),
+                ApplyMethod::Url => json!({ "method": "url", "url": j.apply_url, "label": "Apply on company site", "external": true }),
+            }
+        };
+        jj["share_url"] = json!(abs);
+        let mut data = serde_json::Map::new();
+        data.insert("job".into(), jj);
+        data.insert("company".into(), company.as_ref().map(|co| repo::company_json(&c.s, co, 0)).unwrap_or(serde_json::Value::Null));
+        data.insert("similar".into(), json!(others.iter().filter(|o| o.id != j.id).take(4).map(|o| job_json(&c, o)).collect::<Vec<_>>()));
+        data.insert("forms".into(), json!({
+            "apply": application,
+            "alert": alert_box(&c, &Filters { category: category.as_ref().map(|x| x.slug.clone()).unwrap_or_default(), ..Default::default() }, true),
+            "json_ld": format!(r#"<script type="application/ld+json">{}</script>"#, ld.to_string().replace('<', "\\u003c")),
+        }));
+        let title = if j.seo_title.is_empty() { format!("{}{}", j.title, company.as_ref().map(|co| format!(" at {}", co.name)).unwrap_or_default()) } else { j.seo_title.clone() };
+        let excerpt = if !j.seo_description.is_empty() { j.seo_description.clone() } else if !j.summary.is_empty() { j.summary.clone() } else { j.description.chars().take(160).collect() };
+        let image = company.as_ref().map(|co| co.logo.clone()).filter(|l| !l.is_empty());
+        return theme_page(&state, &headers, &c, &path, &title, &excerpt, image, &templates, data).await;
+    }
 
     let main = format!(
         r#"<nav class="vj-crumbs"><a href="{home}">{t}</a>{crumb_cat}<span aria-current="page">{title}</span></nav>
@@ -788,6 +895,14 @@ async fn companies_page(State(state): State<AppState>, headers: HeaderMap, Query
         Err(r) => return r,
     };
     let counts = repo::company_counts(&state.db, true).await;
+    let templates = theme_templates(&state, &["jobs/companies"]).await;
+    if !templates.is_empty() {
+        let mut data = serde_json::Map::new();
+        let mut list: Vec<&repo::Company> = c.companies.iter().filter(|co| co.is_active()).collect();
+        list.sort_by_key(|co| (co.featured == 0, std::cmp::Reverse(counts.get(&co.id).copied().unwrap_or(0))));
+        data.insert("companies".into(), json!(list.iter().map(|co| repo::company_json(&c.s, co, counts.get(&co.id).copied().unwrap_or(0))).collect::<Vec<_>>()));
+        return theme_page(&state, &headers, &c, &path, "Companies", "", None, &templates, data).await;
+    }
     let cards: String = c
         .companies
         .iter()
@@ -821,6 +936,15 @@ async fn company_page(State(state): State<AppState>, headers: HeaderMap, Path(sl
         return crate::render::error_page(&state, StatusCode::NOT_FOUND, &public(&path), headers).await;
     };
     let (jobs, total) = repo::browse(&state.db, &repo::Browse { company_id: Some(&co.id), public: true, hide_filled: c.s.hide_filled, limit: 100, ..Default::default() }).await.unwrap_or_default();
+    let templates = theme_templates(&state, &["jobs/company"]).await;
+    if !templates.is_empty() {
+        let mut data = serde_json::Map::new();
+        data.insert("company".into(), repo::company_json(&c.s, &co, total));
+        data.insert("list".into(), json!(jobs.iter().map(|j| job_json(&c, j)).collect::<Vec<_>>()));
+        data.insert("total".into(), json!(total));
+        let image = Some(co.logo.clone()).filter(|l| !l.is_empty());
+        return theme_page(&state, &headers, &c, &path, &format!("Jobs at {}", co.name), &co.tagline, image, &templates, data).await;
+    }
     let links: String = [
         (!co.website.is_empty()).then(|| ("Website", co.website.clone())),
         (!co.linkedin.is_empty()).then(|| ("LinkedIn", co.linkedin.clone())),
@@ -906,6 +1030,17 @@ async fn post_page(State(state): State<AppState>, headers: HeaderMap, Query(q): 
         fine = format!("The listing runs for {} days. We'll email you about it — nothing else.", if c.s.duration_days > 0 { c.s.duration_days.to_string() } else { "30".into() }),
         btn = if c.s.submissions == Submissions::Review { "Submit for review" } else { "Publish job" },
     );
+    let templates = theme_templates(&state, &["jobs/post"]).await;
+    if !templates.is_empty() {
+        // The same form, checked the same way on submit; the theme lays it out.
+        let form = main.find(r#"<form class="vj-post""#).map(|i| main[i..].to_string()).unwrap_or_default();
+        let mut data = serde_json::Map::new();
+        data.insert("review".into(), json!(c.s.submissions == Submissions::Review));
+        data.insert("duration_days".into(), json!(if c.s.duration_days > 0 { c.s.duration_days } else { 30 }));
+        data.insert("currency".into(), json!(c.s.currency));
+        data.insert("forms".into(), json!({ "post": form }));
+        return theme_page(&state, &headers, &c, &path, "Post a job", "", None, &templates, data).await;
+    }
     page(&state, &headers, &path, "Post a job", "", None, shell(&c, "post", &main)).await
 }
 
@@ -998,6 +1133,13 @@ async fn alerts_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
         g = guard_fields(),
         email = esc(c.member.as_ref().map(|m| m.email.as_str()).unwrap_or("")),
     );
+    let templates = theme_templates(&state, &["jobs/alerts"]).await;
+    if !templates.is_empty() {
+        let form = main.find(r#"<form class="vj-card vj-post""#).and_then(|i| main[i..].rfind("</form>").map(|e| main[i..i + e + 7].to_string())).unwrap_or_default();
+        let mut data = serde_json::Map::new();
+        data.insert("forms".into(), json!({ "alert": form }));
+        return theme_page(&state, &headers, &c, &path, "Job alerts", "", None, &templates, data).await;
+    }
     page(&state, &headers, &path, "Job alerts", "", None, shell(&c, "alerts", &main)).await
 }
 
@@ -1061,6 +1203,21 @@ async fn token_page(state: &AppState, headers: &HeaderMap, q: &HashMap<String, S
             act = link(&path),
         ),
     };
+    let templates = theme_templates(state, &["jobs/alert"]).await;
+    if !templates.is_empty() {
+        let kind = match (&alert, confirm) {
+            (None, _) => "expired",
+            (Some(a), true) if a.status == "active" => "active",
+            (Some(_), true) => "confirm",
+            (Some(_), false) => "unsubscribe",
+        };
+        let mut data = serde_json::Map::new();
+        data.insert("kind".into(), json!(kind));
+        data.insert("forms".into(), json!({ "token": body }));
+        let mut r = theme_page(state, headers, &c, &path, "Job alert", "", None, &templates, data).await;
+        r.headers_mut().insert(header::HeaderName::from_static("x-robots-tag"), HeaderValue::from_static("noindex"));
+        return r;
+    }
     let main = format!(r#"<div class="vj-narrow vj-card vj-token">{body}<p><a class="vj-link" href="{}">Browse jobs →</a></p></div>"#, link(BASE));
     let mut r = page(state, headers, &path, "Job alert", "", None, shell(&c, "alerts", &main)).await;
     r.headers_mut().insert(header::HeaderName::from_static("x-robots-tag"), HeaderValue::from_static("noindex"));

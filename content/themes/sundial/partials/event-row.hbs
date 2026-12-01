@@ -1,0 +1,11 @@
+<a class="row tint-{{tint}}{{#if cancelled}} is-off{{/if}}" href="{{url}}" data-date="{{./date}}" data-cal="{{calendar.slug}}" data-month="{{month_long}} {{year}}" data-weekday="{{weekday}}" data-day="{{day}}">
+    <span class="row-date" aria-hidden="true"><b>{{day}}</b><span>{{weekday_short}}</span></span>
+    <span class="row-time">{{time}}{{#if end_time}}<small>until {{end_time}}</small>{{/if}}</span>
+    <span class="row-main">
+        <span class="row-kicker">{{#if calendar}}<i class="tick"></i>{{calendar.name}}{{/if}}{{#if recurring}}<span class="row-rep" title="{{repeats}}">{{> "icons/repeat"}}<span class="sr">Repeats</span></span>{{/if}}</span>
+        <b class="row-title">{{title}}</b>
+        <span class="row-place">{{#if in_person}}{{> "icons/pin"}}{{else}}{{> "icons/globe"}}{{/if}}<span>{{> "place"}}</span></span>
+    </span>
+    <span class="row-side">{{#if price_label}}<span class="row-price">{{price_label}}</span>{{/if}}{{> "status"}}</span>
+    {{#if feature_image}}<span class="row-art"><img src="{{feature_image}}" alt="" loading="lazy"></span>{{/if}}
+</a>

@@ -1,0 +1,2 @@
+{{!-- A company's logo, or its initials on a colour drawn from its name. Use inside {{#with company}}. --}}
+{{#if logo}}<img class="mark" src="{{logo}}" alt="" loading="lazy">{{else}}<span class="mark mark-text" style="--h:{{hue}}" aria-hidden="true">{{initials}}</span>{{/if}}

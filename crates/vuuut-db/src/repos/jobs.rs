@@ -1012,3 +1012,65 @@ pub async fn mark_alert_sent(pool: &Db, id: &str, at: &str) -> Result<()> {
 pub async fn alerts_since(pool: &Db, email: &str, since: &str) -> i64 {
     sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM job_alerts WHERE LOWER(email) = ? AND created_at >= ?").bind(email.to_lowercase()).bind(since).fetch_one(pool).await.unwrap_or(0)
 }
+
+// ---------------------------------------------------------------------------
+// what themes see
+// ---------------------------------------------------------------------------
+
+/// A public address on the board, wherever Settings moved it.
+fn link(s: &rules::Settings, internal: &str) -> String {
+    vuuut_core::url::base(&s.paths.public_path(internal))
+}
+
+/// A colour (a hue, 0–359) for a company with no logo, picked from its name
+/// so it stays the same everywhere.
+pub fn name_hue(name: &str) -> u32 {
+    name.bytes().fold(7u32, |h, b| h.wrapping_mul(31).wrapping_add(b as u32)) % 360
+}
+
+/// A job category as themes see it. `count` is its open jobs.
+pub fn category_json(s: &rules::Settings, c: &Category, count: i64) -> serde_json::Value {
+    serde_json::json!({
+        "id": c.id, "name": c.name, "slug": c.slug, "description": c.description, "tint": c.tint, "count": count,
+        "url": link(s, &format!("/jobs/category/{}/", c.slug)),
+    })
+}
+
+/// A company as themes see it. `open` is how many jobs it has on the board.
+pub fn company_json(s: &rules::Settings, c: &Company, open: i64) -> serde_json::Value {
+    let opt = |v: &str| if v.is_empty() { serde_json::Value::Null } else { serde_json::json!(v) };
+    serde_json::json!({
+        "id": c.id, "name": c.name, "slug": c.slug, "tagline": c.tagline,
+        "description": c.description, "description_html": vuuut_core::directory::paragraphs(&c.description),
+        "logo": opt(&c.logo), "initials": c.initials(), "hue": name_hue(&c.name),
+        "website": opt(&c.website), "linkedin": opt(&c.linkedin), "twitter": opt(&c.twitter),
+        "industry": c.industry, "size": c.size, "location": c.location, "featured": c.featured != 0,
+        "open_jobs": open, "url": link(s, &format!("/jobs/company/{}/", c.slug)),
+    })
+}
+
+/// A job as themes see it. Only a company that isn't pending is named, and
+/// the salary only when Settings show salaries and the job doesn't hide it.
+pub fn job_json(s: &rules::Settings, j: &Job, company: Option<&Company>, category: Option<&Category>, today: &str) -> serde_json::Value {
+    let company = company.filter(|c| c.status != "pending");
+    let fresh = j.published_at.as_deref().and_then(dates::from_db_string).is_some_and(|t| chrono::Utc::now() - t < chrono::Duration::days(3));
+    let w = j.workplace();
+    let salary = if s.show_salary { j.salary_label(&s.currency) } else { String::new() };
+    let salary_short = if s.show_salary { j.salary_short(&s.currency) } else { String::new() };
+    serde_json::json!({
+        "id": j.id, "slug": j.slug, "title": j.title, "url": link(s, &format!("/jobs/{}/", j.slug)), "summary": j.summary,
+        "company": company.map(|c| serde_json::json!({ "name": c.name, "slug": c.slug, "url": link(s, &format!("/jobs/company/{}/", c.slug)), "logo": if c.logo.is_empty() { serde_json::Value::Null } else { serde_json::json!(c.logo) }, "initials": c.initials(), "hue": name_hue(&c.name), "tagline": c.tagline })),
+        "category": category.map(|c| serde_json::json!({ "name": c.name, "slug": c.slug, "tint": c.tint, "url": link(s, &format!("/jobs/category/{}/", c.slug)) })),
+        "tint": category.map(|c| c.tint.as_str()).unwrap_or("blue"),
+        "types": j.type_labels(), "type_keys": j.type_keys(),
+        "workplace": w.key(), "workplace_label": w.label(),
+        "remote": w == rules::Workplace::Remote, "hybrid": w == rules::Workplace::Hybrid, "onsite": w == rules::Workplace::Onsite,
+        "location": j.location_label(), "city": j.city, "country": j.country,
+        "salary": salary, "salary_short": salary_short,
+        "level": rules::experience_label(&j.experience), "positions": j.positions,
+        "featured": j.is_featured(), "filled": j.is_filled(), "new": fresh && !j.is_filled(), "open": j.is_open(today),
+        "posted": j.published_at.as_deref().map(|p| rules::posted_ago(p, today)).unwrap_or_default(),
+        "published_at": j.published_at, "deadline": j.deadline,
+        "skills": j.skill_list(), "benefits": j.benefit_list(), "apply_method": j.apply_method,
+    })
+}

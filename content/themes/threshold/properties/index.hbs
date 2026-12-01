@@ -1,0 +1,32 @@
+{{!< default}}
+{{!-- Vuuut properties: the catalogue (and one type). `forms.search` is
+      Vuuut's own search, so filters keep their state; `properties.assets`
+      brings its script (favourites, compare, the map, which reads
+      `data-map-src`) and styles, which Threshold restyles. --}}
+{{{properties.assets}}}
+<main id="main" class="vh th-vh catalogue" {{{properties.base_attrs}}}>
+    <header class="cat-head">
+        <div class="wrap">
+            {{#if type}}<nav class="crumbs"><a href="{{properties.url}}">{{properties.title}}</a><span aria-hidden="true">/</span><span>{{type.name}}</span></nav>{{/if}}
+            <h1>{{heading}}</h1>
+            {{#if intro}}<p class="lede">{{intro}}</p>{{/if}}
+            <div class="cat-search">{{{forms.search}}}</div>
+            {{#unless searching}}{{#unless type}}{{#if properties.types}}<p class="quick">{{#foreach properties.types}}<a class="chip" href="{{url}}">{{name}}<b>{{count}}</b></a>{{/foreach}}</p>{{/if}}{{/unless}}{{/unless}}
+        </div>
+    </header>
+    <div class="wrap">
+        {{#if flash}}<p class="notice{{#if flash.error}} notice-off{{/if}}" role="status">{{flash.message}}</p>{{/if}}
+        <div class="results-head">
+            <h2 class="results-count">{{plural total empty="No homes" singular="% home" plural="% homes"}}{{#if searching}} match{{#match total 1}}es{{/match}}{{/if}}</h2>
+            <div class="results-tools">{{{forms.save_search}}}{{#if properties.map}}<div class="views" role="group" aria-label="View"><button type="button" class="on" data-view="list">{{> "icons/grid"}}<span>List</span></button><button type="button" data-view="split">{{> "icons/compass"}}<span>Map</span></button></div>{{/if}}</div>
+        </div>
+        <div class="results" data-results data-map-src="{{map_src}}">
+            <div class="cards">{{#foreach list}}{{> "card"}}{{/foreach}}</div>
+            <div class="map" data-map hidden></div>
+        </div>
+        {{#unless list}}<div class="empty"><span class="empty-ic">{{> "icons/home"}}</span><b>No homes match yet</b><p>Try a wider price range, fewer filters or another area. New homes come on every week.</p>{{#if searching}}<a class="btn btn-quiet" href="{{properties.url}}">Show every home</a>{{/if}}</div>{{/unless}}
+        {{#match pagination.pages ">" 1}}<nav class="pager" aria-label="Pages">{{#if pagination.prev_url}}<a class="btn btn-quiet" href="{{pagination.prev_url}}" rel="prev">Previous</a>{{/if}}<span>Page {{pagination.page}} of {{pagination.pages}}</span>{{#if pagination.next_url}}<a class="btn btn-quiet" href="{{pagination.next_url}}" rel="next">Next</a>{{/if}}</nav>{{/match}}
+        {{{parts.disclaimers}}}
+    </div>
+    <div class="compare-bar" data-compare-bar hidden><span data-compare-count></span><a class="btn btn-sm btn-brass" data-compare-go href="{{properties.compare_url}}">Compare</a><button type="button" class="btn-text" data-compare-clear>Clear</button></div>
+</main>

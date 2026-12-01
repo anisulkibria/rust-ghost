@@ -1,0 +1,9 @@
+<article class="pc {{post_class}}">
+    {{#if feature_image}}<a class="pc-art" href="{{url}}" tabindex="-1" aria-hidden="true"><img src="{{img_url feature_image size="m"}}" alt="" loading="lazy"></a>{{/if}}
+    <div class="pc-body">
+        {{#primary_tag}}<a class="pc-tag" href="{{url}}">{{name}}</a>{{/primary_tag}}
+        <h3><a href="{{url}}">{{title}}</a></h3>
+        <p>{{excerpt words="26"}}</p>
+        <time datetime="{{date format="YYYY-MM-DD"}}">{{date format="D MMMM YYYY"}}</time>
+    </div>
+</article>

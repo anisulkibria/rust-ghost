@@ -1,0 +1,76 @@
+{{!< default}}
+{{!-- Vuuut events: one event and its sign-up. `forms.register` is the
+      ticket/RSVP form Vuuut renders, prices and checks again on submit;
+      `forms.json_ld` is its schema.org description. On phones a bar with
+      the price and the main action stays at the bottom until the form is
+      on screen. --}}
+{{> "events-assets"}}
+{{{forms.json_ld}}}
+{{#event}}
+<main id="main" class="ev-page one tint-{{tint}}{{#if cancelled}} is-cancelled{{/if}}">
+    <div class="wrap">
+        <nav class="crumbs"><a href="{{../events.url}}">{{../events.title}}</a>{{#if calendar}}<span aria-hidden="true">/</span><a href="{{calendar.url}}"><i class="tick"></i>{{calendar.name}}</a>{{/if}}</nav>
+        {{#if cancelled}}<p class="notice notice-off" role="status"><b>This event has been cancelled.</b>{{#if cancel_reason}} {{cancel_reason}}{{/if}}</p>{{/if}}
+        {{#if postponed}}<p class="notice notice-off" role="status"><b>This event is postponed.</b> New dates will be announced here.</p>{{/if}}
+        <p class="notice notice-soft" data-past-note data-end="{{end}}" hidden><b>This event has taken place.</b> <a href="{{../events.url}}">See what's coming up</a>.</p>
+
+        <header class="one-head">
+            <div class="one-date" aria-hidden="true"><span>{{weekday}}</span><b>{{day}}</b><span>{{month_long}} {{year}}</span></div>
+            <div class="one-title">
+                <h1>{{title}}</h1>
+                {{#if summary}}<p class="lede">{{summary}}</p>{{/if}}
+                <p class="one-count" data-countdown="{{start}}" data-end="{{end}}" hidden></p>
+            </div>
+        </header>
+        {{#if feature_image}}<figure class="one-art"><img src="{{feature_image}}" alt=""></figure>{{/if}}
+    </div>
+
+    <div class="wrap one-grid">
+        <div class="one-main">
+            <ul class="facts facts-lg">
+                <li>{{> "icons/clock"}}<div><b>{{when}}</b>{{#if repeats}}<span>{{repeats}}</span>{{/if}}<span>Times in {{timezone}}</span>
+                    <details class="addcal"><summary>{{> "icons/calendar"}}<span>Add to calendar</span></summary><div class="addcal-menu"><a href="{{google_url}}" target="_blank" rel="noopener">Google Calendar</a><a href="{{ics_url}}">Apple Calendar</a><a href="{{outlook_url}}" target="_blank" rel="noopener">Outlook.com</a><a href="{{ics_url}}">Other (.ics file)</a></div></details>
+                </div></li>
+                {{#if in_person}}<li>{{> "icons/pin"}}<div>{{#if venue}}<b><a href="{{../events.url}}venue/{{venue.slug}}/">{{venue.name}}</a></b><span>{{venue.address}}</span>{{#if venue.map_url}}<a class="small-link" href="{{venue.map_url}}" target="_blank" rel="noopener">Get directions</a>{{/if}}{{else}}<b>{{location}}</b>{{/if}}</div></li>{{/if}}
+                {{#if online}}<li>{{> "icons/globe"}}<div><b>{{#if in_person}}Also online{{else}}Online{{/if}}</b><span>The joining link is emailed to everyone registered.</span></div></li>{{/if}}
+                {{#if organizer}}<li>{{> "icons/users"}}<div><span>Hosted by</span><b>{{organizer.name}}</b></div></li>{{/if}}
+                {{#if show_going}}<li class="going">{{> "icons/ticket"}}<div><b>{{going}} going</b>{{#if capacity}}<span>{{#if sold_out}}Every place is taken{{else}}{{plural places_left empty="Full" singular="% place left" plural="% places left"}} of {{capacity}}{{/if}}</span><span class="meter" aria-hidden="true"><i data-fill="{{going}}" data-of="{{capacity}}"></i></span>{{/if}}</div></li>{{/if}}
+            </ul>
+
+            {{#if sessions.[1]}}
+            <section class="dates" aria-labelledby="dates-title">
+                <h2 id="dates-title">Choose a date</h2>
+                <div class="dates-strip">
+                    {{#foreach sessions}}<a class="date-pill{{#if current}} on{{/if}}" href="{{url}}#register"{{#if current}} aria-current="true"{{/if}}><b>{{when}}</b>{{#match places_left 0}}<small>Full</small>{{else}}{{#if places_left}}{{#match places_left "<=" 10}}<small>{{places_left}} left</small>{{/match}}{{/if}}{{/match}}</a>{{/foreach}}
+                </div>
+            </section>
+            {{/if}}
+
+            <div class="prose">{{{description_html}}}</div>
+        </div>
+
+        <aside class="one-side" aria-label="Tickets">
+            <div class="ticket-panel" data-panel>
+                <div class="panel-head"><span class="panel-price">{{#if price_label}}{{price_label}}{{else}}Free entry{{/if}}</span>{{> "status"}}</div>
+                {{#if ../forms.register}}{{{../forms.register}}}{{else}}<p class="panel-note">No sign-up needed: just come along.</p>{{/if}}
+            </div>
+        </aside>
+    </div>
+
+    {{#if calendar}}
+    {{#get "events" filter="calendar.slug:{{calendar.slug}}+slug:-{{slug}}" limit="4" as |more|}}
+    <section class="wrap more" aria-labelledby="more-title">
+        <header class="sec-head"><h2 id="more-title">More from {{../calendar.name}}</h2><a class="link" href="{{../calendar.url}}">The whole calendar</a></header>
+        <div class="agenda" data-agenda>{{#foreach more}}{{> "event-row"}}{{/foreach}}</div>
+    </section>
+    {{/get}}
+    {{/if}}
+
+    {{#if ../forms.register}}{{#unless cancelled}}
+    <div class="buybar" data-buybar hidden>
+        <span><b>{{#if price_label}}{{price_label}}{{else}}Free{{/if}}</b><small>{{weekday_short}} {{day}} {{month}}, {{time}}</small></span>
+        <a class="btn" href="#register">{{#if external}}Get tickets{{else if sold_out}}{{#if waitlist}}Join the waitlist{{else}}Sold out{{/if}}{{else if free}}Save my place{{else}}Get tickets{{/if}}</a>
+    </div>
+    {{/unless}}{{/if}}
+</main>
+{{/event}}

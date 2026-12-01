@@ -1,0 +1,37 @@
+<footer class="ft">
+    <div class="ft-panel">
+        <div class="wrap ft-cta">
+            <div>
+                <h2>Your next role, in your inbox</h2>
+                <p>Tell us what you're after and we'll email new jobs that match, daily or weekly. One click to stop.</p>
+            </div>
+            <div class="ft-cta-act">
+                <a class="btn btn-lilac btn-lg" href="{{> "jobs-url"}}alerts/">{{> "icons/bell"}}<span>Create a job alert</span></a>
+                <a class="btn btn-ghost-light btn-lg" href="{{> "jobs-url"}}post/">Post a job</a>
+            </div>
+        </div>
+        <div class="wrap ft-grid">
+            <div class="ft-about">
+                <a class="brand" href="{{@site.url}}">{{> "logo"}}<span>{{@site.title}}</span></a>
+                {{#if @site.description}}<p>{{@site.description}}</p>{{/if}}
+            </div>
+            <nav class="ft-col" aria-labelledby="ft-seek"><h2 id="ft-seek">Looking for work</h2>
+                <a href="{{> "jobs-url"}}">All jobs</a><a href="{{> "jobs-url"}}?workplace=remote">Remote jobs</a><a href="{{> "jobs-url"}}companies/">Companies</a><a href="{{> "jobs-url"}}alerts/">Job alerts</a>
+            </nav>
+            <nav class="ft-col" aria-labelledby="ft-cats"><h2 id="ft-cats">Categories</h2>
+                {{#get "job_categories" limit="6" order="count" as |cats|}}{{#foreach cats}}<a href="{{url}}" class="tint-{{tint}}"><i class="dot"></i>{{name}}</a>{{/foreach}}{{/get}}
+            </nav>
+            <nav class="ft-col" aria-labelledby="ft-site"><h2 id="ft-site">{{@site.title}}</h2>{{navigation}}</nav>
+        </div>
+        <div class="wrap ft-base"><span>© {{date format="YYYY"}} {{@site.title}}</span><nav class="ft-legal" aria-label="More">{{navigation type="secondary"}}</nav><a class="ft-top" href="#main">Back to top</a></div>
+    </div>
+</footer>
+<dialog class="drawer" data-shortlist aria-labelledby="drawer-title">
+    <div class="drawer-in">
+        <header class="drawer-head"><h2 id="drawer-title">Your shortlist</h2><button class="ib" type="button" data-shortlist-close aria-label="Close">{{> "icons/close"}}</button></header>
+        <p class="drawer-note">Saved in this browser. Nothing is sent anywhere.</p>
+        <div class="drawer-list" data-shortlist-list></div>
+        <div class="drawer-empty" data-shortlist-empty><span class="drawer-empty-ic">{{> "icons/bookmark"}}</span><b>Nothing saved yet</b><p>Tap the bookmark on any job to keep it here while you compare.</p><a class="btn" href="{{> "jobs-url"}}">Browse jobs</a></div>
+        <footer class="drawer-foot" data-shortlist-foot hidden><button class="btn-text" type="button" data-shortlist-clear>Clear shortlist</button></footer>
+    </div>
+</dialog>

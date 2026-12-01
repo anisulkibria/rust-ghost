@@ -1,0 +1,54 @@
+{{!< default}}
+{{!-- Vuuut jobs: post a job. `forms.post` is Vuuut's own form, checked
+      again when it's sent; Shortlist numbers its sections, turns the
+      choices into toggles, shows the apply fields only when they apply,
+      and previews the job card as it's filled in (shortlist.js). --}}
+{{> "jobs-assets"}}
+<main id="main" class="vj sl-vj post-page">
+    <header class="board-head">
+        <div class="wrap post-head">
+            <div>
+                <nav class="crumbs"><a href="{{jobs.url}}">{{jobs.title}}</a><span aria-hidden="true">/</span><span>Post a job</span></nav>
+                <h1>Post a job</h1>
+                <p class="lede">{{#if review}}Tell us about the role. We review every post, usually within a working day, and it stays on the board for {{duration_days}} days.{{else}}Tell us about the role. It goes live as soon as you send it and stays on the board for {{duration_days}} days.{{/if}}</p>
+            </div>
+            <ol class="post-steps" aria-label="How posting works">
+                <li class="on"><b>Describe the role</b><span>About five minutes</span></li>
+                <li><b>{{#if review}}We review it{{else}}It goes live{{/if}}</b><span>{{#if review}}Usually within a day{{else}}Straight away{{/if}}</span></li>
+                <li><b>Meet applicants</b><span>Applications by email</span></li>
+            </ol>
+        </div>
+    </header>
+    <div class="wrap post-grid">
+        <div class="post-form">
+            {{#if flash}}<p class="notice{{#if flash.error}} notice-off{{/if}}" role="status">{{flash.message}}</p>{{/if}}
+            {{{forms.post}}}
+        </div>
+        <aside class="post-side">
+            <div class="side-card preview-card" aria-labelledby="preview-title">
+                <h2 id="preview-title">Preview</h2>
+                <p>How your job will look on the board.</p>
+                <div class="preview" data-preview data-currency="{{currency}}" aria-live="off">
+                    <article class="jc is-preview">
+                        <span class="mark mark-text" data-p="mark" aria-hidden="true">{{> "icons/briefcase"}}</span>
+                        <div class="jc-main">
+                            <p class="jc-co"><span data-p="company">Your company</span></p>
+                            <h3 class="jc-title" data-p="title">Job title</h3>
+                            <p class="jc-meta"><span class="jc-place">{{> "icons/pin"}}<span data-p="place">On-site</span></span><span data-p="types"></span></p>
+                        </div>
+                        <div class="jc-side"><span class="jc-salary" data-p="salary"></span><span class="jc-when">Today</span></div>
+                    </article>
+                </div>
+            </div>
+            <div class="side-card tips">
+                <h2>What gets more applicants</h2>
+                <ul class="tip-list">
+                    <li>{{> "icons/check"}}<span><b>Show the salary.</b> Jobs with a range get noticeably more applications.</span></li>
+                    <li>{{> "icons/check"}}<span><b>Use a plain title.</b> "Senior product designer" beats "Design ninja".</span></li>
+                    <li>{{> "icons/check"}}<span><b>Say where people can work.</b> Remote, hybrid or on-site, and which time zones.</span></li>
+                    <li>{{> "icons/check"}}<span><b>Describe the first 90 days.</b> It tells people what the job really is.</span></li>
+                </ul>
+            </div>
+        </aside>
+    </div>
+</main>

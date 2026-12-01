@@ -1,0 +1,27 @@
+<footer class="ft">
+    <div class="ft-panel">
+        {{#unless @member}}
+        <div class="wrap ft-invite">
+            <div>
+                <h2>Pull up a chair</h2>
+                <p>Make a profile in a minute, follow a few people, and say hello. Nobody here minds a beginner's question.</p>
+            </div>
+            <div class="ft-invite-act">
+                {{#get "community_members" limit="5" as |few fp|}}{{#if few}}<p class="ft-join"><span class="stack" aria-hidden="true">{{#foreach few}}{{> "avatar"}}{{/foreach}}</span><span>{{plural fp.total empty="" singular="% member" plural="% members"}} and counting</span></span></p>{{/if}}{{/get}}
+                <div class="hero-act">{{#if @site.members_enabled}}<a class="btn btn-lime btn-lg" href="#/portal/signup" data-portal="signup">Join the community</a><a class="btn btn-ghost-light btn-lg" href="#/portal/signin" data-portal="signin">Sign in</a>{{else}}<a class="btn btn-lime btn-lg" href="{{> "comm-url"}}">Join the community</a>{{/if}}</div>
+            </div>
+        </div>
+        {{/unless}}
+        <div class="wrap ft-grid">
+            <div class="ft-about">
+                <a class="brand" href="{{@site.url}}">{{> "logo"}}<span>{{@site.title}}</span></a>
+                {{#if @site.description}}<p>{{@site.description}}</p>{{/if}}
+            </div>
+            <nav class="ft-col" aria-labelledby="ft-c"><h2 id="ft-c">Community</h2><a href="{{> "comm-url"}}">The feed</a><a href="{{> "comm-url"}}groups/">Groups</a><a href="{{> "comm-url"}}members/">Members</a></nav>
+            <nav class="ft-col ft-tags" aria-labelledby="ft-t"><h2 id="ft-t">Talking about</h2><div>{{#get "community_tags" limit="6" as |tags|}}{{#foreach tags}}<a href="{{url}}">#{{tag}}</a>{{/foreach}}{{/get}}</div></nav>
+            <nav class="ft-col" aria-labelledby="ft-s"><h2 id="ft-s">{{@site.title}}</h2>{{navigation}}</nav>
+        </div>
+        <div class="wrap ft-base"><span>© {{date format="YYYY"}} {{@site.title}}</span><nav class="ft-legal" aria-label="More">{{navigation type="secondary"}}</nav><a class="ft-top" href="#main">Back to top ↑</a></div>
+        <svg class="ft-mark" viewBox="0 0 1000 150" aria-hidden="true" data-fit><defs><linearGradient id="ftg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".2"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><text x="0" y="0" fill="url(#ftg)">{{@site.title}}</text></svg>
+    </div>
+</footer>

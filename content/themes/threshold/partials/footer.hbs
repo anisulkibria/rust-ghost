@@ -1,0 +1,23 @@
+<footer class="ft">
+    <div class="ft-panel">
+        <div class="wrap ft-grid">
+            <div class="ft-about">
+                <a class="brand" href="{{@site.url}}">{{> "logo"}}<span>{{@site.title}}</span></a>
+                {{#if @site.description}}<p>{{@site.description}}</p>{{/if}}
+                <ul class="ft-contact">
+                    {{#if @custom.office_address}}<li>{{> "icons/pin"}}<span>{{@custom.office_address}}</span></li>{{/if}}
+                    {{#if @custom.contact_phone}}<li>{{> "icons/phone"}}<a href="tel:{{@custom.contact_phone}}">{{@custom.contact_phone}}</a></li>{{/if}}
+                </ul>
+            </div>
+            <nav class="ft-col" aria-labelledby="ft-homes"><h2 id="ft-homes">Homes</h2>
+                <a href="{{> "props-url"}}?purpose=sale">For sale</a><a href="{{> "props-url"}}?purpose=rent">To rent</a><a href="{{> "props-url"}}saved/">Saved homes</a><a href="{{> "props-url"}}agents/">Our agents</a>
+            </nav>
+            <nav class="ft-col" aria-labelledby="ft-places"><h2 id="ft-places">Places</h2>
+                {{#get "property_cities" limit="6" as |places|}}{{#foreach places}}<a href="{{url}}">{{name}}</a>{{/foreach}}{{/get}}
+            </nav>
+            <nav class="ft-col" aria-labelledby="ft-site"><h2 id="ft-site">{{@site.title}}</h2>{{navigation}}</nav>
+        </div>
+        <p class="ft-mark" aria-hidden="true">{{@site.title}}</p>
+        <div class="wrap ft-base"><span>© {{date format="YYYY"}} {{@site.title}}</span><nav class="ft-legal" aria-label="More">{{navigation type="secondary"}}</nav><a class="ft-top" href="#main">Back to top</a></div>
+    </div>
+</footer>

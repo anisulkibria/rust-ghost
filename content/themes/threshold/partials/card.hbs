@@ -1,0 +1,20 @@
+{{!-- One home: the photo with its status, then the price in brass serif,
+      the title and place, and the specs along a dimension line. Saving and
+      compare appear where Vuuut's catalogue script runs (`save_url`). --}}
+<article class="card m-{{market}}{{#if featured}} is-featured{{/if}}" data-id="{{id}}">
+    <a class="card-media" href="{{url}}" tabindex="-1" aria-hidden="true">
+        {{#if feature_image}}<img src="{{feature_image}}" alt="" loading="lazy">{{else}}<span class="card-noimg">{{> "icons/home"}}</span>{{/if}}
+        <span class="card-badges"><span class="badge badge-{{market}}{{#if for_rent}} badge-rent{{/if}}">{{badge}}</span>{{#if featured}}<span class="badge badge-feat">Featured</span>{{/if}}{{#if new}}<span class="badge badge-new">New</span>{{/if}}</span>
+        {{#if photo_count}}<span class="card-photos">{{> "icons/camera"}}{{photo_count}}</span>{{/if}}
+        {{#foreach open_houses limit="1"}}<span class="card-open">{{> "icons/calendar"}}Open {{day}}</span>{{/foreach}}
+    </a>
+    {{#if save_url}}<form class="fav" method="post" action="{{save_url}}" data-fav="{{id}}"><button class="fav-btn{{#if saved}} on{{/if}}" type="submit" aria-pressed="{{#if saved}}true{{else}}false{{/if}}" aria-label="Save this home">{{#if saved}}♥{{else}}♡{{/if}}</button></form>
+    <label class="cmp"><input type="checkbox" data-compare="{{id}}"><span>Compare</span></label>{{/if}}
+    <a class="card-body" href="{{url}}">
+        <span class="card-price">{{./price}}</span>
+        <span class="card-title">{{title}}</span>
+        <span class="card-loc">{{> "icons/pin"}}{{location}}</span>
+        <span class="specs">{{#if bedrooms}}<span>{{> "icons/bed"}}<b>{{bedrooms}}</b> bed</span>{{/if}}{{#if baths}}<span>{{> "icons/bath"}}<b>{{baths}}</b> bath</span>{{/if}}{{#if area_label}}<span>{{> "icons/area"}}<b>{{area_label}}</b></span>{{/if}}{{#if type}}<span class="specs-type">{{type.name}}</span>{{/if}}</span>
+        {{#if courtesy}}<span class="card-courtesy">{{courtesy}}</span>{{/if}}
+    </a>
+</article>

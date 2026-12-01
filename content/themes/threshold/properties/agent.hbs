@@ -1,0 +1,27 @@
+{{!< default}}
+{{!-- Vuuut properties: one agent and their listings. --}}
+{{{properties.assets}}}
+{{#agent}}
+<main id="main" class="vh th-vh agent-page" {{{../properties.base_attrs}}}>
+    <header class="agent-hero">
+        <div class="wrap agent-hero-in">
+            <span class="face-xl">{{> "agent-face"}}</span>
+            <div>
+                <nav class="crumbs"><a href="{{../properties.url}}">{{../properties.title}}</a><span aria-hidden="true">/</span>{{#if ../properties.agents_url}}<a href="{{../properties.agents_url}}">Agents</a>{{/if}}</nav>
+                <h1>{{name}}</h1>
+                <p class="lede">{{title}}{{#if agency}}, {{agency}}{{/if}}</p>
+                <p class="agent-meta">{{#if license}}<span>Licence {{license}}</span>{{/if}}{{#if languages}}<span>Speaks {{languages}}</span>{{/if}}</p>
+                <div class="agent-acts">{{#if phone}}<a class="btn btn-brass" href="{{phone_url}}">{{> "icons/phone"}}<span>{{phone}}</span></a>{{/if}}{{#if email}}<a class="btn btn-ghost-light" href="mailto:{{email}}">{{> "icons/mail"}}<span>Email {{name}}</span></a>{{/if}}{{#if website}}<a class="btn btn-ghost-light" href="{{website}}" target="_blank" rel="noopener">Website</a>{{/if}}</div>
+            </div>
+        </div>
+    </header>
+    <div class="wrap">
+        {{#if bio}}<section class="agent-bio"><div class="prose">{{bio}}</div></section>{{/if}}
+        <section class="sec-tight" aria-labelledby="listings-title">
+            <h2 class="results-count" id="listings-title">{{plural ../total empty="No homes on the market right now" singular="% home on the market" plural="% homes on the market"}}</h2>
+            <div class="cards">{{#foreach ../list}}{{> "card"}}{{/foreach}}</div>
+        </section>
+    </div>
+    <div class="compare-bar" data-compare-bar hidden><span data-compare-count></span><a class="btn btn-sm btn-brass" data-compare-go href="{{../properties.compare_url}}">Compare</a><button type="button" class="btn-text" data-compare-clear>Clear</button></div>
+</main>
+{{/agent}}

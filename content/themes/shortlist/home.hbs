@@ -1,0 +1,97 @@
+{{!< default}}
+{{!-- Shortlist's front door. Jobs, categories and companies come from
+      Tools → Jobs through {{#get}}; nothing here works without them, so the
+      sections simply don't appear while the board is off. --}}
+<main id="main" class="home">
+
+    <section class="hero" aria-labelledby="hero-title">
+        <div class="wrap hero-grid">
+            <div class="hero-copy">
+                {{#get "jobs" limit="1" as |one pg|}}<p class="hero-live"><span class="live-dot" aria-hidden="true"></span>{{plural pg.total empty="No open roles yet" singular="% open role" plural="% open roles"}}{{#get "companies" limit="1" as |c cp|}} at {{plural cp.total empty="" singular="% company" plural="% companies"}}{{/get}}</p>{{/get}}
+                <h1 id="hero-title">{{#if @custom.hero_heading}}{{@custom.hero_heading}}{{else}}Find work worth staying for{{/if}}</h1>
+                <p class="hero-text">{{#if @custom.hero_text}}{{@custom.hero_text}}{{else}}{{#if @site.description}}{{@site.description}}{{else}}Real salaries, real teams, and one place to keep the jobs you like.{{/if}}{{/if}}</p>
+                <form class="hero-search" method="get" action="{{> "jobs-url"}}" role="search">
+                    <label class="hs-field"><span class="sr">Job title, skill or company</span>{{> "icons/search"}}<input name="q" placeholder="Job title, skill or company" autocomplete="off"></label>
+                    <label class="hs-field hs-loc"><span class="sr">Where</span>{{> "icons/pin"}}<input name="location" placeholder="City, country or remote" autocomplete="off"></label>
+                    <button class="btn btn-lg" type="submit">Search jobs</button>
+                </form>
+                {{#if @custom.popular_searches}}<p class="popular"><span>Popular:</span><span data-popular="{{@custom.popular_searches}}" data-base="{{> "jobs-url"}}"></span></p>{{/if}}
+            </div>
+            <div class="hero-board" aria-label="Featured jobs">
+                <div class="stack">
+                    {{#get "jobs" order="featured" limit="3" as |lead|}}{{#foreach lead}}
+                    <a class="stack-card tint-{{tint}}" href="{{url}}">
+                        <span class="sc-top">{{#if company}}{{#with company}}{{> "mark"}}{{/with}}{{/if}}<span class="sc-co">{{company.name}}<small>{{posted}}</small></span>{{#if featured}}<span class="badge badge-feat">Featured</span>{{/if}}</span>
+                        <b class="sc-title">{{title}}</b>
+                        <span class="sc-meta"><span>{{> "icons/pin"}}{{location}}</span>{{#if salary_short}}<span class="sc-salary">{{salary_short}}</span>{{/if}}</span>
+                    </a>
+                    {{/foreach}}{{/get}}
+                </div>
+                {{#get "companies" order="open" limit="5" as |cos|}}
+                <div class="hiring"><span>Hiring now</span><span class="hiring-marks">{{#foreach cos}}<a href="{{url}}" title="{{name}}">{{> "mark"}}</a>{{/foreach}}</span></div>
+                {{/get}}
+            </div>
+        </div>
+    </section>
+
+    {{#get "job_categories" order="count" limit="8" as |cats|}}
+    <section class="wrap sec" aria-labelledby="cats-title">
+        <header class="sec-head"><div><h2 id="cats-title">Browse by category</h2><p>Pick a field to see every open role in it.</p></div><a class="link" href="{{> "jobs-url"}}">All jobs</a></header>
+        <div class="cats">
+            {{#foreach cats}}<a class="cat tint-{{tint}}" href="{{url}}"><span class="cat-ic" aria-hidden="true">{{> "icons/layers"}}</span><b>{{name}}</b><span class="cat-n">{{plural count empty="No open roles" singular="% open role" plural="% open roles"}}</span><span class="cat-go" aria-hidden="true">{{> "icons/arrow"}}</span></a>{{/foreach}}
+        </div>
+    </section>
+    {{/get}}
+
+    {{#get "jobs" order="featured" limit="8" as |list|}}
+    <section class="wrap sec" aria-labelledby="latest-title">
+        <header class="sec-head"><div><h2 id="latest-title">Featured and new</h2><p>Featured roles first, then the newest. Save any to your shortlist.</p></div><a class="link" href="{{> "jobs-url"}}">See all jobs</a></header>
+        <div class="jobs">{{#foreach list}}{{> "job-card"}}{{/foreach}}</div>
+    </section>
+    {{/get}}
+
+    {{#get "jobs" filter="workplace:remote" limit="4" as |remote rp|}}
+    <section class="wrap sec" aria-labelledby="remote-title">
+        <div class="band">
+            <div class="band-copy">
+                <h2 id="remote-title">Work from anywhere</h2>
+                <p>{{plural rp.total empty="No remote roles right now." singular="% fully remote role, from teams that know how to work apart." plural="% fully remote roles, from teams that know how to work apart."}}</p>
+                <a class="btn btn-lilac btn-lg" href="{{> "jobs-url"}}?workplace=remote">{{> "icons/globe"}}<span>Browse remote jobs</span></a>
+            </div>
+            <div class="band-list">
+                {{#foreach remote}}<a class="mini" href="{{url}}">{{#if company}}{{#with company}}{{> "mark"}}{{/with}}{{/if}}<span class="mini-main"><b>{{title}}</b><span>{{company.name}}{{#if salary_short}}<i aria-hidden="true">/</i>{{salary_short}}{{/if}}</span></span>{{> "icons/arrow"}}</a>{{/foreach}}
+            </div>
+        </div>
+    </section>
+    {{/get}}
+
+    {{#get "companies" order="open" limit="8" as |cos|}}
+    <section class="wrap sec" aria-labelledby="cos-title">
+        <header class="sec-head"><div><h2 id="cos-title">Companies hiring now</h2><p>Teams with open roles on the board this week.</p></div><a class="link" href="{{> "jobs-url"}}companies/">All companies</a></header>
+        <div class="cos">
+            {{#foreach cos}}<a class="co" href="{{url}}">{{> "mark"}}<b>{{name}}</b><span class="co-tag">{{#if tagline}}{{tagline}}{{else}}{{industry}}{{/if}}</span><span class="co-n">{{plural open_jobs empty="No open roles" singular="% open role" plural="% open roles"}}</span></a>{{/foreach}}
+        </div>
+    </section>
+    {{/get}}
+
+    <section class="wrap sec" aria-labelledby="hire-title">
+        <div class="hire">
+            <div><h2 id="hire-title">Hiring? Reach people who read the job ad.</h2><p>Post a role in a few minutes. Candidates apply here with their CV, and every application lands in your inbox.</p></div>
+            <ol class="steps">
+                <li><b>Post the role</b><span>Salary, place and what the job really is.</span></li>
+                <li><b>We check it</b><span>Every post is reviewed before it goes live.</span></li>
+                <li><b>Meet applicants</b><span>CVs and answers arrive by email.</span></li>
+            </ol>
+            <a class="btn btn-lg" href="{{> "jobs-url"}}post/">Post a job</a>
+        </div>
+    </section>
+
+    {{#if @custom.show_journal}}
+    {{#get "posts" filter="tag:journal" limit="3" include="tags,authors" as |recent|}}
+    <section class="wrap sec" aria-labelledby="journal-title">
+        <header class="sec-head"><div><h2 id="journal-title">Career notes</h2><p>Advice on applying, interviewing and settling in.</p></div><a class="link" href="{{@site.url}}/tag/journal/">All posts</a></header>
+        <div class="pc-grid">{{#foreach recent}}{{> "post-card"}}{{/foreach}}</div>
+    </section>
+    {{/get}}
+    {{/if}}
+</main>

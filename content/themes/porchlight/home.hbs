@@ -1,0 +1,88 @@
+{{!< default}}
+{{!-- Porchlight's front door: the community itself, shown. Members float in
+      a constellation around the headline with the newest post among them;
+      then what's happening, the groups, what people are talking about, who
+      to know, and an invitation. Everything comes from Tools → Community
+      through {{#get}}, which only returns what anyone may read — so a
+      members-only community shows the invitation alone. --}}
+<main id="main" class="home">
+
+    <section class="hero" aria-labelledby="hero-title">
+        <div class="stage">
+            <div class="wrap hero-grid">
+                <div class="hero-copy">
+                    {{#get "community_members" limit="4" as |few mp|}}{{#if few}}<p class="hero-kicker"><span class="stack" aria-hidden="true">{{#foreach few}}{{> "avatar"}}{{/foreach}}</span><span><span class="live" aria-hidden="true"></span>{{plural mp.total empty="" singular="% member" plural="% members"}}{{#get "community_groups" limit="1" as |g gp|}}{{#match gp.total ">" 0}} in {{plural gp.total empty="" singular="% group" plural="% groups"}}{{/match}}{{/get}}</span></p>{{/if}}{{/get}}
+                    <h1 id="hero-title">{{#if @custom.hero_heading}}{{@custom.hero_heading}}{{else}}Your people are already here{{/if}}</h1>
+                    <p class="hero-text">{{#if @custom.hero_text}}{{@custom.hero_text}}{{else}}{{#if @site.description}}{{@site.description}}{{else}}Share what you're working on, ask for help, and find the people who get it.{{/if}}{{/if}}</p>
+                    <div class="hero-act">
+                        {{#if @member}}<a class="btn btn-lime btn-lg" href="{{> "comm-url"}}">Open the community {{> "icons/arrow"}}</a>{{else}}{{#if @site.members_enabled}}<a class="btn btn-lime btn-lg" href="#/portal/signup" data-portal="signup">Join the community {{> "icons/arrow"}}</a>{{else}}<a class="btn btn-lime btn-lg" href="{{> "comm-url"}}">Join the community {{> "icons/arrow"}}</a>{{/if}}{{/if}}
+                        <a class="btn btn-ghost-light btn-lg" href="{{> "comm-url"}}">Look around</a>
+                    </div>
+                    {{#get "community_tags" limit="4" as |hot|}}{{#if hot}}<p class="hero-talk"><span>Talking about</span>{{#foreach hot}}<a href="{{url}}">#{{tag}}</a>{{/foreach}}</p>{{/if}}{{/get}}
+                </div>
+                {{#get "community_members" limit="14" as |people|}}{{#if people}}
+                <div class="orbit" aria-hidden="true">
+                    <span class="orbit-glow"></span>
+                    <span class="orbit-ring r1"></span><span class="orbit-ring r2"><i></i><i></i></span><span class="orbit-ring r3"><i></i></span>
+                    {{#foreach people}}<a class="star s{{@number}}" href="{{url}}" tabindex="-1" title="{{name}}">{{> "avatar"}}</a>{{/foreach}}
+                    {{#get "community_posts" limit="1" as |latest|}}{{#foreach latest}}
+                    <a class="orbit-card" href="{{url}}" tabindex="-1">
+                        <span class="oc-head">{{#with author}}{{> "avatar"}}{{/with}}<span><b>{{#with author}}{{name}}{{/with}}</b><small>{{ago}}{{#if group}} in {{group.name}}{{/if}}</small></span><em class="oc-new">New</em></span>
+                        <span class="oc-text">{{./excerpt}}{{#if long}}…{{/if}}</span>
+                        <span class="oc-foot"><span>{{> "icons/heart"}}{{likes}}</span><span>{{> "icons/comment"}}{{./comments}}</span></span>
+                    </a>
+                    {{/foreach}}{{/get}}
+                    {{#get "community_groups" limit="1" as |top|}}{{#foreach top}}<a class="chip chip-a" href="{{url}}" tabindex="-1"><span class="chip-av tint-{{tint}}">{{#if ./cover}}<img src="{{./cover}}" alt="">{{else}}{{initials}}{{/if}}</span><span><b>{{name}}</b><small>{{plural members empty="" singular="% member" plural="% members"}}</small></span></a>{{/foreach}}{{/get}}
+                    {{#get "community_tags" limit="1" as |t1|}}{{#foreach t1}}<a class="chip chip-b" href="{{url}}" tabindex="-1"><span class="chip-ic">{{> "icons/spark"}}</span><span><b>#{{tag}}</b><small>Trending this week</small></span></a>{{/foreach}}{{/get}}
+                </div>
+                {{/if}}{{/get}}
+            </div>
+        </div>
+    </section>
+
+    {{#get "community_posts" limit="6" as |posts|}}
+    {{#if posts}}
+    <section class="wrap sec" aria-labelledby="now-title">
+        <header class="sec-head"><div><h2 id="now-title">Happening now</h2><p>The newest posts from around the community.</p></div><a class="link" href="{{> "comm-url"}}">Open the feed</a></header>
+        <div class="notes">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+    </section>
+    {{/if}}
+    {{/get}}
+
+    {{#get "community_groups" limit="6" as |groups|}}
+    {{#if groups}}
+    <section class="wrap sec" aria-labelledby="groups-title">
+        <header class="sec-head"><div><h2 id="groups-title">Find your corner</h2><p>Groups for every interest. Join one, or start your own.</p></div><a class="link" href="{{> "comm-url"}}groups/">All groups</a></header>
+        <div class="grps">{{#foreach groups}}{{> "group-card"}}{{/foreach}}</div>
+    </section>
+    {{/if}}
+    {{/get}}
+
+    {{#get "community_tags" limit="12" as |tags|}}
+    {{#if tags}}
+    <section class="wrap sec talk" aria-labelledby="talk-title">
+        <h2 id="talk-title">What people are talking about</h2>
+        <p class="cloud">{{#foreach tags}}<a class="t{{@number}}" href="{{url}}">#{{tag}}<sup>{{count}}</sup></a> {{/foreach}}</p>
+    </section>
+    {{/if}}
+    {{/get}}
+
+    {{#get "community_members" limit="8" as |people|}}
+    {{#if people}}
+    <section class="wrap sec" aria-labelledby="people-title">
+        <header class="sec-head"><div><h2 id="people-title">People to know</h2><p>The members others follow most.</p></div><a class="link" href="{{> "comm-url"}}members/">All members</a></header>
+        <div class="mems">{{#foreach people}}{{> "member-card"}}{{/foreach}}</div>
+    </section>
+    {{/if}}
+    {{/get}}
+
+
+    {{#if @custom.show_journal}}
+    {{#get "posts" filter="tag:journal" limit="3" include="tags" as |recent|}}
+    <section class="wrap sec" aria-labelledby="journal-title">
+        <header class="sec-head"><div><h2 id="journal-title">From the team</h2><p>News, events and community spotlights.</p></div><a class="link" href="{{@site.url}}/tag/journal/">All posts</a></header>
+        <div class="posts">{{#foreach recent}}{{> "post-list"}}{{/foreach}}</div>
+    </section>
+    {{/get}}
+    {{/if}}
+</main>

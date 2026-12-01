@@ -1,0 +1,232 @@
+{
+ "vuuut": {
+  "theme": "porchlight",
+  "title": "Makers community",
+  "description": "A makers' community: ten members with photos and bios, four groups, follows, two weeks of posts with comments and likes, plus team news, About and Code of conduct pages and the menu.",
+  "tools": [
+   "community"
+  ],
+  "theme_settings": {}
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1795000000000,
+    "version": "6.0.0"
+   },
+   "data": {
+    "tags": [
+     {
+      "id": "222801baa862618726f82f67",
+      "name": "Journal",
+      "slug": "journal",
+      "description": "News from the team: events, spotlights and what's new in the community.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#3448e8",
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "013305734a52cde9fd1eb421",
+      "name": "Events",
+      "slug": "events",
+      "description": "Meetups, workshops and show-and-tells.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#0e8f86",
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "f77d64de81aed93ebe746e0b",
+      "name": "Spotlight",
+      "slug": "spotlight",
+      "description": "Members and what they're making.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#d4437a",
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     }
+    ],
+    "posts": [
+     {
+      "id": "8cfe3ccfccdd865a66c821b2",
+      "uuid": "b8a6f706b7b678d1cc255452d69a7da0",
+      "title": "Welcome to the community: start here",
+      "slug": "welcome-to-the-community-start-here",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Welcome in. This is a place for people who make things, whether that's furniture, photographs, software or bread.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Make your profile\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Add a picture and a line about what you're working on. People follow people, not usernames.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Find a group\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Groups are where the deep conversations happen. Start with one that matches what you make, then wander.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Say hello\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Post what you're working on this week. Half-finished is perfect.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>Welcome in. This is a place for people who make things, whether that&#x27;s furniture, photographs, software or bread.</p><h2>Make your profile</h2><p>Add a picture and a line about what you&#x27;re working on. People follow people, not usernames.</p><h2>Find a group</h2><p>Groups are where the deep conversations happen. Start with one that matches what you make, then wander.</p><h2>Say hello</h2><p>Post what you&#x27;re working on this week. Half-finished is perfect.</p>",
+      "plaintext": "Welcome in. This is a place for people who make things, whether that's furniture, photographs, software or bread.\n\nMake your profile\n\nAdd a picture and a line about what you're working on. People follow people, not usernames.\n\nFind a group\n\nGroups are where the deep conversations happen. Start with one that matches what you make, then wander.\n\nSay hello\n\nPost what you're working on this week. Half-finished is perfect.",
+      "feature_image": "https://images.unsplash.com/photo-1528605248644-14dd04022da1?w=2000&q=80",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "A quick tour: how to make your profile, find a group and say hello without feeling like the new kid.",
+      "reading_time": 2,
+      "created_at": "2026-11-29 09:00:00",
+      "updated_at": "2026-11-29 09:00:00",
+      "published_at": "2026-11-29 09:00:00"
+     },
+     {
+      "id": "1219448ebace86527329721c",
+      "uuid": "2a9c9915f9e49be84a7cf4b7babd090f",
+      "title": "Show-and-tell night is back on the first Thursday",
+      "slug": "showandtell-night-is-back-on-the-first-thursday",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Our monthly show-and-tell returns. Five minutes each, no slides needed, everything welcome.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Post in the Makers & Workshop group if you'd like a slot, or just come and watch.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>Our monthly show-and-tell returns. Five minutes each, no slides needed, everything welcome.</p><p>Post in the Makers &amp; Workshop group if you&#x27;d like a slot, or just come and watch.</p>",
+      "plaintext": "Our monthly show-and-tell returns. Five minutes each, no slides needed, everything welcome.\n\nPost in the Makers & Workshop group if you'd like a slot, or just come and watch.",
+      "feature_image": "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=2000&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Bring something you made, or something you broke. Five minutes each, and tea after.",
+      "reading_time": 2,
+      "created_at": "2026-11-25 09:00:00",
+      "updated_at": "2026-11-25 09:00:00",
+      "published_at": "2026-11-25 09:00:00"
+     },
+     {
+      "id": "f8c1e54f5b47a622625b7052",
+      "uuid": "26397ba15c0998f34df79b5c57dc895b",
+      "title": "Spotlight: Tom's chairs, from first spoon to a full set",
+      "slug": "spotlight-toms-chairs-from-first-spoon-to-a-full-set",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Tom joined to learn how to sharpen a chisel. His first post was a spoon, and the comments were kind.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"He kept posting every week: failures, fixes and questions. The chairs came from that, one joint at a time.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>Tom joined to learn how to sharpen a chisel. His first post was a spoon, and the comments were kind.</p><p>He kept posting every week: failures, fixes and questions. The chairs came from that, one joint at a time.</p>",
+      "plaintext": "Tom joined to learn how to sharpen a chisel. His first post was a spoon, and the comments were kind.\n\nHe kept posting every week: failures, fixes and questions. The chairs came from that, one joint at a time.",
+      "feature_image": "https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=2000&q=80",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Two years ago Tom posted a wonky spoon. Last month he finished a set of six chairs. We asked him how.",
+      "reading_time": 2,
+      "created_at": "2026-11-21 09:00:00",
+      "updated_at": "2026-11-21 09:00:00",
+      "published_at": "2026-11-21 09:00:00"
+     },
+     {
+      "id": "477d41ae00f5078e9ce2020d",
+      "uuid": "7ac3cae18b818bfec700e9cdada7dc79",
+      "title": "How we keep this place kind",
+      "slug": "how-we-keep-this-place-kind",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Be generous, be specific, and assume good intent. Critique the work, never the person.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Reports go to a moderator who reads every one. Most are resolved with a friendly message.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>Be generous, be specific, and assume good intent. Critique the work, never the person.</p><p>Reports go to a moderator who reads every one. Most are resolved with a friendly message.</p>",
+      "plaintext": "Be generous, be specific, and assume good intent. Critique the work, never the person.\n\nReports go to a moderator who reads every one. Most are resolved with a friendly message.",
+      "feature_image": "https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=2000&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Our guidelines, why they exist, and what happens when someone reports a post.",
+      "reading_time": 2,
+      "created_at": "2026-11-16 09:00:00",
+      "updated_at": "2026-11-16 09:00:00",
+      "published_at": "2026-11-16 09:00:00"
+     },
+     {
+      "id": "36e706f7f99c731b6a22b795",
+      "uuid": "58f756b7748ae0b43a90370757b56c38",
+      "title": "About",
+      "slug": "about",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We started as a group chat between a few friends who made things on weekends. It got too big for a group chat.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Now it's a home for makers of every kind, with groups, events and a lot of generous advice.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>We started as a group chat between a few friends who made things on weekends. It got too big for a group chat.</p><p>Now it&#x27;s a home for makers of every kind, with groups, events and a lot of generous advice.</p>",
+      "plaintext": "We started as a group chat between a few friends who made things on weekends. It got too big for a group chat.\n\nNow it's a home for makers of every kind, with groups, events and a lot of generous advice.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "A community for people who make things, and the people who want to learn how.",
+      "reading_time": 1,
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00",
+      "published_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "149b8bf3fa8346e0abc1af64",
+      "uuid": "b8b56fe48d5579fd2f0e3316cde4d8c8",
+      "title": "Code of conduct",
+      "slug": "code-of-conduct",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Be kind\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Critique the work, not the person. Assume good intent, and ask before you assume.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Be specific\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Helpful feedback says what works, what doesn't, and why.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Reports\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"If something feels off, report it. A moderator reads every report and replies.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<h2>Be kind</h2><p>Critique the work, not the person. Assume good intent, and ask before you assume.</p><h2>Be specific</h2><p>Helpful feedback says what works, what doesn&#x27;t, and why.</p><h2>Reports</h2><p>If something feels off, report it. A moderator reads every report and replies.</p>",
+      "plaintext": "Be kind\n\nCritique the work, not the person. Assume good intent, and ask before you assume.\n\nBe specific\n\nHelpful feedback says what works, what doesn't, and why.\n\nReports\n\nIf something feels off, report it. A moderator reads every report and replies.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "How we treat each other here, and what happens when someone doesn't.",
+      "reading_time": 1,
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00",
+      "published_at": "2026-12-01 09:00:00"
+     }
+    ],
+    "posts_tags": [
+     {
+      "id": "356ea7ec552f2fdcdf2e529b",
+      "post_id": "8cfe3ccfccdd865a66c821b2",
+      "tag_id": "222801baa862618726f82f67",
+      "sort_order": 0
+     },
+     {
+      "id": "a3cb3bfdcd3acae763a0bfaa",
+      "post_id": "8cfe3ccfccdd865a66c821b2",
+      "tag_id": "013305734a52cde9fd1eb421",
+      "sort_order": 1
+     },
+     {
+      "id": "ac2f8b06432575e8f5803563",
+      "post_id": "1219448ebace86527329721c",
+      "tag_id": "222801baa862618726f82f67",
+      "sort_order": 0
+     },
+     {
+      "id": "eebee2047e74e563c71fd257",
+      "post_id": "1219448ebace86527329721c",
+      "tag_id": "013305734a52cde9fd1eb421",
+      "sort_order": 1
+     },
+     {
+      "id": "47ea9316707c8be27926d327",
+      "post_id": "f8c1e54f5b47a622625b7052",
+      "tag_id": "222801baa862618726f82f67",
+      "sort_order": 0
+     },
+     {
+      "id": "de57c7b97a53b4df790fca48",
+      "post_id": "f8c1e54f5b47a622625b7052",
+      "tag_id": "f77d64de81aed93ebe746e0b",
+      "sort_order": 1
+     },
+     {
+      "id": "0d2d56d9e3c62b5bb6e43b04",
+      "post_id": "477d41ae00f5078e9ce2020d",
+      "tag_id": "222801baa862618726f82f67",
+      "sort_order": 0
+     },
+     {
+      "id": "392b113075c0d61be5a52a5f",
+      "post_id": "477d41ae00f5078e9ce2020d",
+      "tag_id": "013305734a52cde9fd1eb421",
+      "sort_order": 1
+     }
+    ],
+    "settings": [
+     {
+      "key": "navigation",
+      "value": "[{\"label\": \"News\", \"url\": \"/tag/journal/\"}, {\"label\": \"Code of conduct\", \"url\": \"/code-of-conduct/\"}]"
+     },
+     {
+      "key": "secondary_navigation",
+      "value": "[{\"label\": \"About\", \"url\": \"/about/\"}]"
+     }
+    ]
+   }
+  }
+ ]
+}

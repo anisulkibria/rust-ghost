@@ -1061,3 +1061,63 @@ pub async fn per_day(pool: &Db, since: &str) -> Vec<(String, i64)> {
     sqlx::query_as::<_, (String, i64)>("SELECT SUBSTR(created_at, 1, 10) AS d, COUNT(*) FROM community_posts WHERE created_at >= ? AND kind = 'status' GROUP BY SUBSTR(created_at, 1, 10)")
         .bind(since).fetch_all(pool).await.unwrap_or_default()
 }
+
+// ---------------------------------------------------------------------------
+// as themes see them
+// ---------------------------------------------------------------------------
+
+fn public_link(s: &vuuut_core::community::Settings, internal: &str) -> String {
+    vuuut_core::url::base(&s.paths.public_path(internal))
+}
+
+fn opt(v: &str) -> serde_json::Value {
+    if v.is_empty() { serde_json::Value::Null } else { serde_json::json!(v) }
+}
+
+/// The colour a member without a picture gets, the same everywhere.
+pub fn tint_for(handle: &str) -> &'static str {
+    let n: u32 = handle.bytes().map(u32::from).sum();
+    vuuut_core::community::TINTS[(n as usize) % vuuut_core::community::TINTS.len()]
+}
+
+/// A member's profile as a theme sees it: what a profile card shows.
+/// Private details (email, messaging preference) are never included.
+pub fn profile_json(s: &vuuut_core::community::Settings, p: &Profile) -> serde_json::Value {
+    serde_json::json!({
+        "handle": p.handle, "name": p.display_name, "headline": p.headline, "bio": p.bio,
+        "avatar": opt(&p.avatar), "cover": opt(&p.cover), "initials": vuuut_core::community::initials(&p.display_name), "tint": tint_for(&p.handle),
+        "location": p.location, "website": opt(&p.website),
+        "posts": p.post_count, "followers": p.follower_count, "following": p.following_count,
+        "joined": parse_time(&p.created_at).map(|d| d.format("%B %Y").to_string()),
+        "url": public_link(s, &format!("/community/members/{}/", p.handle)),
+    })
+}
+
+/// A group as a theme sees it.
+pub fn group_json(s: &vuuut_core::community::Settings, g: &Group) -> serde_json::Value {
+    serde_json::json!({
+        "id": g.id, "slug": g.slug, "name": g.name, "description": g.description,
+        "avatar": opt(&g.avatar), "cover": opt(&g.cover), "initials": vuuut_core::community::initials(&g.name), "tint": g.tint,
+        "privacy": g.privacy, "private": g.privacy != "public", "members": g.member_count, "posts": g.post_count, "featured": g.featured != 0,
+        "url": public_link(s, &format!("/community/groups/{}/", g.slug)),
+    })
+}
+
+/// A post as a theme sees it. `body_html` is the post's own text, escaped
+/// and turned into paragraphs, links and #tags by `render_body`; mentions of
+/// members stay plain text here.
+pub fn post_json(s: &vuuut_core::community::Settings, p: &Post, author: Option<&Profile>, group: Option<&Group>) -> serde_json::Value {
+    let now = Utc::now();
+    let base = public_link(s, "/community/");
+    let body_html = vuuut_core::community::render_body(&p.body, |_| false, |h| public_link(s, &format!("/community/members/{h}/")), |t| format!("{base}?tag={}", vuuut_core::social_media::encode(t)));
+    let excerpt: String = p.body.chars().take(220).collect();
+    serde_json::json!({
+        "id": p.id, "url": public_link(s, &format!("/community/p/{}/", p.id)),
+        "body_html": body_html, "excerpt": excerpt, "long": p.body.chars().count() > 220,
+        "image": opt(&p.image), "likes": p.like_count, "comments": p.comment_count, "pinned": p.pinned != 0,
+        "ago": parse_time(&p.created_at).map(|t| vuuut_core::community::ago(t, now)).unwrap_or_default(),
+        "created_at": p.created_at,
+        "author": author.map(|a| profile_json(s, a)),
+        "group": group.map(|g| serde_json::json!({ "name": g.name, "slug": g.slug, "tint": g.tint, "url": public_link(s, &format!("/community/groups/{}/", g.slug)) })),
+    })
+}

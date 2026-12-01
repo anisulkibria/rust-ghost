@@ -1,0 +1,12 @@
+{{!-- One job in a list: company, title, place and kind, salary first. The whole card is the link; the save button sits above it. --}}
+<article class="jc tint-{{tint}}{{#if featured}} is-featured{{/if}}{{#if filled}} is-filled{{/if}}" data-job>
+    <a class="jc-link" href="{{url}}"><span class="sr">{{title}}{{#if company}} at {{company.name}}{{/if}}</span></a>
+    {{#if company}}{{#with company}}{{> "mark"}}{{/with}}{{else}}<span class="mark mark-text" aria-hidden="true">{{> "icons/briefcase"}}</span>{{/if}}
+    <div class="jc-main">
+        <p class="jc-co">{{#if company}}<span>{{company.name}}</span>{{/if}}{{#if featured}}<span class="badge badge-feat">Featured</span>{{/if}}{{#if new}}<span class="badge badge-new">New</span>{{/if}}{{#if filled}}<span class="badge badge-off">Filled</span>{{/if}}</p>
+        <h3 class="jc-title">{{title}}</h3>
+        <p class="jc-meta"><span class="jc-place">{{> "icons/pin"}}{{location}}</span>{{#foreach types}}<span class="tag">{{this}}</span>{{/foreach}}</p>
+    </div>
+    <div class="jc-side">{{#if salary_short}}<span class="jc-salary">{{salary_short}}</span>{{/if}}<span class="jc-when">{{posted}}</span></div>
+    {{> "save"}}
+</article>

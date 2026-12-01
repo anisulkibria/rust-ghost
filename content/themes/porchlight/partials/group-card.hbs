@@ -1,0 +1,5 @@
+<a class="grp tint-{{tint}}" href="{{url}}">
+    <span class="grp-cover">{{#if ./cover}}<img src="{{./cover}}" alt="" loading="lazy">{{/if}}</span>
+    <span class="grp-av">{{#if avatar}}<img src="{{avatar}}" alt="">{{else}}<span>{{initials}}</span>{{/if}}</span>
+    <span class="grp-body"><b>{{name}}</b><span class="grp-desc">{{description}}</span><span class="grp-meta">{{#if private}}{{> "icons/lock"}}Private{{else}}{{> "icons/globe"}}Public{{/if}}<i aria-hidden="true"></i>{{plural members empty="No members yet" singular="% member" plural="% members"}}</span></span>
+</a>

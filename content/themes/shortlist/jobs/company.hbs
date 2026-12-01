@@ -1,0 +1,28 @@
+{{!< default}}
+{{!-- Vuuut jobs: a company and its open jobs. --}}
+{{> "jobs-assets"}}
+{{#company}}
+<main id="main" class="vj sl-vj company" style="--h:{{hue}}">
+    <header class="company-head">
+        <div class="wrap">
+            <nav class="crumbs"><a href="{{../jobs.url}}">{{../jobs.title}}</a><span aria-hidden="true">/</span><a href="{{../jobs.companies_url}}">Companies</a></nav>
+            <div class="company-top">
+                <span class="mark-xl">{{> "mark"}}</span>
+                <div>
+                    <h1>{{name}}</h1>
+                    {{#if tagline}}<p class="lede">{{tagline}}</p>{{/if}}
+                    <p class="company-facts">{{#if industry}}<span>{{> "icons/building"}}{{industry}}</span>{{/if}}{{#if size}}<span>{{> "icons/briefcase"}}{{size}} people</span>{{/if}}{{#if location}}<span>{{> "icons/pin"}}{{location}}</span>{{/if}}</p>
+                </div>
+                <div class="company-links">{{#if website}}<a class="btn btn-quiet" href="{{website}}" target="_blank" rel="noopener nofollow">Website</a>{{/if}}{{#if linkedin}}<a class="btn btn-quiet" href="{{linkedin}}" target="_blank" rel="noopener nofollow">LinkedIn</a>{{/if}}</div>
+            </div>
+        </div>
+    </header>
+    <div class="wrap one-grid">
+        <section class="one-main" aria-labelledby="open-title">
+            <h2 class="results-title" id="open-title">{{plural ../total empty="No open roles" singular="% open role" plural="% open roles"}}</h2>
+            {{#if ../list}}<div class="jobs">{{#foreach ../list}}{{> "job-card"}}{{/foreach}}</div>{{else}}<div class="empty"><b>No open roles right now.</b><p>Set up an alert and we'll email you when {{name}} posts one.</p>{{#if ../jobs.alerts_url}}<a class="btn" href="{{../jobs.alerts_url}}">Create a job alert</a>{{/if}}</div>{{/if}}
+        </section>
+        {{#if description}}<aside class="one-side"><div class="side-card"><h2>About {{name}}</h2><div class="prose prose-sm">{{{description_html}}}</div></div></aside>{{/if}}
+    </div>
+</main>
+{{/company}}

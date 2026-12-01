@@ -1,0 +1,64 @@
+{{!< default}}
+{{!-- Vuuut jobs: one job. `forms.apply` is Vuuut's application form (CV,
+      cover letter, the job's questions), checked again on the server;
+      `forms.json_ld` is the JobPosting data Google for Jobs reads. --}}
+{{> "jobs-assets"}}
+{{{forms.json_ld}}}
+{{#job}}
+<main id="main" class="vj sl-vj one tint-{{tint}}">
+    <header class="one-head">
+        <div class="wrap">
+            <nav class="crumbs"><a href="{{../jobs.url}}">{{../jobs.title}}</a>{{#if category}}<span aria-hidden="true">/</span><a href="{{category.url}}">{{category.name}}</a>{{/if}}</nav>
+            <div class="one-top">
+                {{#if company}}{{#with company}}<span class="mark-lg">{{> "mark"}}</span>{{/with}}{{/if}}
+                <div class="one-title">
+                    <p class="one-co">{{#if company}}<a href="{{company.url}}">{{company.name}}</a>{{/if}}{{#if featured}}<span class="badge badge-feat">Featured</span>{{/if}}{{#if new}}<span class="badge badge-new">New</span>{{/if}}{{#if filled}}<span class="badge badge-off">Filled</span>{{/if}}</p>
+                    <h1>{{title}}</h1>
+                    <p class="one-meta"><span>{{> "icons/pin"}}{{location}}</span>{{#foreach types}}<span class="tag">{{this}}</span>{{/foreach}}{{#if level}}<span class="tag">{{level}}</span>{{/if}}<span class="one-posted">{{> "icons/clock"}}Posted {{posted}}</span></p>
+                </div>
+                <div class="one-act">
+                    {{#if apply}}<a class="btn btn-lg" href="{{apply.url}}"{{#if apply.external}} target="_blank" rel="noopener nofollow"{{/if}}>{{apply.label}}</a>{{/if}}
+                    {{> "save"}}
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="wrap one-grid">
+        <div class="one-main">
+            {{#if ../flash}}<p class="notice{{#if ../flash.error}} notice-off{{/if}}" role="status">{{../flash.message}}</p>{{/if}}
+            {{#if closed}}<p class="notice notice-off">{{closed}}</p>{{/if}}
+            {{#if summary}}<p class="one-summary">{{summary}}</p>{{/if}}
+            <div class="prose">{{{description_html}}}</div>
+            {{#if skills}}<section class="one-sec"><h2>Skills</h2><div class="skills">{{#foreach skills}}<span class="skill">{{this}}</span>{{/foreach}}</div></section>{{/if}}
+            {{#if benefits}}<section class="one-sec"><h2>Benefits</h2><ul class="benefits">{{#foreach benefits}}<li>{{> "icons/check"}}<span>{{this}}</span></li>{{/foreach}}</ul></section>{{/if}}
+            {{{../forms.apply}}}
+        </div>
+        <aside class="one-side">
+            <div class="side-card facts-card" data-panel>
+                {{#if salary}}<p class="facts-salary"><small>Salary</small><b>{{salary}}</b></p>{{/if}}
+                <dl class="facts">{{#foreach facts}}{{#match label "!=" "Salary"}}<div><dt>{{label}}</dt><dd>{{value}}</dd></div>{{/match}}{{/foreach}}</dl>
+                {{#if apply}}<a class="btn btn-lg btn-wide" href="{{apply.url}}"{{#if apply.external}} target="_blank" rel="noopener nofollow"{{/if}}>{{apply.label}}</a>{{#if apply.email}}<p class="fine">Or send your CV to {{apply.email}}</p>{{/if}}{{/if}}
+                <div class="share"><button class="btn-text" type="button" data-share="{{share_url}}">{{> "icons/share"}}<span>Share</span></button><button class="btn-text" type="button" data-copy="{{share_url}}">{{> "icons/link"}}<span>Copy link</span></button></div>
+            </div>
+            {{#with ../company}}
+            <div class="side-card company-card">
+                <div class="cc-head">{{> "mark"}}<div><b>{{name}}</b>{{#if tagline}}<span>{{tagline}}</span>{{/if}}</div></div>
+                <ul class="cc-facts">{{#if industry}}<li>{{> "icons/building"}}{{industry}}</li>{{/if}}{{#if size}}<li>{{> "icons/briefcase"}}{{size}} people</li>{{/if}}{{#if location}}<li>{{> "icons/pin"}}{{location}}</li>{{/if}}</ul>
+                <div class="cc-links"><a class="link" href="{{url}}">All jobs at {{name}}</a>{{#if website}}<a class="link" href="{{website}}" target="_blank" rel="noopener nofollow">Website</a>{{/if}}</div>
+            </div>
+            {{/with}}
+            {{{../forms.alert}}}
+        </aside>
+    </div>
+
+    {{#if ../similar}}
+    <section class="wrap sec" aria-labelledby="similar-title">
+        <header class="sec-head"><div><h2 id="similar-title">Similar jobs</h2></div>{{#if category}}<a class="link" href="{{category.url}}">More in {{category.name}}</a>{{/if}}</header>
+        <div class="jobs">{{#foreach ../similar}}{{> "job-card"}}{{/foreach}}</div>
+    </section>
+    {{/if}}
+
+    {{#if apply}}<div class="applybar" data-applybar hidden><span><b>{{title}}</b><small>{{#if salary_short}}{{salary_short}}{{else}}{{location}}{{/if}}</small></span><a class="btn" href="{{apply.url}}"{{#if apply.external}} target="_blank" rel="noopener nofollow"{{/if}}>{{apply.label}}</a></div>{{/if}}
+</main>
+{{/job}}

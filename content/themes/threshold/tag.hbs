@@ -1,0 +1,6 @@
+{{!< default}}
+<main id="main" class="list-page">
+    {{#tag}}<header class="cat-head"><div class="wrap"><h1>{{name}}</h1>{{#if description}}<p class="lede">{{description}}</p>{{/if}}</div></header>{{/tag}}
+    <div class="wrap sec-tight posts">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+    {{> "pagination"}}
+</main>

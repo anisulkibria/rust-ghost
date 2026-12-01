@@ -1,0 +1,26 @@
+{
+    "name": "threshold",
+    "description": "A real estate theme for Tools → Properties: full-bleed homes, prices in a fine serif, map search, and listing pages built for booking a viewing.",
+    "version": "1.0.0",
+    "engines": { "ghost": ">=5.0.0" },
+    "license": "MIT",
+    "author": { "name": "Vuuut", "email": "hello@vuuut.com", "url": "https://vuuut.com" },
+    "gpm": { "type": "theme", "categories": ["Business", "Directory"] },
+    "keywords": ["ghost-theme", "vuuut-theme", "real-estate", "property", "homes", "listings", "estate-agent", "realtor", "idx"],
+    "config": {
+        "posts_per_page": 9,
+        "image_sizes": { "xs": { "width": 160 }, "s": { "width": 400 }, "m": { "width": 760 }, "l": { "width": 1200 }, "xl": { "width": 1800 }, "xxl": { "width": 2400 } },
+        "card_assets": true,
+        "custom": {
+            "color_scheme": { "type": "select", "options": ["Light", "Dark", "Follow the reader's device"], "default": "Light", "description": "Where every reader starts. Each can switch with the light/dark button." },
+            "use_site_accent": { "type": "boolean", "default": false, "description": "Use the site's accent colour for prices and highlights instead of brass." },
+            "properties_address": { "type": "text", "default": "/properties/", "description": "Address of the property catalogue, as set in Tools → Properties." },
+            "hero_heading": { "type": "text", "default": "Find the home you'll want to come back to", "description": "The homepage headline, over the featured home." },
+            "hero_image": { "type": "image", "description": "The homepage's big picture. Defaults to the first featured home." },
+            "valuation_heading": { "type": "text", "default": "Thinking of selling?", "description": "Heading of the homepage's section for sellers." },
+            "contact_phone": { "type": "text", "description": "A phone number for the footer and the sellers' section." },
+            "office_address": { "type": "text", "description": "Your office address, for the footer. Leave empty to hide it." },
+            "show_journal": { "type": "boolean", "default": true, "description": "Shows your latest posts on the homepage.", "group": "homepage" }
+        }
+    }
+}

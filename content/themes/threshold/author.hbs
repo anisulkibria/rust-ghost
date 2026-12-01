@@ -1,0 +1,6 @@
+{{!< default}}
+<main id="main" class="list-page">
+    {{#author}}<header class="cat-head"><div class="wrap author-head">{{#if profile_image}}<img class="face" src="{{img_url profile_image size="xs"}}" alt="">{{/if}}<div><h1>{{name}}</h1>{{#if bio}}<p class="lede">{{bio}}</p>{{/if}}</div></div></header>{{/author}}
+    <div class="wrap sec-tight posts">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+    {{> "pagination"}}
+</main>

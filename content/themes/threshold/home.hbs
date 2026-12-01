@@ -1,0 +1,88 @@
+{{!< default}}
+{{!-- Threshold's front door. Homes, types, places and agents come from
+      Tools → Properties through {{#get}}; while the catalogue is off those
+      sections simply don't appear. --}}
+<main id="main" class="home">
+
+    <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-frame">
+            <div class="hero-media" aria-hidden="true">
+                {{#if @custom.hero_image}}<img src="{{img_url @custom.hero_image size="xxl"}}" alt="" fetchpriority="high">{{else}}{{#get "properties" order="featured" limit="1" as |lead|}}{{#foreach lead}}{{#if feature_image}}<img src="{{feature_image}}" alt="" fetchpriority="high">{{/if}}{{/foreach}}{{/get}}{{/if}}
+            </div>
+            <div class="wrap hero-in">
+                <div class="hero-copy">
+                    {{#get "properties" limit="1" as |one pg|}}<p class="hero-kicker">{{plural pg.total empty="New homes soon" singular="% home on the market" plural="% homes on the market"}}{{#get "property_cities" limit="1" as |c cp|}} in {{plural cp.total empty="" singular="% place" plural="% places"}}{{/get}}</p>{{/get}}
+                    <h1 id="hero-title">{{#if @custom.hero_heading}}{{@custom.hero_heading}}{{else}}Find the home you'll want to come back to{{/if}}</h1>
+                    <form class="finder" method="get" action="{{> "props-url"}}" role="search" data-finder>
+                        <div class="finder-tabs" role="radiogroup" aria-label="Buy or rent">
+                            <label><input type="radio" name="purpose" value="sale" checked><span>Buy</span></label>
+                            <label><input type="radio" name="purpose" value="rent"><span>Rent</span></label>
+                        </div>
+                        <div class="finder-row">
+                            <label class="finder-field finder-where"><span>Where</span><input name="q" placeholder="City, neighbourhood or address" autocomplete="off" list="finder-places">{{#get "property_cities" limit="40" as |places|}}<datalist id="finder-places">{{#foreach places}}<option value="{{name}}">{{/foreach}}</datalist>{{/get}}</label>
+                            <label class="finder-field"><span>Type</span><select name="type"><option value="">Any type</option>{{#get "property_types" limit="20" as |types|}}{{#foreach types}}<option value="{{slug}}">{{name}}</option>{{/foreach}}{{/get}}</select></label>
+                            <label class="finder-field"><span>Bedrooms</span><select name="beds"><option value="">Any</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option><option value="5">5+</option></select></label>
+                            <button class="btn btn-brass btn-lg finder-go" type="submit">{{> "icons/search"}}<span>Search</span></button>
+                        </div>
+                    </form>
+                </div>
+                {{#get "properties" order="featured" limit="1" as |lead|}}{{#foreach lead}}
+                <a class="hero-card" href="{{url}}">
+                    <span class="hero-card-label">{{#if featured}}Featured home{{else}}Newest home{{/if}}</span>
+                    <span class="hero-card-price">{{./price}}</span>
+                    <span class="hero-card-title">{{title}}</span>
+                    <span class="hero-card-meta">{{#if bedrooms}}<span>{{bedrooms}} bed</span>{{/if}}{{#if baths}}<span>{{baths}} bath</span>{{/if}}{{#if area_label}}<span>{{area_label}}</span>{{/if}}<span>{{location}}</span></span>
+                    <span class="hero-card-go">View this home {{> "icons/arrow"}}</span>
+                </a>
+                {{/foreach}}{{/get}}
+            </div>
+        </div>
+    </section>
+
+    {{#get "properties" order="featured" limit="6" as |homes|}}
+    <section class="wrap sec" aria-labelledby="featured-title">
+        <header class="sec-head"><div><h2 id="featured-title">Homes worth a viewing</h2><p>Featured homes first, then the newest on the market.</p></div><a class="link" href="{{> "props-url"}}">All homes</a></header>
+        <div class="cards">{{#foreach homes}}{{> "card"}}{{/foreach}}</div>
+    </section>
+    {{/get}}
+
+    {{#get "property_types" limit="8" as |types|}}
+    <section class="wrap sec" aria-labelledby="types-title">
+        <header class="sec-head"><div><h2 id="types-title">What are you looking for?</h2><p>Every kind of home on our books.</p></div></header>
+        <div class="types">
+            {{#foreach types}}<a class="type tint-{{tint}}" href="{{url}}">{{#if feature_image}}<img src="{{feature_image}}" alt="" loading="lazy">{{else}}<span class="type-art" aria-hidden="true">{{> "icons/home"}}</span>{{/if}}<span class="type-body"><b>{{name}}</b><span>{{plural count empty="Coming soon" singular="% home" plural="% homes"}}</span></span></a>{{/foreach}}
+        </div>
+    </section>
+    {{/get}}
+
+    {{#get "property_cities" limit="12" as |places|}}
+    <section class="wrap sec places" aria-labelledby="places-title">
+        <div class="places-head"><h2 id="places-title">Where we sell and let</h2><p>Homes on our books, by place. Pick one to see them on the map.</p><a class="btn btn-quiet" href="{{> "props-url"}}">{{> "icons/compass"}}<span>Search the map</span></a></div>
+        <ol class="index">{{#foreach places}}<li><a href="{{url}}"><span class="index-name">{{name}}</span><span class="index-rule" aria-hidden="true"></span><span class="index-n">{{plural count empty="0 homes" singular="% home" plural="% homes"}}</span></a></li>{{/foreach}}</ol>
+    </section>
+    {{/get}}
+
+    <section class="wrap sec" aria-labelledby="sell-title">
+        <div class="sell">
+            <div class="sell-copy">
+                <h2 id="sell-title">{{#if @custom.valuation_heading}}{{@custom.valuation_heading}}{{else}}Thinking of selling?{{/if}}</h2>
+                <p>Talk to an agent who knows your street. We'll tell you what your home is worth, how long it should take, and what we'd change before the photos.</p>
+                <div class="sell-act"><a class="btn btn-brass btn-lg" href="{{> "props-url"}}agents/">Talk to an agent</a>{{#if @custom.contact_phone}}<a class="btn btn-ghost-light btn-lg" href="tel:{{@custom.contact_phone}}">{{> "icons/phone"}}<span>{{@custom.contact_phone}}</span></a>{{/if}}</div>
+            </div>
+            {{#get "agents" limit="4" as |team|}}
+            <div class="sell-team">
+                {{#foreach team}}<a class="sell-agent" href="{{url}}">{{> "agent-face"}}<span><b>{{name}}</b><small>{{title}}</small></span></a>{{/foreach}}
+            </div>
+            {{/get}}
+        </div>
+    </section>
+
+    {{#if @custom.show_journal}}
+    {{#get "posts" filter="tag:journal" limit="3" include="tags" as |recent|}}
+    <section class="wrap sec" aria-labelledby="journal-title">
+        <header class="sec-head"><div><h2 id="journal-title">From the market</h2><p>Notes on buying, renting and living here.</p></div><a class="link" href="{{@site.url}}/tag/journal/">All notes</a></header>
+        <div class="posts">{{#foreach recent}}{{> "post-card"}}{{/foreach}}</div>
+    </section>
+    {{/get}}
+    {{/if}}
+</main>

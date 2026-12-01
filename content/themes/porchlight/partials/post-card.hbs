@@ -1,0 +1,8 @@
+{{!-- A public community post on the homepage. The whole card opens the post. --}}
+<article class="note{{#if ./image}} has-img{{/if}}">
+    <a class="note-link" href="{{url}}"><span class="sr">Read {{#with author}}{{name}}{{/with}}'s post</span></a>
+    <header class="note-head">{{#with author}}{{> "avatar"}}{{/with}}<span class="note-who"><b>{{#with author}}{{name}}{{/with}}</b><small>@{{#with author}}{{handle}}{{/with}}<i aria-hidden="true"></i>{{ago}}</small></span>{{#if group}}<span class="note-group tint-{{group.tint}}">{{group.name}}</span>{{/if}}</header>
+    <p class="note-text">{{./excerpt}}{{#if long}}…{{/if}}</p>
+    {{#if ./image}}<img class="note-img" src="{{./image}}" alt="" loading="lazy">{{/if}}
+    <footer class="note-foot"><span>{{> "icons/heart"}}{{likes}}</span><span>{{> "icons/comment"}}{{./comments}}</span></footer>
+</article>

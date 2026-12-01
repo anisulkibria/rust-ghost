@@ -1,0 +1,276 @@
+{
+ "vuuut": {
+  "theme": "shortlist",
+  "title": "Job board",
+  "description": "A hiring board: fourteen jobs from six companies in six categories with applications, plus career notes, About and For employers pages and the menu.",
+  "tools": [
+   "jobs"
+  ],
+  "theme_settings": {
+   "popular_searches": "Designer, Engineer, Remote, Marketing, Support"
+  }
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1795000000000,
+    "version": "6.0.0"
+   },
+   "data": {
+    "tags": [
+     {
+      "id": "ed402f01b36b9f6d647683aa",
+      "name": "Journal",
+      "slug": "journal",
+      "description": "Career notes: applying, interviewing and settling into a new role.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#154734",
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "7c101928cd4951d5162d8662",
+      "name": "Applying",
+      "slug": "applying",
+      "description": "CVs, cover letters and getting past the first read.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#7c4fd0",
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "1ed2289d911aa7c132c8e9c0",
+      "name": "Interviews",
+      "slug": "interviews",
+      "description": "Preparing, answering well and asking good questions.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#3d6fe0",
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "58985136125560b022ab58cb",
+      "name": "Remote work",
+      "slug": "remote-work",
+      "description": "Working well with a team you rarely see.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#2e9a5a",
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     }
+    ],
+    "posts": [
+     {
+      "id": "16be1d042a27d38494ee3759",
+      "uuid": "3443554e15b08dc50c461fb2a2506053",
+      "title": "How to read a job ad like a hiring manager",
+      "slug": "how-to-read-a-job-ad-like-a-hiring-manager",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A job ad is a wish list written by several people at once. Somewhere in it are the two or three things the team truly needs. Everything else is nice to have.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Look for repetition\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"If a skill appears in the summary, the responsibilities and the requirements, it matters. Lead with it in your first paragraph.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Read the verbs\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Build, own and lead mean different jobs. Match your examples to the verbs, not just the nouns.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Mind the salary\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A posted range tells you the level the team has budgeted for. Pitch your experience at the top of it, honestly.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>A job ad is a wish list written by several people at once. Somewhere in it are the two or three things the team truly needs. Everything else is nice to have.</p><h2>Look for repetition</h2><p>If a skill appears in the summary, the responsibilities and the requirements, it matters. Lead with it in your first paragraph.</p><h2>Read the verbs</h2><p>Build, own and lead mean different jobs. Match your examples to the verbs, not just the nouns.</p><h2>Mind the salary</h2><p>A posted range tells you the level the team has budgeted for. Pitch your experience at the top of it, honestly.</p>",
+      "plaintext": "A job ad is a wish list written by several people at once. Somewhere in it are the two or three things the team truly needs. Everything else is nice to have.\n\nLook for repetition\n\nIf a skill appears in the summary, the responsibilities and the requirements, it matters. Lead with it in your first paragraph.\n\nRead the verbs\n\nBuild, own and lead mean different jobs. Match your examples to the verbs, not just the nouns.\n\nMind the salary\n\nA posted range tells you the level the team has budgeted for. Pitch your experience at the top of it, honestly.",
+      "feature_image": "https://images.unsplash.com/photo-1586281380349-632531db7ed4?w=2000&q=80",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Most job ads are written in a hurry. Here's how to find the three things the team actually cares about, and answer them first.",
+      "reading_time": 2,
+      "created_at": "2026-11-29 09:00:00",
+      "updated_at": "2026-11-29 09:00:00",
+      "published_at": "2026-11-29 09:00:00"
+     },
+     {
+      "id": "654bb77d9f5c93316aeb9aa3",
+      "uuid": "0edcfab105e1418498fa55d3e1c20c3d",
+      "title": "A cover letter in four short paragraphs",
+      "slug": "a-cover-letter-in-four-short-paragraphs",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Paragraph one says which role and why this company. Paragraph two gives one example that proves you can do the hardest part of the job.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Paragraph three shows you understand what the team is working on right now. Paragraph four is a single sentence: when you're free to talk.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"That's it. If it doesn't fit on a phone screen without scrolling twice, it's too long.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>Paragraph one says which role and why this company. Paragraph two gives one example that proves you can do the hardest part of the job.</p><p>Paragraph three shows you understand what the team is working on right now. Paragraph four is a single sentence: when you&#x27;re free to talk.</p><p>That&#x27;s it. If it doesn&#x27;t fit on a phone screen without scrolling twice, it&#x27;s too long.</p>",
+      "plaintext": "Paragraph one says which role and why this company. Paragraph two gives one example that proves you can do the hardest part of the job.\n\nParagraph three shows you understand what the team is working on right now. Paragraph four is a single sentence: when you're free to talk.\n\nThat's it. If it doesn't fit on a phone screen without scrolling twice, it's too long.",
+      "feature_image": "https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=2000&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Nobody reads a page of cover letter. Four paragraphs, each with one job, will get read to the end.",
+      "reading_time": 2,
+      "created_at": "2026-11-26 09:00:00",
+      "updated_at": "2026-11-26 09:00:00",
+      "published_at": "2026-11-26 09:00:00"
+     },
+     {
+      "id": "8ad333e60acfa7ec4b64d745",
+      "uuid": "6bbfb44adceb7841300f235b0aea55ef",
+      "title": "Questions worth asking at the end of an interview",
+      "slug": "questions-worth-asking-at-the-end-of-an-interview",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Ask what the first ninety days look like, and what would make the team say the hire was a success.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Ask what the person interviewing you would change about the team if they could. Then listen.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Ask when you'll hear back, so you can stop refreshing your inbox.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>Ask what the first ninety days look like, and what would make the team say the hire was a success.</p><p>Ask what the person interviewing you would change about the team if they could. Then listen.</p><p>Ask when you&#x27;ll hear back, so you can stop refreshing your inbox.</p>",
+      "plaintext": "Ask what the first ninety days look like, and what would make the team say the hire was a success.\n\nAsk what the person interviewing you would change about the team if they could. Then listen.\n\nAsk when you'll hear back, so you can stop refreshing your inbox.",
+      "feature_image": "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=2000&q=80",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "The last five minutes are yours. Use them to learn what the job is really like, and to be remembered.",
+      "reading_time": 2,
+      "created_at": "2026-11-23 09:00:00",
+      "updated_at": "2026-11-23 09:00:00",
+      "published_at": "2026-11-23 09:00:00"
+     },
+     {
+      "id": "3b896762fd1861501c04b40c",
+      "uuid": "695b6e01082ff3f4aa1fe54b8cc6085c",
+      "title": "Making remote work work in your first month",
+      "slug": "making-remote-work-work-in-your-first-month",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Over-communicate in writing. Your team can't see you working, so let them read about it: what you're on, what's blocking you, what you've learned.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Book short calls with everyone you'll work with. Ten minutes each in the first two weeks saves months of guessing later.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Keep a list of questions and ask them in batches. You're not interrupting; you're onboarding.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>Over-communicate in writing. Your team can&#x27;t see you working, so let them read about it: what you&#x27;re on, what&#x27;s blocking you, what you&#x27;ve learned.</p><p>Book short calls with everyone you&#x27;ll work with. Ten minutes each in the first two weeks saves months of guessing later.</p><p>Keep a list of questions and ask them in batches. You&#x27;re not interrupting; you&#x27;re onboarding.</p>",
+      "plaintext": "Over-communicate in writing. Your team can't see you working, so let them read about it: what you're on, what's blocking you, what you've learned.\n\nBook short calls with everyone you'll work with. Ten minutes each in the first two weeks saves months of guessing later.\n\nKeep a list of questions and ask them in batches. You're not interrupting; you're onboarding.",
+      "feature_image": "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=2000&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Starting a new job from your kitchen table is strange. A few habits make the first month much easier.",
+      "reading_time": 2,
+      "created_at": "2026-11-19 09:00:00",
+      "updated_at": "2026-11-19 09:00:00",
+      "published_at": "2026-11-19 09:00:00"
+     },
+     {
+      "id": "83317aa2945b7fe623d0e985",
+      "uuid": "5065e5e8379aa3c262a31540de1ddb6f",
+      "title": "What a salary range really means",
+      "slug": "what-a-salary-range-really-means",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The bottom of a range is usually for someone who meets the requirements. The top is for someone who exceeds them on day one.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"If the range is wide, ask what separates the bottom from the top. The answer tells you what the team values most.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>The bottom of a range is usually for someone who meets the requirements. The top is for someone who exceeds them on day one.</p><p>If the range is wide, ask what separates the bottom from the top. The answer tells you what the team values most.</p>",
+      "plaintext": "The bottom of a range is usually for someone who meets the requirements. The top is for someone who exceeds them on day one.\n\nIf the range is wide, ask what separates the bottom from the top. The answer tells you what the team values most.",
+      "feature_image": "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=2000&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Ranges are everywhere now. Here's how teams set them, and how to use one in a negotiation.",
+      "reading_time": 2,
+      "created_at": "2026-11-13 09:00:00",
+      "updated_at": "2026-11-13 09:00:00",
+      "published_at": "2026-11-13 09:00:00"
+     },
+     {
+      "id": "8174bda2f4917573b33c1dda",
+      "uuid": "58f756b7748ae0b43a90370757b56c38",
+      "title": "About",
+      "slug": "about",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We list jobs from teams that post a real salary range and answer every application.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Every job is reviewed before it goes live. If something looks wrong, tell us and we'll take it down.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>We list jobs from teams that post a real salary range and answer every application.</p><p>Every job is reviewed before it goes live. If something looks wrong, tell us and we&#x27;ll take it down.</p>",
+      "plaintext": "We list jobs from teams that post a real salary range and answer every application.\n\nEvery job is reviewed before it goes live. If something looks wrong, tell us and we'll take it down.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "A job board for people who want to know the salary before they apply.",
+      "reading_time": 1,
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00",
+      "published_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "76d8f8a2c2495b07eddf0752",
+      "uuid": "ae92e117c9e19d8c83be472931b5738f",
+      "title": "For employers",
+      "slug": "for-employers",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"How posting works\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Fill in the role, the salary and where people will work. We review every post, usually within a day, and it stays up for thirty days.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Applications\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Candidates apply here with their CV and answers to your questions. Each application is emailed to you straight away.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Featured jobs\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Featured jobs sit at the top of the board and the homepage. Ask us if you'd like one featured.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<h2>How posting works</h2><p>Fill in the role, the salary and where people will work. We review every post, usually within a day, and it stays up for thirty days.</p><h2>Applications</h2><p>Candidates apply here with their CV and answers to your questions. Each application is emailed to you straight away.</p><h2>Featured jobs</h2><p>Featured jobs sit at the top of the board and the homepage. Ask us if you&#x27;d like one featured.</p>",
+      "plaintext": "How posting works\n\nFill in the role, the salary and where people will work. We review every post, usually within a day, and it stays up for thirty days.\n\nApplications\n\nCandidates apply here with their CV and answers to your questions. Each application is emailed to you straight away.\n\nFeatured jobs\n\nFeatured jobs sit at the top of the board and the homepage. Ask us if you'd like one featured.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Post a job, review it with us, and meet applicants by email.",
+      "reading_time": 1,
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00",
+      "published_at": "2026-12-01 09:00:00"
+     }
+    ],
+    "posts_tags": [
+     {
+      "id": "60934fa711e7a46ae8979d42",
+      "post_id": "16be1d042a27d38494ee3759",
+      "tag_id": "ed402f01b36b9f6d647683aa",
+      "sort_order": 0
+     },
+     {
+      "id": "491dc832179253ad958929d3",
+      "post_id": "16be1d042a27d38494ee3759",
+      "tag_id": "7c101928cd4951d5162d8662",
+      "sort_order": 1
+     },
+     {
+      "id": "cdfeb06510b9d4d025b43060",
+      "post_id": "654bb77d9f5c93316aeb9aa3",
+      "tag_id": "ed402f01b36b9f6d647683aa",
+      "sort_order": 0
+     },
+     {
+      "id": "8d3a89d9b2261b1c9547ba0c",
+      "post_id": "654bb77d9f5c93316aeb9aa3",
+      "tag_id": "7c101928cd4951d5162d8662",
+      "sort_order": 1
+     },
+     {
+      "id": "88f657741cd5693c1e6c7974",
+      "post_id": "8ad333e60acfa7ec4b64d745",
+      "tag_id": "ed402f01b36b9f6d647683aa",
+      "sort_order": 0
+     },
+     {
+      "id": "905ece01204f5503ee3a9bbe",
+      "post_id": "8ad333e60acfa7ec4b64d745",
+      "tag_id": "1ed2289d911aa7c132c8e9c0",
+      "sort_order": 1
+     },
+     {
+      "id": "1b81f90a9083336e0ac435cf",
+      "post_id": "3b896762fd1861501c04b40c",
+      "tag_id": "ed402f01b36b9f6d647683aa",
+      "sort_order": 0
+     },
+     {
+      "id": "9d7b6750bf265d1a072e8bc0",
+      "post_id": "3b896762fd1861501c04b40c",
+      "tag_id": "58985136125560b022ab58cb",
+      "sort_order": 1
+     },
+     {
+      "id": "574002946e4f1948333bf8c0",
+      "post_id": "83317aa2945b7fe623d0e985",
+      "tag_id": "ed402f01b36b9f6d647683aa",
+      "sort_order": 0
+     },
+     {
+      "id": "6c5b4f311fb5aca874a7b770",
+      "post_id": "83317aa2945b7fe623d0e985",
+      "tag_id": "7c101928cd4951d5162d8662",
+      "sort_order": 1
+     }
+    ],
+    "settings": [
+     {
+      "key": "navigation",
+      "value": "[{\"label\": \"Career notes\", \"url\": \"/tag/journal/\"}, {\"label\": \"For employers\", \"url\": \"/for-employers/\"}]"
+     },
+     {
+      "key": "secondary_navigation",
+      "value": "[{\"label\": \"About\", \"url\": \"/about/\"}]"
+     }
+    ]
+   }
+  }
+ ]
+}

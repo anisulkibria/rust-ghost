@@ -1,0 +1,24 @@
+{
+    "name": "shortlist",
+    "description": "A job board theme for Tools → Jobs: salary-first job cards, a shortlist that remembers saved jobs, company pages and one-click applications.",
+    "version": "1.0.0",
+    "engines": { "ghost": ">=5.0.0" },
+    "license": "MIT",
+    "author": { "name": "Vuuut", "email": "hello@vuuut.com", "url": "https://vuuut.com" },
+    "gpm": { "type": "theme", "categories": ["Business", "Community"] },
+    "keywords": ["ghost-theme", "vuuut-theme", "jobs", "job-board", "careers", "recruitment", "hiring", "remote"],
+    "config": {
+        "posts_per_page": 9,
+        "image_sizes": { "xs": { "width": 160 }, "s": { "width": 400 }, "m": { "width": 760 }, "l": { "width": 1200 }, "xl": { "width": 1800 }, "xxl": { "width": 2400 } },
+        "card_assets": true,
+        "custom": {
+            "color_scheme": { "type": "select", "options": ["Light", "Dark", "Follow the reader's device"], "default": "Light", "description": "Where every reader starts. Each can switch with the light/dark button." },
+            "use_site_accent": { "type": "boolean", "default": false, "description": "Use the site's accent colour for buttons instead of Shortlist's forest green." },
+            "jobs_address": { "type": "text", "default": "/jobs/", "description": "Address of the job board, as set in Tools → Jobs." },
+            "hero_heading": { "type": "text", "default": "Find work worth staying for", "description": "The homepage headline." },
+            "hero_text": { "type": "text", "description": "A line under the headline. Leave empty for the job board's intro." },
+            "popular_searches": { "type": "text", "default": "Designer, Engineer, Remote, Marketing", "description": "Searches offered under the search box, separated by commas." },
+            "show_journal": { "type": "boolean", "default": true, "description": "Shows your latest posts on the homepage.", "group": "homepage" }
+        }
+    }
+}

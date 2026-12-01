@@ -3,6 +3,17 @@
 //! Homes for sale and to rent — the agency's own and, with IDX, the MLS's —
 //! rendered inside the active theme's layout with their own markup (`vh-`).
 //!
+//! A theme can take over the catalogue (`properties/index.hbs`, also used
+//! for a type), a property (`properties/property.hbs`), the agents
+//! (`properties/agents.hbs`) and an agent (`properties/agent.hbs`). It gets
+//! the listings as JSON (`vuuut_db::repos::properties::property_json`) and
+//! the parts with rules — the search, the enquiry form, favourites, the map,
+//! the mortgage calculator, the MLS disclaimers — as ready-made HTML in
+//! `forms.*` and `parts.*`, so every check stays here. Templates keep a
+//! `.vh` element with `data-base` and `data-member` (`properties.base_attrs`)
+//! for `properties.js`. Saved homes, compare and saved searches keep the
+//! catalogue's own markup.
+//!
 //! * `/properties/` — search: where, buy or rent, type, price, beds, baths,
 //!   size, features, sort; results as cards with a map beside them
 //!   (`/properties/map.json` sends the pins). Members save a search and are
@@ -180,6 +191,60 @@ async fn open(state: &AppState, headers: &HeaderMap, q: &HashMap<String, String>
 
 async fn page(state: &AppState, headers: &HeaderMap, path: &str, title: &str, excerpt: &str, image: Option<String>, html: String) -> Response {
     let mut r = render_virtual_page_as(state, headers, &public(path), title, excerpt, html, image, false, &[], serde_json::Map::new(), &["properties"]).await;
+    r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
+    r
+}
+
+
+// ---------------------------------------------------------------------------
+// theme templates
+// ---------------------------------------------------------------------------
+
+/// The `properties/*.hbs` templates the active theme has, of `names`.
+async fn theme_templates(state: &AppState, names: &[&str]) -> Vec<String> {
+    let theme = state.theme.read().await.clone();
+    names.iter().filter(|n| theme.has_template(n)).map(|n| n.to_string()).collect()
+}
+
+/// The `properties` object every theme template gets.
+async fn catalogue_json(state: &AppState, c: &Ctx, map: bool) -> serde_json::Value {
+    let counts = repo::type_counts(&state.db, true).await;
+    json!({
+        "title": c.s.title,
+        "intro": c.s.intro,
+        "url": link(BASE),
+        "buy_url": format!("{}?purpose=sale", link(BASE)),
+        "rent_url": format!("{}?purpose=rent", link(BASE)),
+        "agents_url": if c.agents.is_empty() { serde_json::Value::Null } else { json!(link("/properties/agents/")) },
+        "saved_url": link("/properties/saved/"),
+        "compare_url": link("/properties/compare/"),
+        "searches_url": if c.member.is_some() && c.is.alerts { json!(link("/properties/searches/")) } else { serde_json::Value::Null },
+        "member": c.member.is_some(),
+        "saved_count": c.favs.len(),
+        "currency": c.s.currency,
+        "area_unit": c.s.area_unit.label(),
+        "map": map,
+        // The catalogue's script and styles (and Leaflet when there's a map).
+        "assets": assets(map),
+        "base_attrs": format!(r#"data-base="{}" data-member="{}""#, esc(&link(BASE)), if c.member.is_some() { "1" } else { "" }),
+        "types": c.types.iter().map(|t| repo::type_json(&c.s, t, counts.get(&t.id).copied().unwrap_or(0))).collect::<Vec<_>>(),
+    })
+}
+
+/// A listing as a theme sees it, with whether this visitor saved it.
+fn listing_json(c: &Ctx, p: &repo::Property) -> serde_json::Value {
+    let mut v = repo::property_json(&c.s, p, &c.types, &c.agents);
+    v["saved"] = json!(c.favs.contains(&p.id));
+    v["save_url"] = json!(link(&format!("/properties/{}/save/", p.slug)));
+    v
+}
+
+/// Renders `template` with `data` (plus `properties` and `flash`), never cached.
+#[allow(clippy::too_many_arguments)]
+async fn theme_page(state: &AppState, headers: &HeaderMap, c: &Ctx, path: &str, title: &str, excerpt: &str, image: Option<String>, map: bool, templates: &[String], mut data: serde_json::Map<String, serde_json::Value>) -> Response {
+    data.insert("properties".into(), catalogue_json(state, c, map).await);
+    data.insert("flash".into(), c.flash.as_ref().map(|(e, m)| json!({ "error": e, "message": m })).unwrap_or(serde_json::Value::Null));
+    let mut r = render_virtual_page_as(state, headers, &public(path), title, excerpt, String::new(), image, false, templates, data, &["properties"]).await;
     r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
     r
 }
@@ -466,6 +531,26 @@ async fn results_page(state: &AppState, headers: &HeaderMap, c: &Ctx, f: Filters
     } else {
         String::new()
     };
+    let templates = theme_templates(state, &["properties/index"]).await;
+    if !templates.is_empty() {
+        let mut data = serde_json::Map::new();
+        data.insert("heading".into(), json!(heading.trim()));
+        data.insert("intro".into(), json!(if f.is_empty() && ty.is_none() { c.s.intro.clone() } else { ty.map(|t| t.description.clone()).unwrap_or_default() }));
+        data.insert("total".into(), json!(total));
+        data.insert("list".into(), json!(list.iter().map(|p| listing_json(c, p)).collect::<Vec<_>>()));
+        data.insert("type".into(), ty.map(|t| repo::type_json(&c.s, t, total)).unwrap_or(serde_json::Value::Null));
+        data.insert("searching".into(), json!(!f.is_empty()));
+        data.insert("purpose".into(), json!(f.purpose));
+        data.insert("map_src".into(), json!(format!("{}?{}", link("/properties/map.json"), qs)));
+        data.insert("pagination".into(), json!({
+            "page": f.page, "pages": pages,
+            "prev_url": if f.page > 1 { json!(page_link(f.page - 1)) } else { serde_json::Value::Null },
+            "next_url": if f.page < pages { json!(page_link(f.page + 1)) } else { serde_json::Value::Null },
+        }));
+        data.insert("forms".into(), json!({ "search": search_form(c, &f, &cities, &link(path)), "save_search": save }));
+        data.insert("parts".into(), json!({ "disclaimers": disclaimers(c, state, &refs) }));
+        return theme_page(state, headers, c, path, heading.trim(), &c.s.intro, None, map_on, &templates, data).await;
+    }
     let main = format!(
         r#"<header class="vh-hero"><h1>{h}</h1>{intro}</header>{form}{quick}
 <div class="vh-results-head"><span class="vh-count-line">{n}</span><span class="vh-row">{save}{toggles}</span></div>
@@ -775,6 +860,38 @@ async fn property_page(State(state): State<AppState>, headers: HeaderMap, Path(s
         },
         "address": { "@type": "PostalAddress", "streetAddress": if p.hide_address != 0 { String::new() } else { p.address.clone() }, "addressLocality": p.city, "addressRegion": p.region, "postalCode": p.postal_code, "addressCountry": p.country },
     });
+    let templates = theme_templates(&state, &["properties/property"]).await;
+    if !templates.is_empty() {
+        let (others, _) = repo::browse(&state.db, &repo::Browse { public: true, show_sold: false, purpose: Some(p.purpose().key()), type_id: p.type_id.as_deref(), city: Some(p.city.as_str()).filter(|x| !x.is_empty()), limit: 4, ..Default::default() }).await.unwrap_or_default();
+        let mut pj = listing_json(&c, &p);
+        pj["details"] = json!(details.iter().map(|(k, v)| json!({ "label": k, "value": v })).collect::<Vec<_>>());
+        pj["days_listed"] = json!(if p.market() == Market::Available { idx::days_on_market(&p.list_date, today).or_else(|| ptime(p.published_at.as_deref()).map(|d| (Utc::now() - d).num_days())) } else { None });
+        pj["share_url"] = json!(vuuut_core::url::absolute(&state.site_url(), &property_url(&p)));
+        let mut data = serde_json::Map::new();
+        data.insert("property".into(), pj);
+        data.insert("gated".into(), json!(gated));
+        data.insert("agent".into(), a.map(|a| repo::agent_json(&c.s, a, 0)).unwrap_or(serde_json::Value::Null));
+        data.insert("similar".into(), json!(others.iter().filter(|o| o.id != p.id).take(3).map(|o| listing_json(&c, o)).collect::<Vec<_>>()));
+        data.insert("forms".into(), json!({ "enquiry": enquiry, "save": heart(&c, &p, true) }));
+        data.insert("parts".into(), json!({
+            "photos": photo_list,
+            "mortgage": if gated { String::new() } else { mortgage.clone() },
+            "media": if gated { String::new() } else { media_html.clone() },
+            "map": if gated { String::new() } else { map_html.clone() },
+            "courtesy": courtesy,
+            "disclaimers": disclaimers(&c, &state, &[&p]),
+            "json_ld": format!(r#"<script type="application/ld+json">{}</script>"#, ld.to_string().replace('<', "\\u003c")),
+        }));
+        let title = if p.seo_title.is_empty() { p.title.clone() } else { p.seo_title.clone() };
+        let excerpt = if !p.seo_description.is_empty() { p.seo_description.clone() } else { p.summary.clone() };
+        let mut r = theme_page(&state, &headers, &c, &path, &title, &excerpt, images.first().cloned(), false, &templates, data).await;
+        if c.member.is_none() && c.is.registration_after > 0 {
+            if let Ok(v) = HeaderValue::from_str(&format!("{SEEN_COOKIE}={seen}; Path=/; Max-Age=2592000; SameSite=Lax")) {
+                r.headers_mut().append(header::SET_COOKIE, v);
+            }
+        }
+        return r;
+    }
     let main = format!(
         r#"<nav class="vh-crumbs"><a href="{home}">{t}</a> › {tylink}<span>{title}</span></nav>
 {gallery}{photo_list}
@@ -982,6 +1099,12 @@ async fn agents_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
         Err(r) => return r,
     };
     let counts = repo::agent_counts(&state.db).await;
+    let templates = theme_templates(&state, &["properties/agents"]).await;
+    if !templates.is_empty() {
+        let mut data = serde_json::Map::new();
+        data.insert("agents".into(), json!(c.agents.iter().map(|a| repo::agent_json(&c.s, a, counts.get(&a.id).copied().unwrap_or(0))).collect::<Vec<_>>()));
+        return theme_page(&state, &headers, &c, &path, "Our agents", "", None, false, &templates, data).await;
+    }
     let cards: String = c.agents.iter().map(|a| agent_card(&c, a, counts.get(&a.id).copied().unwrap_or(0))).collect();
     let main = format!(r#"<header class="vh-hero"><h1>Our agents</h1></header><div class="vh-agents">{cards}</div>"#);
     page(&state, &headers, &path, "Our agents", "", None, shell(&c, "agents", false, &main)).await
@@ -995,6 +1118,14 @@ async fn agent_page(State(state): State<AppState>, headers: HeaderMap, Path(slug
     };
     let Some(a) = c.agents.iter().find(|a| a.slug == slug).cloned() else { return crate::render::error_page(&state, StatusCode::NOT_FOUND, &public(&path), headers).await };
     let (list, total) = repo::browse(&state.db, &repo::Browse { public: true, show_sold: c.s.show_sold, agent_id: Some(&a.id), limit: 48, ..Default::default() }).await.unwrap_or_default();
+    let templates = theme_templates(&state, &["properties/agent"]).await;
+    if !templates.is_empty() {
+        let mut data = serde_json::Map::new();
+        data.insert("agent".into(), repo::agent_json(&c.s, &a, total));
+        data.insert("list".into(), json!(list.iter().map(|p| listing_json(&c, p)).collect::<Vec<_>>()));
+        data.insert("total".into(), json!(total));
+        return theme_page(&state, &headers, &c, &path, &a.name, &a.title, if a.photo.is_empty() { None } else { Some(a.photo.clone()) }, false, &templates, data).await;
+    }
     let cards: String = list.iter().map(|p| card(&c, p)).collect();
     let main = format!(
         r#"<section class="vh-agent-hero">{photo}<div><h1>{n}</h1><p class="vh-lede">{title}</p>{contact}{bio}</div></section><h2 class="vh-h2">{count}</h2><div class="vh-grid">{cards}</div>"#,

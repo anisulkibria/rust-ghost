@@ -1,0 +1,15 @@
+{{!< default}}
+{{!-- Vuuut jobs: every company on the board. --}}
+{{> "jobs-assets"}}
+<main id="main" class="vj sl-vj">
+    <header class="board-head">
+        <div class="wrap"><h1>Companies hiring</h1><p class="lede">Who's on the board, what they do and how many roles each has open.</p></div>
+    </header>
+    <div class="wrap sec-tight">
+        {{#if companies}}
+        <div class="cos cos-page">{{#foreach companies}}<a class="co" href="{{url}}">{{> "mark"}}{{#if featured}}<span class="badge badge-feat co-badge">Featured</span>{{/if}}<b>{{name}}</b><span class="co-tag">{{#if tagline}}{{tagline}}{{else}}{{industry}}{{/if}}</span><span class="co-facts">{{#if industry}}<span>{{industry}}</span>{{/if}}{{#if location}}<span>{{location}}</span>{{/if}}</span><span class="co-n">{{plural open_jobs empty="No open roles" singular="% open role" plural="% open roles"}}</span></a>{{/foreach}}</div>
+        {{else}}
+        <div class="empty"><b>No companies yet.</b><p>Companies appear here as soon as they post their first job.</p>{{#if jobs.post_url}}<a class="btn" href="{{jobs.post_url}}">Post a job</a>{{/if}}</div>
+        {{/if}}
+    </div>
+</main>

@@ -30,7 +30,7 @@ impl GetHelper {
 ///
 /// And the directory's `listings`, `listing_categories` and `listing_places`
 /// (see [`browse_directory`]).
-const RESOURCES: &[&str] = &["posts", "pages", "tags", "authors", "tiers", "newsletters", "products", "collections", "listings", "listing_categories", "listing_places", "courses", "course_categories", "services", "service_categories", "booking_staff", "podcasts", "episodes", "podcast_people", "projects", "project_categories", "portfolio_services", "clients", "testimonials", "team_members", "resume", "skills", "events", "event_calendars"];
+const RESOURCES: &[&str] = &["posts", "pages", "tags", "authors", "tiers", "newsletters", "products", "collections", "listings", "listing_categories", "listing_places", "courses", "course_categories", "services", "service_categories", "booking_staff", "podcasts", "episodes", "podcast_people", "projects", "project_categories", "portfolio_services", "clients", "testimonials", "team_members", "resume", "skills", "events", "event_calendars", "jobs", "job_categories", "companies", "properties", "property_types", "agents", "property_cities", "community_posts", "community_members", "community_groups", "community_tags"];
 
 /// Ghost's `optimization:maxLimit`. Since 6.x `limit="all"` is capped here too
 /// rather than fetching the whole table.
@@ -495,6 +495,9 @@ async fn run_get(
         "courses" | "course_categories" => browse_courses(deps, resource, filter_expr.as_ref(), order, limit, page).await,
         "services" | "service_categories" | "booking_staff" => browse_booking(deps, resource, filter_expr.as_ref(), limit, page).await,
         "events" | "event_calendars" => browse_events(deps, resource, filter_expr.as_ref(), limit, page).await,
+        "jobs" | "job_categories" | "companies" => browse_jobs(deps, resource, filter_expr.as_ref(), order, limit, page).await,
+        "properties" | "property_types" | "agents" | "property_cities" => browse_properties(deps, resource, filter_expr.as_ref(), order, limit, page).await,
+        "community_posts" | "community_members" | "community_groups" | "community_tags" => browse_community(deps, resource, filter_expr.as_ref(), order, limit, page).await,
         "podcasts" | "episodes" | "podcast_people" => browse_podcast(deps, resource, filter_expr.as_ref(), order, limit, page, member_status).await,
         "projects" | "project_categories" | "portfolio_services" | "clients" | "testimonials" | "team_members" | "resume" | "skills" => browse_portfolio(deps, resource, filter_expr.as_ref(), order, limit, page).await,
         _ => Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, limit.max(1), 0))),
@@ -744,6 +747,174 @@ async fn browse_booking(deps: &HelperDeps, resource: &str, filter: Option<&vuuut
     let total = items.len() as i64;
     let items: Vec<Value> = if limit < 0 { items } else { items.into_iter().skip(((page.max(1) - 1) * per_page) as usize).take(per_page as usize).collect() };
     Ok((Value::Array(items), vuuut_core::models::pagination_json(page, per_page, total)))
+}
+
+/// The community for themes: only what anyone may read, so nothing at all
+/// while it is off or open to signed-in members only.
+///
+/// * `community_posts` — published posts, newest first, outside any group or
+///   in public groups, by active members, as
+///   `vuuut_db::repos::community::post_json`: `body_html`, `excerpt`,
+///   `image`, `likes`, `comments`, `ago`, `url`, `author` (`name`, `handle`,
+///   `avatar` or `initials` and `tint`, `url`), `group`. `order="popular"`
+///   puts the most-liked first.
+/// * `community_members` — active members, most-followed first (`order="new"`
+///   for the newest): `name`, `handle`, `headline`, `avatar`, `followers`…
+/// * `community_groups` — listed groups (not hidden), featured and biggest
+///   first: `name`, `description`, `cover`, `private`, `members`, `url`.
+/// * `community_tags` — trending #tags of the last two weeks: `tag`,
+///   `count`, `url`.
+async fn browse_community(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, order: Option<&str>, limit: i64, page: i64) -> vuuut_core::Result<(Value, Value)> {
+    use vuuut_db::repos::community as repo;
+    let per_page = if limit > 0 { limit } else { 15 };
+    let stored: std::collections::HashMap<String, String> =
+        vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+    let s = vuuut_core::community::Settings::read(|k| stored.get(k).cloned());
+    if !s.enabled || s.visibility != "public" {
+        return Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, per_page, 0)));
+    }
+    let items: Vec<Value> = match resource {
+        "community_members" => {
+            let o = if order == Some("new") { "new" } else { "popular" };
+            let (list, _) = repo::profiles(&deps.pool, &repo::Browse { order: o, status: Some("active"), limit: 200, ..Default::default() }).await;
+            list.iter().map(|p| repo::profile_json(&s, p)).collect()
+        }
+        "community_groups" => repo::groups(&deps.pool, None, true, None).await.iter().filter(|g| g.privacy != "hidden").map(|g| repo::group_json(&s, g)).collect(),
+        "community_tags" => {
+            let base = vuuut_core::url::base(&s.paths.public_path("/community/"));
+            repo::trending_tags(&deps.pool, 14, 20).await.into_iter().map(|(t, n)| serde_json::json!({ "tag": t, "count": n, "url": format!("{base}?tag={}", vuuut_core::social_media::encode(&t)) })).collect()
+        }
+        _ => {
+            let public = repo::public_group_ids(&deps.pool).await;
+            let mut posts = repo::feed(&deps.pool, &repo::Feed { visible_groups: Some(&public), limit: 200, ..Default::default() }).await;
+            if order == Some("popular") {
+                posts.sort_by(|a, b| (b.like_count + b.comment_count).cmp(&(a.like_count + a.comment_count)));
+            }
+            let ids: Vec<String> = posts.iter().map(|p| p.member_id.clone()).collect();
+            let authors = repo::profiles_by_ids(&deps.pool, &ids).await;
+            let groups = repo::groups(&deps.pool, None, false, None).await;
+            posts.iter()
+                .filter_map(|p| {
+                    let a = authors.get(&p.member_id).filter(|a| a.active())?;
+                    let g = p.group_id.as_deref().and_then(|id| groups.iter().find(|g| g.id == id));
+                    Some(repo::post_json(&s, p, Some(a), g))
+                })
+                .collect()
+        }
+    };
+    Ok(page_of(items, filter, limit, page))
+}
+
+/// The property catalogue for themes. Nothing while it is off.
+///
+/// * `properties` — published listings (sold and let ones only when the
+///   catalogue shows them), newest first, as
+///   `vuuut_db::repos::properties::property_json`: `title`, `url`, `price`,
+///   `badge`, `for_sale`/`for_rent`, `feature_image`, `images`,
+///   `bedrooms`, `baths`, `area_label`, `type.slug`, `agent`, `location`,
+///   `city`, `featured`, `new`, `open_houses`… `order`: `featured` (featured
+///   first), `price` (lowest first), `-price` (highest first). Filter with
+///   NQL, e.g. `filter="featured:true"`, `filter="purpose:rent"`,
+///   `filter="type.slug:house"` or `filter="city:Portland"`.
+/// * `property_types` — types with `count` (published listings) and `url`.
+/// * `agents` — active agents with `count` (their listings), `photo` or
+///   `initials`, `url`; contact details only when the site shows them.
+/// * `property_cities` — places with listings: `name`, `count`, `url`.
+async fn browse_properties(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, order: Option<&str>, limit: i64, page: i64) -> vuuut_core::Result<(Value, Value)> {
+    use vuuut_db::repos::properties as repo;
+    let per_page = if limit > 0 { limit } else { 15 };
+    let stored: std::collections::HashMap<String, String> =
+        vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+    let s = vuuut_core::properties::Settings::read(|k| stored.get(k).cloned());
+    if !s.enabled {
+        return Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, per_page, 0)));
+    }
+    let types = repo::types(&deps.pool).await;
+    let items: Vec<Value> = match resource {
+        "property_types" => {
+            let counts = repo::type_counts(&deps.pool, true).await;
+            types.iter().map(|t| repo::type_json(&s, t, counts.get(&t.id).copied().unwrap_or(0))).collect()
+        }
+        "agents" => {
+            let counts = repo::agent_counts(&deps.pool).await;
+            repo::agents(&deps.pool, true).await.iter().filter(|a| a.is_active()).map(|a| repo::agent_json(&s, a, counts.get(&a.id).copied().unwrap_or(0))).collect()
+        }
+        "property_cities" => {
+            let base = vuuut_core::url::base(&s.paths.public_path("/properties/"));
+            repo::cities(&deps.pool).await.into_iter().map(|(name, n)| serde_json::json!({ "name": name, "count": n, "url": format!("{base}?city={}", vuuut_core::social_media::encode(&name)) })).collect()
+        }
+        _ => {
+            let agents = repo::agents(&deps.pool, true).await;
+            // The catalogue's own sorts: "" is featured first.
+            let sort = match order { Some("featured") => "", Some("price") => "price_asc", Some("-price") => "price_desc", _ => "newest" };
+            let (list, _) = repo::browse(&deps.pool, &repo::Browse { public: true, show_sold: s.show_sold, sort, limit: 500, ..Default::default() }).await?;
+            list.iter().map(|p| repo::property_json(&s, p, &types, &agents)).collect()
+        }
+    };
+    Ok(page_of(items, filter, limit, page))
+}
+
+/// The job board for themes. Nothing while the board is off.
+///
+/// * `jobs` — jobs visitors can see today, newest first (featured first with
+///   `order="featured"`), as `vuuut_db::repos::jobs::job_json`: `title`,
+///   `url`, `company.name`/`logo`/`initials`/`hue`, `category.slug`, `tint`,
+///   `location`, `workplace` (`onsite`, `hybrid`, `remote`), `types`,
+///   `salary`, `salary_short`, `level`, `featured`, `new`, `filled`, `posted`,
+///   `skills`… Filter with NQL, e.g. `filter="featured:true"`,
+///   `filter="workplace:remote"`, `filter="category.slug:design"` or
+///   `filter="company.slug:lumen-health"`.
+/// * `job_categories` — categories with `count` (open jobs) and `url`.
+///   `order="count"` puts the busiest first.
+/// * `companies` — active companies with `open_jobs`, `logo` or `initials` and
+///   `hue`, `url`. `order="open"` puts the ones hiring most first; featured
+///   companies come first otherwise.
+async fn browse_jobs(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, order: Option<&str>, limit: i64, page: i64) -> vuuut_core::Result<(Value, Value)> {
+    use vuuut_db::repos::jobs as repo;
+    let per_page = if limit > 0 { limit } else { 15 };
+    let stored: std::collections::HashMap<String, String> =
+        vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+    let s = vuuut_core::jobs::Settings::read(|k| stored.get(k).cloned());
+    if !s.enabled {
+        return Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, per_page, 0)));
+    }
+    let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
+    let categories = repo::categories(&deps.pool).await;
+    let items: Vec<Value> = match resource {
+        "job_categories" => {
+            let counts = repo::category_counts(&deps.pool, true).await;
+            let mut cats: Vec<(&repo::Category, i64)> = categories.iter().map(|c| (c, counts.get(&c.id).copied().unwrap_or(0))).collect();
+            if order == Some("count") {
+                cats.sort_by(|a, b| b.1.cmp(&a.1));
+            }
+            cats.into_iter().map(|(c, n)| repo::category_json(&s, c, n)).collect()
+        }
+        "companies" => {
+            let counts = repo::company_counts(&deps.pool, true).await;
+            let mut cos: Vec<(repo::Company, i64)> = repo::companies(&deps.pool, true).await.into_iter().filter(|c| c.is_active()).map(|c| { let n = counts.get(&c.id).copied().unwrap_or(0); (c, n) }).collect();
+            if order == Some("open") {
+                cos.sort_by(|a, b| b.1.cmp(&a.1));
+            } else {
+                cos.sort_by_key(|(c, _)| c.featured == 0);
+            }
+            cos.iter().map(|(c, n)| repo::company_json(&s, c, *n)).collect()
+        }
+        _ => {
+            let companies = repo::companies(&deps.pool, false).await;
+            let (mut jobs, _) = repo::browse(&deps.pool, &repo::Browse { public: true, hide_filled: s.hide_filled, limit: 500, ..Default::default() }).await?;
+            if order == Some("featured") {
+                jobs.sort_by_key(|j| !j.is_featured());
+            }
+            jobs.iter()
+                .map(|j| {
+                    let company = j.company_id.as_deref().and_then(|id| companies.iter().find(|c| c.id == id));
+                    let category = j.category_id.as_deref().and_then(|id| categories.iter().find(|c| c.id == id));
+                    repo::job_json(&s, j, company, category, &today)
+                })
+                .collect()
+        }
+    };
+    Ok(page_of(items, filter, limit, page))
 }
 
 /// The events calendar for themes. Nothing while events are off.

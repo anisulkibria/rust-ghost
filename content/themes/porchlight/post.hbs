@@ -1,0 +1,19 @@
+{{!< default}}
+{{#post}}
+<main id="main">
+    <article class="article {{post_class}}">
+        <header class="article-head wrap-text">
+            {{#primary_tag}}<a class="post-card-tag" href="{{url}}">{{name}}</a>{{/primary_tag}}
+            <h1>{{title}}</h1>
+            {{#if custom_excerpt}}<p class="lede">{{custom_excerpt}}</p>{{/if}}
+            <p class="article-meta">{{#primary_author}}<a href="{{url}}">{{name}}</a>{{/primary_author}}<time datetime="{{date format="YYYY-MM-DD"}}">{{date format="D MMMM YYYY"}}</time><span>{{reading_time}}</span></p>
+        </header>
+        {{#if feature_image}}<figure class="article-image wrap"><img src="{{img_url feature_image size="xl"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}"></figure>{{/if}}
+        <div class="content gh-content">{{content}}</div>
+        {{comments}}
+    </article>
+    {{#get "community_posts" limit="3" as |latest|}}
+    <section class="wrap sec" aria-labelledby="latest-title"><header class="sec-head"><div><h2 id="latest-title">Meanwhile in the community</h2></div><a class="link" href="{{> "comm-url"}}">Open the feed</a></header><div class="notes">{{#foreach latest}}{{> "post-card"}}{{/foreach}}</div></section>
+    {{/get}}
+</main>
+{{/post}}

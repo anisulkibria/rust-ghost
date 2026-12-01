@@ -1,0 +1,21 @@
+{{!< default}}
+{{!-- Vuuut events: a venue and what's on there. --}}
+{{> "events-assets"}}
+<main id="main" class="ev-page venue-page">
+    {{#venue}}
+    <header class="wrap page-head">
+        <nav class="crumbs"><a href="{{../events.url}}">{{../events.title}}</a><span aria-hidden="true">/</span><span>Venue</span></nav>
+        <h1>{{name}}</h1>
+        {{#if address}}<p class="lede venue-addr">{{> "icons/pin"}}<span>{{address}}</span></p>{{/if}}
+        <div class="venue-act">{{#if map_url}}<a class="btn btn-quiet" href="{{map_url}}" target="_blank" rel="noopener">{{> "icons/pin"}}<span>Directions</span></a>{{/if}}{{#if website}}<a class="btn btn-quiet" href="{{website}}" target="_blank" rel="noopener">{{> "icons/globe"}}<span>Website</span></a>{{/if}}</div>
+    </header>
+    {{/venue}}
+    <section class="wrap" aria-labelledby="here-title">
+        <h2 class="month-label" id="here-title">Coming up here</h2>
+        {{#if sessions}}
+        <div class="agenda" data-agenda>{{#foreach sessions}}{{> "event-row"}}{{/foreach}}</div>
+        {{else}}
+        <div class="empty"><b>Nothing is scheduled here right now.</b><p>See what's on elsewhere, or add the programme to your calendar.</p><div class="empty-act"><a class="btn" href="{{events.url}}">See the full programme</a></div></div>
+        {{/if}}
+    </section>
+</main>

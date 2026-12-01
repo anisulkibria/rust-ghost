@@ -1,0 +1,295 @@
+{
+ "vuuut": {
+  "theme": "sundial",
+  "title": "Arts and community programme",
+  "description": "A venue's season in Bath: ten events in four calendars with tickets and attendees, plus a journal, About, Visit and refunds pages and the menu.",
+  "tools": [
+   "events"
+  ],
+  "theme_settings": {
+   "venue_line": "The Glasshouse, 14 Willow Lane, Bath"
+  }
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1795000000000,
+    "version": "6.0.0"
+   },
+   "data": {
+    "tags": [
+     {
+      "id": "cef4f490d69cd0cef43254b9",
+      "name": "Journal",
+      "slug": "journal",
+      "description": "Notes from the programme: who's coming, what to expect and how the evenings come together.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#4f4bd1",
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "c7bf7f3584f7e094012b8cdb",
+      "name": "Workshops",
+      "slug": "workshops",
+      "description": "Behind the scenes of our hands-on sessions.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#d38a0b",
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "8dda29da78515b0a30806007",
+      "name": "Talks",
+      "slug": "talks",
+      "description": "Speakers, meetups and the questions that come out of them.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#3d6fe0",
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "9229393bdd628aff6bcf9cb7",
+      "name": "Community",
+      "slug": "community",
+      "description": "Markets, volunteer days and the people who make them happen.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#2e9a5a",
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     }
+    ],
+    "posts": [
+     {
+      "id": "e09149dd5bd2527126875e1c",
+      "uuid": "f04d09412e2d8fa971047848b68015ea",
+      "title": "What to expect at your first pottery workshop",
+      "slug": "what-to-expect-at-your-first-pottery-workshop",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Most people arrive at their first pottery evening convinced they will be the one who can't do it. Nobody can, the first time. The clay spins off centre, the walls fold, and somebody laughs. That is the evening working as it should.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Before you come\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Wear something you don't mind getting muddy and bring nothing else: aprons, tools and clay are all here. Short nails help. If you have a wrist or back injury, tell us when you book and we'll set your wheel up to suit.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"On the night\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We start with twenty minutes of wedging and centring, which is the part that decides everything else. Then each of you throws three or four pieces, and keeps the best one. We trim, glaze and fire it over the following fortnight, and email you when it's ready to collect.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Places are capped at eight so the tutor can get to everyone. If an evening sells out, join the waitlist: someone almost always drops out in the last week.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>Most people arrive at their first pottery evening convinced they will be the one who can&#x27;t do it. Nobody can, the first time. The clay spins off centre, the walls fold, and somebody laughs. That is the evening working as it should.</p><h2>Before you come</h2><p>Wear something you don&#x27;t mind getting muddy and bring nothing else: aprons, tools and clay are all here. Short nails help. If you have a wrist or back injury, tell us when you book and we&#x27;ll set your wheel up to suit.</p><h2>On the night</h2><p>We start with twenty minutes of wedging and centring, which is the part that decides everything else. Then each of you throws three or four pieces, and keeps the best one. We trim, glaze and fire it over the following fortnight, and email you when it&#x27;s ready to collect.</p><p>Places are capped at eight so the tutor can get to everyone. If an evening sells out, join the waitlist: someone almost always drops out in the last week.</p>",
+      "plaintext": "Most people arrive at their first pottery evening convinced they will be the one who can't do it. Nobody can, the first time. The clay spins off centre, the walls fold, and somebody laughs. That is the evening working as it should.\n\nBefore you come\n\nWear something you don't mind getting muddy and bring nothing else: aprons, tools and clay are all here. Short nails help. If you have a wrist or back injury, tell us when you book and we'll set your wheel up to suit.\n\nOn the night\n\nWe start with twenty minutes of wedging and centring, which is the part that decides everything else. Then each of you throws three or four pieces, and keeps the best one. We trim, glaze and fire it over the following fortnight, and email you when it's ready to collect.\n\nPlaces are capped at eight so the tutor can get to everyone. If an evening sells out, join the waitlist: someone almost always drops out in the last week.",
+      "feature_image": "https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?w=2000&q=80",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Clay on your sleeves, a wobbly first bowl and a surprising amount of quiet. Here is how an evening at the wheel actually goes.",
+      "reading_time": 2,
+      "created_at": "2026-11-29 09:00:00",
+      "updated_at": "2026-11-29 09:00:00",
+      "published_at": "2026-11-29 09:00:00"
+     },
+     {
+      "id": "2b8e80d456d6fc323a006e45",
+      "uuid": "aed8b0900c5927d9cd9c2321be6c15a6",
+      "title": "Why the Saturday run club stays free",
+      "slug": "why-the-saturday-run-club-stays-free",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The run club started with four of us and a thermos. It now brings forty people to the bandstand most weeks, in every kind of weather, and we've never charged for it.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Free events are how most people find us. Somebody comes for the run, sees the poster for a pottery evening on the way past, and comes back on a Tuesday. A ticket price, however small, would close that door.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"How it works\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Meet by the bandstand at eight. There are two groups, a chatty pace and a quicker one, and a volunteer at the back of each. Register once so we know who's out, then just turn up.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>The run club started with four of us and a thermos. It now brings forty people to the bandstand most weeks, in every kind of weather, and we&#x27;ve never charged for it.</p><p>Free events are how most people find us. Somebody comes for the run, sees the poster for a pottery evening on the way past, and comes back on a Tuesday. A ticket price, however small, would close that door.</p><h2>How it works</h2><p>Meet by the bandstand at eight. There are two groups, a chatty pace and a quicker one, and a volunteer at the back of each. Register once so we know who&#x27;s out, then just turn up.</p>",
+      "plaintext": "The run club started with four of us and a thermos. It now brings forty people to the bandstand most weeks, in every kind of weather, and we've never charged for it.\n\nFree events are how most people find us. Somebody comes for the run, sees the poster for a pottery evening on the way past, and comes back on a Tuesday. A ticket price, however small, would close that door.\n\nHow it works\n\nMeet by the bandstand at eight. There are two groups, a chatty pace and a quicker one, and a volunteer at the back of each. Register once so we know who's out, then just turn up.",
+      "feature_image": "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=2000&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Three years, five kilometres every Saturday, and not a single ticket sold. Here's why we keep it that way.",
+      "reading_time": 2,
+      "created_at": "2026-11-26 09:00:00",
+      "updated_at": "2026-11-26 09:00:00",
+      "published_at": "2026-11-26 09:00:00"
+     },
+     {
+      "id": "73c8497e277ddf98dde4c58b",
+      "uuid": "35434f4b84f6d2ee977c91cbdb40647d",
+      "title": "Meet the makers at this year's winter market",
+      "slug": "meet-the-makers-at-this-years-winter-market",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The winter market takes over Riverside Park for a weekend, and this year we had more applications than ever. Every stall is someone who makes what they sell.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Look out for the letterpress studio printing cards to order, the spoon carver who will show you how a blank becomes a ladle, and the ceramicists from our own Tuesday workshops, selling their first pieces.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Getting there\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The market is free and open from ten till four on both days. Bikes can be left at the north gate; the nearest car park is Charlotte Street, a five-minute walk.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>The winter market takes over Riverside Park for a weekend, and this year we had more applications than ever. Every stall is someone who makes what they sell.</p><p>Look out for the letterpress studio printing cards to order, the spoon carver who will show you how a blank becomes a ladle, and the ceramicists from our own Tuesday workshops, selling their first pieces.</p><h2>Getting there</h2><p>The market is free and open from ten till four on both days. Bikes can be left at the north gate; the nearest car park is Charlotte Street, a five-minute walk.</p>",
+      "plaintext": "The winter market takes over Riverside Park for a weekend, and this year we had more applications than ever. Every stall is someone who makes what they sell.\n\nLook out for the letterpress studio printing cards to order, the spoon carver who will show you how a blank becomes a ladle, and the ceramicists from our own Tuesday workshops, selling their first pieces.\n\nGetting there\n\nThe market is free and open from ten till four on both days. Bikes can be left at the north gate; the nearest car park is Charlotte Street, a five-minute walk.",
+      "feature_image": "https://images.unsplash.com/photo-1488459716781-31db52582fe9?w=2000&q=80",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Thirty stalls, two days, one park. A first look at who's coming, from a letterpress studio to a spoon carver from the Mendips.",
+      "reading_time": 2,
+      "created_at": "2026-11-23 09:00:00",
+      "updated_at": "2026-11-23 09:00:00",
+      "published_at": "2026-11-23 09:00:00"
+     },
+     {
+      "id": "ce43161c688e258b9eeaedf9",
+      "uuid": "6a34f0842a1481c5f4ddb5a221cfd97f",
+      "title": "How to ask a good question at a talk",
+      "slug": "how-to-ask-a-good-question-at-a-talk",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"After every meetup, somebody tells us the questions were the highlight. After a few, somebody tells us one question went on for six minutes. Here's what separates the two.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Keep it to one\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Ask one question, in one sentence, and stop. If it needs context, give the context first and finish on the question so the speaker knows when to start answering.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Ask what only they can answer\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The best questions are about the speaker's own experience: what they tried first, what they'd do differently, what surprised them. Those are the answers nobody can find online.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>After every meetup, somebody tells us the questions were the highlight. After a few, somebody tells us one question went on for six minutes. Here&#x27;s what separates the two.</p><h2>Keep it to one</h2><p>Ask one question, in one sentence, and stop. If it needs context, give the context first and finish on the question so the speaker knows when to start answering.</p><h2>Ask what only they can answer</h2><p>The best questions are about the speaker&#x27;s own experience: what they tried first, what they&#x27;d do differently, what surprised them. Those are the answers nobody can find online.</p>",
+      "plaintext": "After every meetup, somebody tells us the questions were the highlight. After a few, somebody tells us one question went on for six minutes. Here's what separates the two.\n\nKeep it to one\n\nAsk one question, in one sentence, and stop. If it needs context, give the context first and finish on the question so the speaker knows when to start answering.\n\nAsk what only they can answer\n\nThe best questions are about the speaker's own experience: what they tried first, what they'd do differently, what surprised them. Those are the answers nobody can find online.",
+      "feature_image": "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=2000&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "The Q&A is often the best part of the evening. A few small habits that make it better for everyone in the room.",
+      "reading_time": 2,
+      "created_at": "2026-11-19 09:00:00",
+      "updated_at": "2026-11-19 09:00:00",
+      "published_at": "2026-11-19 09:00:00"
+     },
+     {
+      "id": "678d7d48aaff541e049a502b",
+      "uuid": "3e79842b06fcd92d92d90d4267d23d66",
+      "title": "Painting outdoors: a weekend with watercolour",
+      "slug": "painting-outdoors-a-weekend-with-watercolour",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Watercolour is a medium that rewards being outside: the light changes, the paper dries faster than you'd like, and you learn to commit to a stroke. The retreat is two days of exactly that.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We stay at the community hall, walk out each morning with a small kit, and gather in the afternoon to look at what everyone made. No experience needed; patience helps.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We ask everyone to apply rather than book straight away, so we can make sure the group, the pace and the walking suit you.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>Watercolour is a medium that rewards being outside: the light changes, the paper dries faster than you&#x27;d like, and you learn to commit to a stroke. The retreat is two days of exactly that.</p><p>We stay at the community hall, walk out each morning with a small kit, and gather in the afternoon to look at what everyone made. No experience needed; patience helps.</p><p>We ask everyone to apply rather than book straight away, so we can make sure the group, the pace and the walking suit you.</p>",
+      "plaintext": "Watercolour is a medium that rewards being outside: the light changes, the paper dries faster than you'd like, and you learn to commit to a stroke. The retreat is two days of exactly that.\n\nWe stay at the community hall, walk out each morning with a small kit, and gather in the afternoon to look at what everyone made. No experience needed; patience helps.\n\nWe ask everyone to apply rather than book straight away, so we can make sure the group, the pace and the walking suit you.",
+      "feature_image": "https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=2000&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Our retreat swaps the studio for the hills. What we'll paint, where we'll stay and why it's limited to twelve.",
+      "reading_time": 2,
+      "created_at": "2026-11-13 09:00:00",
+      "updated_at": "2026-11-13 09:00:00",
+      "published_at": "2026-11-13 09:00:00"
+     },
+     {
+      "id": "70691df37468c4ca490c9ef0",
+      "uuid": "58f756b7748ae0b43a90370757b56c38",
+      "title": "About",
+      "slug": "about",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The Glasshouse started in 2021 as a pottery studio with a spare room. The spare room became a meetup space, the meetups became a programme, and the programme now runs most nights of the week.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We keep groups small, prices fair and at least one thing free every week. Everything we run is listed in What's on, and every calendar can go straight into yours.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Who we are\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A team of three, a dozen tutors and a lot of volunteers. If you'd like to teach, speak or help out, write to us from the Visit page.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>The Glasshouse started in 2021 as a pottery studio with a spare room. The spare room became a meetup space, the meetups became a programme, and the programme now runs most nights of the week.</p><p>We keep groups small, prices fair and at least one thing free every week. Everything we run is listed in What&#x27;s on, and every calendar can go straight into yours.</p><h2>Who we are</h2><p>A team of three, a dozen tutors and a lot of volunteers. If you&#x27;d like to teach, speak or help out, write to us from the Visit page.</p>",
+      "plaintext": "The Glasshouse started in 2021 as a pottery studio with a spare room. The spare room became a meetup space, the meetups became a programme, and the programme now runs most nights of the week.\n\nWe keep groups small, prices fair and at least one thing free every week. Everything we run is listed in What's on, and every calendar can go straight into yours.\n\nWho we are\n\nA team of three, a dozen tutors and a lot of volunteers. If you'd like to teach, speak or help out, write to us from the Visit page.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "We're a small arts and community venue in Bath, running workshops, talks and free get-togethers all year.",
+      "reading_time": 1,
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00",
+      "published_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "527f6dcbd1ab7b707d6a0987",
+      "uuid": "228a598df4b9056ed27fcdc714fa5b97",
+      "title": "Visit",
+      "slug": "visit",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Finding us\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The Glasshouse, 14 Willow Lane, Bath. Ten minutes' walk from Bath Spa station; the nearest car park is Charlotte Street.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Access\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"There is a step-free entrance on Willow Lane, an accessible toilet on the ground floor and a hearing loop in the main room. Tell us when you register if you need anything else and we'll have it ready.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Our other spaces\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Some events run at Northside Community Hall in Bristol or at the bandstand in Riverside Park. Each event page says where, with a link for directions.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<h2>Finding us</h2><p>The Glasshouse, 14 Willow Lane, Bath. Ten minutes&#x27; walk from Bath Spa station; the nearest car park is Charlotte Street.</p><h2>Access</h2><p>There is a step-free entrance on Willow Lane, an accessible toilet on the ground floor and a hearing loop in the main room. Tell us when you register if you need anything else and we&#x27;ll have it ready.</p><h2>Our other spaces</h2><p>Some events run at Northside Community Hall in Bristol or at the bandstand in Riverside Park. Each event page says where, with a link for directions.</p>",
+      "plaintext": "Finding us\n\nThe Glasshouse, 14 Willow Lane, Bath. Ten minutes' walk from Bath Spa station; the nearest car park is Charlotte Street.\n\nAccess\n\nThere is a step-free entrance on Willow Lane, an accessible toilet on the ground floor and a hearing loop in the main room. Tell us when you register if you need anything else and we'll have it ready.\n\nOur other spaces\n\nSome events run at Northside Community Hall in Bristol or at the bandstand in Riverside Park. Each event page says where, with a link for directions.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "How to find us, getting in and what's on site.",
+      "reading_time": 1,
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00",
+      "published_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "769cd8146968c90db4e8c79d",
+      "uuid": "48a2622d43b5dd3e95c23889c472c8bf",
+      "title": "Tickets and refunds",
+      "slug": "tickets-and-refunds",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"You can cancel your own registration from the link in your confirmation email, up to 24 hours before the start. Paid tickets are refunded in full to the card you used.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"If an event is full, join the waitlist. When a place opens we email the first person on the list straight away.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"If we have to cancel or move an event, everyone registered hears from us by email and is refunded automatically.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>You can cancel your own registration from the link in your confirmation email, up to 24 hours before the start. Paid tickets are refunded in full to the card you used.</p><p>If an event is full, join the waitlist. When a place opens we email the first person on the list straight away.</p><p>If we have to cancel or move an event, everyone registered hears from us by email and is refunded automatically.</p>",
+      "plaintext": "You can cancel your own registration from the link in your confirmation email, up to 24 hours before the start. Paid tickets are refunded in full to the card you used.\n\nIf an event is full, join the waitlist. When a place opens we email the first person on the list straight away.\n\nIf we have to cancel or move an event, everyone registered hears from us by email and is refunded automatically.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "What happens if you can't make it, or if we have to cancel.",
+      "reading_time": 1,
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00",
+      "published_at": "2026-12-01 09:00:00"
+     }
+    ],
+    "posts_tags": [
+     {
+      "id": "2c437a801bde319ecdcd5b14",
+      "post_id": "e09149dd5bd2527126875e1c",
+      "tag_id": "cef4f490d69cd0cef43254b9",
+      "sort_order": 0
+     },
+     {
+      "id": "09495ecbe7766df0f256d308",
+      "post_id": "e09149dd5bd2527126875e1c",
+      "tag_id": "c7bf7f3584f7e094012b8cdb",
+      "sort_order": 1
+     },
+     {
+      "id": "c611251dc2f96dd61b676973",
+      "post_id": "2b8e80d456d6fc323a006e45",
+      "tag_id": "cef4f490d69cd0cef43254b9",
+      "sort_order": 0
+     },
+     {
+      "id": "fdcc59e967c5e129c0d00cb8",
+      "post_id": "2b8e80d456d6fc323a006e45",
+      "tag_id": "9229393bdd628aff6bcf9cb7",
+      "sort_order": 1
+     },
+     {
+      "id": "e595da496a938ac93b1542a5",
+      "post_id": "73c8497e277ddf98dde4c58b",
+      "tag_id": "cef4f490d69cd0cef43254b9",
+      "sort_order": 0
+     },
+     {
+      "id": "34b27957917eaf20cba7f0f8",
+      "post_id": "73c8497e277ddf98dde4c58b",
+      "tag_id": "9229393bdd628aff6bcf9cb7",
+      "sort_order": 1
+     },
+     {
+      "id": "d29a893c2b8f8d75a416621d",
+      "post_id": "ce43161c688e258b9eeaedf9",
+      "tag_id": "cef4f490d69cd0cef43254b9",
+      "sort_order": 0
+     },
+     {
+      "id": "723350d9ff04aa3bb36c1cf8",
+      "post_id": "ce43161c688e258b9eeaedf9",
+      "tag_id": "8dda29da78515b0a30806007",
+      "sort_order": 1
+     },
+     {
+      "id": "1ed000d8413be71320af51f8",
+      "post_id": "678d7d48aaff541e049a502b",
+      "tag_id": "cef4f490d69cd0cef43254b9",
+      "sort_order": 0
+     },
+     {
+      "id": "816cf90591dfa78b67ba0b16",
+      "post_id": "678d7d48aaff541e049a502b",
+      "tag_id": "c7bf7f3584f7e094012b8cdb",
+      "sort_order": 1
+     }
+    ],
+    "settings": [
+     {
+      "key": "navigation",
+      "value": "[{\"label\": \"Journal\", \"url\": \"/tag/journal/\"}, {\"label\": \"Visit\", \"url\": \"/visit/\"}, {\"label\": \"About\", \"url\": \"/about/\"}]"
+     },
+     {
+      "key": "secondary_navigation",
+      "value": "[{\"label\": \"Tickets and refunds\", \"url\": \"/tickets-and-refunds/\"}]"
+     }
+    ]
+   }
+  }
+ ]
+}

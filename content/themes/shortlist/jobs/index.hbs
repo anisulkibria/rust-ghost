@@ -1,0 +1,39 @@
+{{!< default}}
+{{!-- Vuuut jobs: the board (and a category). `forms.search` and
+      `forms.alert` are Vuuut's own forms, so filters keep their state and
+      alerts are checked there; Shortlist restyles them. --}}
+{{> "jobs-assets"}}
+<main id="main" class="board vj sl-vj">
+    <header class="board-head">
+        <div class="wrap">
+            {{#if category}}<nav class="crumbs"><a href="{{jobs.url}}">{{jobs.title}}</a><span aria-hidden="true">/</span><span>Category</span></nav>{{/if}}
+            <h1{{#if category}} class="tint-{{category.tint}}"{{/if}}>{{#if category}}<i class="dot dot-lg" aria-hidden="true"></i>{{/if}}{{heading}}</h1>
+            {{#if intro}}<p class="lede">{{intro}}</p>{{/if}}
+            <div class="board-search">{{{forms.search}}}</div>
+        </div>
+    </header>
+    <div class="wrap board-grid">
+        <section class="board-results" aria-labelledby="results-title">
+            {{#if flash}}<p class="notice{{#if flash.error}} notice-off{{/if}}" role="status">{{flash.message}}</p>{{/if}}
+            <div class="results-head">
+                <h2 id="results-title">{{plural total empty="No jobs" singular="% job" plural="% jobs"}}{{#if searching}} match{{#match total 1}}es{{/match}} your search{{/if}}</h2>
+                <a class="link" href="{{jobs.feed_url}}">RSS feed</a>
+            </div>
+            {{#if list}}
+            <div class="jobs">{{#foreach list}}{{> "job-card"}}{{/foreach}}</div>
+            {{else}}
+            <div class="empty"><b>{{#if searching}}Nothing matches that yet.{{else}}No jobs on the board right now.{{/if}}</b><p>Try fewer filters or a wider place, or set up an alert and we'll email you when something matching is posted.</p>{{#if searching}}<a class="btn btn-quiet" href="{{jobs.url}}">Clear the search</a>{{/if}}</div>
+            {{/if}}
+            {{#match pagination.pages ">" 1}}<nav class="pager" aria-label="Pages">{{#if pagination.prev_url}}<a class="btn btn-quiet" href="{{pagination.prev_url}}" rel="prev">Newer jobs</a>{{/if}}<span>Page {{pagination.page}} of {{pagination.pages}}</span>{{#if pagination.next_url}}<a class="btn btn-quiet" href="{{pagination.next_url}}" rel="next">Older jobs</a>{{/if}}</nav>{{/match}}
+        </section>
+        <aside class="board-side">
+            {{{forms.alert}}}
+            {{#if jobs.categories}}
+            <nav class="side-card" aria-labelledby="side-cats"><h2 id="side-cats">Categories</h2>
+                <div class="side-cats">{{#foreach jobs.categories}}<a class="side-cat tint-{{tint}}{{#match slug ../category.slug}} on{{/match}}" href="{{url}}"><i class="dot" aria-hidden="true"></i><span>{{name}}</span><b>{{count}}</b></a>{{/foreach}}</div>
+            </nav>
+            {{/if}}
+            {{#if jobs.post_url}}<div class="side-card side-hire"><h2>Hiring?</h2><p>Post a job and reach people looking for exactly that role.</p><a class="btn btn-quiet" href="{{jobs.post_url}}">Post a job</a></div>{{/if}}
+        </aside>
+    </div>
+</main>

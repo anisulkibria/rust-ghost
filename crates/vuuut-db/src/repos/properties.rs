@@ -1035,6 +1035,10 @@ pub fn property_json(s: &Settings, p: &Property, types: &[PropertyType], agents:
         "tour_embed": rules::tour_embed(&p.tour_url),
         "brochure_url": if p.brochure_url.is_empty() { Value::Null } else { json!(vuuut_core::url::base_asset(&p.brochure_url)) },
         "views": p.views,
+        "new": market == Market::Available && p.published_at.as_deref().and_then(dates::from_db_string).is_some_and(|t| chrono::Utc::now() - t < chrono::Duration::days(7)),
+        "idx": p.is_idx(),
+        "mls_number": p.mls_number,
+        "courtesy": if p.is_idx() { vuuut_core::properties_idx::courtesy(&p.list_office, "") } else { String::new() },
         "published_at": p.published_at,
         "updated_at": p.updated_at,
     });

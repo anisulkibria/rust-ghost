@@ -1,0 +1,35 @@
+{{!< default}}
+{{!-- Vuuut jobs: sign up for job alerts. `forms.alert` is Vuuut's own
+      form (confirmed by email, capped per address); beside it, what an
+      alert email looks like, with real jobs from the board. --}}
+{{> "jobs-assets"}}
+<main id="main" class="vj sl-vj alerts-page">
+    <div class="wrap alerts-grid">
+        <section class="alerts-copy" aria-labelledby="alerts-title">
+            <nav class="crumbs"><a href="{{jobs.url}}">{{jobs.title}}</a><span aria-hidden="true">/</span><span>Job alerts</span></nav>
+            <h1 id="alerts-title">New jobs, in your inbox</h1>
+            <p class="lede">Tell us what you're after. When a matching job is posted we'll email it to you, daily or weekly, and nothing else.</p>
+            <ul class="alerts-points">
+                <li>{{> "icons/check"}}<span><b>Only what matches.</b> Keywords, place, category, type and remote, as tight or as loose as you like.</span></li>
+                <li>{{> "icons/check"}}<span><b>One email to confirm.</b> Nothing is sent until you click the link.</span></li>
+                <li>{{> "icons/check"}}<span><b>One click to stop.</b> Every alert email has an unsubscribe link.</span></li>
+            </ul>
+            {{#get "jobs" order="featured" limit="3" as |sample|}}
+            <figure class="mail" aria-label="An example alert email">
+                <div class="mail-head"><span class="mail-from">{{> "logo"}}<span><b>{{@site.title}}</b><small>Job alert</small></span></span><span class="mail-when">8:00</span></div>
+                <p class="mail-subject">3 new jobs that match your alert</p>
+                <div class="mail-list">{{#foreach sample}}<div class="mail-job">{{#if company}}{{#with company}}{{> "mark"}}{{/with}}{{/if}}<span><b>{{title}}</b><small>{{company.name}}, {{location}}</small></span>{{#if salary_short}}<em>{{salary_short}}</em>{{/if}}</div>{{/foreach}}</div>
+                <p class="mail-foot">You're getting this because you asked for it. Unsubscribe in one click.</p>
+            </figure>
+            {{/get}}
+        </section>
+        <div class="alerts-form">
+            {{#if flash}}<p class="notice{{#if flash.error}} notice-off{{/if}}" role="status">{{flash.message}}</p>{{/if}}
+            <div class="alerts-card">
+                <span class="alerts-ic" aria-hidden="true">{{> "icons/bell"}}</span>
+                <h2>Create a job alert</h2>
+                {{{forms.alert}}}
+            </div>
+        </div>
+    </div>
+</main>

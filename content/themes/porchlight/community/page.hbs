@@ -1,0 +1,53 @@
+{{!< default}}
+{{!-- Vuuut community: the frame around every community page — the feed, a
+      post, members and profiles, groups, messages, notifications, joining
+      and settings. `parts.main` and `parts.side` are Vuuut's own page and
+      right column (posts, comments, forms, follow and like buttons keep
+      their checks there and their behaviour in community.js); Porchlight
+      draws the rail, the layout, the phone tab bar and the type. --}}
+{{{community.assets}}}
+<main id="main" class="app pl{{#unless parts.side}} no-side{{/unless}}" data-section="{{active}}">
+    <aside class="rail" aria-label="Community">
+        <a class="rail-brand" href="{{community.url}}">{{community.title}}</a>
+        <nav class="rail-nav" aria-label="Sections">
+            <a class="rail-item{{#match active "feed"}} on{{/match}}" href="{{community.url}}"{{#match active "feed"}} aria-current="page"{{/match}}>{{> "icons/home"}}<span>Feed</span></a>
+            <a class="rail-item{{#match active "members"}} on{{/match}}" href="{{community.members_url}}"{{#match active "members"}} aria-current="page"{{/match}}>{{> "icons/users"}}<span>Members</span></a>
+            <a class="rail-item{{#match active "groups"}} on{{/match}}" href="{{community.groups_url}}"{{#match active "groups"}} aria-current="page"{{/match}}>{{> "icons/groups"}}<span>Groups</span></a>
+            {{#if community.messages_url}}<a class="rail-item{{#match active "messages"}} on{{/match}}" href="{{community.messages_url}}"{{#match active "messages"}} aria-current="page"{{/match}}>{{> "icons/mail"}}<span>Messages</span>{{#if me.unread_messages}}<b class="dot-n">{{me.unread_messages}}</b>{{/if}}</a>{{/if}}
+            {{#if community.notifications_url}}<a class="rail-item{{#match active "notifications"}} on{{/match}}" href="{{community.notifications_url}}"{{#match active "notifications"}} aria-current="page"{{/match}}>{{> "icons/bell"}}<span>Notifications</span>{{#if me.unread_notifications}}<b class="dot-n">{{me.unread_notifications}}</b>{{/if}}</a>{{/if}}
+            {{#if me}}<a class="rail-item{{#match active "profile"}} on{{/match}}" href="{{me.url}}"{{#match active "profile"}} aria-current="page"{{/match}}>{{> "icons/user"}}<span>Profile</span></a>{{/if}}
+        </nav>
+        {{#if community.new_group_url}}<a class="btn btn-quiet btn-wide rail-new" href="{{community.new_group_url}}">{{> "icons/plus"}}<span>Start a group</span></a>{{/if}}
+        <div class="rail-foot">
+            {{#if me}}
+            <div class="me">
+                <a class="me-link" href="{{me.url}}">{{#with me}}{{> "avatar"}}{{/with}}<span><b>{{me.name}}</b><small>@{{me.handle}}</small></span></a>
+                <a class="ib" href="{{community.settings_url}}" aria-label="Edit your profile" title="Edit your profile">{{> "icons/gear"}}</a>
+            </div>
+            {{else}}
+            <div class="rail-join">
+                {{#if needs_profile}}
+                <b>One step left</b><p>Make your profile to post, follow and join groups.</p>
+                <a class="btn btn-wide" href="{{community.join_url}}">Make your profile</a>
+                {{else}}
+                <b>Join the conversation</b><p>Post, comment, follow people and join groups.</p>
+                <a class="btn btn-wide" href="#/portal/signup" data-portal="signup">Sign up</a>
+                <a class="btn-text" href="#/portal/signin" data-portal="signin">I already have an account</a>
+                {{/if}}
+            </div>
+            {{/if}}
+        </div>
+    </aside>
+    <div class="app-main">
+        {{#if flash}}<p class="notice{{#if flash.error}} notice-off{{/if}}" role="status">{{flash.message}}</p>{{/if}}
+        <div class="vc pl-vc">{{{parts.main}}}</div>
+    </div>
+    {{#if parts.side}}<aside class="app-side" aria-label="Suggestions"><div class="vc pl-vc">{{{parts.side}}}</div></aside>{{/if}}
+</main>
+<nav class="tabbar" aria-label="Community">
+    <a class="{{#match active "feed"}}on{{/match}}" href="{{community.url}}">{{> "icons/home"}}<span>Feed</span></a>
+    <a class="{{#match active "groups"}}on{{/match}}" href="{{community.groups_url}}">{{> "icons/groups"}}<span>Groups</span></a>
+    <a class="{{#match active "members"}}on{{/match}}" href="{{community.members_url}}">{{> "icons/users"}}<span>People</span></a>
+    {{#if community.notifications_url}}<a class="{{#match active "notifications"}}on{{/match}}" href="{{community.notifications_url}}">{{> "icons/bell"}}<span>Alerts</span>{{#if me.unread_notifications}}<b class="dot-n">{{me.unread_notifications}}</b>{{/if}}</a>{{/if}}
+    {{#if me}}<a class="{{#match active "profile"}}on{{/match}}" href="{{me.url}}">{{#with me}}{{> "avatar"}}{{/with}}<span>You</span></a>{{else}}<a href="#/portal/signin" data-portal="signin">{{> "icons/user"}}<span>Sign in</span></a>{{/if}}
+</nav>

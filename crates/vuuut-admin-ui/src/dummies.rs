@@ -5,7 +5,8 @@
 //!
 //! * **Tool content** — each platform tool that keeps a kind of post of its
 //!   own gets its sample: store products, directory listings, courses, a
-//!   booking business, a podcast, a portfolio.
+//!   booking business, a podcast, a portfolio, an events programme, a job
+//!   board, an estate agency, forums and a community.
 //! * **Theme demo content** — every installed theme that ships a `demo/`
 //!   folder (a Ghost export, a Shopify product CSV) can install it here; see
 //!   [`theme_files`] for the file format.
@@ -19,8 +20,9 @@
 //! [`vuuut_db::repos::dummies`], which is also where removal decides what may
 //! go. Removal deletes only what is exactly as generated: anything edited
 //! since, or now used by the site's own content, is kept as ordinary content.
-//! The Podcast and Portfolio samples come from those tools' own loaders and
-//! are not recorded: they are removed in their tools.
+//! The Podcast, Portfolio, Events, Jobs, Properties, Forums and Community
+//! samples come from those tools' own loaders and are not recorded: they are
+//! removed in their tools.
 //!
 //! ## What generating does not do
 //!
@@ -93,6 +95,11 @@ const TOOL_CARDS: &[ToolCard] = &[
     ToolCard { key: "booking", name: "Booking business", tool: "Booking", href: "/ghost/booking/", icon: "calendar", tint: "teal", hint: "A wellness studio's services, team, weekly hours and two weeks of sample bookings. Switches booking on.", photos: false },
     ToolCard { key: "podcast", name: "Open Workshop", tool: "Podcast", href: "/ghost/podcast/", icon: "mic", tint: "purple", hint: "A show with 11 episodes, hosts, guests, sponsors, reviews and six weeks of downloads.", photos: false },
     ToolCard { key: "portfolio", name: "Portfolio", tool: "Portfolio", href: "/ghost/portfolio/", icon: "work", tint: "blue", hint: "Six projects with a profile: a designer's résumé and skills, or a studio's services, clients and team.", photos: false },
+    ToolCard { key: "events", name: "Events programme", tool: "Events", href: "/ghost/events/", icon: "event", tint: "red", hint: "Ten events in four calendars and three venues: workshops, talks, a market and a retreat, with tickets and attendees.", photos: false },
+    ToolCard { key: "jobs", name: "Job board", tool: "Jobs", href: "/ghost/jobs/", icon: "badge", tint: "blue", hint: "Fourteen jobs from six companies in six categories, with salaries, skills and applications at every stage.", photos: false },
+    ToolCard { key: "properties", name: "Harbor & Pine Realty", tool: "Properties", href: "/ghost/properties/", icon: "house", tint: "green", hint: "Twelve homes for sale and to rent with photos, map pins, floor plans, open houses, three agents and enquiries.", photos: false },
+    ToolCard { key: "forums", name: "Fieldnotes forums", tool: "Forums", href: "/ghost/forums/", icon: "forum", tint: "blue", hint: "Ten forums in four categories, ten members and two weeks of topics, replies, accepted answers and a report.", photos: false },
+    ToolCard { key: "community", name: "Makers community", tool: "Community", href: "/ghost/communities/", icon: "group", tint: "purple", hint: "Ten member profiles, four groups, follows and two weeks of posts with comments, likes and a conversation.", photos: false },
 ];
 
 /// What a batch is called on the screen.
@@ -404,9 +411,8 @@ pub(crate) async fn generate_tool(State(state): State<AppState>, headers: Header
         return finish(&state, &actor, &plan, &format!("tool:{}", sample.key()), None).await;
     }
     let key = match (form.tool.as_str(), form.variant.as_str()) {
-        ("podcast", _) => "podcast",
         ("portfolio", "studio") => "portfolio-studio",
-        ("portfolio", _) => "portfolio",
+        (key, _) if theme_files::TOOL_KEYS.contains(&key) => key,
         _ => return flash_to("error", "Choose one of the tools."),
     };
     let _guard = DUMMY_WRITES.lock().await;
@@ -416,11 +422,16 @@ pub(crate) async fn generate_tool(State(state): State<AppState>, headers: Header
     }
 }
 
-/// A Podcast or Portfolio sample, from that tool's own loader. `Err` is the
-/// message to show.
+/// A sample from that tool's own loader (Podcast, Portfolio, Events, Jobs,
+/// Properties, Forums, Community). `Err` is the message to show.
 async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, key: &str) -> Result<String, String> {
     let (result, label, item, existing) = match key {
         "podcast" => (crate::podcast::seed_sample_podcast(db, settings).await, "Open Workshop", "episodes", "a podcast show"),
+        "events" => (crate::events::seed_sample_events(db, settings).await, "the sample programme", "events", "events"),
+        "jobs" => (crate::jobs::seed_sample_jobs(db, settings).await.map(|l| l.jobs), "the sample job board", "jobs", "the sample jobs"),
+        "properties" => (crate::properties::seed_sample_properties(db, settings).await.map(|l| l.properties), "Harbor & Pine Realty", "listings", "the sample properties"),
+        "forums" => (crate::forums::seed_sample_forums(db, settings).await, "the Fieldnotes forums", "topics", "forums"),
+        "community" => (crate::communities::seed_sample_community(db, settings).await, "the makers community", "member profiles", "community members"),
         "portfolio" | "portfolio-studio" => {
             let studio = key == "portfolio-studio";
             (

@@ -1,0 +1,277 @@
+{
+ "vuuut": {
+  "theme": "threshold",
+  "title": "Estate agency",
+  "description": "Harbor & Pine Realty in Portland, Maine: twelve homes for sale and to rent with photos, map pins, floor plans and open houses, three agents, plus market notes, About and Sell with us pages and the menu.",
+  "tools": [
+   "properties"
+  ],
+  "theme_settings": {
+   "contact_phone": "+1 207 555 0148",
+   "office_address": "112 Commercial Street, Portland, ME 04101"
+  }
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1795000000000,
+    "version": "6.0.0"
+   },
+   "data": {
+    "tags": [
+     {
+      "id": "5c5e53d08397de55dbcda3b8",
+      "name": "Journal",
+      "slug": "journal",
+      "description": "Notes from the market: buying, renting and living in and around Portland.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#17202b",
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "665519bcd96b77aef05598f4",
+      "name": "Buying",
+      "slug": "buying",
+      "description": "Offers, surveys and getting to the keys.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#b8925a",
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "d100846b87423032ef4b7007",
+      "name": "Renting",
+      "slug": "renting",
+      "description": "Finding, applying for and settling into a rental.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#2c6b66",
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "9f2bfe89065737c03c90cb8d",
+      "name": "Neighbourhoods",
+      "slug": "neighbourhoods",
+      "description": "Streets, schools and the best coffee within walking distance.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": "#5d6b7e",
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     }
+    ],
+    "posts": [
+     {
+      "id": "312effc0fd6e46c585cbc3ed",
+      "uuid": "57cfa51aee5b837724efec4e21d7017d",
+      "title": "What a viewing should tell you in twenty minutes",
+      "slug": "what-a-viewing-should-tell-you-in-twenty-minutes",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Arrive five minutes early and walk the street first. The neighbours' gardens, the parking and the noise at that hour tell you more than the hallway will.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Open everything\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Cupboards, windows, the boiler cupboard. Look for damp at the base of walls and at the top of window frames. Ask how old the roof and the heating are.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Ask about the last two years\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Why are they selling, how long has it been on the market, and what offers have there been? A good agent will answer plainly.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Book a second viewing\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"If you liked it, come back at a different time of day. Light, traffic and noise change more than you'd think.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>Arrive five minutes early and walk the street first. The neighbours&#x27; gardens, the parking and the noise at that hour tell you more than the hallway will.</p><h2>Open everything</h2><p>Cupboards, windows, the boiler cupboard. Look for damp at the base of walls and at the top of window frames. Ask how old the roof and the heating are.</p><h2>Ask about the last two years</h2><p>Why are they selling, how long has it been on the market, and what offers have there been? A good agent will answer plainly.</p><h2>Book a second viewing</h2><p>If you liked it, come back at a different time of day. Light, traffic and noise change more than you&#x27;d think.</p>",
+      "plaintext": "Arrive five minutes early and walk the street first. The neighbours' gardens, the parking and the noise at that hour tell you more than the hallway will.\n\nOpen everything\n\nCupboards, windows, the boiler cupboard. Look for damp at the base of walls and at the top of window frames. Ask how old the roof and the heating are.\n\nAsk about the last two years\n\nWhy are they selling, how long has it been on the market, and what offers have there been? A good agent will answer plainly.\n\nBook a second viewing\n\nIf you liked it, come back at a different time of day. Light, traffic and noise change more than you'd think.",
+      "feature_image": "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=2000&q=80",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Most viewings are polite tours. Here's how to use one to answer the questions that decide whether you make an offer.",
+      "reading_time": 2,
+      "created_at": "2026-11-28 09:00:00",
+      "updated_at": "2026-11-28 09:00:00",
+      "published_at": "2026-11-28 09:00:00"
+     },
+     {
+      "id": "5e0c579b92374705ee5f90db",
+      "uuid": "e0c7415b024784888839d7afd9d6c351",
+      "title": "How we price a home before it goes on the market",
+      "slug": "how-we-price-a-home-before-it-goes-on-the-market",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We start with what similar homes on nearby streets actually sold for in the last six months, not what they were listed at.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Then we adjust for what's different: an extra bedroom, a garage, a better garden, a kitchen that needs replacing.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Finally we look at what's on the market now. Buyers compare, so the price has to make sense next to the homes they'll see that week.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>We start with what similar homes on nearby streets actually sold for in the last six months, not what they were listed at.</p><p>Then we adjust for what&#x27;s different: an extra bedroom, a garage, a better garden, a kitchen that needs replacing.</p><p>Finally we look at what&#x27;s on the market now. Buyers compare, so the price has to make sense next to the homes they&#x27;ll see that week.</p>",
+      "plaintext": "We start with what similar homes on nearby streets actually sold for in the last six months, not what they were listed at.\n\nThen we adjust for what's different: an extra bedroom, a garage, a better garden, a kitchen that needs replacing.\n\nFinally we look at what's on the market now. Buyers compare, so the price has to make sense next to the homes they'll see that week.",
+      "feature_image": "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=2000&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Asking prices aren't guesses. Here's the comparison we do on every home before we list it.",
+      "reading_time": 2,
+      "created_at": "2026-11-24 09:00:00",
+      "updated_at": "2026-11-24 09:00:00",
+      "published_at": "2026-11-24 09:00:00"
+     },
+     {
+      "id": "57b5d509af00b53ba322bb34",
+      "uuid": "20b08da15856d63b854a236dcbc2f7e8",
+      "title": "Renting in Portland: what landlords will ask for",
+      "slug": "renting-in-portland-what-landlords-will-ask-for",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Proof of income, usually three recent payslips or a letter from your employer, and a reference from your last landlord.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Expect a deposit of one month's rent and the first month up front. Ask how the deposit is protected and when you'll get it back.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Read the lease for who pays for what: snow clearing, lawn care and utilities differ from building to building.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>Proof of income, usually three recent payslips or a letter from your employer, and a reference from your last landlord.</p><p>Expect a deposit of one month&#x27;s rent and the first month up front. Ask how the deposit is protected and when you&#x27;ll get it back.</p><p>Read the lease for who pays for what: snow clearing, lawn care and utilities differ from building to building.</p>",
+      "plaintext": "Proof of income, usually three recent payslips or a letter from your employer, and a reference from your last landlord.\n\nExpect a deposit of one month's rent and the first month up front. Ask how the deposit is protected and when you'll get it back.\n\nRead the lease for who pays for what: snow clearing, lawn care and utilities differ from building to building.",
+      "feature_image": "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=2000&q=80",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Good rentals go in days. Have these ready before you book a viewing and you'll be first in line.",
+      "reading_time": 2,
+      "created_at": "2026-11-20 09:00:00",
+      "updated_at": "2026-11-20 09:00:00",
+      "published_at": "2026-11-20 09:00:00"
+     },
+     {
+      "id": "3323aed1fbef40596ce46eba",
+      "uuid": "88b1bb16670f06f4da59c9367587bcb4",
+      "title": "The East End, street by street",
+      "slug": "the-east-end-street-by-street",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Munjoy Hill rises steeply from the old port, and its streets of 19th-century houses look out over Casco Bay.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The Eastern Promenade runs along the water with a beach, a trail and the best sunrise in the city. Expect competition for anything with a view.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>Munjoy Hill rises steeply from the old port, and its streets of 19th-century houses look out over Casco Bay.</p><p>The Eastern Promenade runs along the water with a beach, a trail and the best sunrise in the city. Expect competition for anything with a view.</p>",
+      "plaintext": "Munjoy Hill rises steeply from the old port, and its streets of 19th-century houses look out over Casco Bay.\n\nThe Eastern Promenade runs along the water with a beach, a trail and the best sunrise in the city. Expect competition for anything with a view.",
+      "feature_image": "https://images.unsplash.com/photo-1449844908441-8829872d2607?w=2000&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Ocean views, old houses and a short walk to everything. What it's like to live on Munjoy Hill and around the Eastern Promenade.",
+      "reading_time": 2,
+      "created_at": "2026-11-15 09:00:00",
+      "updated_at": "2026-11-15 09:00:00",
+      "published_at": "2026-11-15 09:00:00"
+     },
+     {
+      "id": "00163d787719ba9b7b99d35e",
+      "uuid": "59bb5442eea61c89f779f2dbd6866b46",
+      "title": "Under offer: what happens between yes and the keys",
+      "slug": "under-offer-what-happens-between-yes-and-the-keys",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"After an offer is accepted comes the inspection, then the appraisal for your lender, then the final loan approval.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Most sales close thirty to forty-five days after the offer. We'll keep you posted at every step.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>After an offer is accepted comes the inspection, then the appraisal for your lender, then the final loan approval.</p><p>Most sales close thirty to forty-five days after the offer. We&#x27;ll keep you posted at every step.</p>",
+      "plaintext": "After an offer is accepted comes the inspection, then the appraisal for your lender, then the final loan approval.\n\nMost sales close thirty to forty-five days after the offer. We'll keep you posted at every step.",
+      "feature_image": "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=2000&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "An accepted offer is the start, not the end. The steps, and how long each one usually takes.",
+      "reading_time": 2,
+      "created_at": "2026-11-09 09:00:00",
+      "updated_at": "2026-11-09 09:00:00",
+      "published_at": "2026-11-09 09:00:00"
+     },
+     {
+      "id": "d2534c29a36aa7cc2da00be3",
+      "uuid": "58f756b7748ae0b43a90370757b56c38",
+      "title": "About",
+      "slug": "about",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We're a small team of agents who live in the neighbourhoods we sell in. We'd rather sell fewer homes well than many in a hurry.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Every home we list is photographed properly, priced honestly and shown by the agent who knows it best.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<p>We&#x27;re a small team of agents who live in the neighbourhoods we sell in. We&#x27;d rather sell fewer homes well than many in a hurry.</p><p>Every home we list is photographed properly, priced honestly and shown by the agent who knows it best.</p>",
+      "plaintext": "We're a small team of agents who live in the neighbourhoods we sell in. We'd rather sell fewer homes well than many in a hurry.\n\nEvery home we list is photographed properly, priced honestly and shown by the agent who knows it best.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "An independent agency selling and letting homes in and around Portland, Maine.",
+      "reading_time": 1,
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00",
+      "published_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "21061d8aff1165ac223381a5",
+      "uuid": "e2fab4e97a9e17b0738f81592f2eab31",
+      "title": "Sell with us",
+      "slug": "sell-with-us",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A valuation, free\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We'll visit, look at what sold nearby and tell you a realistic asking price, with no obligation to list with us.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Photographs and a floor plan\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Every listing gets professional photographs, a floor plan and, for most homes, a video walk-through.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Viewings, handled\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Your agent arranges and attends every viewing and sends you honest feedback the same day.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "html": "<h2>A valuation, free</h2><p>We&#x27;ll visit, look at what sold nearby and tell you a realistic asking price, with no obligation to list with us.</p><h2>Photographs and a floor plan</h2><p>Every listing gets professional photographs, a floor plan and, for most homes, a video walk-through.</p><h2>Viewings, handled</h2><p>Your agent arranges and attends every viewing and sends you honest feedback the same day.</p>",
+      "plaintext": "A valuation, free\n\nWe'll visit, look at what sold nearby and tell you a realistic asking price, with no obligation to list with us.\n\nPhotographs and a floor plan\n\nEvery listing gets professional photographs, a floor plan and, for most homes, a video walk-through.\n\nViewings, handled\n\nYour agent arranges and attends every viewing and sends you honest feedback the same day.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "How we price, market and sell your home, and what it costs.",
+      "reading_time": 1,
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00",
+      "published_at": "2026-12-01 09:00:00"
+     }
+    ],
+    "posts_tags": [
+     {
+      "id": "b0ec51e4f29749e6db4f9073",
+      "post_id": "312effc0fd6e46c585cbc3ed",
+      "tag_id": "5c5e53d08397de55dbcda3b8",
+      "sort_order": 0
+     },
+     {
+      "id": "47a3b337d6546797eeea4a0d",
+      "post_id": "312effc0fd6e46c585cbc3ed",
+      "tag_id": "665519bcd96b77aef05598f4",
+      "sort_order": 1
+     },
+     {
+      "id": "a7da2dd1a4580858b2e3fa0d",
+      "post_id": "5e0c579b92374705ee5f90db",
+      "tag_id": "5c5e53d08397de55dbcda3b8",
+      "sort_order": 0
+     },
+     {
+      "id": "a79e03105dfe9e23487611fb",
+      "post_id": "5e0c579b92374705ee5f90db",
+      "tag_id": "665519bcd96b77aef05598f4",
+      "sort_order": 1
+     },
+     {
+      "id": "a869c583aa8839e56ff940d6",
+      "post_id": "57b5d509af00b53ba322bb34",
+      "tag_id": "5c5e53d08397de55dbcda3b8",
+      "sort_order": 0
+     },
+     {
+      "id": "f78e5c06a23130e5c5d2ff67",
+      "post_id": "57b5d509af00b53ba322bb34",
+      "tag_id": "d100846b87423032ef4b7007",
+      "sort_order": 1
+     },
+     {
+      "id": "d5d00f547a68f53fca9f30e4",
+      "post_id": "3323aed1fbef40596ce46eba",
+      "tag_id": "5c5e53d08397de55dbcda3b8",
+      "sort_order": 0
+     },
+     {
+      "id": "8a74646b03be7fbb3f2b1c3d",
+      "post_id": "3323aed1fbef40596ce46eba",
+      "tag_id": "9f2bfe89065737c03c90cb8d",
+      "sort_order": 1
+     },
+     {
+      "id": "397557b817f20cd37a73e26f",
+      "post_id": "00163d787719ba9b7b99d35e",
+      "tag_id": "5c5e53d08397de55dbcda3b8",
+      "sort_order": 0
+     },
+     {
+      "id": "8e2ecd4513affab20420d1d5",
+      "post_id": "00163d787719ba9b7b99d35e",
+      "tag_id": "665519bcd96b77aef05598f4",
+      "sort_order": 1
+     }
+    ],
+    "settings": [
+     {
+      "key": "navigation",
+      "value": "[{\"label\": \"Sell with us\", \"url\": \"/sell-with-us/\"}, {\"label\": \"Market notes\", \"url\": \"/tag/journal/\"}]"
+     },
+     {
+      "key": "secondary_navigation",
+      "value": "[{\"label\": \"About\", \"url\": \"/about/\"}]"
+     }
+    ]
+   }
+  }
+ ]
+}

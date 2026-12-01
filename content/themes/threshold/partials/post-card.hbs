@@ -1,0 +1,9 @@
+<article class="post-card {{post_class}}">
+    {{#if feature_image}}<a class="post-card-art" href="{{url}}" tabindex="-1" aria-hidden="true"><img src="{{img_url feature_image size="m"}}" alt="" loading="lazy"></a>{{/if}}
+    <div>
+        {{#primary_tag}}<a class="post-card-tag" href="{{url}}">{{name}}</a>{{/primary_tag}}
+        <h3><a href="{{url}}">{{title}}</a></h3>
+        <p>{{excerpt words="24"}}</p>
+        <p class="post-card-meta">{{date format="D MMMM YYYY"}}<span aria-hidden="true">,</span> {{reading_time}}</p>
+    </div>
+</article>

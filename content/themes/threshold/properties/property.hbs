@@ -1,0 +1,84 @@
+{{!< default}}
+{{!-- Vuuut properties: one home. `forms.enquiry` is Vuuut's contact and
+      viewing form (checked and rate-limited there), `forms.save` its
+      favourite button; `parts.*` are its map, tours, mortgage calculator,
+      MLS courtesy and disclaimers. With IDX's sign-in limit reached
+      (`gated`) only the photos, the price and a sign-in prompt show. --}}
+{{{properties.assets}}}
+{{{parts.json_ld}}}
+{{#property}}
+<main id="main" class="vh th-vh home-page m-{{market}}" {{{../properties.base_attrs}}}>
+    <div class="wrap">
+        <nav class="crumbs"><a href="{{../properties.url}}">{{../properties.title}}</a>{{#if type}}<span aria-hidden="true">/</span><a href="{{type.url}}">{{type.name}}</a>{{/if}}{{#if city}}<span aria-hidden="true">/</span><a href="{{city_url}}">{{city}}</a>{{/if}}</nav>
+        {{#if ../flash}}<p class="notice{{#if ../flash.error}} notice-off{{/if}}" role="status">{{../flash.message}}</p>{{/if}}
+    </div>
+    <div class="wrap">
+        {{#if images}}
+        <div class="gallery g-{{photo_count}}" data-gallery>
+            {{#foreach images limit="5"}}<a href="{{this}}" class="vh-gal-item gal-{{@number}}" data-index="{{@index}}"><img src="{{this}}" alt="" {{#if @first}}fetchpriority="high"{{else}}loading="lazy"{{/if}}></a>{{/foreach}}
+            {{#match photo_count ">" 1}}<button type="button" class="gal-all" data-gallery-open>{{> "icons/grid"}}<span>All {{photo_count}} photos</span></button>{{/match}}
+        </div>
+        {{{../parts.photos}}}
+        {{else}}
+        <div class="gallery gallery-empty"><span>{{> "icons/home"}}</span></div>
+        {{/if}}
+    </div>
+    <div class="wrap home-grid">
+        <div class="home-main">
+            <header class="home-head">
+                <p class="home-badges"><span class="badge badge-{{market}}{{#if for_rent}} badge-rent{{/if}}">{{badge}}</span>{{#if featured}}<span class="badge badge-feat">Featured</span>{{/if}}{{#if new}}<span class="badge badge-new">New</span>{{/if}}{{#if mls_number}}<span class="home-mls">MLS # {{mls_number}}</span>{{/if}}</p>
+                <h1>{{title}}</h1>
+                {{#if full_address}}<p class="home-address">{{> "icons/pin"}}<span>{{full_address}}</span></p>{{/if}}
+            </header>
+            <ul class="facts">
+                {{#if bedrooms}}<li>{{> "icons/bed"}}<b>{{bedrooms}}</b><span>bedrooms</span></li>{{/if}}
+                {{#if baths}}<li>{{> "icons/bath"}}<b>{{baths}}</b><span>bathrooms</span></li>{{/if}}
+                {{#if area_label}}<li>{{> "icons/area"}}<b>{{area_label}}</b><span>living area</span></li>{{/if}}
+                {{#if lot_area_label}}<li>{{> "icons/ruler"}}<b>{{lot_area_label}}</b><span>lot</span></li>{{/if}}
+                {{#if parking}}<li>{{> "icons/car"}}<b>{{parking}}</b><span>parking</span></li>{{/if}}
+                {{#if year_built}}<li>{{> "icons/key"}}<b>{{year_built}}</b><span>built</span></li>{{/if}}
+            </ul>
+            {{#if ../gated}}
+            <div class="gate">
+                <h2>See every detail, free</h2>
+                <p>Create a free account to keep browsing homes, save favourites and hear first when new listings match what you're after.</p>
+                <div class="gate-act"><a class="btn btn-lg" href="#/portal/signup" data-portal="signup">Create a free account</a><a class="btn btn-quiet btn-lg" href="#/portal/signin" data-portal="signin">Sign in</a></div>
+            </div>
+            {{else}}
+            {{#if summary}}<p class="home-summary">{{summary}}</p>{{/if}}
+            <section class="block"><h2>About this home</h2><div class="prose">{{{description}}}</div></section>
+            <section class="block"><h2>The details</h2><dl class="details">{{#foreach details}}<div><dt>{{label}}</dt><dd>{{value}}</dd></div>{{/foreach}}{{#if days_listed}}<div><dt>On the market</dt><dd>{{plural days_listed empty="Listed today" singular="% day" plural="% days"}}</dd></div>{{/if}}</dl></section>
+            {{#if features}}<section class="block"><h2>Features</h2><ul class="features">{{#foreach features}}<li>{{> "icons/check"}}<span>{{label}}</span></li>{{/foreach}}{{#foreach extra_features}}<li>{{> "icons/check"}}<span>{{this}}</span></li>{{/foreach}}</ul></section>{{/if}}
+            {{#if floor_plans}}<section class="block"><h2>Floor plans</h2><div class="plans">{{#foreach floor_plans}}<a class="plan" href="{{./image}}" target="_blank" rel="noopener"><img src="{{./image}}" alt="{{title}}" loading="lazy"><span><b>{{title}}</b>{{#if size}}<small>{{size}}</small>{{/if}}</span></a>{{/foreach}}</div></section>{{/if}}
+            {{#if open_houses}}<section class="block"><h2>Open houses</h2><ul class="opens">{{#foreach open_houses}}<li><span class="open-day">{{day}}</span>{{#if time}}<span class="open-time">{{time}}</span>{{/if}}</li>{{/foreach}}</ul></section>{{/if}}
+            <div class="block-raw">{{{../parts.media}}}{{{../parts.map}}}{{{../parts.mortgage}}}{{{../parts.courtesy}}}</div>
+            {{/if}}
+        </div>
+        <aside class="home-side">
+            <div class="price-card" data-panel>
+                <p class="price-label">{{#if for_rent}}Rent{{else}}{{#if closed}}{{badge}}{{else}}Asking price{{/if}}{{/if}}</p>
+                <p class="price-big">{{./price}}</p>
+                {{#if deposit}}<p class="price-note">Deposit {{deposit}}</p>{{/if}}{{#if service_charge}}<p class="price-note">{{#if idx}}HOA{{else}}Service charge{{/if}} {{service_charge}} a month</p>{{/if}}
+                <div class="price-acts">{{{../forms.save}}}<label class="cmp cmp-inline"><input type="checkbox" data-compare="{{id}}"><span>Compare</span></label><button type="button" class="btn-text" data-share="{{share_url}}">{{> "icons/share"}}<span>Share</span></button><button type="button" class="btn-text" onclick="window.print()">{{> "icons/printer"}}<span>Print</span></button></div>
+                {{#with ../agent}}
+                <div class="agent-line">
+                    <a href="{{url}}">{{> "agent-face"}}</a>
+                    <div><a class="agent-name" href="{{url}}">{{name}}</a><span>{{title}}{{#if agency}}, {{agency}}{{/if}}</span></div>
+                </div>
+                {{#if phone}}<div class="agent-contact"><a class="btn btn-quiet btn-sm" href="{{phone_url}}">{{> "icons/phone"}}<span>{{phone}}</span></a>{{#if email}}<a class="btn btn-quiet btn-sm" href="mailto:{{email}}">{{> "icons/mail"}}<span>Email</span></a>{{/if}}</div>{{/if}}
+                {{/with}}
+                {{#if ../forms.enquiry}}<div class="enquire">{{{../forms.enquiry}}}</div>{{/if}}
+            </div>
+        </aside>
+    </div>
+    {{#if ../similar}}
+    <section class="wrap sec" aria-labelledby="similar-title">
+        <header class="sec-head"><div><h2 id="similar-title">Similar homes nearby</h2></div>{{#if type}}<a class="link" href="{{type.url}}">More {{type.name}} homes</a>{{/if}}</header>
+        <div class="cards">{{#foreach ../similar}}{{> "card"}}{{/foreach}}</div>
+    </section>
+    {{/if}}
+    <div class="wrap">{{{../parts.disclaimers}}}</div>
+    <div class="compare-bar" data-compare-bar hidden><span data-compare-count></span><a class="btn btn-sm btn-brass" data-compare-go href="{{../properties.compare_url}}">Compare</a><button type="button" class="btn-text" data-compare-clear>Clear</button></div>
+    {{#if ../forms.enquiry}}<div class="viewbar" data-viewbar hidden><span><b>{{./price}}</b><small>{{location}}</small></span><a class="btn btn-brass" href="#enquire">Book a viewing</a></div>{{/if}}
+</main>
+{{/property}}

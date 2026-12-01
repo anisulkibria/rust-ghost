@@ -1,0 +1,10 @@
+{{!< default}}
+{{!-- Vuuut properties: the agents. --}}
+{{{properties.assets}}}
+<main id="main" class="vh th-vh" {{{properties.base_attrs}}}>
+    <header class="cat-head"><div class="wrap"><h1>Our agents</h1><p class="lede">The people who'll show you round, and who know these streets.</p></div></header>
+    <div class="wrap">
+        <div class="agents">{{#foreach agents}}<a class="agent-card" href="{{url}}">{{> "agent-face"}}<b>{{name}}</b><span>{{title}}</span>{{#if languages}}<small>Speaks {{languages}}</small>{{/if}}<em>{{plural count empty="No listings right now" singular="% home on the market" plural="% homes on the market"}}</em></a>{{/foreach}}</div>
+        {{#unless agents}}<div class="empty"><b>No agents listed yet.</b></div>{{/unless}}
+    </div>
+</main>

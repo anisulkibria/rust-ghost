@@ -1,0 +1,37 @@
+{{!< default}}
+{{!-- Vuuut events: what's on (and one calendar, and the archive). The
+      search, calendar chips, List/Month switch and month grid are Vuuut's
+      own markup (`toolbar`, `month_grid`), so filters keep their state;
+      Sundial restyles them. The list is grouped by day in sundial.js. --}}
+{{> "events-assets"}}
+<main id="main" class="ev-page{{#match view "month"}} is-month{{/match}}">
+    <header class="wrap page-head">
+        {{#if calendar}}<nav class="crumbs"><a href="{{events.url}}">{{events.title}}</a><span aria-hidden="true">/</span><span>Calendar</span></nav>{{/if}}
+        {{#if past}}<nav class="crumbs"><a href="{{events.url}}">{{events.title}}</a><span aria-hidden="true">/</span><span>Archive</span></nav>{{/if}}
+        <h1{{#if calendar}} class="tint-{{calendar.tint}}"{{/if}}>{{#if calendar}}<i class="tick tick-lg"></i>{{/if}}{{heading}}</h1>
+        {{#if calendar}}{{#if calendar.description}}<p class="lede">{{calendar.description}}</p>{{/if}}{{else}}{{#unless past}}{{#if events.intro}}<p class="lede">{{events.intro}}</p>{{/if}}{{/unless}}{{/if}}
+        <p class="tz-note">{{> "icons/clock"}}<span>Times are in {{events.timezone}}</span></p>
+    </header>
+    <div class="wrap tools">{{{toolbar}}}</div>
+    {{#match view "month"}}
+        <div class="wrap month-wrap">{{{month_grid}}}</div>
+    {{else}}
+        {{#unless past}}{{#unless calendar}}<div class="wrap spot-slot">{{#foreach featured limit="1"}}{{> "spot"}}{{/foreach}}</div>{{/unless}}{{/unless}}
+        <div class="wrap">
+            {{#foreach months}}
+            <section class="month-group" aria-label="{{label}}">
+                <h2 class="month-label">{{label}}</h2>
+                <div class="agenda" data-agenda>{{#foreach sessions}}{{> "event-row"}}{{/foreach}}</div>
+            </section>
+            {{/foreach}}
+            {{#unless sessions}}
+            <div class="empty">
+                <b>{{#if past}}No past events yet.{{else}}Nothing matches that.{{/if}}</b>
+                <p>{{#if past}}Events move here once they've taken place.{{else}}Try another calendar or a shorter search, or add the programme to your calendar to hear about new events.{{/if}}</p>
+                <div class="empty-act">{{#unless past}}<a class="btn btn-quiet" href="{{events.url}}">Show everything</a>{{/unless}}<button class="btn" type="button" data-subscribe data-feed="{{events.feed_url}}">{{> "icons/calendar"}}<span>Add to my calendar</span></button></div>
+            </div>
+            {{/unless}}
+        </div>
+    {{/match}}
+    {{#unless past}}{{#if events.past_url}}<p class="wrap past-link"><a href="{{events.past_url}}">Look back at past events</a></p>{{/if}}{{/unless}}
+</main>

@@ -5,6 +5,13 @@
 //! groups, messages, notifications, profile), the page, and a right column
 //! (who to follow, trending tags, groups, guidelines).
 //!
+//! A theme can draw the frame around every community page with one template,
+//! `community/page.hbs`: it gets which section is open (`active`), the
+//! viewer (`me`, unread counts), the addresses (`community`), the profile or
+//! group being shown (`profile`, `group`), and the page itself as ready-made
+//! HTML (`parts.main`, `parts.side`) — posts, comments, forms and buttons
+//! keep their checks here and their behaviour in `community.js`.
+//!
 //! * `/community/` — the activity feed (everything you may see, people you
 //!   follow, your groups; `?tag=` and `?q=` filter it) with the composer.
 //! * `/community/p/{id}/` — one post and its comments; `POST …/comment/`,
@@ -299,6 +306,48 @@ fn shell(c: &Ctx, active: &str, main: &str, side: &str) -> String {
 async fn page(state: &AppState, headers: &HeaderMap, path: &str, title: &str, html: String) -> Response {
     let mut r = render_virtual_page_as(state, headers, &public(path), title, "", html, None, false, &[], serde_json::Map::new(), &["community"]).await;
     // Personal pages: never stored by a browser or a proxy.
+    r.headers_mut().insert(header::CACHE_CONTROL, header::HeaderValue::from_static("private, no-store"));
+    r
+}
+
+/// A community page: the theme's `community/page.hbs` around `main` and
+/// `side` when it has one, otherwise the built-in frame (`shell`).
+#[allow(clippy::too_many_arguments)]
+async fn framed(state: &AppState, headers: &HeaderMap, path: &str, title: &str, c: &Ctx, active: &str, main: &str, side: &str, extra: serde_json::Map<String, serde_json::Value>) -> Response {
+    let theme = state.theme.read().await.clone();
+    if !theme.has_template("community/page") {
+        return page(state, headers, path, title, shell(c, active, main, side)).await;
+    }
+    let groups_url = link("/community/groups/");
+    let mut data = extra;
+    data.insert("active".into(), json!(active));
+    data.insert("heading".into(), json!(title));
+    data.insert("community".into(), json!({
+        "title": c.s.title, "intro": c.s.intro, "url": link(BASE),
+        "members_url": link("/community/members/"), "groups_url": groups_url,
+        "new_group_url": if c.me.is_some() && can_create_group(c) { json!(link("/community/groups/new/")) } else { serde_json::Value::Null },
+        "messages_url": if c.me.is_some() && c.s.messaging { json!(link("/community/messages/")) } else { serde_json::Value::Null },
+        "notifications_url": if c.me.is_some() { json!(link("/community/notifications/")) } else { serde_json::Value::Null },
+        "settings_url": if c.me.is_some() { json!(link("/community/settings/")) } else { serde_json::Value::Null },
+        "join_url": link("/community/join/"),
+        "guidelines_html": if c.s.guidelines.is_empty() { serde_json::Value::Null } else { json!(vuuut_core::directory::paragraphs(&c.s.guidelines)) },
+        // The community's script and base styles; the theme's styles go on top.
+        "assets": assets(),
+    }));
+    data.insert("me".into(), match &c.me {
+        Some(p) => {
+            let mut v = repo::profile_json(&c.s, p);
+            v["unread_notifications"] = json!(c.unread_notes);
+            v["unread_messages"] = json!(c.unread_msgs);
+            v
+        }
+        None => serde_json::Value::Null,
+    });
+    data.insert("signed_in".into(), json!(c.member.is_some()));
+    data.insert("needs_profile".into(), json!(c.member.is_some() && c.me.is_none()));
+    data.insert("flash".into(), c.flash.as_ref().map(|(e, m)| json!({ "error": e, "message": m })).unwrap_or(serde_json::Value::Null));
+    data.insert("parts".into(), json!({ "main": main, "side": side }));
+    let mut r = render_virtual_page_as(state, headers, &public(path), title, &c.s.intro, String::new(), None, false, &["community/page".to_string()], data, &["community"]).await;
     r.headers_mut().insert(header::CACHE_CONTROL, header::HeaderValue::from_static("private, no-store"));
     r
 }
@@ -634,7 +683,7 @@ async fn feed_page(State(state): State<AppState>, headers: HeaderMap, Query(q): 
     let main = format!(r#"{heading}{tabs}<div class="vc-feed">{list}{empty}</div>{more}"#);
     let side_html = side(&state, &c).await;
     let title = c.s.title.clone();
-    page(&state, &headers, BASE, &title, shell(&c, "feed", &main, &side_html)).await
+    framed(&state, &headers, BASE, &title, &c, "feed", &main, &side_html, serde_json::Map::new()).await
 }
 
 async fn create_post(State(state): State<AppState>, headers: HeaderMap, multipart: Multipart) -> Response {
@@ -714,7 +763,7 @@ async fn post_page(State(state): State<AppState>, headers: HeaderMap, Path(id): 
     let back = match &group { Some(g) => format!(r#"<a class="vc-back" href="{}">← {}</a>"#, link(&format!("/community/groups/{}/", g.slug)), esc(&g.name)), None => format!(r#"<a class="vc-back" href="{}">← Feed</a>"#, link(BASE)) };
     let side_html = side(&state, &c).await;
     let title: String = p.body.chars().take(60).collect();
-    page(&state, &headers, &path, &title, shell(&c, "feed", &format!("{back}<div class=\"vc-feed\">{html}</div>"), &side_html)).await
+    framed(&state, &headers, &path, &title, &c, "feed", &format!("{back}<div class=\"vc-feed\">{html}</div>"), &side_html, serde_json::Map::new()).await
 }
 
 #[derive(serde::Deserialize, Default)]
@@ -911,7 +960,7 @@ async fn join_page(State(state): State<AppState>, headers: HeaderMap, Query(q): 
             form = profile_form(&c, None, m, &link(&path), "Join the community"),
         ),
     };
-    page(&state, &headers, &path, "Join", shell(&c, "", &main, "")).await
+    framed(&state, &headers, &path, "Join", &c, "", &main, "", serde_json::Map::new()).await
 }
 
 async fn save_profile_from(state: &AppState, c: &Ctx, member: &Member, parts: Parts) -> Result<(), String> {
@@ -980,7 +1029,7 @@ async fn settings_page(State(state): State<AppState>, headers: HeaderMap, Query(
         )
     };
     let main = format!(r#"<header class="vc-hero"><h1>Edit profile</h1></header>{}{blocked_html}"#, profile_form(&c, Some(&me), &member, &link(&path), "Save profile"));
-    page(&state, &headers, &path, "Edit profile", shell(&c, "settings", &main, "")).await
+    framed(&state, &headers, &path, "Edit profile", &c, "settings", &main, "", serde_json::Map::new()).await
 }
 
 async fn settings_save(State(state): State<AppState>, headers: HeaderMap, multipart: Multipart) -> Response {
@@ -1068,7 +1117,7 @@ async fn members_page(State(state): State<AppState>, headers: HeaderMap, Query(q
         empty = if cards.is_empty() { r#"<div class="vc-card vc-empty"><b>Nobody matches.</b></div>"# } else { "" },
     );
     let side_html = side(&state, &c).await;
-    page(&state, &headers, &path, "Members", shell(&c, "members", &main, &side_html)).await
+    framed(&state, &headers, &path, "Members", &c, "members", &main, &side_html, serde_json::Map::new()).await
 }
 
 async fn profile_page(State(state): State<AppState>, headers: HeaderMap, Path(handle): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
@@ -1168,7 +1217,7 @@ async fn profile_page(State(state): State<AppState>, headers: HeaderMap, Path(ha
         t5 = tab_link("groups", "Groups".into()),
     );
     let side_html = side(&state, &c).await;
-    page(&state, &headers, &path, &p.display_name, shell(&c, if is_me { "profile" } else { "members" }, &main, &side_html)).await
+    framed(&state, &headers, &path, &p.display_name, &c, if is_me { "profile" } else { "members" }, &main, &side_html, serde_json::Map::from_iter([("profile".to_string(), repo::profile_json(&c.s, &p)), ("is_me".to_string(), json!(is_me))])).await
 }
 
 async fn follow(State(state): State<AppState>, headers: HeaderMap, Path(handle): Path<String>) -> Response {
@@ -1279,7 +1328,7 @@ async fn groups_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
         empty = if list.is_empty() { r#"<div class="vc-card vc-empty"><b>No groups here yet.</b></div>"# } else { "" },
     );
     let side_html = side(&state, &c).await;
-    page(&state, &headers, &path, "Groups", shell(&c, "groups", &main, &side_html)).await
+    framed(&state, &headers, &path, "Groups", &c, "groups", &main, &side_html, serde_json::Map::new()).await
 }
 
 fn group_form(g: Option<&repo::Group>, action: &str, submit: &str) -> String {
@@ -1315,7 +1364,7 @@ async fn group_new(State(state): State<AppState>, headers: HeaderMap, Query(q): 
         return back_to("/community/groups/", "error", if c.me.is_none() { "Join the community to start a group." } else { "Groups are created by the site's team." });
     }
     let main = format!(r#"<header class="vc-hero"><h1>Start a group</h1></header>{}"#, group_form(None, &link(&path), "Create group"));
-    page(&state, &headers, &path, "New group", shell(&c, "groups", &main, "")).await
+    framed(&state, &headers, &path, "New group", &c, "groups", &main, "", serde_json::Map::new()).await
 }
 
 async fn read_group(state: &AppState, parts: Parts) -> Result<rules::GroupInput, String> {
@@ -1475,7 +1524,7 @@ async fn group_page(State(state): State<AppState>, headers: HeaderMap, Path(slug
         t4 = if role.is_some_and(|r| r.moderates()) { tab_link("manage", &format!("Manage{}", if pending.is_empty() { String::new() } else { format!(" ({})", pending.len()) })) } else { String::new() },
     );
     let side_html = side(&state, &c).await;
-    page(&state, &headers, &path, &g.name, shell(&c, "groups", &main, &side_html)).await
+    framed(&state, &headers, &path, &g.name, &c, "groups", &main, &side_html, serde_json::Map::from_iter([("group".to_string(), repo::group_json(&c.s, &g))])).await
 }
 
 async fn group_for_action(state: &AppState, slug: &str) -> Option<repo::Group> {
@@ -1666,7 +1715,7 @@ async fn messages_page(State(state): State<AppState>, headers: HeaderMap, Query(
         n = link("/community/messages/new/"),
         rows = if rows.is_empty() { r#"<div class="vc-empty"><b>No conversations yet.</b><p>Message someone from their profile.</p></div>"#.to_string() } else { rows },
     );
-    page(&state, &headers, &path, "Messages", shell(&c, "messages", &main, "")).await
+    framed(&state, &headers, &path, "Messages", &c, "messages", &main, "", serde_json::Map::new()).await
 }
 
 async fn message_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
@@ -1698,7 +1747,7 @@ async fn message_new(State(state): State<AppState>, headers: HeaderMap, Query(q)
         to = esc(&to),
         max = rules::MAX_MESSAGE,
     );
-    page(&state, &headers, &path, "New message", shell(&c, "messages", &main, "")).await
+    framed(&state, &headers, &path, "New message", &c, "messages", &main, "", serde_json::Map::new()).await
 }
 
 #[derive(serde::Deserialize, Default)]
@@ -1768,7 +1817,7 @@ async fn thread_page(State(state): State<AppState>, headers: HeaderMap, Path(id)
         leave = link(&format!("/community/messages/{id}/leave/")),
         form = if can_reply { format!(r#"<form class="vc-msg-form" method="post" action="{}"><textarea name="body" rows="1" required maxlength="{}" placeholder="Write a message…" data-autogrow data-submit-on-enter></textarea><button class="vc-btn" type="submit">Send</button></form>"#, link(&path), rules::MAX_MESSAGE) } else { r#"<p class="vc-muted vc-center">You can't reply in this conversation.</p>"#.to_string() },
     );
-    page(&state, &headers, &path, "Messages", shell(&c, "messages", &main, "")).await
+    framed(&state, &headers, &path, "Messages", &c, "messages", &main, "", serde_json::Map::new()).await
 }
 
 async fn thread_reply(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<MessageForm>) -> Response {
@@ -1850,7 +1899,7 @@ async fn notifications_page(State(state): State<AppState>, headers: HeaderMap, Q
     );
     let mut c = c;
     c.unread_notes = 0;
-    page(&state, &headers, &path, "Notifications", shell(&c, "notifications", &main, "")).await
+    framed(&state, &headers, &path, "Notifications", &c, "notifications", &main, "", serde_json::Map::new()).await
 }
 
 #[cfg(test)]
