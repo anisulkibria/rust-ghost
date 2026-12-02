@@ -53,6 +53,9 @@ pub(crate) struct ThemeDemo {
     pub files: Vec<PathBuf>,
     /// Tool samples to load first, in the order given.
     pub tools: Vec<String>,
+    /// Names in the header's `tools` this build does not know: reported
+    /// when installing rather than dropped without a word.
+    pub unknown_tools: Vec<String>,
     pub theme_settings: Map<String, Value>,
     /// The folder of installed themes it was found in.
     pub themes_dir: PathBuf,
@@ -135,8 +138,9 @@ fn read(themes_dir: &Path, theme: &str) -> Option<ThemeDemo> {
                         demo.description = meta.get("description").and_then(Value::as_str).unwrap_or_default().trim().to_string();
                     }
                     for tool in meta.get("tools").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str) {
-                        if TOOL_KEYS.contains(&tool) && !demo.tools.iter().any(|t| t == tool) {
-                            demo.tools.push(tool.to_string());
+                        let list = if TOOL_KEYS.contains(&tool) { &mut demo.tools } else { &mut demo.unknown_tools };
+                        if !list.iter().any(|t| t == tool) {
+                            list.push(tool.to_string());
                         }
                     }
                     if let Some(Value::Object(s)) = meta.get("theme_settings") {
@@ -471,6 +475,28 @@ mod tests {
         assert!(plinth.files.iter().any(|f| f.extension().is_some_and(|x| x == "csv")));
         assert!(find(&bundled(), "../atrium").is_none());
         assert!(find(&bundled(), "no-such-theme").is_none());
+        let porchlight = all.iter().find(|d| d.theme == "porchlight").expect("porchlight ships a demo");
+        assert_eq!(porchlight.tools, vec!["community"]);
+        // Every bundled demo names only tools this build can load.
+        for demo in &all {
+            assert!(demo.unknown_tools.is_empty(), "{} asks for unknown tools {:?}", demo.theme, demo.unknown_tools);
+        }
+    }
+
+    #[test]
+    fn a_tool_this_build_does_not_know_is_kept_to_report_not_dropped() {
+        let dir = std::env::temp_dir().join(format!("vuuut-demo-unknown-{}", std::process::id()));
+        let demo_dir = dir.join("future").join("demo");
+        std::fs::create_dir_all(&demo_dir).unwrap();
+        std::fs::write(
+            demo_dir.join("future.json"),
+            r#"{"vuuut":{"title":"Future","tools":["community","hovercraft","hovercraft"]},"db":[{"data":{"posts":[],"tags":[]}}]}"#,
+        )
+        .unwrap();
+        let demo = find(&dir, "future").expect("found");
+        std::fs::remove_dir_all(&dir).ok();
+        assert_eq!(demo.tools, vec!["community"]);
+        assert_eq!(demo.unknown_tools, vec!["hovercraft"]);
     }
 
     #[test]

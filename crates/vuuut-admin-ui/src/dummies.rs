@@ -470,8 +470,12 @@ pub(crate) async fn install_theme(State(state): State<AppState>, headers: Header
     };
     let _guard = DUMMY_WRITES.lock().await;
     match install(&state.db, &state.settings, &actor.user.id, &demo, !form.images.is_empty()).await {
-        Ok(made) if made.is_empty() => flash_to("error", "Nothing new was made: everything in this demo already exists on the site."),
-        Ok(made) => flash_to("ok", &format!("Installed {}.", rules::join_and(&made))),
+        Ok(done) if !done.problems.is_empty() => {
+            let made = if done.made.is_empty() { String::new() } else { format!("Installed {}. ", rules::join_and(&done.made)) };
+            flash_to("error", &format!("{made}{}", done.problems.join(" ")))
+        }
+        Ok(done) if done.made.is_empty() => flash_to("error", "Nothing new was made: everything in this demo already exists on the site."),
+        Ok(done) => flash_to("ok", &format!("Installed {}.", rules::join_and(&done.made))),
         Err(e) => {
             tracing::error!("dummy content: theme demo {} stopped: {e}", demo.theme);
             flash_to("error", "Installing stopped part-way. What was made is listed below and can be removed.")
@@ -479,22 +483,41 @@ pub(crate) async fn install_theme(State(state): State<AppState>, headers: Header
     }
 }
 
+/// What installing a theme's demo did.
+pub struct ThemeInstall {
+    /// "12 posts", "the makers community with 10 member profiles", …
+    pub made: Vec<String>,
+    /// Sentences about the parts that were not installed: a tool this build
+    /// does not know, a sample already on the site, or one that failed.
+    pub problems: Vec<String>,
+}
+
 /// A theme's demo: its tool samples and files as one recorded batch, then
-/// any Podcast or Portfolio sample it asks for.
-async fn install(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, user_id: &str, demo: &ThemeDemo, images: bool) -> vuuut_core::Result<Vec<String>> {
+/// the samples that come from a tool's own loader (Podcast, Community, …).
+/// Those are the theme's real content, so one that is not loaded is
+/// reported, never skipped in silence.
+async fn install(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, user_id: &str, demo: &ThemeDemo, images: bool) -> vuuut_core::Result<ThemeInstall> {
     let plan = demo.tools.iter().filter_map(|t| Sample::from_key(t)).fold(Plan::menus_only(images), Plan::with_sample);
     let mut made = generate(db, settings, user_id, &plan, &format!("theme:{}", demo.theme), Some(demo)).await?;
+    let mut problems = Vec::new();
+    if !demo.unknown_tools.is_empty() {
+        problems.push(format!(
+            "This version of Vuuut has no {} sample, which this theme's demo asks for; update Vuuut and install the demo again.",
+            rules::join_and(&demo.unknown_tools)
+        ));
+    }
     for key in demo.tools.iter().filter(|t| Sample::from_key(t).is_none()) {
-        if let Ok(message) = load_sample(db, settings, key).await {
-            made.push(message.trim_start_matches("Loaded ").trim_end_matches('.').to_string());
+        match load_sample(db, settings, key).await {
+            Ok(message) => made.push(message.trim_start_matches("Loaded ").trim_end_matches('.').to_string()),
+            Err(message) => problems.push(message),
         }
     }
-    Ok(made)
+    Ok(ThemeInstall { made, problems })
 }
 
 /// Also the `vuuut seed-theme-demo --theme NAME` command: an installed
 /// theme's demo, recorded like one installed on the screen, by the owner.
-pub async fn seed_theme_demo(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, themes_dir: &std::path::Path, theme: &str) -> vuuut_core::Result<Vec<String>> {
+pub async fn seed_theme_demo(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, themes_dir: &std::path::Path, theme: &str) -> vuuut_core::Result<ThemeInstall> {
     let demo = theme_files::find(themes_dir, theme).ok_or_else(|| {
         let names: Vec<String> = theme_files::discover(themes_dir).into_iter().map(|d| d.theme).collect();
         vuuut_core::GhostError::Internal(format!("theme {theme:?} has no demo/ folder; themes with one: {}", names.join(", ")))

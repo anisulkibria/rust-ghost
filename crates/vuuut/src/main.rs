@@ -189,7 +189,12 @@ async fn main() {
     if let cli::Command::SeedThemeDemo(theme) = &command {
         let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
         match vuuut_admin_ui::dummies::seed_theme_demo(&db, &settings, &config.themes_dir(), theme).await {
-            Ok(made) => tracing::info!("theme demo seeded: {}", vuuut_core::dummies::join_and(&made)),
+            Ok(done) => {
+                tracing::info!("theme demo seeded: {}", vuuut_core::dummies::join_and(&done.made));
+                for problem in &done.problems {
+                    tracing::warn!("theme demo: {problem}");
+                }
+            }
             Err(e) => {
                 tracing::error!("theme demo failed: {}", e.message());
                 std::process::exit(1);
