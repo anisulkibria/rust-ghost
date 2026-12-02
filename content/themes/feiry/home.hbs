@@ -1,0 +1,224 @@
+{{!< default}}
+{{!-- The storefront homepage. Words come from theme settings (Design →
+     Homepage); collections and products from the store; testimonials from
+     pages tagged #review. A block with nothing to show is left out. --}}
+<main id="main">
+
+{{!-- Hero --}}
+<section class="hero">
+  <div class="container hero-container">
+    <div class="hero-content">
+      {{#if @custom.hero_eyebrow}}<span class="hero-eyebrow">{{@custom.hero_eyebrow}}</span>{{/if}}
+      <h1 class="hero-title">{{#split @custom.hero_title separator="|" trim=true}}{{#if @first}}{{this}}{{else}} <em>{{this}}</em>{{/if}}{{/split}}</h1>
+      {{#if @custom.hero_subtitle}}<p class="hero-subtitle">{{@custom.hero_subtitle}}</p>{{/if}}
+      <div class="hero-actions">
+        {{#if shop.url}}<a href="{{shop.url}}" class="btn btn-primary btn-lg">Shop the collection {{> "icon" name="arrow" size="18" stroke="2"}}</a>{{/if}}
+        {{#get "pages" filter="slug:about" limit="1" as |story|}}{{#foreach story}}<a href="{{url}}" class="hero-link">Our story</a>{{/foreach}}{{/get}}
+      </div>
+    </div>
+    <div class="hero-image">
+      {{#if @custom.hero_badge}}<span class="hero-badge">{{@custom.hero_badge}}</span>{{/if}}
+      {{#if @custom.hero_image}}
+      <img src="{{img_url @custom.hero_image size="xl"}}" alt="{{@custom.hero_eyebrow}}" fetchpriority="high">
+      {{else}}
+      {{#get "products" filter="featured:true" limit="1" as |lead|}}{{#foreach lead}}{{#if feature_image}}<img src="{{feature_image}}" alt="{{title}}" fetchpriority="high">{{/if}}{{/foreach}}{{/get}}
+      {{/if}}
+    </div>
+  </div>
+</section>
+
+{{!-- Four promises: Design → features, "Title / text | …" --}}
+{{#if @custom.features}}
+<section class="features" aria-label="Store benefits">
+  <div class="container features__grid">
+    {{#split @custom.features separator="|" trim=true}}
+    <div class="feature">
+      {{#match @number 1}}{{> "icon" name="box" class="feature__icon" stroke="1.4"}}{{else match @number 2}}{{> "icon" name="returns" class="feature__icon" stroke="1.4"}}{{else match @number 3}}{{> "icon" name="card" class="feature__icon" stroke="1.4"}}{{else}}{{> "icon" name="support" class="feature__icon" stroke="1.4"}}{{/match}}
+      <div class="feature__body">{{#split this separator="/" trim=true}}{{#if @first}}<h3 class="feature__title">{{this}}</h3>{{else}}<p class="feature__text">{{this}}</p>{{/if}}{{/split}}</div>
+    </div>
+    {{/split}}
+  </div>
+</section>
+{{/if}}
+
+{{!-- Shop by Category: the first four collections with products --}}
+{{#get "collections" limit="4" filter="product_count:>0" as |cats|}}
+{{#if cats}}
+<section class="categories">
+  <div class="container">
+    <div class="section-head">
+      <h2 class="section-head__title">Shop by Category</h2>
+      <p class="section-head__subtitle">Gear that blends rugged function and modern design.</p>
+    </div>
+    <div class="categories__grid">
+      {{#foreach cats}}
+      <a href="{{url}}" class="category-card">
+        {{#if feature_image}}<img class="category-card__img" src="{{feature_image}}" alt="" loading="lazy">{{else}}<span class="category-card__img fy-ph"></span>{{/if}}
+        <div class="category-card__info">
+          <p class="category-card__name">{{title}}</p>
+          <p class="category-card__count">{{plural product_count empty="Coming soon" singular="% Product" plural="% Products"}}</p>
+        </div>
+        <span class="category-card__btn" aria-hidden="true">{{> "icon" name="arrow-up" size="14" stroke="2"}}</span>
+      </a>
+      {{/foreach}}
+    </div>
+  </div>
+</section>
+{{/if}}
+{{/get}}
+
+{{!-- Popular Picks: products marked Feature on the store's home, else the newest --}}
+{{#get "products" filter="featured:true" limit="10" as |picks|}}
+{{#if picks}}
+<section class="products" id="popular-picks">
+  <div class="container">
+    <div class="section-head">
+      <h2 class="section-head__title">Popular Picks</h2>
+      <p class="section-head__subtitle">Our team's favourites, made for durability, comfort and the miles ahead.</p>
+    </div>
+    <div class="products__grid">{{#foreach picks}}{{> "product-card"}}{{/foreach}}</div>
+  </div>
+</section>
+{{else}}
+{{#get "products" limit="10" as |fresh|}}
+{{#if fresh}}
+<section class="products" id="popular-picks">
+  <div class="container">
+    <div class="section-head">
+      <h2 class="section-head__title">New Arrivals</h2>
+      <p class="section-head__subtitle">The latest gear, just in.</p>
+    </div>
+    <div class="products__grid">{{#foreach fresh}}{{> "product-card"}}{{/foreach}}</div>
+  </div>
+</section>
+{{/if}}
+{{/get}}
+{{/if}}
+{{/get}}
+
+{{!-- Banner: Design → banner_title and banner_image, beside a piece on sale --}}
+{{#if @custom.banner_title}}
+<section class="banner">
+  <div class="container">
+    <div class="banner__inner">
+      {{#if @custom.banner_image}}
+      <img class="banner__img" src="{{img_url @custom.banner_image size="xl"}}" alt="" loading="lazy">
+      {{else}}
+      {{#get "collections" limit="1" filter="product_count:>0" as |room|}}
+      {{#if room}}{{#foreach room}}{{#if feature_image}}<img class="banner__img" src="{{feature_image}}" alt="" loading="lazy">{{/if}}{{/foreach}}
+      {{else}}{{#get "products" filter="featured:true" limit="2" as |pics|}}{{#foreach pics from="2"}}{{#if feature_image}}<img class="banner__img" src="{{feature_image}}" alt="" loading="lazy">{{/if}}{{/foreach}}{{/get}}{{/if}}
+      {{/get}}
+      {{/if}}
+      <div class="banner__content">
+        <h2 class="banner__title">{{#split @custom.banner_title separator="|" trim=true}}{{this}}{{#unless @last}}<br>{{/unless}}{{/split}}</h2>
+        {{#if shop.url}}<a href="{{shop.url}}" class="btn btn--light banner__cta">Shop Collection</a>{{/if}}
+      </div>
+      {{#get "products" filter="on_sale:true+sold_out:false" limit="1" as |offer|}}
+      {{#foreach offer}}
+      <article class="banner__product">
+        {{#if save_percent}}<span class="badge badge--sale banner__product-badge">-{{save_percent}}%</span>{{/if}}
+        {{#if feature_image}}<img class="banner__product-img" src="{{feature_image}}" alt="" loading="lazy">{{/if}}
+        <h3 class="banner__product-title"><a href="{{url}}">{{title}}</a></h3>
+        {{#if meta.rating}}<p class="banner__product-rating rating fy-stars" style="--fy-rating: {{meta.rating}}" aria-label="Rated {{meta.rating}} out of 5"><span class="fy-stars__fill">★★★★★</span><span class="fy-stars__empty">★★★★★</span></p>{{/if}}
+        <p class="banner__product-price">{{lookup this "price"}} {{#if compare_at}}<s class="banner__product-price-old">{{compare_at}}</s>{{/if}}</p>
+      </article>
+      {{/foreach}}
+      {{/get}}
+    </div>
+  </div>
+</section>
+{{/if}}
+
+{{!-- Marquee: Design → marquee, phrases split by | (drawn twice for the loop) --}}
+{{#if @custom.marquee}}
+<div class="marquee" aria-hidden="true">
+  <div class="marquee__track">
+    <div class="marquee__group">{{#split @custom.marquee separator="|" trim=true}}<span class="marquee__item">{{this}}</span><span class="marquee__star">✦</span>{{/split}}{{#split @custom.marquee separator="|" trim=true}}<span class="marquee__item">{{this}}</span><span class="marquee__star">✦</span>{{/split}}</div>
+    <div class="marquee__group">{{#split @custom.marquee separator="|" trim=true}}<span class="marquee__item">{{this}}</span><span class="marquee__star">✦</span>{{/split}}{{#split @custom.marquee separator="|" trim=true}}<span class="marquee__item">{{this}}</span><span class="marquee__star">✦</span>{{/split}}</div>
+  </div>
+</div>
+{{/if}}
+
+{{!-- Our Commitment: Design → commitments, "Title / text | …" --}}
+{{#if @custom.commitments}}
+<section class="commitment">
+  <div class="container">
+    <div class="section-head">
+      <h2 class="section-head__title">Our Commitment</h2>
+      <p class="section-head__subtitle">What you can count on with every order.</p>
+    </div>
+    <div class="commitment__grid">
+      {{#split @custom.commitments separator="|" trim=true}}
+      <div class="commitment-item">
+        {{#match @number 1}}{{> "icon" name="bag" class="commitment-item__icon" stroke="1.3"}}{{else match @number 2}}{{> "icon" name="users" class="commitment-item__icon" stroke="1.3"}}{{else}}{{> "icon" name="leaf" class="commitment-item__icon" stroke="1.3"}}{{/match}}
+        {{#split this separator="/" trim=true}}{{#if @first}}<h3 class="commitment-item__title">{{this}}</h3>{{else}}<p class="commitment-item__text">{{this}}</p>{{/if}}{{/split}}
+      </div>
+      {{/split}}
+    </div>
+  </div>
+</section>
+{{/if}}
+
+{{!-- Deal of the Week: a product tagged "deal", else the first on sale --}}
+{{#get "products" filter="tags:deal+sold_out:false" limit="1" as |deal|}}
+{{#if deal}}
+{{#foreach deal}}{{> "deal"}}{{/foreach}}
+{{else}}
+{{!-- the banner shows the first piece on sale, so the deal takes the second when there is one --}}
+{{#get "products" filter="on_sale:true+sold_out:false" limit="2" as |sale|}}
+{{#if sale.[1]}}{{#foreach sale from="2"}}{{> "deal"}}{{/foreach}}{{else}}{{#foreach sale}}{{> "deal"}}{{/foreach}}{{/if}}
+{{/get}}
+{{/if}}
+{{/get}}
+
+{{!-- Customer Say: pages tagged #review — title = name, excerpt = words,
+     feature image = the piece; a `rating-4` tag sets fewer stars --}}
+{{#get "pages" filter="tag:hash-review" limit="3" include="tags" as |reviews|}}
+{{#if reviews}}
+<section class="testimonials">
+  <div class="container">
+    <div class="section-head">
+      <h2 class="section-head__title">Customers Say</h2>
+      <p class="section-head__subtitle">Words from people who took our gear outside.</p>
+    </div>
+    <div class="testimonials__grid">
+      {{#foreach reviews}}
+      <article class="testimonial-card">
+        <p class="testimonial-card__rating rating" aria-label="Rated {{#has tag="#rating-4"}}4{{else}}5{{/has}} out of 5">{{#has tag="#rating-4"}}★★★★☆{{else}}★★★★★{{/has}}</p>
+        <p class="testimonial-card__meta">
+          <span class="testimonial-card__name">{{title}}</span>
+          <span class="testimonial-card__verified"><span class="testimonial-card__check">✔</span> Verified Buyer</span>
+        </p>
+        <p class="testimonial-card__text">{{#if custom_excerpt}}{{custom_excerpt}}{{else}}{{excerpt words="40"}}{{/if}}</p>
+        {{#if feature_image}}
+        <div class="testimonial-card__product">
+          <img class="testimonial-card__thumb" src="{{img_url feature_image size="s"}}" alt="" loading="lazy">
+          {{#if feature_image_caption}}<div class="testimonial-card__product-info"><p class="testimonial-card__product-name">{{feature_image_caption}}</p></div>{{/if}}
+        </div>
+        {{/if}}
+      </article>
+      {{/foreach}}
+    </div>
+  </div>
+</section>
+{{/if}}
+{{/get}}
+
+{{!-- Shop by Gram: six product photographs, and the Instagram account --}}
+{{#get "products" filter="sold_out:false" limit="6" as |gram|}}
+{{#if gram.[5]}}
+<section class="gram">
+  <div class="container">
+    <div class="section-head">
+      <h2 class="section-head__title">Shop by Gram</h2>
+      <p class="section-head__subtitle">{{#if @custom.instagram_handle}}Inspire and be inspired: follow <a href="https://instagram.com/{{@custom.instagram_handle}}" rel="noopener">@{{@custom.instagram_handle}}</a>.{{else}}Inspire and be inspired by the gear our customers love.{{/if}}</p>
+    </div>
+    <div class="gram__grid">
+      {{#foreach gram}}{{#if feature_image}}<a href="{{url}}" class="gram__item" aria-label="{{title}}"><img class="gram__img" src="{{feature_image}}" alt="" loading="lazy"></a>{{/if}}{{/foreach}}
+    </div>
+  </div>
+</section>
+{{/if}}
+{{/get}}
+
+</main>

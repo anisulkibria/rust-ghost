@@ -1,0 +1,19 @@
+{{!< default}}
+{{!-- One topic, in the journal's design. --}}
+<main id="main" class="blog-main">
+{{#tag}}
+<section class="blog-hero">
+  <div class="container">
+    <div class="blog-hero__inner">
+      <div class="blog-hero__content">
+        <p class="blog-hero__eyebrow">{{plural ../pagination.total empty="No stories yet" singular="% story" plural="% stories"}}</p>
+        <h1 class="blog-hero__title">{{name}}</h1>
+        {{#if description}}<p class="blog-hero__text">{{description}}</p>{{/if}}
+      </div>
+      {{#if feature_image}}<div class="blog-hero__image"><img src="{{img_url feature_image size="xl"}}" alt=""></div>{{/if}}
+    </div>
+  </div>
+</section>
+{{/tag}}
+{{> "journal"}}
+</main>

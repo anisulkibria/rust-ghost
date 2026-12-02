@@ -828,3 +828,6 @@ button, input, select { font: inherit; color: inherit; }
   .pl-prose .kg-bookmark-thumbnail { display: none; }
 }
 @media (max-width: 600px) { .pl-post-grid { grid-template-columns: 1fr; } }
+
+/* The cart badge, filled on every page by the store's cart-count script */
+[data-vs-cart-count][hidden] { display: none !important; }

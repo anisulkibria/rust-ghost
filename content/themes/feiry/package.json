@@ -1,0 +1,150 @@
+{
+    "name": "feiry",
+    "description": "An outdoor-gear storefront theme for Vuuut: navy and brushed gold, Cormorant Garamond with DM Sans, wishlist, quick view and live catalogue filters.",
+    "demo": "https://vuuut.com/themes/feiry",
+    "version": "1.0.0",
+    "engines": {
+        "ghost": ">=5.0.0"
+    },
+    "license": "MIT",
+    "scripts": {
+        "zip": "mkdir -p dist && rm -f dist/$npm_package_name.zip && zip -rq dist/$npm_package_name.zip . -x 'dist/*' 'node_modules/*' '.*' '*/.*' '*.zip' && echo \"dist/$npm_package_name.zip\""
+    },
+    "author": {
+        "name": "Vuuut",
+        "email": "themes@vuuut.com",
+        "url": "https://vuuut.com"
+    },
+    "keywords": [
+        "vuuut",
+        "vuuut-theme",
+        "ghost-theme",
+        "shop",
+        "ecommerce",
+        "outdoor",
+        "camping"
+    ],
+    "config": {
+        "posts_per_page": 6,
+        "image_sizes": {
+            "s": { "width": 320 },
+            "m": { "width": 640 },
+            "l": { "width": 960 },
+            "xl": { "width": 1440 },
+            "xxl": { "width": 2000 }
+        },
+        "card_assets": true,
+        "custom": {
+            "announcement": {
+                "type": "text",
+                "default": "30 days easy and hassle-free returns",
+                "description": "Message in the bar at the very top. Clear to hide the bar."
+            },
+            "phone": {
+                "type": "text",
+                "default": "",
+                "description": "Phone number for the footer and the contact page."
+            },
+            "contact_email": {
+                "type": "text",
+                "default": "",
+                "description": "Email address for the footer and the contact page."
+            },
+            "address": {
+                "type": "text",
+                "default": "",
+                "description": "Shop or office address for the footer and the contact page."
+            },
+            "opening_hours": {
+                "type": "text",
+                "default": "",
+                "description": "Opening hours on the contact page, e.g. Mon–Fri 9am–6pm."
+            },
+            "instagram_handle": {
+                "type": "text",
+                "default": "",
+                "description": "Instagram username without @, for the social links and Shop by Gram."
+            },
+            "sale_url": {
+                "type": "text",
+                "default": "",
+                "description": "Address of your sale. Empty hides the sale link in the menu."
+            },
+            "sale_label": {
+                "type": "text",
+                "default": "Sale -15%",
+                "description": "Words of the sale link in the menu. A % figure becomes its badge."
+            },
+            "hero_badge": {
+                "type": "text",
+                "default": "New Season",
+                "group": "homepage",
+                "description": "Small badge above the homepage headline."
+            },
+            "hero_eyebrow": {
+                "type": "text",
+                "default": "The Trail Collection",
+                "group": "homepage",
+                "description": "Line above the homepage headline."
+            },
+            "hero_title": {
+                "type": "text",
+                "default": "Adventure | redefined",
+                "group": "homepage",
+                "description": "Homepage headline. Words after | are set in italics."
+            },
+            "hero_subtitle": {
+                "type": "text",
+                "default": "Gear made to last, chosen for the miles ahead. Where craft meets the outdoors.",
+                "group": "homepage",
+                "description": "Sentence under the homepage headline."
+            },
+            "hero_image": {
+                "type": "image",
+                "group": "homepage",
+                "description": "Homepage cover photograph. Empty uses your first featured product."
+            },
+            "features": {
+                "type": "text",
+                "default": "Free Shipping / On every order | Free Returns / Within 30 days | Flexible Payment / Pay with any card | Support Online / Here when you need us",
+                "group": "homepage",
+                "description": "Four promises split by |, each Title / small print. Also on product pages."
+            },
+            "marquee": {
+                "type": "text",
+                "default": "Free returns within 30 days | Subscribe and get 10% off your first order",
+                "group": "homepage",
+                "description": "Phrases in the scrolling band, split by |. Empty hides it."
+            },
+            "commitments": {
+                "type": "text",
+                "default": "The Best Products / Every piece is chosen and tested on the trail. | Customer Support / Real people answer every question. | Care for the Outdoors / Part of every order supports conservation.",
+                "group": "homepage",
+                "description": "Three commitments split by |, each Title / text. Empty hides them."
+            },
+            "banner_title": {
+                "type": "text",
+                "default": "Camp. Stay | Begin Adventure.",
+                "group": "homepage",
+                "description": "Banner headline; | starts a new line."
+            },
+            "banner_image": {
+                "type": "image",
+                "group": "homepage",
+                "description": "Banner photograph. Empty uses your first collection's photo."
+            },
+            "deal_title": {
+                "type": "text",
+                "default": "Deal of the Week",
+                "group": "homepage",
+                "description": "Title of the deal block, which shows a product tagged deal, else one on sale."
+            },
+            "deal_ends": {
+                "type": "text",
+                "default": "",
+                "group": "homepage",
+                "description": "Deal end date (YYYY-MM-DD or YYYY-MM-DDTHH:MM) for the countdown."
+            }
+        }
+    }
+}

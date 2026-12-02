@@ -1,0 +1,26 @@
+{{!-- The subscribe band under the journal. --}}
+{{#if @site.members_enabled}}
+<section class="newsletter-large">
+  <div class="container">
+    <div class="newsletter-large__content">
+      <div class="newsletter-large__text">
+        <h2 class="newsletter-large__title">Never Miss a Story</h2>
+        <p class="newsletter-large__description">Join our community of fashion enthusiasts and receive the latest journal articles, exclusive interviews, and early access to new collections.</p>
+      </div>
+      <form class="newsletter-large__form" data-members-form="subscribe">
+        <div class="newsletter-large__group">
+          <label class="cozy-sr" for="cozy-news-email">Email address</label>
+          <input type="email" id="cozy-news-email" data-members-email class="newsletter-large__input" placeholder="Enter your email address" required>
+          <button type="submit" class="newsletter-large__button">Subscribe</button>
+        </div>
+        <label class="newsletter-large__consent">
+          <input type="checkbox" required>
+          <span>I agree to receive marketing communications{{#get "pages" filter="slug:privacy" limit="1" as |privacy|}}{{#foreach privacy}} and accept the <a href="{{url}}">Privacy Policy</a>{{/foreach}}{{/get}}</span>
+        </label>
+        <p class="cozy-form-msg cozy-form-msg--ok" role="status">Check your inbox to confirm your subscription.</p>
+        <p class="cozy-form-msg cozy-form-msg--err" role="alert">That did not go through. Please try again in a moment.</p>
+      </form>
+    </div>
+  </div>
+</section>
+{{/if}}

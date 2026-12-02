@@ -1,0 +1,455 @@
+{
+ "vuuut": {
+  "theme": "feiry",
+  "title": "Outdoor gear shop",
+  "description": "An outdoor store: fourteen tents, packs, apparel and accessories with options and photos, a journal, reviews and pages.",
+  "tools": [],
+  "theme_settings": {
+   "hero_image": "https://images.unsplash.com/photo-1551632811-561732d1e306?w=1600&q=80",
+   "banner_image": "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1600&q=80",
+   "deal_ends": "2026-12-31",
+   "phone": "+44 20 7946 0123",
+   "contact_email": "hello@example.com",
+   "address": "12 Trail Lane, Keswick, UK",
+   "opening_hours": "Mon–Fri 9am–6pm"
+  }
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1795000000000,
+    "version": "6.0.0"
+   },
+   "data": {
+    "users": [
+     {
+      "id": "849f458853c6ec422bafc3c6",
+      "name": "Alex Morgan",
+      "slug": "alex-morgan",
+      "email": "alex.morgan@example.com",
+      "profile_image": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&q=80",
+      "bio": "Former mountain guide, now our gear editor. Tests everything on the trail before it reaches the shop.",
+      "location": "Gear Editor",
+      "status": "active",
+      "visibility": "public",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z"
+     }
+    ],
+    "tags": [
+     {
+      "id": "18ce85ffa807a75676c0ae95",
+      "name": "Adventure",
+      "slug": "adventure",
+      "description": "Trips, routes and nights under the stars.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z"
+     },
+     {
+      "id": "53279379833aba020dd9c5f9",
+      "name": "Gear Guides",
+      "slug": "gear-guides",
+      "description": "How to choose, use and care for your kit.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z"
+     },
+     {
+      "id": "3674245e6637073fecb967db",
+      "name": "Tips",
+      "slug": "tips",
+      "description": "Small things that make a big difference outdoors.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z"
+     },
+     {
+      "id": "0bfe5608f7fbe7b4dc176acb",
+      "name": "Camp Kitchen",
+      "slug": "camp-kitchen",
+      "description": "Cooking over fire and stove.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z"
+     },
+     {
+      "id": "76c22ba105abf3908a9baf75",
+      "name": "#review",
+      "slug": "hash-review",
+      "visibility": "internal",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z"
+     }
+    ],
+    "posts": [
+     {
+      "id": "30258703a53cba50c2495e3f",
+      "title": "Camping under the stars: a guide to nights outside",
+      "slug": "camping-under-the-stars-a-guide-to-nights-outside",
+      "type": "post",
+      "html": "<p>There is nothing like falling asleep under a sky full of stars.</p><h2>Choosing your spot</h2><p>Look for flat, sheltered ground away from lights, with a view to the south.</p><blockquote>Leave no trace, take every memory.</blockquote><h2>What to pack</h2><ul><li>A three-season tent</li><li>A warm layer for 3am</li><li>A headlamp with a red mode</li></ul><p>Then switch the light off and look up.</p>",
+      "feature_image": "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1600&q=80",
+      "featured": true,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "How to pick a spot, stay warm and make the most of a clear night.",
+      "created_at": "2026-11-27T10:00:00Z",
+      "updated_at": "2026-11-27T10:00:00Z",
+      "published_at": "2026-11-27T10:00:00Z"
+     },
+     {
+      "id": "ce920efebd09dff2e19af014",
+      "title": "How to choose your first backpacking tent",
+      "slug": "how-to-choose-your-first-backpacking-tent",
+      "type": "post",
+      "html": "<p>A good tent is the one you will actually carry.</p><h2>Weight versus space</h2><p>Every gram counts on a long trail, but so does a dry night.</p><blockquote>Buy for the worst night you expect, not the best.</blockquote><h2>Our checklist</h2><ul><li>Under 2 kg for two people</li><li>Two doors if you share</li><li>Taped seams</li></ul><p>See our tents in the shop.</p>",
+      "feature_image": "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?w=1600&q=80",
+      "featured": true,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Weight, space and weather: the three questions that matter.",
+      "created_at": "2026-11-24T10:00:00Z",
+      "updated_at": "2026-11-24T10:00:00Z",
+      "published_at": "2026-11-24T10:00:00Z"
+     },
+     {
+      "id": "88bdd24d69961dbf28884b8e",
+      "title": "Five campfire meals worth the smoke",
+      "slug": "five-campfire-meals-worth-the-smoke",
+      "type": "post",
+      "html": "<p>Food always tastes better by the fire.</p><h2>Start with the coals</h2><p>Wait for the flames to settle: you cook on embers, not on fire.</p><blockquote>Patience is the best seasoning.</blockquote><h2>Five favourites</h2><ul><li>Foil-pack potatoes</li><li>Skillet bread</li><li>One-pot chilli</li><li>Grilled peaches</li><li>Campfire cocoa</li></ul><p>Clean up, put the fire out, sleep well.</p>",
+      "feature_image": "https://images.unsplash.com/photo-1475483768296-6163e08872a1?w=1600&q=80",
+      "featured": false,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Simple recipes that taste better outside.",
+      "created_at": "2026-11-20T10:00:00Z",
+      "updated_at": "2026-11-20T10:00:00Z",
+      "published_at": "2026-11-20T10:00:00Z"
+     },
+     {
+      "id": "4b43276898618974a569e21c",
+      "title": "Layering for cold mornings",
+      "slug": "layering-for-cold-mornings",
+      "type": "post",
+      "html": "<p>Cold mornings are easy with the right layers.</p><h2>Three layers</h2><p>A wicking base, an insulating mid-layer and a shell for wind and rain.</p><blockquote>Be bold, start cold.</blockquote><h2>Remember</h2><ul><li>Swap cotton for wool or synthetics</li><li>Take a layer off before you sweat</li><li>Keep a dry layer for camp</li></ul><p>Our fleece is the mid-layer we reach for first.</p>",
+      "feature_image": "https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=1600&q=80",
+      "featured": false,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Base, mid, shell: how to stay warm without overheating.",
+      "created_at": "2026-11-16T10:00:00Z",
+      "updated_at": "2026-11-16T10:00:00Z",
+      "published_at": "2026-11-16T10:00:00Z"
+     },
+     {
+      "id": "3bc5f729282670bd7fdfc1f9",
+      "title": "Road-tripping with a vintage camper",
+      "slug": "road-tripping-with-a-vintage-camper",
+      "type": "post",
+      "html": "<p>We spent two weeks on the road in a camper older than we are.</p><h2>The plan</h2><p>No plan, except to stop wherever the light was good.</p><blockquote>The slowest road is often the best.</blockquote><h2>What made it</h2><ul><li>A good cooler</li><li>Folding chairs</li><li>A hanging camp light</li></ul><p>We would do it again tomorrow.</p>",
+      "feature_image": "https://images.unsplash.com/photo-1523987355523-c7b5b0dd90a7?w=1600&q=80",
+      "featured": false,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Two weeks, one small caravan and a lot of coffee.",
+      "created_at": "2026-11-12T10:00:00Z",
+      "updated_at": "2026-11-12T10:00:00Z",
+      "published_at": "2026-11-12T10:00:00Z"
+     },
+     {
+      "id": "c81acde5e8c5a8e5ca8bbe30",
+      "title": "Caring for leather boots",
+      "slug": "caring-for-leather-boots",
+      "type": "post",
+      "html": "<p>Good boots can last ten years or more.</p><h2>After every hike</h2><p>Knock off the mud, let them dry slowly, away from the fire.</p><blockquote>Care for your boots and they will carry you.</blockquote><h2>Every season</h2><ul><li>Clean with a soft brush</li><li>Condition the leather</li><li>Re-waterproof the seams</li></ul><p>Resole them when the tread wears flat.</p>",
+      "feature_image": "https://images.unsplash.com/photo-1520639888713-7851133b1ed0?w=1600&q=80",
+      "featured": false,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Clean, condition, store: boots that last a decade.",
+      "created_at": "2026-11-08T10:00:00Z",
+      "updated_at": "2026-11-08T10:00:00Z",
+      "published_at": "2026-11-08T10:00:00Z"
+     },
+     {
+      "id": "46188442c6f0c1cb00877529",
+      "title": "The Journal",
+      "slug": "blog",
+      "type": "page",
+      "html": "",
+      "feature_image": "https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=1600&q=80",
+      "featured": false,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Outdoor stories, gear guides and tips from fellow explorers.",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z",
+      "published_at": "2026-11-28T09:00:00.000Z"
+     },
+     {
+      "id": "9eea845cb2f143d4e6f7092b",
+      "title": "Made for the Miles Ahead",
+      "slug": "about",
+      "type": "page",
+      "html": "<h2>Our beginning</h2><p>We started by fixing gear for friends. Then friends of friends. Today we choose every piece in the shop the same way: would we take it on our own trips?</p><h2>How we choose</h2><p>Every product is tested on the trail for at least a season before it reaches the shop.</p>",
+      "feature_image": "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1600&q=80",
+      "featured": false,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "From a small workshop to a shop for everyone who loves the outdoors.",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z",
+      "published_at": "2026-11-28T09:00:00.000Z"
+     },
+     {
+      "id": "833b9dc45228e7f3d80e1d2e",
+      "title": "Contact Us",
+      "slug": "contact",
+      "type": "page",
+      "html": "<h2>Send us a message</h2><p>Write to us and a person on our team will answer within a working day. Add a form here with the editor's Form card.</p>",
+      "feature_image": null,
+      "featured": false,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Questions about an order, a product or a trip? We're here to help.",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z",
+      "published_at": "2026-11-28T09:00:00.000Z"
+     },
+     {
+      "id": "81e0c84dcd8b32f2011049b1",
+      "title": "Sign In",
+      "slug": "signin",
+      "type": "page",
+      "html": "",
+      "feature_image": null,
+      "featured": false,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Enter your email and we'll send you a link to sign in.",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z",
+      "published_at": "2026-11-28T09:00:00.000Z"
+     },
+     {
+      "id": "5e024824d232bb2dbeb399bb",
+      "title": "Privacy Policy",
+      "slug": "privacy",
+      "type": "page",
+      "html": "<p>We collect only what we need to deliver your order and, if you ask, to write to you.</p><h2>What we keep</h2><p>Your name, address and order history. We never sell them.</p>",
+      "feature_image": null,
+      "featured": false,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "How we look after your information.",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z",
+      "published_at": "2026-11-28T09:00:00.000Z"
+     },
+     {
+      "id": "7b0ba7c57ad6dab47f8ca4ae",
+      "title": "Jordan P.",
+      "slug": "review-jordan-p",
+      "type": "page",
+      "html": "<p>Pitched it in five minutes in the rain, stayed bone dry all night. The best tent I've owned.</p>",
+      "feature_image": "https://images.unsplash.com/photo-1470246973918-29a93221c455?w=300&q=80",
+      "featured": false,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Pitched it in five minutes in the rain, stayed bone dry all night. The best tent I've owned.",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z",
+      "published_at": "2026-11-28T09:00:00.000Z"
+     },
+     {
+      "id": "28e0d8a02c33f5760d3f06b6",
+      "title": "Maya R.",
+      "slug": "review-maya-r",
+      "type": "page",
+      "html": "<p>Keeps my coffee hot from the trailhead to the summit. Lovely colour too.</p>",
+      "feature_image": "https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=300&q=80",
+      "featured": false,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Keeps my coffee hot from the trailhead to the summit. Lovely colour too.",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z",
+      "published_at": "2026-11-28T09:00:00.000Z"
+     },
+     {
+      "id": "155850108d752ba77b43e6a5",
+      "title": "Sam K.",
+      "slug": "review-sam-k",
+      "type": "page",
+      "html": "<p>Comfortable from the first day. Carried a week's food without a single sore spot.</p>",
+      "feature_image": "https://images.unsplash.com/photo-1501555088652-021faa106b9b?w=300&q=80",
+      "featured": false,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Comfortable from the first day. Carried a week's food without a single sore spot.",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z",
+      "published_at": "2026-11-28T09:00:00.000Z"
+     }
+    ],
+    "posts_tags": [
+     {
+      "id": "0a121a78e3f8e9839306ea08",
+      "post_id": "30258703a53cba50c2495e3f",
+      "tag_id": "18ce85ffa807a75676c0ae95",
+      "sort_order": 0
+     },
+     {
+      "id": "6153da14da66c22ac82a594d",
+      "post_id": "ce920efebd09dff2e19af014",
+      "tag_id": "53279379833aba020dd9c5f9",
+      "sort_order": 0
+     },
+     {
+      "id": "a5e04adbf1bb17a077b5ebbf",
+      "post_id": "88bdd24d69961dbf28884b8e",
+      "tag_id": "0bfe5608f7fbe7b4dc176acb",
+      "sort_order": 0
+     },
+     {
+      "id": "636486066f0f9a3b047c77ef",
+      "post_id": "4b43276898618974a569e21c",
+      "tag_id": "3674245e6637073fecb967db",
+      "sort_order": 0
+     },
+     {
+      "id": "d48540fb44d0ad8b852ac4b6",
+      "post_id": "3bc5f729282670bd7fdfc1f9",
+      "tag_id": "18ce85ffa807a75676c0ae95",
+      "sort_order": 0
+     },
+     {
+      "id": "67b6c555b6a863c84d287763",
+      "post_id": "c81acde5e8c5a8e5ca8bbe30",
+      "tag_id": "53279379833aba020dd9c5f9",
+      "sort_order": 0
+     },
+     {
+      "id": "466f3821a09a9632a14cbf75",
+      "post_id": "7b0ba7c57ad6dab47f8ca4ae",
+      "tag_id": "76c22ba105abf3908a9baf75",
+      "sort_order": 0
+     },
+     {
+      "id": "2e8ac447a4bf1259026264dc",
+      "post_id": "28e0d8a02c33f5760d3f06b6",
+      "tag_id": "76c22ba105abf3908a9baf75",
+      "sort_order": 0
+     },
+     {
+      "id": "6c3cfc837239f64be06b68ad",
+      "post_id": "155850108d752ba77b43e6a5",
+      "tag_id": "76c22ba105abf3908a9baf75",
+      "sort_order": 0
+     }
+    ],
+    "posts_authors": [
+     {
+      "id": "ef094c4151e1d6e03ec429fd",
+      "post_id": "30258703a53cba50c2495e3f",
+      "author_id": "849f458853c6ec422bafc3c6",
+      "sort_order": 0
+     },
+     {
+      "id": "32b91a5861a3507bcfd44570",
+      "post_id": "ce920efebd09dff2e19af014",
+      "author_id": "849f458853c6ec422bafc3c6",
+      "sort_order": 0
+     },
+     {
+      "id": "cfd9f235143300308b15db26",
+      "post_id": "88bdd24d69961dbf28884b8e",
+      "author_id": "849f458853c6ec422bafc3c6",
+      "sort_order": 0
+     },
+     {
+      "id": "784c08f1f1db451ce27b28bb",
+      "post_id": "4b43276898618974a569e21c",
+      "author_id": "849f458853c6ec422bafc3c6",
+      "sort_order": 0
+     },
+     {
+      "id": "3549f70a06c702615b09558d",
+      "post_id": "3bc5f729282670bd7fdfc1f9",
+      "author_id": "849f458853c6ec422bafc3c6",
+      "sort_order": 0
+     },
+     {
+      "id": "fa8b48dca1c5eba3ea924cb7",
+      "post_id": "c81acde5e8c5a8e5ca8bbe30",
+      "author_id": "849f458853c6ec422bafc3c6",
+      "sort_order": 0
+     },
+     {
+      "id": "d9f6bbeb35043aaf0db52deb",
+      "post_id": "46188442c6f0c1cb00877529",
+      "author_id": "849f458853c6ec422bafc3c6",
+      "sort_order": 0
+     },
+     {
+      "id": "3e3b533f618f1ae482cad985",
+      "post_id": "9eea845cb2f143d4e6f7092b",
+      "author_id": "849f458853c6ec422bafc3c6",
+      "sort_order": 0
+     },
+     {
+      "id": "bc7264482f28bdb994df444b",
+      "post_id": "833b9dc45228e7f3d80e1d2e",
+      "author_id": "849f458853c6ec422bafc3c6",
+      "sort_order": 0
+     },
+     {
+      "id": "e874591a732933f30a355122",
+      "post_id": "81e0c84dcd8b32f2011049b1",
+      "author_id": "849f458853c6ec422bafc3c6",
+      "sort_order": 0
+     },
+     {
+      "id": "474c76d990a282c3b371f5f1",
+      "post_id": "5e024824d232bb2dbeb399bb",
+      "author_id": "849f458853c6ec422bafc3c6",
+      "sort_order": 0
+     }
+    ],
+    "posts_meta": [
+     {
+      "id": "adfd9fb10d5dea0b4d1f253c",
+      "post_id": "7b0ba7c57ad6dab47f8ca4ae",
+      "feature_image_caption": "Two-Person Dome Tent"
+     },
+     {
+      "id": "ee8fd0f6696f11b6726539e6",
+      "post_id": "28e0d8a02c33f5760d3f06b6",
+      "feature_image_caption": "Insulated Steel Bottle"
+     },
+     {
+      "id": "4f702177d0418e9616a99b9c",
+      "post_id": "155850108d752ba77b43e6a5",
+      "feature_image_caption": "Expedition 65L Backpack"
+     }
+    ],
+    "settings": [
+     {
+      "key": "navigation",
+      "value": "[{\"label\": \"Shop\", \"url\": \"/shop/\"}, {\"label\": \"Collections\", \"url\": \"/shop/collections/\"}, {\"label\": \"New In\", \"url\": \"/shop/?sort=newest\"}, {\"label\": \"Journal\", \"url\": \"/blog/\"}]"
+     },
+     {
+      "key": "secondary_navigation",
+      "value": "[{\"label\": \"About Us\", \"url\": \"/about/\"}, {\"label\": \"Contact\", \"url\": \"/contact/\"}, {\"label\": \"Privacy\", \"url\": \"/privacy/\"}]"
+     }
+    ]
+   }
+  }
+ ]
+}

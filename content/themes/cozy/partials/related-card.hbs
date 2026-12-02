@@ -1,0 +1,17 @@
+{{!-- One related story, in Cozy's card design. --}}
+<article class="related-card">
+  <figure class="related-card__media{{#unless feature_image}} cozy-ph{{/unless}}">
+    {{#if feature_image}}<img src="{{img_url feature_image size="l"}}" alt="" class="related-card__image" loading="lazy">{{/if}}
+    {{#if primary_tag}}<span class="related-card__category">{{primary_tag.name}}</span>{{/if}}
+  </figure>
+  <div class="related-card__content">
+    <h3 class="related-card__title">
+      <a href="{{url}}" class="related-card__link">{{title}}</a>
+    </h3>
+    <p class="related-card__excerpt">{{excerpt words="22"}}</p>
+    <div class="related-card__meta">
+      <time class="related-card__date" datetime="{{date format="YYYY-MM-DD"}}">{{date format="MMMM D, YYYY"}}</time>
+      <span class="related-card__read-time">{{reading_time}}</span>
+    </div>
+  </div>
+</article>

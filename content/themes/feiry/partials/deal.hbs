@@ -1,0 +1,18 @@
+{{!-- Deal of the Week for one product: Design → deal_title, and a
+     countdown to deal_ends that hides itself once the deal is over. --}}
+<section class="deal">
+  <div class="container deal__grid">
+    <div class="deal__media">
+      {{#if feature_image}}<img class="deal__img" src="{{feature_image}}" alt="{{title}}" loading="lazy">{{else}}<span class="deal__img fy-ph"></span>{{/if}}
+    </div>
+    <div class="deal__panel">
+      <p class="deal__eyebrow">{{#if @custom.deal_title}}{{@custom.deal_title}}{{else}}Deal of the Week{{/if}}</p>
+      <h2 class="deal__title">{{title}}</h2>
+      <p class="deal__text">{{#if excerpt}}{{excerpt}}{{else}}{{#if save_percent}}Save {{save_percent}}% for a limited time, while stock lasts.{{else}}A favourite at a special price, for a limited time.{{/if}}{{/if}}</p>
+      {{#if @custom.deal_ends}}
+      <p class="deal__timer" data-fy-countdown="{{@custom.deal_ends}}"><span data-d>00</span>d : <span data-h>00</span>h : <span data-m>00</span>m : <span data-s>00</span>s</p>
+      {{/if}}
+      <a href="{{url}}" class="btn btn--dark deal__cta">Get it for {{lookup this "price"}}{{#if compare_at}} <s>{{compare_at}}</s>{{/if}}</a>
+    </div>
+  </div>
+</section>

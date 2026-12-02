@@ -1,0 +1,119 @@
+{{!-- The catalogue under every store listing: the filter rail beside the
+     product grid. Reads the page's own data (products, collection, query,
+     sorts, total, pagination, shop). Categories and sort are the store's;
+     price, colour, brand and availability narrow the pieces on this page
+     (feiry.js), building their lists from the cards shown. --}}
+<section class="collection-layout">
+  <div class="container collection-layout__grid">
+    <aside class="collection-sidebar" data-fy-filters data-currency="{{shop.currency}}">
+      <div class="collection-sidebar__inner">
+        <div class="filter-group">
+          <button class="filter-group__toggle" type="button" aria-expanded="true"><svg class="filter-group__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg>Categories<svg class="filter-group__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="filter-group__content">
+            <ul class="filter-list">
+              <li class="filter-list__item"><a class="filter-checkbox" href="{{shop.url}}" data-fy-here><span class="filter-checkbox__box"></span><span class="filter-checkbox__label">All products</span></a></li>
+              {{#get "collections" limit="30" filter="product_count:>0" as |cats|}}
+              {{#foreach cats}}<li class="filter-list__item"><a class="filter-checkbox" href="{{url}}" data-fy-here><span class="filter-checkbox__box"></span><span class="filter-checkbox__label">{{title}}</span><span class="filter-checkbox__count">{{product_count}}</span></a></li>{{/foreach}}
+              {{/get}}
+            </ul>
+          </div>
+        </div>
+
+        <div class="filter-group" data-fy-price-group hidden>
+          <button class="filter-group__toggle" type="button" aria-expanded="true"><svg class="filter-group__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Price Range<svg class="filter-group__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="filter-group__content">
+            <div class="price-filter">
+              <div class="price-filter__slider">
+                <div class="price-filter__track"></div>
+                <div class="price-filter__range" data-fy-price-range></div>
+                <input type="range" class="price-filter__input" data-fy-price-min aria-label="Lowest price">
+                <input type="range" class="price-filter__input" data-fy-price-max aria-label="Highest price">
+              </div>
+              <div class="price-filter__values">
+                <span class="price-filter__label">Price:</span>
+                <span class="price-filter__price" data-fy-price-from></span>
+                <span class="price-filter__sep">-</span>
+                <span class="price-filter__price" data-fy-price-to></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-group" data-fy-group="color" hidden>
+          <button class="filter-group__toggle" type="button" aria-expanded="true"><svg class="filter-group__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/></svg>Color<svg class="filter-group__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="filter-group__content"><ul class="color-list" data-fy-list="color"></ul></div>
+        </div>
+
+        <div class="filter-group" data-fy-group="brand" hidden>
+          <button class="filter-group__toggle" type="button" aria-expanded="true"><svg class="filter-group__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5m-4 0h4"/></svg>Brand<svg class="filter-group__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="filter-group__content"><ul class="filter-list" data-fy-list="brand"></ul></div>
+        </div>
+
+        <div class="filter-group">
+          <button class="filter-group__toggle" type="button" aria-expanded="true"><svg class="filter-group__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Availability<svg class="filter-group__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="filter-group__content">
+            <ul class="filter-list">
+              <li class="filter-list__item"><label class="filter-checkbox"><input type="checkbox" data-fy-filter="stock" value="in"><span class="filter-checkbox__box"></span><span class="filter-checkbox__label">In Stock</span></label></li>
+              <li class="filter-list__item"><label class="filter-checkbox"><input type="checkbox" data-fy-filter="stock" value="sale"><span class="filter-checkbox__box"></span><span class="filter-checkbox__label">On Sale</span></label></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="collection-main">
+      <div class="collection-toolbar">
+        <div class="collection-toolbar__row">
+          <div class="collection-toolbar__left">
+            <button class="btn btn-glass fy-filter-open" type="button" data-fy-filters-open>Filters</button>
+            <p class="collection-toolbar__count"><span data-fy-count data-page="{{pagination.page}}" data-limit="{{pagination.limit}}" data-total="{{total}}">{{plural total empty="No products" singular="% product" plural="% products"}}</span>{{#match pagination.pages ">" 1}} · page {{pagination.page}} of {{pagination.pages}}{{/match}}</p>
+          </div>
+          <div class="collection-toolbar__right">
+            <form class="collection-toolbar__sort" method="get">
+              {{#if query}}<input type="hidden" name="q" value="{{query}}">{{/if}}
+              <label class="collection-toolbar__label" for="fy-sort">Sort by:</label>
+              <select class="collection-toolbar__select" id="fy-sort" name="sort" onchange="this.form.submit()">
+                {{#foreach sorts}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/foreach}}
+              </select>
+              <noscript><button class="btn btn-glass" type="submit">Sort</button></noscript>
+            </form>
+            <div class="collection-toolbar__view">
+              <button class="view-btn view-btn--active" type="button" aria-label="Grid view" aria-pressed="true" data-view="grid">{{> "icon" name="grid" size="18"}}</button>
+              <button class="view-btn" type="button" aria-label="List view" aria-pressed="false" data-view="list">{{> "icon" name="list" size="18"}}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="active-filters" data-fy-active hidden>
+        <div class="active-filters__inner">
+          <span class="active-filters__title">Active Filters:</span>
+          <span data-fy-active-tags></span>
+          <button class="active-filters__clear" type="button" data-fy-clear>Clear All</button>
+        </div>
+      </div>
+
+      {{#if products}}
+      <div class="collection-products" data-fy-grid>
+        {{#foreach products}}{{> "product-card"}}{{/foreach}}
+      </div>
+      <p class="fy-empty fy-empty--inline" data-fy-nomatch hidden>No products match those filters. <button type="button" class="fy-link" data-fy-clear>Clear them</button></p>
+      {{#match pagination.pages ">" 1}}
+      <nav class="pagination" aria-label="Pages">
+        {{#if pagination.prev_url}}<a href="{{pagination.prev_url}}" class="pagination__prev" aria-label="Previous page">{{> "icon" name="left" size="16" stroke="2"}}</a>{{/if}}
+        <span class="pagination__link pagination__link--active" aria-current="page">{{pagination.page}}</span>
+        <span class="pagination__ellipsis">of</span>
+        <span class="pagination__link">{{pagination.pages}}</span>
+        {{#if pagination.next_url}}<a href="{{pagination.next_url}}" class="pagination__next" aria-label="Next page">{{> "icon" name="right" size="16" stroke="2"}}</a>{{/if}}
+      </nav>
+      {{/match}}
+      {{else}}
+      <div class="fy-empty">
+        <h2 class="fy-empty__title">{{#if query}}Nothing matches “{{query}}”.{{else}}Nothing here yet.{{/if}}</h2>
+        <p class="fy-empty__text">{{#if query}}Try another word, or browse everything.{{else}}New gear is on its way. Browse the rest of the shop meanwhile.{{/if}}</p>
+        <a class="btn btn-primary" href="{{shop.url}}">Shop everything</a>
+      </div>
+      {{/if}}
+    </div>
+  </div>
+</section>

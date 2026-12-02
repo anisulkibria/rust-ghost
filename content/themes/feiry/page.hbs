@@ -1,0 +1,34 @@
+{{!< default}}
+{{!-- A page: a photographic banner (a navy one without a photo), then the
+     page's content in the article style. The store's cart, checkout and
+     account pages arrive here too, as a .vs block the stylesheet lets out
+     of the reading column. --}}
+{{#post}}
+<main id="main" class="fy-page">
+{{#match @page.show_title_and_feature_image}}
+<section class="page-hero{{#unless feature_image}} page-hero--plain{{/unless}}">
+  {{#if feature_image}}<div class="page-hero__bg"><img src="{{img_url feature_image size="xl"}}" alt=""></div>{{/if}}
+  <div class="page-hero__overlay"></div>
+  <div class="container">
+    <div class="page-hero__content">
+      {{#foreach tags limit="1"}}<span class="page-hero__label">{{name}}</span>{{/foreach}}
+      <h1 class="page-hero__title">{{title}}</h1>
+      {{#if custom_excerpt}}<p class="page-hero__text">{{custom_excerpt}}</p>{{/if}}
+    </div>
+  </div>
+</section>
+{{else}}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <div class="container breadcrumbs__inner">
+    <a class="breadcrumbs__link" href="{{@site.url}}">Home</a>
+    <span class="breadcrumbs__sep">/</span><span class="breadcrumbs__current">{{title}}</span>
+  </div>
+</nav>
+{{/match}}
+<article class="article-content fy-page__body">
+  <div class="container">
+    <div class="article-content__inner gh-content">{{content}}</div>
+  </div>
+</article>
+</main>
+{{/post}}

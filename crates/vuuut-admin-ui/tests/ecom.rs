@@ -1053,3 +1053,49 @@ async fn a_product_carries_its_demo_and_direct_purchase_links() {
     let page = site(&f.state, "GET", "/shop/products/asahi/", None).await;
     assert!(page.body.contains(r#"id="vs-add""#) && !page.body.contains("Buy now"));
 }
+
+/// The cart badge in a theme's header is right on every page: the store's
+/// own pages render it with the visitor's count, and pages cached for
+/// everyone get a script that asks `/shop/cart/count/` and fills it.
+#[tokio::test]
+async fn the_cart_badge_counts_the_visitors_cart_on_every_page() {
+    let f = fixture_with_theme("plinth").await;
+    let owner = f.session().await;
+    let made = post(&f.state, "/ecom/products/new/", &owner, &[
+        ("title", "Lamp"), ("status", "active"), ("price", "40"), ("compare_at", ""), ("track", "1"), ("qty", "9"),
+        ("taxable", "1"), ("requires_shipping", "1"), ("description_plain", "A lamp."),
+    ]).await;
+    assert!(made.status.is_redirection(), "{}", made.flash());
+    let saved = post(&f.state, "/ecom/settings/", &owner, &[("ecom_enabled", "1"), ("ecom_currency", "USD"), ("ecom_pay_manual", "1")]).await;
+    assert_eq!(saved.flash(), "Store settings saved.");
+    let (pid,): (String,) = sqlx::query_as("SELECT id FROM ecom_products").fetch_one(&f.state.db).await.unwrap();
+    let variant = vuuut_db::repos::ecom::variants(&f.state.db, &pid).await[0].id.clone();
+
+    // nobody's cart yet: nought, and never cached
+    let none = site(&f.state, "GET", "/shop/cart/count/", None).await;
+    assert_eq!(none.status, StatusCode::OK);
+    assert_eq!(none.body, r#"{"count":0}"#);
+    assert!(none.headers.get("cache-control").is_some_and(|v| v.to_str().unwrap().contains("no-store")));
+
+    let add = site(&f.state, "POST", "/shop/cart/add/", Some(&[("variant_id", &variant), ("qty", "3")])).await;
+    let cart = cookie_from(&add.headers).expect("a cart cookie");
+    assert_eq!(site_with(&f.state, "GET", "/shop/cart/count/", &cart, None).await.body, r#"{"count":3}"#);
+
+    // a page outside the store is cached for everyone: its badge is filled
+    // by the script {{ghost_foot}} adds
+    let home = site_with(&f.state, "GET", "/", &cart, None).await;
+    assert!(home.body.contains("cart-count.js\" data-count-url=\"/shop/cart/count/\""), "the count script is on every page");
+    assert!(home.body.contains("data-vs-cart-count hidden"), "plinth marks its badge for the script");
+
+    // the store's own pages carry the visitor's count in the page itself
+    for page in ["/shop/cart/", "/shop/checkout/", "/shop/"] {
+        let body = site_with(&f.state, "GET", page, &cart, None).await.body;
+        assert!(body.contains(r#"<span class="pl-cart-count" data-vs-cart-count>3</span>"#), "{page} shows 3 in the header");
+    }
+
+    // store off: no script, and the count is nought
+    let off = post(&f.state, "/ecom/settings/", &owner, &[("ecom_currency", "USD"), ("ecom_pay_manual", "1")]).await;
+    assert!(off.status.is_redirection());
+    assert!(!site_with(&f.state, "GET", "/", &cart, None).await.body.contains("cart-count.js"));
+    assert_eq!(site_with(&f.state, "GET", "/shop/cart/count/", &cart, None).await.body, r#"{"count":0}"#);
+}

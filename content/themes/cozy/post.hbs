@@ -1,0 +1,188 @@
+{{!< default}}
+{{!-- One story, in Cozy's design: breadcrumb, a wide photograph, the
+     article with a table of contents, the writer's card and a subscribe
+     box beside it, then related stories. --}}
+{{#post}}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <div class="breadcrumb__container">
+    <a href="{{@site.url}}" class="breadcrumb__link">Home</a>
+    <span class="breadcrumb__separator">/</span>
+    {{#get "pages" filter="slug:journal" limit="1" as |journal|}}{{#foreach journal}}<a href="{{url}}" class="breadcrumb__link">{{title}}</a>{{/foreach}}{{else}}<a href="{{@site.url}}/journal/" class="breadcrumb__link">Journal</a>{{/get}}
+    <span class="breadcrumb__separator">/</span>
+    <span class="breadcrumb__current">{{title}}</span>
+  </div>
+</nav>
+
+<!-- ============ ARTICLE HERO ============ -->
+{{#if feature_image}}
+<section class="article-hero">
+  <div class="article-hero__container">
+    <div class="article-hero__image ph" style="background-image: url('{{img_url feature_image size="xl"}}')">
+      <div class="article-hero__overlay"></div>
+    </div>
+  </div>
+</section>
+{{/if}}
+
+<!-- ============ ARTICLE CONTENT ============ -->
+<article id="main" class="article-content">
+  <div class="article-content__container">
+    <div class="article-content__layout">
+      <!-- Main Article -->
+      <main class="article-content__main">
+        <header class="article-content__header">
+          <div class="article-content__meta">
+            {{#if primary_tag}}<a href="{{primary_tag.url}}" class="article-content__category">{{primary_tag.name}}</a>{{/if}}
+            <span class="article-content__date">{{date format="MMMM D, YYYY"}}</span>
+            <span class="article-content__read-time">{{reading_time}}</span>
+          </div>
+          <h1 class="article-content__title">{{title}}</h1>
+          {{#if custom_excerpt}}<p class="article-content__subtitle">{{custom_excerpt}}</p>{{/if}}
+
+          {{#foreach authors limit="1"}}
+          <div class="article-content__author">
+            <a href="{{url}}" class="article-content__author-avatar ph{{#unless profile_image}} cozy-ph{{/unless}}"{{#if profile_image}} style="background-image: url('{{img_url profile_image size="s"}}')"{{/if}} aria-label="{{name}}"></a>
+            <div class="article-content__author-details">
+              <a href="{{url}}" class="article-content__author-name">By {{name}}</a>
+              <span class="article-content__author-title">{{@site.title}}</span>
+            </div>
+          </div>
+          {{/foreach}}
+        </header>
+
+        <div class="article-content__body gh-content">{{{content}}}</div>
+
+        <!-- Article Footer -->
+        <footer class="article-content__footer">
+          {{#if tags}}
+          <div class="article-content__tags">
+            <span class="article-content__tags-label">Tags:</span>
+            {{#foreach tags}}<a href="{{url}}" rel="tag" class="article-content__tag">#{{name}}</a>{{/foreach}}
+          </div>
+          {{/if}}
+
+          <div class="article-content__share">
+            <span class="article-content__share-label">Share this article:</span>
+            <div class="article-content__share-buttons">
+              <a href="https://www.facebook.com/sharer/sharer.php?u={{encode (url absolute="true")}}" target="_blank" rel="noopener" class="article-content__share-button" aria-label="Share on Facebook">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+              </a>
+              <a href="https://x.com/intent/tweet?url={{encode (url absolute="true")}}&amp;text={{encode title}}" target="_blank" rel="noopener" class="article-content__share-button" aria-label="Share on X">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+              </a>
+              <a href="https://pinterest.com/pin/create/button/?url={{encode (url absolute="true")}}&amp;description={{encode title}}" target="_blank" rel="noopener" class="article-content__share-button" aria-label="Share on Pinterest">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 12a4 4 0 1 1 8 0 4 4 0 0 1-8 0z"/><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10c.9 0 2-.2 2-.8V12a2 2 0 1 0-4 0v2"/></svg>
+              </a>
+              <a href="mailto:?subject={{encode title}}&amp;body={{encode (url absolute="true")}}" class="article-content__share-button" aria-label="Share via Email">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+              </a>
+            </div>
+          </div>
+        </footer>
+
+        <div class="cozy-comments">{{comments}}</div>
+      </main>
+
+      <!-- Sidebar -->
+      <aside class="article-content__sidebar">
+        {{#foreach authors limit="1"}}
+        <div class="sidebar-widget sidebar-widget--author">
+          <h3 class="sidebar-widget__title">About the Author</h3>
+          <div class="sidebar-widget__author-bio">
+            <a href="{{url}}" class="sidebar-widget__author-avatar ph{{#unless profile_image}} cozy-ph{{/unless}}"{{#if profile_image}} style="background-image: url('{{img_url profile_image size="s"}}')"{{/if}} aria-label="{{name}}"></a>
+            <h4 class="sidebar-widget__author-name"><a href="{{url}}">{{name}}</a></h4>
+            {{#if bio}}<p class="sidebar-widget__author-text">{{bio}}</p>{{/if}}
+            <div class="sidebar-widget__author-social cozy-author-links">
+              {{#if website}}<a href="{{website}}" rel="noopener" aria-label="{{name}}'s website" class="sidebar-widget__social-link">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              </a>{{/if}}
+              {{#if twitter}}<a href="{{social_url type="twitter"}}" rel="noopener" aria-label="{{name}} on X" class="sidebar-widget__social-link">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+              </a>{{/if}}
+              {{#if facebook}}<a href="{{social_url type="facebook"}}" rel="noopener" aria-label="{{name}} on Facebook" class="sidebar-widget__social-link">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+              </a>{{/if}}
+            </div>
+          </div>
+        </div>
+        {{/foreach}}
+
+        <!-- Table of Contents -->
+        <div class="sidebar-widget sidebar-widget--toc" data-cozy-toc hidden>
+          <h3 class="sidebar-widget__title">Contents</h3>
+          <nav class="sidebar-widget__toc-list" aria-label="Contents"></nav>
+        </div>
+
+        <!-- Newsletter -->
+        {{#if @site.members_enabled}}
+        <div class="sidebar-widget sidebar-widget--subscribe">
+          <div class="sidebar-widget__subscribe-header">
+            <h3 class="sidebar-widget__subscribe-title">Never Miss an Article</h3>
+            <p class="sidebar-widget__subscribe-desc">Subscribe to our journal and receive thoughtful essays on fashion, craftsmanship, and conscious living.</p>
+          </div>
+          <form class="sidebar-widget__subscribe-form" data-members-form="subscribe">
+            <div class="sidebar-widget__subscribe-field">
+              <label class="cozy-sr" for="cozy-side-email">Email address</label>
+              <input type="email" id="cozy-side-email" data-members-email class="sidebar-widget__subscribe-input" placeholder="Enter your email" required>
+              <button type="submit" class="sidebar-widget__subscribe-btn">
+                <span>Join</span>
+              </button>
+            </div>
+            <p class="cozy-form-msg cozy-form-msg--ok" role="status">Check your inbox to confirm your subscription.</p>
+            <p class="cozy-form-msg cozy-form-msg--err" role="alert">Something went wrong. Please try again.</p>
+          </form>
+        </div>
+        {{/if}}
+      </aside>
+    </div>
+  </div>
+</article>
+
+<!-- ============ RELATED POSTS ============ -->
+{{!-- With a topic: more from it. Without one: the newest stories. --}}
+{{#if primary_tag}}
+{{#get "posts" filter="tags:{{primary_tag.slug}}+id:-{{id}}" limit="4" include="tags,authors" as |more|}}
+{{#if more}}
+<section class="related-articles">
+  <div class="related-articles__container">
+    <header class="related-articles__header">
+      <h2 class="related-articles__title">You May Also Enjoy</h2>
+      <p class="related-articles__subtitle">Continue your journey through our collection of thoughtful essays</p>
+    </header>
+    <div class="related-articles__grid">
+      {{#foreach more}}{{> "related-card"}}{{/foreach}}
+    </div>
+  </div>
+</section>
+{{/if}}
+{{/get}}
+{{else}}
+{{#get "posts" limit="5" include="tags,authors" as |more|}}
+{{#if more.[1]}}
+<section class="related-articles">
+  <div class="related-articles__container">
+    <header class="related-articles__header">
+      <h2 class="related-articles__title">You May Also Enjoy</h2>
+      <p class="related-articles__subtitle">Continue your journey through our collection of thoughtful essays</p>
+    </header>
+    <div class="related-articles__grid">
+      {{#foreach more}}{{#match id ../../id}}{{else}}{{> "related-card"}}{{/match}}{{/foreach}}
+    </div>
+  </div>
+</section>
+{{/if}}
+{{/get}}
+{{/if}}
+
+<!-- ============ BACK TO JOURNAL ============ -->
+<nav class="back-to-journal" aria-label="Back navigation">
+  <div class="back-to-journal__container">
+    {{#get "pages" filter="slug:journal" limit="1" as |journal|}}{{#foreach journal}}<a href="{{url}}" class="back-to-journal__link">{{/foreach}}{{else}}<a href="{{@site.url}}/journal/" class="back-to-journal__link">{{/get}}
+      <svg class="back-to-journal__icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M19 12H5M12 19l-7-7 7-7"/>
+      </svg>
+      <span class="back-to-journal__text">Back to Journal</span>
+    </a>
+  </div>
+</nav>
+{{/post}}

@@ -1,0 +1,39 @@
+{{!< default}}
+{{!-- Every published collection. Data: shop, collections (each with
+     feature_image and product_count). --}}
+<main id="main" class="collection-page">
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <div class="container breadcrumbs__inner">
+    <a class="breadcrumbs__link" href="{{@site.url}}">Home</a>
+    <span class="breadcrumbs__sep">/</span><span class="breadcrumbs__current">Collections</span>
+  </div>
+</nav>
+<section class="categories fy-collections">
+  <div class="container">
+    <div class="section-head">
+      <h1 class="section-head__title">Shop by Category</h1>
+      <p class="section-head__subtitle">Every collection in the shop, ready for the trail.</p>
+    </div>
+    {{#if collections}}
+    <div class="categories__grid">
+      {{#foreach collections}}
+      <a href="{{url}}" class="category-card">
+        {{#if feature_image}}<img class="category-card__img" src="{{feature_image}}" alt="" loading="lazy">{{else}}<span class="category-card__img fy-ph"></span>{{/if}}
+        <div class="category-card__info">
+          <p class="category-card__name">{{title}}</p>
+          <p class="category-card__count">{{plural product_count empty="Coming soon" singular="% Product" plural="% Products"}}</p>
+        </div>
+        <span class="category-card__btn" aria-hidden="true">{{> "icon" name="arrow-up" size="14" stroke="2"}}</span>
+      </a>
+      {{/foreach}}
+    </div>
+    {{else}}
+    <div class="fy-empty">
+      <h2 class="fy-empty__title">No collections yet.</h2>
+      <p class="fy-empty__text">Collections you publish in the store appear here.</p>
+      <a class="btn btn-primary" href="{{shop.url}}">Shop everything</a>
+    </div>
+    {{/if}}
+  </div>
+</section>
+</main>

@@ -1,0 +1,25 @@
+{{!-- One story in the journal list; the first in each list is drawn large. --}}
+<article class="blog-post{{#if @first}} blog-post--featured{{/if}} {{post_class}}">
+  <a href="{{url}}" class="blog-post__media" tabindex="-1" aria-hidden="true">
+    {{#if feature_image}}<img class="blog-post__img" src="{{img_url feature_image size="l"}}" alt="" loading="lazy">{{else}}<span class="blog-post__img fy-ph"></span>{{/if}}
+    {{#if primary_tag}}<div class="blog-post__overlay"><span class="blog-post__category">{{primary_tag.name}}</span></div>{{/if}}
+  </a>
+  <div class="blog-post__content">
+    <div class="blog-post__meta">
+      <time class="blog-post__date" datetime="{{date format="YYYY-MM-DD"}}">{{date format="MMMM D, YYYY"}}</time>
+      <span class="blog-post__sep">•</span>
+      <span class="blog-post__read-time">{{reading_time}}</span>
+    </div>
+    <h2 class="blog-post__title"><a href="{{url}}">{{title}}</a></h2>
+    <p class="blog-post__excerpt">{{excerpt words="32"}}</p>
+    {{#primary_author}}
+    <div class="blog-post__author">
+      {{#if profile_image}}<img class="blog-post__author-avatar" src="{{img_url profile_image size="s"}}" alt="">{{else}}<span class="blog-post__author-avatar fy-ph"></span>{{/if}}
+      <div class="blog-post__author-info">
+        <a class="blog-post__author-name" href="{{url}}">{{name}}</a>
+        {{#if location}}<span class="blog-post__author-role">{{location}}</span>{{/if}}
+      </div>
+    </div>
+    {{/primary_author}}
+  </div>
+</article>

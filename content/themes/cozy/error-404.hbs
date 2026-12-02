@@ -1,0 +1,57 @@
+{{!< default}}
+{{!-- A page that is not there, in Cozy's design. --}}
+<main id="main" class="error-page">
+  <div class="error-page__container">
+    <div class="error-page__visual">
+      {{#get "products" limit="1" filter="featured:true" as |lead|}}
+      {{#foreach lead}}{{#if feature_image}}<img src="{{feature_image}}" alt="">{{/if}}{{/foreach}}
+      {{else}}
+      {{#get "collections" limit="1" filter="product_count:>0" as |room|}}
+      {{#foreach room}}{{#if feature_image}}<img src="{{feature_image}}" alt="">{{/if}}{{/foreach}}
+      {{/get}}
+      {{/get}}
+      <div class="error-page__code">404</div>
+    </div>
+
+    <div class="error-page__content">
+      <h1 class="error-page__title">Page Not Found</h1>
+      <p class="error-page__description">
+        We apologize, but the page you're looking for cannot be found.
+        It may have been moved, deleted, or perhaps there was a temporary error.
+      </p>
+    </div>
+
+    <div class="error-page__actions">
+      <a href="{{@site.url}}" class="error-page__btn error-page__btn--primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+        Return Home
+      </a>
+      {{#if shop.collections_url}}
+      <a href="{{shop.collections_url}}" class="error-page__btn error-page__btn--secondary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7"></rect>
+          <rect x="14" y="3" width="7" height="7"></rect>
+          <rect x="14" y="14" width="7" height="7"></rect>
+          <rect x="3" y="14" width="7" height="7"></rect>
+        </svg>
+        Browse Collections
+      </a>
+      {{/if}}
+    </div>
+
+    {{#if shop.url}}
+    <div class="error-page__helpful-links">
+      <h3 class="error-page__helpful-links-title">Popular Destinations</h3>
+      <div class="error-page__links-grid">
+        <a href="{{shop.url}}?sort=newest" class="error-page__link-item">New Arrivals</a>
+        <a href="{{shop.url}}?sort=best" class="error-page__link-item">Best Sellers</a>
+        {{#get "collections" limit="4" as |quick|}}{{#foreach quick}}<a href="{{url}}" class="error-page__link-item">{{title}}</a>{{/foreach}}{{/get}}
+        {{#get "pages" filter="slug:journal" limit="1" as |journal|}}{{#foreach journal}}<a href="{{url}}" class="error-page__link-item">{{title}}</a>{{/foreach}}{{/get}}
+      </div>
+    </div>
+    {{/if}}
+  </div>
+</main>

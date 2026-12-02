@@ -1,0 +1,24 @@
+{{!< default}}
+{{!-- One writer, in the journal's design. --}}
+<main id="main" class="blog-main">
+{{#author}}
+<section class="author-bio fy-author-hero">
+  <div class="container">
+    <div class="author-bio__inner">
+      {{#if profile_image}}<img class="author-bio__avatar" src="{{img_url profile_image size="s"}}" alt="">{{/if}}
+      <div class="author-bio__content">
+        <h1 class="author-bio__name">{{name}}</h1>
+        <p class="author-bio__role">{{plural ../pagination.total empty="No stories yet" singular="% story" plural="% stories"}}{{#if location}} · {{location}}{{/if}}</p>
+        {{#if bio}}<p class="author-bio__text">{{bio}}</p>{{/if}}
+        <div class="author-bio__social">
+          {{#if website}}<a class="author-bio__social-link" href="{{website}}" rel="noopener" aria-label="Website">{{> "icon" name="arrow-up" size="16" stroke="2"}}</a>{{/if}}
+          {{#if twitter}}<a class="author-bio__social-link" href="{{social_url type="twitter"}}" rel="noopener" aria-label="X">{{> "icon" name="x" size="16" stroke="2"}}</a>{{/if}}
+          {{#if facebook}}<a class="author-bio__social-link" href="{{social_url type="facebook"}}" rel="noopener" aria-label="Facebook">{{> "icon" name="facebook" size="16" stroke="2"}}</a>{{/if}}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{{/author}}
+{{> "journal"}}
+</main>

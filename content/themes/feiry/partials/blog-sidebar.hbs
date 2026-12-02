@@ -1,0 +1,62 @@
+{{!-- The journal's sidebar: site search, topics with counts, recent
+     stories, tags and the newsletter. A widget with nothing to show is
+     left out. --}}
+<aside class="blog-sidebar">
+  <div class="blog-widget">
+    <h3 class="blog-widget__title">Search</h3>
+    <button class="blog-search fy-search-btn" type="button" data-ghost-search>
+      <span class="blog-search__input">Search articles...</span>
+      <span class="blog-search__btn">{{> "icon" name="search" size="18" stroke="2"}}</span>
+    </button>
+  </div>
+
+  {{#get "tags" limit="8" filter="visibility:public" order="count.posts desc" include="count.posts" as |topics|}}
+  {{#if topics}}
+  <div class="blog-widget">
+    <h3 class="blog-widget__title">Categories</h3>
+    <ul class="blog-categories">
+      {{#foreach topics}}<li class="blog-categories__item"><a class="blog-categories__link" href="{{url}}"><span>{{name}}</span><span class="blog-categories__count">{{count.posts}}</span></a></li>{{/foreach}}
+    </ul>
+  </div>
+  {{/if}}
+  {{/get}}
+
+  {{#get "posts" limit="3" as |recent|}}
+  {{#if recent}}
+  <div class="blog-widget">
+    <h3 class="blog-widget__title">Recent Posts</h3>
+    <div class="recent-posts">
+      {{#foreach recent}}
+      <a href="{{url}}" class="recent-post">
+        {{#if feature_image}}<img class="recent-post__img" src="{{img_url feature_image size="s"}}" alt="" loading="lazy">{{else}}<span class="recent-post__img fy-ph"></span>{{/if}}
+        <span class="recent-post__title">{{title}}</span>
+      </a>
+      {{/foreach}}
+    </div>
+  </div>
+  {{/if}}
+  {{/get}}
+
+  {{#get "tags" limit="12" filter="visibility:public" as |cloud|}}
+  {{#if cloud}}
+  <div class="blog-widget">
+    <h3 class="blog-widget__title">Popular Tags</h3>
+    <div class="blog-tags">{{#foreach cloud}}<a class="blog-tag" href="{{url}}">{{slug}}</a>{{/foreach}}</div>
+  </div>
+  {{/if}}
+  {{/get}}
+
+  {{#if @site.members_enabled}}
+  <div class="blog-widget blog-widget--newsletter">
+    <h3 class="blog-widget__title">Newsletter</h3>
+    <p class="blog-widget__text">Get the latest outdoor stories and tips delivered to your inbox.</p>
+    <form class="newsletter-form" data-members-form="subscribe">
+      <label class="fy-sr" for="fy-side-email">Email address</label>
+      <input class="newsletter-form__input" id="fy-side-email" type="email" data-members-email placeholder="Your email address" required>
+      <button class="newsletter-form__btn" type="submit">Subscribe</button>
+      <p class="fy-form-msg fy-form-msg--ok" role="status">Check your inbox to confirm.</p>
+      <p class="fy-form-msg fy-form-msg--err" role="alert">That did not go through. Please try again.</p>
+    </form>
+  </div>
+  {{/if}}
+</aside>

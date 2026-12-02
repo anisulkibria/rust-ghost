@@ -1,0 +1,17 @@
+{{!-- The list and sidebar under every journal banner (older pages, a
+     topic, a writer). Reads the page's own posts and pagination. --}}
+<section class="blog-content">
+  <div class="container">
+    <div class="blog-layout">
+      <div class="blog-posts" data-fy-posts>
+        {{#if posts}}
+        {{#foreach posts}}{{> "post-card"}}{{/foreach}}
+        {{> "pagination"}}
+        {{else}}
+        <div class="fy-empty"><h2 class="fy-empty__title">No stories here yet.</h2><p class="fy-empty__text">The first one is on its way.</p></div>
+        {{/if}}
+      </div>
+      {{> "blog-sidebar"}}
+    </div>
+  </div>
+</section>

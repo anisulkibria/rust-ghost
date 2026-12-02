@@ -1,0 +1,170 @@
+{{!< default}}
+{{!-- One collection, in Cozy's design: breadcrumb, a full-width banner,
+     then a filter rail beside the product grid. Data: shop, collection,
+     products, collections (each with `current`), query, sort, sorts,
+     total, pagination (page, pages, prev_url, next_url). --}}
+<main id="main" class="cozy-collection">
+
+<!-- ============ BREADCRUMB ============ -->
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <div class="breadcrumb__container container">
+    <a class="breadcrumb__link" href="{{@site.url}}">Home</a>
+    <span class="breadcrumb__separator">/</span>
+    {{#if shop.collections_url}}<a class="breadcrumb__link" href="{{shop.collections_url}}">Collections</a>
+    <span class="breadcrumb__separator">/</span>{{/if}}
+    <span class="breadcrumb__current">{{collection.title}}</span>
+  </div>
+</nav>
+
+<!-- ============ COLLECTION HERO ============ -->
+<section class="collection-hero{{#unless collection.feature_image}} collection-hero--plain{{/unless}}">
+  <div class="collection-hero__bg">
+    {{#if collection.feature_image}}<img src="{{collection.feature_image}}" alt="{{collection.title}}" loading="lazy">{{/if}}
+    <div class="collection-hero__overlay"></div>
+  </div>
+  <div class="container">
+    <div class="collection-hero__content">
+      <span class="collection-hero__season">{{@custom.essential_season}}</span>
+      <h1 class="collection-hero__title">{{collection.title}}</h1>
+      {{#if collection.description}}<p class="collection-hero__subtitle">{{collection.description}}</p>{{/if}}
+      <div class="collection-hero__stats">
+        <span class="collection-hero__stat">{{plural total empty="Coming soon" singular="% piece" plural="% pieces"}}</span>
+        {{#if collection.feature_image}}<span class="collection-hero__divider">•</span>
+        <span class="collection-hero__stat">Curated Edit</span>{{/if}}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ COLLECTION PAGE ============ -->
+<section class="collection-page">
+  <div class="container">
+    <div class="collection-page__layout">
+
+      <!-- Filters Sidebar -->
+      <aside class="collection-page__filters" data-cozy-filters data-currency="{{shop.currency}}">
+        <div class="filters__header">
+          <h3 class="filters__title">Filters</h3>
+          <a class="filters__clear" href="{{collection.url}}">Clear All</a>
+        </div>
+
+        <!-- Category Filter -->
+        <div class="filters__group">
+          <button type="button" class="filters__toggle filters__toggle--active" data-filter="category" aria-expanded="true" aria-controls="filter-category">
+            <span>Category</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          <div class="filters__options filters__options--active" id="filter-category">
+            {{#foreach collections}}
+            <label class="filters__option">
+              <input type="checkbox" data-cozy-collection="{{url}}"{{#if current}} checked{{/if}}>
+              <span>{{title}}</span>
+            </label>
+            {{/foreach}}
+          </div>
+        </div>
+
+        <!-- Availability Filter -->
+        <div class="filters__group">
+          <button type="button" class="filters__toggle" data-filter="availability" aria-expanded="false" aria-controls="filter-availability">
+            <span>Availability</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          <div class="filters__options" id="filter-availability">
+            <label class="filters__option">
+              <input type="checkbox" data-cozy-filter="availability" value="in" checked>
+              <span>In Stock</span>
+            </label>
+            <label class="filters__option">
+              <input type="checkbox" data-cozy-filter="availability" value="out" checked>
+              <span>Out of Stock</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Price Filter -->
+        <div class="filters__group">
+          <button type="button" class="filters__toggle" data-filter="price" aria-expanded="false" aria-controls="filter-price">
+            <span>Price</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          <div class="filters__options" id="filter-price">
+            <label class="filters__option"><input type="checkbox" data-cozy-filter="price" value="0-100"><span>Under $100</span></label>
+            <label class="filters__option"><input type="checkbox" data-cozy-filter="price" value="100-200"><span>$100 - $200</span></label>
+            <label class="filters__option"><input type="checkbox" data-cozy-filter="price" value="200-300"><span>$200 - $300</span></label>
+            <label class="filters__option"><input type="checkbox" data-cozy-filter="price" value="300-500"><span>$300 - $500</span></label>
+            <label class="filters__option"><input type="checkbox" data-cozy-filter="price" value="500-"><span>$500+</span></label>
+          </div>
+        </div>
+
+        <!-- Sort Filter -->
+        <div class="filters__group">
+          <button type="button" class="filters__toggle" data-filter="sort" aria-expanded="false" aria-controls="filter-sort">
+            <span>Sort by</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          <div class="filters__options" id="filter-sort">
+            {{#foreach sorts}}
+            <label class="filters__option">
+              <input type="radio" name="cozy-sort" value="{{value}}" data-cozy-sort{{#if selected}} checked{{/if}}>
+              <span>{{label}}</span>
+            </label>
+            {{/foreach}}
+          </div>
+        </div>
+      </aside>
+
+      <!-- Product Grid Section -->
+      <div class="collection-page__main">
+        <form method="get" action="{{collection.url}}" class="collection-page__toolbar" data-cozy-toolbar>
+          {{#if query}}<input type="hidden" name="q" value="{{query}}">{{/if}}
+          <div class="toolbar__count"><span data-cozy-count data-noun="piece">{{plural total empty="No pieces here yet" singular="% piece" plural="% pieces"}}</span></div>
+          <div class="toolbar__sort">
+            <label class="toolbar__sort-label" for="sort-select">Sort by:</label>
+            <select class="toolbar__sort-select" id="sort-select" name="sort" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
+              {{#foreach sorts}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/foreach}}
+            </select>
+            <noscript><button type="submit" class="filters__clear">Sort</button></noscript>
+          </div>
+        </form>
+
+        {{#if products}}
+        <div class="collection-page__grid" data-cozy-grid>
+          {{#foreach products}}{{> "product-card" add=../shop.add_url}}{{/foreach}}
+        </div>
+        <p class="toolbar__count" data-cozy-nomatch hidden>No pieces match those filters. Try widening them.</p>
+
+        {{#match pagination.pages ">" 1}}
+        <div class="collection-page__pagination">
+          {{#if pagination.prev_url}}<a href="{{pagination.prev_url}}" class="pagination__btn pagination__btn--prev" aria-label="Previous page">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+          </a>{{/if}}
+          <span class="pagination__link pagination__link--active">{{pagination.page}}</span>
+          <span class="pagination__ellipsis">of {{pagination.pages}}</span>
+          {{#if pagination.next_url}}<a href="{{pagination.next_url}}" class="pagination__btn pagination__btn--next" aria-label="Next page">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+          </a>{{/if}}
+        </div>
+        {{/match}}
+        {{else}}
+        <div class="cozy-empty">
+          <h2 class="cozy-empty__title">This collection is still being styled.</h2>
+          <p class="cozy-empty__text">New pieces are on their way. Browse everything in the boutique meanwhile.</p>
+          <a class="cozy-empty__btn" href="{{shop.url}}">Shop Everything</a>
+        </div>
+        {{/if}}
+      </div>
+
+    </div>
+  </div>
+</section>
+
+</main>

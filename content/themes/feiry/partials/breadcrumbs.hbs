@@ -1,0 +1,20 @@
+{{!-- Breadcrumbs: Home / (Shop) / (collection) / here. Reads the page's own
+     shop, collection and product data; on journal pages it shows Home. --}}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <div class="container breadcrumbs__inner">
+    <a class="breadcrumbs__link" href="{{@site.url}}">Home</a>
+    {{#if product}}
+    <span class="breadcrumbs__sep">/</span><a class="breadcrumbs__link" href="{{shop.url}}">Shop</a>
+    {{#if collection}}<span class="breadcrumbs__sep">/</span><a class="breadcrumbs__link" href="{{collection.url}}">{{collection.title}}</a>{{/if}}
+    <span class="breadcrumbs__sep">/</span><span class="breadcrumbs__current">{{product.title}}</span>
+    {{else if collection}}
+    <span class="breadcrumbs__sep">/</span><a class="breadcrumbs__link" href="{{shop.collections_url}}">Collections</a>
+    <span class="breadcrumbs__sep">/</span><span class="breadcrumbs__current">{{collection.title}}</span>
+    {{else if query}}
+    <span class="breadcrumbs__sep">/</span><a class="breadcrumbs__link" href="{{shop.url}}">Shop</a>
+    <span class="breadcrumbs__sep">/</span><span class="breadcrumbs__current">Search</span>
+    {{else}}
+    <span class="breadcrumbs__sep">/</span><span class="breadcrumbs__current">Shop</span>
+    {{/if}}
+  </div>
+</nav>

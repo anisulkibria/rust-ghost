@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search — Feiry</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="search-styles.css">
+</head>
+<body>
+
+  <!-- ============ WOODY TOPBAR ============ -->
+  <div class="topbar">
+    <div class="container topbar__inner">
+      <p class="topbar__promo">
+        <span class="topbar__promo-arrow">&lsaquo;</span>
+        30 days easy and hassle-free returns
+        <span class="topbar__promo-arrow">&rsaquo;</span>
+      </p>
+      <button class="topbar__close" aria-label="Close announcement">&times;</button>
+    </div>
+  </div>
+
+  <!-- ============ WOODY UTILITY BAR ============ -->
+  <div class="utilbar">
+    <div class="container utilbar__inner">
+      <div class="utilbar__stats">
+        <span class="utilbar__stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>100K</span>
+        <span class="utilbar__stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg>40K</span>
+        <span class="utilbar__stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 3a10.9 10.9 0 0 1-3.14 1.53A4.48 4.48 0 0 0 12 8v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"/></svg>19K</span>
+        <span class="utilbar__stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33 2.78 2.78 0 0 0 1.94 2C5.12 19.5 12 19.5 12 19.5s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.29 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/></svg>12K</span>
+      </div>
+      <div class="utilbar__locale">
+        <span class="utilbar__flag">🇬🇧</span>
+        <span>English</span>
+        <span>$ USD</span>
+      </div>
+      <div class="utilbar__links">
+        <a class="utilbar__link" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>My Orders</a>
+        <a class="utilbar__link" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 4v4h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Shipping Info</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ WOODY HEADER ============ -->
+  <header class="header">
+    <div class="container header__inner">
+      <a class="header__logo" href="index.html">Feiry<span class="header__logo-dot">.</span></a>
+
+      <form class="search" action="search.html" role="search">
+        <button class="search__category" type="button">All <span class="nav__caret">▾</span></button>
+        <input class="search__input" type="search" placeholder="Search here..." name="q">
+        <button class="search__submit" type="submit" aria-label="Search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </button>
+      </form>
+
+      <div class="header__actions">
+        <a class="action" href="login.html">
+          <svg class="action__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span class="action__label">
+            <span class="action__title">Account</span>
+            <span class="action__sub">Login / Register</span>
+          </span>
+        </a>
+        <a class="action" href="#">
+          <svg class="action__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <span class="action__label">
+            <span class="action__title">Wishlist</span>
+            <span class="action__sub">Your wishlist</span>
+          </span>
+        </a>
+        <a class="action" href="#">
+          <svg class="action__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          <span class="action__label">
+            <span class="action__title">Compare</span>
+            <span class="action__sub">Product Compare</span>
+          </span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ MOBILE MENU BUTTON ============ -->
+  <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle menu" aria-expanded="false">
+    <span class="hamburger">
+      <span class="hamburger__line"></span>
+      <span class="hamburger__line"></span>
+      <span class="hamburger__line"></span>
+    </span>
+  </button>
+
+  <!-- ============ MOBILE MENU OVERLAY ============ -->
+  <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
+    <div class="mobile-menu__overlay" id="mobileMenuOverlay"></div>
+    <div class="mobile-menu__panel">
+      <button class="mobile-menu__close" id="mobileMenuClose" aria-label="Close menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <nav class="mobile-menu__nav">
+        <ul class="mobile-menu__list">
+          <li class="mobile-menu__item"><a class="mobile-menu__link" href="#">Shop</a></li>
+          <li class="mobile-menu__item"><a class="mobile-menu__link" href="#">Mega Menu</a></li>
+          <li class="mobile-menu__item"><a class="mobile-menu__link" href="#">Dropdown</a></li>
+          <li class="mobile-menu__item"><a class="mobile-menu__link" href="#">Demos</a></li>
+          <li class="mobile-menu__item"><a class="mobile-menu__link mobile-menu__link--highlight" href="#">SALE -15%</a></li>
+        </ul>
+        <ul class="mobile-menu__list mobile-menu__list--secondary">
+          <li class="mobile-menu__item"><a class="mobile-menu__link" href="#">About Us</a></li>
+          <li class="mobile-menu__item"><a class="mobile-menu__link" href="#">FAQ</a></li>
+          <li class="mobile-menu__item"><a class="mobile-menu__link" href="#">Contact</a></li>
+          <li class="mobile-menu__item"><a class="mobile-menu__link" href="#">Blog</a></li>
+        </ul>
+        <div class="mobile-menu__cart">
+          <a class="mobile-menu__cart-link" href="cart.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            <span>Cart: 0 item(s) - $0.00</span>
+          </a>
+        </div>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ============ WOODY NAV ============ -->
+  <nav class="nav">
+    <div class="container nav__inner">
+      <ul class="nav__menu">
+        <li class="nav__item"><a class="nav__link" href="#">Shop <span class="nav__caret">▾</span></a></li>
+        <li class="nav__item"><a class="nav__link" href="#">Mega Menu <span class="nav__caret">▾</span></a></li>
+        <li class="nav__item"><a class="nav__link" href="#">Dropdown <span class="nav__caret">▾</span></a></li>
+        <li class="nav__item"><a class="nav__link" href="#">Demos <span class="nav__caret">▾</span></a></li>
+        <li class="nav__item"><a class="nav__link" href="#">SALE <span class="nav__badge">-15%</span></a></li>
+      </ul>
+      <ul class="nav__secondary">
+        <li class="nav__item"><a class="nav__link" href="#">About Us</a></li>
+        <li class="nav__item"><a class="nav__link" href="#">FAQ</a></li>
+        <li class="nav__item"><a class="nav__link" href="#">Contact</a></li>
+        <li class="nav__item"><a class="nav__link" href="#">Blog</a></li>
+      </ul>
+      <a class="nav__cart" href="cart.html">
+        0 item(s) - $0.00
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+      </a>
+    </div>
+  </nav>
+
+  <!-- Breadcrumb -->
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <div class="container breadcrumbs__inner">
+      <a class="breadcrumbs__link" href="index.html">Home</a>
+      <span class="breadcrumbs__sep">/</span>
+      <span class="breadcrumbs__current">Search</span>
+    </div>
+  </nav>
+
+  <!-- Main Search Container -->
+  <main class="search-container">
+
+    <!-- Search Header -->
+    <header class="search-header">
+      <h1 class="search-title">
+        <span class="search-title__line">Discover Your</span>
+        <span class="search-title__line search-title__line--accent">Perfect Style</span>
+      </h1>
+      <p class="search-subtitle">Explore our curated collection of timeless pieces</p>
+    </header>
+
+    <!-- Search Input Area -->
+    <section class="search-input-area">
+      <div class="search-wrapper">
+        <form class="search-form" id="searchForm">
+          <div class="search-input-container">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="m21 21-4.35-4.35"/>
+            </svg>
+            <input
+              type="search"
+              class="search-input"
+              placeholder="What are you looking for?"
+              id="searchInput"
+              autocomplete="off"
+            >
+            <button type="button" class="search-clear" id="searchClear" aria-label="Clear">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+          <button type="submit" class="search-submit">
+            <span>Search</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+
+      <!-- Search Suggestions -->
+      <div class="search-suggestions" id="searchSuggestions">
+        <div class="suggestions-header">
+          <span class="suggestions-title">Popular Searches</span>
+        </div>
+        <div class="suggestions-tags">
+          <button class="suggestion-tag">Summer Dresses</button>
+          <button class="suggestion-tag">Leather Bags</button>
+          <button class="suggestion-tag">Silk Scarves</button>
+          <button class="suggestion-tag">Oxford Shoes</button>
+          <button class="suggestion-tag">Minimal Watch</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Content Layout -->
+    <div class="content-layout">
+
+      <!-- Filters Sidebar -->
+      <aside class="filters-sidebar">
+        <div class="filters-header">
+          <h2 class="filters-title">Refine</h2>
+          <button class="filters-clear" id="filtersClear">Clear All</button>
+        </div>
+
+        <!-- Price Filter -->
+        <div class="filter-section filter-section--open">
+          <button class="filter-toggle" data-filter="price">
+            <span>Price Range</span>
+            <svg class="filter-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          <div class="filter-content" id="filter-price">
+            <div class="price-slider-container">
+              <input type="range" min="0" max="1000" value="500" class="price-slider" id="priceSlider">
+              <div class="price-display">
+                <span class="price-label">From $0 to</span>
+                <span class="price-value" id="priceValue">$500</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Categories Filter -->
+        <div class="filter-section filter-section--open">
+          <button class="filter-toggle" data-filter="categories">
+            <span>Categories</span>
+            <svg class="filter-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          <div class="filter-content" id="filter-categories">
+            <ul class="checkbox-list">
+              <li>
+                <label class="checkbox-item">
+                  <input type="checkbox" name="category" value="clothing">
+                  <span class="checkbox-box"></span>
+                  <span class="checkbox-label">Clothing</span>
+                  <span class="checkbox-count">245</span>
+                </label>
+              </li>
+              <li>
+                <label class="checkbox-item">
+                  <input type="checkbox" name="category" value="accessories">
+                  <span class="checkbox-box"></span>
+                  <span class="checkbox-label">Accessories</span>
+                  <span class="checkbox-count">128</span>
+                </label>
+              </li>
+              <li>
+                <label class="checkbox-item">
+                  <input type="checkbox" name="category" value="shoes">
+                  <span class="checkbox-box"></span>
+                  <span class="checkbox-label">Shoes</span>
+                  <span class="checkbox-count">86</span>
+                </label>
+              </li>
+              <li>
+                <label class="checkbox-item">
+                  <input type="checkbox" name="category" value="bags">
+                  <span class="checkbox-box"></span>
+                  <span class="checkbox-label">Bags</span>
+                  <span class="checkbox-count">52</span>
+                </label>
+              </li>
+              <li>
+                <label class="checkbox-item">
+                  <input type="checkbox" name="category" value="jewelry">
+                  <span class="checkbox-box"></span>
+                  <span class="checkbox-label">Jewelry</span>
+                  <span class="checkbox-count">34</span>
+                </label>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Colors Filter -->
+        <div class="filter-section filter-section--open">
+          <button class="filter-toggle" data-filter="colors">
+            <span>Colors</span>
+            <svg class="filter-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          <div class="filter-content" id="filter-colors">
+            <ul class="color-list">
+              <li>
+                <label class="color-swatch">
+                  <input type="checkbox" name="color" value="black">
+                  <span class="color-dot" style="background: #1A1A1A;"></span>
+                  <span class="color-name">Black</span>
+                </label>
+              </li>
+              <li>
+                <label class="color-swatch">
+                  <input type="checkbox" name="color" value="white">
+                  <span class="color-dot" style="background: #FFFFFF; border-color: #E5E5E5;"></span>
+                  <span class="color-name">White</span>
+                </label>
+              </li>
+              <li>
+                <label class="color-swatch">
+                  <input type="checkbox" name="color" value="navy">
+                  <span class="color-dot" style="background: #1E2A3A;"></span>
+                  <span class="color-name">Navy</span>
+                </label>
+              </li>
+              <li>
+                <label class="color-swatch">
+                  <input type="checkbox" name="color" value="camel">
+                  <span class="color-dot" style="background: #C4A77D;"></span>
+                  <span class="color-name">Camel</span>
+                </label>
+              </li>
+              <li>
+                <label class="color-swatch">
+                  <input type="checkbox" name="color" value="burgundy">
+                  <span class="color-dot" style="background: #7A2A3A;"></span>
+                  <span class="color-name">Burgundy</span>
+                </label>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Size Filter -->
+        <div class="filter-section filter-section--open">
+          <button class="filter-toggle" data-filter="size">
+            <span>Size</span>
+            <svg class="filter-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          <div class="filter-content" id="filter-size">
+            <div class="size-grid">
+              <button type="button" class="size-btn">XS</button>
+              <button type="button" class="size-btn">S</button>
+              <button type="button" class="size-btn">M</button>
+              <button type="button" class="size-btn">L</button>
+              <button type="button" class="size-btn">XL</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Results Area -->
+      <div class="results-area">
+
+        <!-- Results Header -->
+        <div class="results-header">
+          <p class="results-count">Showing <strong>1-12</strong> of <strong>545</strong> pieces</p>
+          <div class="results-sort">
+            <label for="sortSelect" class="sort-label">Sort by</label>
+            <select id="sortSelect" class="sort-select">
+              <option value="relevance">Relevance</option>
+              <option value="newest">Newest</option>
+              <option value="price-low">Price: Low to High</option>
+              <option value="price-high">Price: High to Low</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Active Filters -->
+        <div class="active-filters" id="activeFilters">
+          <span class="active-filters-label">Active filters:</span>
+          <div class="active-tags" id="activeTags"></div>
+          <button class="active-clear">Clear all</button>
+        </div>
+
+        <!-- Products Grid -->
+        <div class="products-grid">
+
+          <!-- Product 1 -->
+          <article class="product-card">
+            <a href="product.html" class="product-media">
+              <div class="product-badges">
+                <span class="product-badge product-badge--new">New</span>
+              </div>
+              <img
+                class="product-img"
+                src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?w=600&q=85&auto=format&fit=crop"
+                alt="Summer Wrap Dress"
+                loading="lazy"
+              >
+              <button class="product-wishlist" aria-label="Add to wishlist">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                </svg>
+              </button>
+            </a>
+            <div class="product-info">
+              <h3 class="product-title">
+                <a href="product.html">Summer Wrap Dress</a>
+              </h3>
+              <div class="product-meta">
+                <div class="product-rating" aria-label="Rated 5 out of 5">
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="rating-count">(42)</span>
+                </div>
+                <p class="product-price">$89.00</p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Product 2 -->
+          <article class="product-card">
+            <a href="product.html" class="product-media">
+              <img
+                class="product-img"
+                src="https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=600&q=85&auto=format&fit=crop"
+                alt="Linen Trousers"
+                loading="lazy"
+              >
+              <button class="product-wishlist" aria-label="Add to wishlist">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                </svg>
+              </button>
+            </a>
+            <div class="product-info">
+              <h3 class="product-title">
+                <a href="product.html">Linen Trousers</a>
+              </h3>
+              <div class="product-meta">
+                <div class="product-rating" aria-label="Rated 4 out of 5">
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star">★</span>
+                  <span class="rating-count">(28)</span>
+                </div>
+                <p class="product-price">$95.00</p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Product 3 -->
+          <article class="product-card">
+            <a href="product.html" class="product-media">
+              <div class="product-badges">
+                <span class="product-badge product-badge--sale">-15%</span>
+              </div>
+              <img
+                class="product-img"
+                src="https://images.unsplash.com/photo-1566174053879-31528523f8ae?w=600&q=85&auto=format&fit=crop"
+                alt="Silk Scarf"
+                loading="lazy"
+              >
+              <button class="product-wishlist" aria-label="Add to wishlist">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                </svg>
+              </button>
+            </a>
+            <div class="product-info">
+              <h3 class="product-title">
+                <a href="product.html">Silk Scarf Floral</a>
+              </h3>
+              <div class="product-meta">
+                <div class="product-rating" aria-label="Rated 5 out of 5">
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="rating-count">(18)</span>
+                </div>
+                <p class="product-price">
+                  <span class="price-sale">$42.50</span>
+                  <span class="price-original">$50.00</span>
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Product 4 -->
+          <article class="product-card">
+            <a href="product.html" class="product-media">
+              <img
+                class="product-img"
+                src="https://images.unsplash.com/photo-1584370848010-d7fe6bc767ec?w=600&q=85&auto=format&fit=crop"
+                alt="Canvas Tote Bag"
+                loading="lazy"
+              >
+              <button class="product-wishlist" aria-label="Add to wishlist">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                </svg>
+              </button>
+            </a>
+            <div class="product-info">
+              <h3 class="product-title">
+                <a href="product.html">Canvas Tote Bag</a>
+              </h3>
+              <div class="product-meta">
+                <div class="product-rating" aria-label="Rated 4 out of 5">
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star">★</span>
+                  <span class="rating-count">(35)</span>
+                </div>
+                <p class="product-price">$35.00</p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Product 5 -->
+          <article class="product-card">
+            <a href="product.html" class="product-media">
+              <div class="product-badges">
+                <span class="product-badge product-badge--limited">Limited</span>
+              </div>
+              <img
+                class="product-img"
+                src="https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=600&q=85&auto=format&fit=crop"
+                alt="Oxford Leather Shoes"
+                loading="lazy"
+              >
+              <button class="product-wishlist" aria-label="Add to wishlist">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                </svg>
+              </button>
+            </a>
+            <div class="product-info">
+              <h3 class="product-title">
+                <a href="product.html">Oxford Leather Shoes</a>
+              </h3>
+              <div class="product-meta">
+                <div class="product-rating" aria-label="Rated 5 out of 5">
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="rating-count">(51)</span>
+                </div>
+                <p class="product-price">$165.00</p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Product 6 -->
+          <article class="product-card">
+            <a href="product.html" class="product-media">
+              <img
+                class="product-img"
+                src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=85&auto=format&fit=crop"
+                alt="Classic Watch"
+                loading="lazy"
+              >
+              <button class="product-wishlist" aria-label="Add to wishlist">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                </svg>
+              </button>
+            </a>
+            <div class="product-info">
+              <h3 class="product-title">
+                <a href="product.html">Classic Watch</a>
+              </h3>
+              <div class="product-meta">
+                <div class="product-rating" aria-label="Rated 5 out of 5">
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="rating-count">(67)</span>
+                </div>
+                <p class="product-price">$225.00</p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Product 7 -->
+          <article class="product-card">
+            <a href="product.html" class="product-media">
+              <img
+                class="product-img"
+                src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&q=85&auto=format&fit=crop"
+                alt="Leather Belt"
+                loading="lazy"
+              >
+              <button class="product-wishlist" aria-label="Add to wishlist">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                </svg>
+              </button>
+            </a>
+            <div class="product-info">
+              <h3 class="product-title">
+                <a href="product.html">Leather Belt</a>
+              </h3>
+              <div class="product-meta">
+                <div class="product-rating" aria-label="Rated 4 out of 5">
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star">★</span>
+                  <span class="rating-count">(23)</span>
+                </div>
+                <p class="product-price">$45.00</p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Product 8 -->
+          <article class="product-card">
+            <a href="product.html" class="product-media">
+              <img
+                class="product-img"
+                src="https://images.unsplash.com/photo-1551028719-00167b16eac5?w=600&q=85&auto=format&fit=crop"
+                alt="Leather Wallet"
+                loading="lazy"
+              >
+              <button class="product-wishlist" aria-label="Add to wishlist">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                </svg>
+              </button>
+            </a>
+            <div class="product-info">
+              <h3 class="product-title">
+                <a href="product.html">Leather Wallet</a>
+              </h3>
+              <div class="product-meta">
+                <div class="product-rating" aria-label="Rated 5 out of 5">
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="star filled">★</span>
+                  <span class="rating-count">(39)</span>
+                </div>
+                <p class="product-price">$58.00</p>
+              </div>
+            </div>
+          </article>
+
+        </div>
+
+        <!-- Pagination -->
+        <nav class="pagination">
+          <button type="button" class="pagination-btn pagination-btn--prev" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+          </button>
+          <div class="pagination-numbers">
+            <button type="button" class="pagination-num pagination-num--active">1</button>
+            <button type="button" class="pagination-num">2</button>
+            <button type="button" class="pagination-num">3</button>
+            <span class="pagination-ellipsis">...</span>
+            <button type="button" class="pagination-num">45</button>
+          </div>
+          <button type="button" class="pagination-btn pagination-btn--next">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </button>
+        </nav>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ============ WOODY FOOTER ============ -->
+  <footer class="footer">
+    <div class="container footer__grid">
+      <div class="footer__col">
+        <a class="footer__logo" href="#">Feiry<span class="header__logo-dot">.</span></a>
+        <div class="footer__contact">
+          <span class="footer__contact-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>123 Main Str, London, UK</span>
+          <span class="footer__contact-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>1.800.555.8899</span>
+          <a class="footer__contact-item footer__link" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>Contact Us</a>
+        </div>
+        <div class="footer__social">
+          <a class="footer__social-link" href="#" aria-label="Facebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></a>
+          <a class="footer__social-link" href="#" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg></a>
+          <a class="footer__social-link" href="#" aria-label="X"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l16 16M20 4L4 20"/></svg></a>
+          <a class="footer__social-link" href="#" aria-label="TikTok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12a4 4 0 1 0 4 4V4c.5 2.5 2.5 4.5 5 5"/></svg></a>
+          <a class="footer__social-link" href="#" aria-label="YouTube"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33 2.78 2.78 0 0 0 1.94 2C5.12 19.5 12 19.5 12 19.5s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.29 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/></svg></a>
+        </div>
+      </div>
+
+      <div class="footer__col">
+        <h3 class="footer__heading">About Us</h3>
+        <ul class="footer__links">
+          <li><a class="footer__link" href="#">About Us</a></li>
+          <li><a class="footer__link" href="#">Blog</a></li>
+          <li><a class="footer__link" href="#">FAQ</a></li>
+          <li><a class="footer__link" href="#">Privacy Policy</a></li>
+          <li><a class="footer__link" href="#">Terms &amp; Conditions</a></li>
+        </ul>
+      </div>
+
+      <div class="footer__col">
+        <h3 class="footer__heading">My Account</h3>
+        <ul class="footer__links">
+          <li><a class="footer__link" href="#">Login</a></li>
+          <li><a class="footer__link" href="#">Order History</a></li>
+          <li><a class="footer__link" href="#">Affiliates</a></li>
+          <li><a class="footer__link" href="#">Newsletter</a></li>
+          <li><a class="footer__link" href="#">Gift Certificate</a></li>
+          <li><a class="footer__link" href="#">Returns</a></li>
+        </ul>
+      </div>
+
+      <div class="footer__col">
+        <h3 class="footer__heading">Customer Service</h3>
+        <ul class="footer__links">
+          <li><a class="footer__link" href="#">Contact Us</a></li>
+          <li><a class="footer__link" href="#">Store Locations</a></li>
+          <li><a class="footer__link" href="#">Our Brands</a></li>
+          <li><a class="footer__link" href="#">Site Map</a></li>
+          <li><a class="footer__link" href="#">Delivery Information</a></li>
+          <li><a class="footer__link" href="#">Unlimited Links</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <div class="container footer__bottom-inner">
+        <p class="footer__copy">© Copyright 2026, Your Store. All Rights Reserved.</p>
+        <div class="footer__payments">
+          <span class="footer__payment">VISA</span>
+          <span class="footer__payment">MC</span>
+          <span class="footer__payment">AMEX</span>
+          <span class="footer__payment">PayPal</span>
+          <span class="footer__payment">GPay</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Search Input Functionality
+    const searchInput = document.getElementById('searchInput');
+    const searchClear = document.getElementById('searchClear');
+    const searchSuggestions = document.getElementById('searchSuggestions');
+
+    searchInput.addEventListener('input', () => {
+      if (searchInput.value.length > 0) {
+        searchClear.classList.add('search-clear--visible');
+        searchSuggestions.classList.add('search-suggestions--visible');
+      } else {
+        searchClear.classList.remove('search-clear--visible');
+        searchSuggestions.classList.remove('search-suggestions--visible');
+      }
+    });
+
+    searchClear.addEventListener('click', () => {
+      searchInput.value = '';
+      searchClear.classList.remove('search-clear--visible');
+      searchSuggestions.classList.remove('search-suggestions--visible');
+      searchInput.focus();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.search-input-area')) {
+        searchSuggestions.classList.remove('search-suggestions--visible');
+      }
+    });
+
+    // Filter Toggles
+    const filterToggles = document.querySelectorAll('.filter-toggle');
+    filterToggles.forEach(toggle => {
+      toggle.addEventListener('click', () => {
+        const section = toggle.closest('.filter-section');
+        const content = section.querySelector('.filter-content');
+        const caret = toggle.querySelector('.filter-caret');
+
+        section.classList.toggle('filter-section--open');
+        content.style.maxHeight = section.classList.contains('filter-section--open')
+          ? content.scrollHeight + 'px'
+          : '0';
+        caret.style.transform = section.classList.contains('filter-section--open')
+          ? 'rotate(0deg)'
+          : 'rotate(-90deg)';
+      });
+    });
+
+    // Initialize filter content heights
+    document.querySelectorAll('.filter-section--open .filter-content').forEach(content => {
+      content.style.maxHeight = content.scrollHeight + 'px';
+    });
+
+    // Size Buttons
+    const sizeBtns = document.querySelectorAll('.size-btn');
+    sizeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        btn.classList.toggle('size-btn--active');
+        updateActiveFilters();
+      });
+    });
+
+    // Price Slider
+    const priceSlider = document.getElementById('priceSlider');
+    const priceValue = document.getElementById('priceValue');
+
+    if (priceSlider && priceValue) {
+      priceSlider.addEventListener('input', () => {
+        priceValue.textContent = '$' + priceSlider.value;
+      });
+    }
+
+    // Suggestion Tags Click
+    const suggestionTags = document.querySelectorAll('.suggestion-tag');
+    suggestionTags.forEach(tag => {
+      tag.addEventListener('click', () => {
+        searchInput.value = tag.textContent;
+        searchClear.classList.add('search-clear--visible');
+        searchSuggestions.classList.remove('search-suggestions--visible');
+        document.getElementById('searchForm').dispatchEvent(new Event('submit'));
+      });
+    });
+
+    // Update Active Filters Display
+    function updateActiveFilters() {
+      const activeTags = document.getElementById('activeTags');
+      const activeFilters = document.getElementById('activeFilters');
+      const checkboxes = document.querySelectorAll('input[type="checkbox"]:checked');
+      const activeSizes = document.querySelectorAll('.size-btn--active');
+
+      let tagsHTML = '';
+
+      checkboxes.forEach(cb => {
+        const label = cb.closest('.checkbox-item, .color-swatch')?.querySelector('.checkbox-label, .color-name')?.textContent || cb.value;
+        tagsHTML += `<button class="active-tag" data-type="checkbox" data-value="${cb.value}">${label}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>`;
+      });
+
+      activeSizes.forEach(btn => {
+        tagsHTML += `<button class="active-tag" data-type="size" data-value="${btn.textContent}">${btn.textContent}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>`;
+      });
+
+      activeTags.innerHTML = tagsHTML;
+
+      if (tagsHTML || activeSizes.length > 0) {
+        activeFilters.style.display = 'flex';
+
+        // Add remove functionality
+        activeTags.querySelectorAll('.active-tag').forEach(tag => {
+          tag.addEventListener('click', () => {
+            tag.remove();
+            if (activeTags.children.length === 0) {
+              activeFilters.style.display = 'none';
+            }
+          });
+        });
+      } else {
+        activeFilters.style.display = 'none';
+      }
+    }
+
+    // Clear All Filters
+    document.getElementById('filtersClear')?.addEventListener('click', () => {
+      document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+      document.querySelectorAll('.size-btn--active').forEach(btn => btn.classList.remove('size-btn--active'));
+      document.getElementById('activeFilters').style.display = 'none';
+      document.getElementById('activeTags').innerHTML = '';
+      if (priceSlider) {
+        priceSlider.value = 500;
+        priceValue.textContent = '$500';
+      }
+    });
+
+    document.querySelector('.active-clear')?.addEventListener('click', () => {
+      document.getElementById('filtersClear')?.click();
+    });
+
+    // Topbar Close
+    const topbarClose = document.querySelector('.topbar__close');
+    const topbar = document.querySelector('.topbar');
+
+    if (topbarClose && topbar) {
+      topbarClose.addEventListener('click', () => {
+        topbar.style.display = 'none';
+      });
+    }
+
+    // Mobile Menu Toggle
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    const mobileMenuOverlay = document.getElementById('mobileMenuOverlay');
+    const mobileMenuClose = document.getElementById('mobileMenuClose');
+
+    function openMenu() {
+      mobileMenu.classList.add('mobile-menu--open');
+      mobileMenu.setAttribute('aria-hidden', 'false');
+      mobileMenuBtn.setAttribute('aria-expanded', 'true');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeMenu() {
+      mobileMenu.classList.remove('mobile-menu--open');
+      mobileMenu.setAttribute('aria-hidden', 'true');
+      mobileMenuBtn.setAttribute('aria-expanded', 'false');
+      document.body.style.overflow = '';
+    }
+
+    if (mobileMenuBtn) {
+      mobileMenuBtn.addEventListener('click', () => {
+        if (mobileMenu.classList.contains('mobile-menu--open')) {
+          closeMenu();
+        } else {
+          openMenu();
+        }
+      });
+    }
+
+    if (mobileMenuClose) {
+      mobileMenuClose.addEventListener('click', closeMenu);
+    }
+
+    if (mobileMenuOverlay) {
+      mobileMenuOverlay.addEventListener('click', closeMenu);
+    }
+
+    // Close menu on escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && mobileMenu && mobileMenu.classList.contains('mobile-menu--open')) {
+        closeMenu();
+      }
+    });
+  </script>
+
+</body>
+</html>

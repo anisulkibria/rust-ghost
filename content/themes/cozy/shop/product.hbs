@@ -1,0 +1,220 @@
+{{!< default}}
+{{!-- One product, in Cozy's design. Data: shop, product (the card fields
+     plus description, options, variants, variant, variants_json, files,
+     digital, get_free, button_label, available, max_quantity, added,
+     schema), collection, related. The form keeps the store's hooks
+     (.vs-buy, .vs-opt, #vs-variant, #vs-add, #vs-stock, #vs-price-row,
+     #vs-main-img) so the store's script switches variant, price, stock and
+     photo. --}}
+<main id="main" class="cozy-product">
+
+<!-- ============ BREADCRUMB ============ -->
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <div class="container">
+    <a href="{{@site.url}}" class="breadcrumb__link">Home</a>
+    <span class="breadcrumb__separator">/</span>
+    {{#if shop.url}}<a href="{{shop.url}}" class="breadcrumb__link">Shop</a>
+    <span class="breadcrumb__separator">/</span>{{/if}}
+    {{#if collection}}<a href="{{collection.url}}" class="breadcrumb__link">{{collection.title}}</a>
+    <span class="breadcrumb__separator">/</span>{{/if}}
+    <span class="breadcrumb__current">{{product.title}}</span>
+  </div>
+</nav>
+
+<!-- ============ PRODUCT PAGE ============ -->
+<section class="product-page">
+  <div class="container">
+    <div class="product-page__layout">
+
+      <!-- Product Gallery -->
+      <div class="product-gallery">
+        <div class="product-gallery__main">
+          <div class="product-gallery__image product-gallery__image--active">
+            {{#if product.feature_image}}
+            <img id="vs-main-img" src="{{#if product.variant.feature_image}}{{product.variant.feature_image}}{{else}}{{product.feature_image}}{{/if}}" alt="{{product.title}}" fetchpriority="high">
+            {{else}}
+            <div class="cozy-placeholder-media cozy-placeholder-media--tall">{{product.title}}</div>
+            {{/if}}
+            {{#if product.save_percent}}<span class="product-gallery__badge">Sale</span>{{/if}}
+          </div>
+        </div>
+        {{#if product.images.[1]}}
+        <div class="product-gallery__thumbs" role="group" aria-label="Product photos">
+          {{#foreach product.images}}<button type="button" role="button" class="vs-thumb product-gallery__thumb{{#if @first}} on{{/if}}" data-src="{{this}}" aria-label="Photo {{@number}}"><img src="{{this}}" alt="" loading="lazy"></button>{{/foreach}}
+        </div>
+        {{/if}}
+      </div>
+
+      <!-- Product Details -->
+      <div class="product-details">
+        {{#if product.vendor}}<div class="product-details__vendor">{{product.vendor}}</div>{{else if product.product_type}}<div class="product-details__vendor">{{product.product_type}}</div>{{/if}}
+        <h1 class="product-details__title">{{product.title}}</h1>
+
+        <div class="product-details__price">
+          <span class="product-price__row" id="vs-price-row"><span class="vs-price vs-price-lg">{{#if product.free}}Free{{else}}{{lookup product.variant "price"}}{{/if}}</span>{{#if product.variant.compare_at}} <s class="vs-was">{{product.variant.compare_at}}</s> <span class="vs-tag">Sale</span>{{/if}}</span>
+          {{#if product.save_percent}}<span class="product-price__savings">Save {{product.save_percent}}%</span>{{/if}}
+        </div>
+        {{#if shop.tax_note}}<p class="product-details__tax-note">{{shop.tax_note}}</p>{{/if}}
+
+        {{#if product.excerpt}}
+        <div class="product-details__description">
+          <p>{{product.excerpt}}</p>
+        </div>
+        {{/if}}
+
+        {{#if product.purchase_url}}
+        <div class="product-actions">
+          <a class="product-actions__add-cart product-actions__add-cart--plain" href="{{product.purchase_url}}" rel="noopener">{{#if product.free}}Get it free{{else}}Buy now{{/if}}</a>
+        </div>
+        {{else}}
+        <form class="vs-buy product-details__form" method="post" action="{{shop.add_url}}" data-variants="{{product.variants_json}}">
+          {{#foreach product.options}}
+          <fieldset class="vs-opt product-option{{#match name "~" "olo"}} is-color{{/match}}" data-index="{{index}}">
+            <legend class="product-option__legend">{{name}} <span class="product-option__selected-value" data-chosen>{{chosen}}</span></legend>
+            {{#match name "~" "olo"}}
+            <div class="color-swatches">
+              {{#foreach values}}<label class="vs-pill"><input type="radio" name="{{input}}" value="{{value}}"{{#if selected}} checked{{/if}}><span class="color-swatches__swatch" style="background-color: {{value}}" title="{{value}}"></span><span class="cozy-sr">{{value}}</span></label>{{/foreach}}
+            </div>
+            {{else}}
+            {{#get "pages" filter="slug:size-guide" limit="1" as |guide|}}{{#foreach guide}}<a class="product-option__size-guide" href="{{url}}">Size Guide</a>{{/foreach}}{{/get}}
+            <div class="size-options">
+              {{#foreach values}}<label class="vs-pill"><input type="radio" name="{{input}}" value="{{value}}"{{#if selected}} checked{{/if}}><span>{{value}}</span></label>{{/foreach}}
+            </div>
+            {{/match}}
+          </fieldset>
+          {{/foreach}}
+
+          <label class="vs-variant-select product-option"{{#unless product.has_variants}} hidden{{/unless}}>
+            <span class="product-option__legend">Option</span>
+            <select name="variant_id" id="vs-variant">
+              {{#foreach product.variants}}<option value="{{id}}"{{#if selected}} selected{{/if}}{{#unless available}} disabled{{/unless}}>{{this.title}} —{{lookup this "price"}}{{#unless available}} (sold out){{/unless}}</option>{{/foreach}}
+            </select>
+          </label>
+
+          <p class="product-stock" id="vs-stock" aria-live="polite">{{product.variant.stock_line}}</p>
+
+          {{#if product.free}}
+          <input type="hidden" name="qty" value="1">
+          {{else}}
+          <div class="product-option">
+            <div class="product-option__label">
+              <span>Quantity</span>
+            </div>
+            <div class="quantity-selector" data-cozy-qty>
+              <button type="button" class="quantity-selector__btn minus" data-step="-1" aria-label="Decrease quantity">−</button>
+              <input type="number" name="qty" value="1" min="1" max="{{product.max_quantity}}" inputmode="numeric" class="quantity-selector__input" aria-label="Quantity">
+              <button type="button" class="quantity-selector__btn plus" data-step="1" aria-label="Increase quantity">+</button>
+            </div>
+          </div>
+          {{/if}}
+          {{#if product.get_free}}<input type="hidden" name="back" value="checkout">{{/if}}
+
+          <div class="product-actions">
+            <button class="product-actions__add-cart" id="vs-add" type="submit"{{#unless product.available}} disabled{{/unless}}>{{product.button_label}}</button>
+          </div>
+        </form>
+        {{/if}}
+
+        {{#if product.demo_url}}<a class="product-actions__demo-link" href="{{product.demo_url}}" target="_blank" rel="noopener">See it live ↗</a>{{/if}}
+        {{#if product.added}}<p class="product-added" role="status">Added to your cart. <a href="{{shop.cart_url}}">View cart</a> · <a href="{{shop.checkout_url}}">Check out</a></p>{{/if}}
+
+        <!-- Product Trust Badges -->
+        <div class="product-trust">
+          {{#if product.digital}}
+          <div class="product-trust__item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Instant download</span>
+          </div>
+          {{else}}
+          <div class="product-trust__item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+            <span>{{#if @custom.announcement}}{{@custom.announcement}}{{else}}Complimentary Shipping{{/if}}</span>
+          </div>
+          {{/if}}
+          {{#foreach shop.policies}}{{#match title "~" "Refund"}}
+          <div class="product-trust__item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+            <span><a href="{{url}}">Easy Returns</a></span>
+          </div>
+          {{/match}}{{/foreach}}
+          <div class="product-trust__item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <span>Secure Checkout</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {{!-- Product Tabs --}}
+    <div class="product-tabs-section" data-cozy-tabs>
+      <div class="product-tabs-section__tabs" role="tablist">
+        {{#if product.description}}<button type="button" class="product-tabs-section__tab product-tabs-section__tab--active" data-tab="description" aria-controls="tab-description">Description</button>{{/if}}
+        <button type="button" class="product-tabs-section__tab{{#unless product.description}} product-tabs-section__tab--active{{/unless}}" data-tab="details" aria-controls="tab-details">Details</button>
+        {{#if shop.policies}}<button type="button" class="product-tabs-section__tab" data-tab="shipping" aria-controls="tab-shipping">Shipping &amp; Returns</button>{{/if}}
+      </div>
+
+      {{#if product.description}}
+      <div class="product-tabs-section__content product-tabs-section__content--active" id="tab-description" data-panel="description">
+        <div class="tab-description gh-content">{{{product.description}}}</div>
+        {{#if product.meta}}
+        <div class="fabric-care">
+          {{#foreach product.meta}}<div class="fabric-care__item"><strong>{{@key}}</strong>{{this}}</div>{{/foreach}}
+        </div>
+        {{/if}}
+      </div>
+      {{/if}}
+
+      <div class="product-tabs-section__content{{#unless product.description}} product-tabs-section__content--active{{/unless}}" id="tab-details" data-panel="details">
+        <table class="details-table">
+          {{#if product.vendor}}<tr class="details-table__row"><td class="details-table__cell">Brand</td><td class="details-table__cell">{{product.vendor}}</td></tr>{{/if}}
+          {{#if product.product_type}}<tr class="details-table__row"><td class="details-table__cell">Type</td><td class="details-table__cell">{{product.product_type}}</td></tr>{{/if}}
+          {{#if collection}}<tr class="details-table__row"><td class="details-table__cell">Collection</td><td class="details-table__cell"><a href="{{collection.url}}">{{collection.title}}</a></td></tr>{{/if}}
+          <tr class="details-table__row"><td class="details-table__cell">Availability</td><td class="details-table__cell">{{product.variant.stock_line}}</td></tr>
+        </table>
+        {{#if product.digital}}
+        <h3 class="tab-description__title">In the download</h3>
+        <div class="fabric-care">
+          {{#foreach product.files}}<div class="fabric-care__item"><strong>{{name}}</strong>{{size}}</div>{{/foreach}}
+        </div>
+        {{/if}}
+      </div>
+
+      {{#if shop.policies}}
+      <div class="product-tabs-section__content" id="tab-shipping" data-panel="shipping">
+        <div class="shipping-info">
+          {{#foreach shop.policies}}
+          <div class="shipping-info__item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+            <div>
+              <h4 class="shipping-info__title">{{title}}</h4>
+              <p class="shipping-info__text"><a href="{{url}}">Read the policy →</a></p>
+            </div>
+          </div>
+          {{/foreach}}
+          <div class="shipping-info__item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
+            <div>
+              <h4 class="shipping-info__title">Secure Payment</h4>
+              <p class="shipping-info__text">All transactions are encrypted and secure.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      {{/if}}
+    </div>
+
+    <!-- Related Products -->
+    {{#if related}}
+    <section class="related-products" aria-labelledby="related-h">
+      <h2 class="related-products__title" id="related-h">You May Also Like</h2>
+      <div class="collection-grid">
+        {{#foreach related}}{{> "product-card" add=../shop.add_url}}{{/foreach}}
+      </div>
+    </section>
+    {{/if}}
+  </div>
+</section>
+
+</main>
+<script type="application/ld+json">{{{product.schema}}}</script>
+<script src="{{shop.script_url}}" defer></script>

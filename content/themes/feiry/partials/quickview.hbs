@@ -1,0 +1,30 @@
+{{!-- The quick view every product card opens, filled by feiry.js from the
+     card's data. A product with one variant in stock is added to the cart
+     here; anything with options to choose goes to its page. --}}
+<div class="fy-qv" id="fy-quickview" role="dialog" aria-modal="true" aria-labelledby="fy-qv-title" hidden>
+  <div class="fy-qv__overlay" data-fy-qv-close></div>
+  <div class="fy-qv__panel">
+    <button class="fy-qv__close" type="button" aria-label="Close" data-fy-qv-close>{{> "icon" name="close" stroke="2"}}</button>
+    <div class="fy-qv__gallery">
+      <div class="fy-qv__main"><img src="" alt="" data-fy-qv-img><span class="badge badge--sale fy-qv__badge" data-fy-qv-badge hidden></span></div>
+      <div class="fy-qv__thumbs" data-fy-qv-thumbs></div>
+    </div>
+    <div class="fy-qv__info">
+      <p class="fy-qv__vendor" data-fy-qv-vendor></p>
+      <h2 class="fy-qv__title" id="fy-qv-title" data-fy-qv-title></h2>
+      <p class="fy-qv__price"><span class="product-hero__price-current" data-fy-qv-price></span> <s class="product-hero__price-old" data-fy-qv-compare></s></p>
+      <p class="fy-qv__text" data-fy-qv-text></p>
+      <form class="fy-qv__form" method="post" action="{{#if shop.add_url}}{{shop.add_url}}{{else}}/shop/cart/add/{{/if}}" data-fy-qv-form>
+        <input type="hidden" name="variant_id" value="" data-fy-qv-variant>
+        <div class="quantity-selector" data-fy-qty>
+          <button class="quantity-selector__btn" type="button" data-step="-1" aria-label="One fewer">−</button>
+          <input class="quantity-selector__input" type="number" name="qty" value="1" min="1" max="99" inputmode="numeric" aria-label="Quantity">
+          <button class="quantity-selector__btn" type="button" data-step="1" aria-label="One more">+</button>
+        </div>
+        <button class="btn-add-cart" type="submit"><span class="btn-add-cart__content">{{> "icon" name="cart" size="18" stroke="2"}}Add to Cart</span></button>
+      </form>
+      <a class="btn btn-primary fy-qv__choose" href="#" data-fy-qv-choose>Choose options {{> "icon" name="arrow" size="16" stroke="2"}}</a>
+      <a class="fy-qv__more" href="#" data-fy-qv-more>View full details {{> "icon" name="arrow" size="14" stroke="2"}}</a>
+    </div>
+  </div>
+</div>

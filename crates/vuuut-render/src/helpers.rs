@@ -2300,6 +2300,21 @@ impl HelperDef for GhostFoot {
                 if tracker.get("engagement").and_then(|v|v.as_bool())==Some(true) {" data-engagement=\"true\""} else {""},
                 if tracker.get("persistent").and_then(|v|v.as_bool())==Some(true) {" data-identity=\"persistent\""} else {""}));
         }
+        // The store's cart badge: pages are cached for everyone, so the
+        // count they were rendered with is not this visitor's. The script
+        // asks the store and fills `[data-vs-cart-count]`. Only while the
+        // store is on, which is when `shop` is in the page data.
+        let shop = root_get(rc, ctx, "shop");
+        if let (Some(src), Some(count)) = (
+            shop.get("count_script_url").and_then(|v| v.as_str()),
+            shop.get("count_url").and_then(|v| v.as_str()),
+        ) {
+            parts.push(format!(
+                r#"<script defer src="{}" data-count-url="{}"></script>"#,
+                handlebars::html_escape(src),
+                handlebars::html_escape(count)
+            ));
+        }
         let parts: Vec<String> = parts.into_iter().filter(|p| !p.is_empty()).collect();
         write_out(rc, out, &parts.join("\n"), false)
     }

@@ -1,0 +1,61 @@
+{{!-- The footer as designed: brand with address, phone and a contact link,
+     social links, then three columns. About Us is the primary menu, My
+     Account the visitor's store pages and policies, Customer Service the
+     secondary menu (Settings → Navigation). --}}
+<footer class="footer">
+  <div class="container footer__grid">
+    <div class="footer__col">
+      <a class="footer__logo" href="{{@site.url}}">{{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">{{else}}{{@site.title}}<span class="header__logo-dot">.</span>{{/if}}</a>
+      <div class="footer__contact">
+        {{#if @custom.address}}<span class="footer__contact-item">{{> "icon" name="pin" stroke="2"}}{{@custom.address}}</span>{{/if}}
+        {{#if @custom.phone}}<span class="footer__contact-item">{{> "icon" name="phone" stroke="2"}}{{@custom.phone}}</span>{{/if}}
+        {{#get "pages" filter="slug:contact" limit="1" as |contact|}}{{#foreach contact}}<a class="footer__contact-item footer__link" href="{{url}}">{{> "icon" name="mail" stroke="2"}}Contact Us</a>{{/foreach}}{{else}}{{#if @custom.contact_email}}<a class="footer__contact-item footer__link" href="mailto:{{@custom.contact_email}}">{{> "icon" name="mail" stroke="2"}}Contact Us</a>{{/if}}{{/get}}
+      </div>
+      <div class="footer__social">
+        {{#if @site.facebook}}<a class="footer__social-link" href="{{social_url type="facebook"}}" rel="noopener" aria-label="Facebook">{{> "icon" name="facebook" stroke="2"}}</a>{{/if}}
+        {{#if @custom.instagram_handle}}<a class="footer__social-link" href="https://instagram.com/{{@custom.instagram_handle}}" rel="noopener" aria-label="Instagram">{{> "icon" name="instagram" stroke="2"}}</a>{{/if}}
+        {{#if @site.twitter}}<a class="footer__social-link" href="{{social_url type="twitter"}}" rel="noopener" aria-label="X">{{> "icon" name="x" stroke="2"}}</a>{{/if}}
+      </div>
+    </div>
+
+    <div class="footer__col">
+      <h3 class="footer__heading">About Us</h3>
+      <ul class="footer__links">
+        {{#foreach @site.navigation}}<li><a class="footer__link" href="{{url absolute="true"}}">{{label}}</a></li>{{/foreach}}
+      </ul>
+    </div>
+
+    <div class="footer__col">
+      <h3 class="footer__heading">My Account</h3>
+      <ul class="footer__links">
+        {{#get "pages" filter="slug:signin" limit="1" as |signin|}}{{#foreach signin}}<li><a class="footer__link" href="{{url}}">Login</a></li>{{/foreach}}{{/get}}
+        {{#if shop.url}}
+        <li><a class="footer__link" href="{{shop.dashboard_url}}">Order History</a></li>
+        <li><a class="footer__link" href="{{shop.cart_url}}">Shopping Cart</a></li>
+        {{/if}}
+        <li><button class="footer__link footer__link--button" type="button" data-fy-wishlist-open aria-controls="fy-wishlist">Wishlist</button></li>
+        {{#foreach shop.policies}}<li><a class="footer__link" href="{{url}}">{{title}}</a></li>{{/foreach}}
+      </ul>
+    </div>
+
+    <div class="footer__col">
+      <h3 class="footer__heading">Customer Service</h3>
+      <ul class="footer__links">
+        {{#foreach @site.secondary_navigation}}<li><a class="footer__link" href="{{url absolute="true"}}">{{label}}</a></li>{{/foreach}}
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer__bottom">
+    <div class="container footer__bottom-inner">
+      <p class="footer__copy">&copy; Copyright {{date format="YYYY"}}, {{@site.title}}. All Rights Reserved.</p>
+      <div class="footer__payments">
+        <span class="footer__payment">VISA</span>
+        <span class="footer__payment">MC</span>
+        <span class="footer__payment">AMEX</span>
+        <span class="footer__payment">PayPal</span>
+        <span class="footer__payment">GPay</span>
+      </div>
+    </div>
+  </div>
+</footer>

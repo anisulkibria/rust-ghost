@@ -1,0 +1,36 @@
+{{!< default}}
+{{!-- One page, in Cozy's design: breadcrumb, a photographic banner (a
+     dark one when the page has no photograph), then the page's own
+     content. The store's cart, checkout and account pages also arrive
+     here, as a `.vs` block that the stylesheet lets out of the prose. --}}
+{{#post}}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <div class="breadcrumb__container container">
+    <a href="{{@site.url}}" class="breadcrumb__link">Home</a>
+    <span class="breadcrumb__separator">/</span>
+    <span class="breadcrumb__current">{{title}}</span>
+  </div>
+</nav>
+
+{{#match @page.show_title_and_feature_image}}
+<section class="page-hero{{#unless feature_image}} page-hero--plain{{/unless}}">
+  <div class="page-hero__background">
+    {{#if feature_image}}<img src="{{img_url feature_image size="xl"}}" alt="{{title}}">{{/if}}
+  </div>
+  <div class="page-hero__overlay"></div>
+  <div class="container">
+    <div class="page-hero__title">
+      {{#foreach tags limit="1"}}<span class="page-hero__eyebrow">{{name}}</span>{{/foreach}}
+      <h1>{{title}}</h1>
+      {{#if custom_excerpt}}<p class="page-hero__subtitle">{{custom_excerpt}}</p>{{/if}}
+    </div>
+  </div>
+</section>
+{{/match}}
+
+<main id="main" class="page-content cozy-page">
+  <div class="container">
+    <article class="page-content__main page-content__main--full-width gh-content">{{{content}}}</article>
+  </div>
+</main>
+{{/post}}

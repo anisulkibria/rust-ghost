@@ -1,0 +1,112 @@
+{{!< default}}
+{{!-- One story: header, photograph, the article, tags and sharing,
+     comments, the writer, the stories either side and three related. --}}
+{{#post}}
+<main id="main" class="single-post">
+<header class="article-header">
+  <div class="container">
+    <div class="article-header__inner">
+      <div class="article-header__meta">
+        {{#if primary_tag}}<a class="article-header__category" href="{{primary_tag.url}}">{{primary_tag.name}}</a><span class="article-header__sep">•</span>{{/if}}
+        <time class="article-header__date" datetime="{{date format="YYYY-MM-DD"}}">{{date format="MMMM D, YYYY"}}</time>
+        <span class="article-header__sep">•</span>
+        <span class="article-header__read-time">{{reading_time}}</span>
+      </div>
+      <h1 class="article-header__title">{{title}}</h1>
+      {{#primary_author}}
+      <div class="article-header__author">
+        {{#if profile_image}}<img class="article-header__author-avatar" src="{{img_url profile_image size="s"}}" alt="{{name}}">{{/if}}
+        <div class="article-header__author-info">
+          <span class="article-header__author-name">By <a href="{{url}}">{{name}}</a></span>
+          {{#if location}}<span class="article-header__author-role">{{location}}</span>{{/if}}
+        </div>
+      </div>
+      {{/primary_author}}
+    </div>
+  </div>
+</header>
+
+{{#if feature_image}}
+<figure class="article-featured-image">
+  <div class="container">
+    <img class="article-featured-image__img" src="{{img_url feature_image size="xl"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}" fetchpriority="high">
+    {{#if feature_image_caption}}<figcaption class="article-featured-image__caption">{{feature_image_caption}}</figcaption>{{/if}}
+  </div>
+</figure>
+{{/if}}
+
+<article class="article-content">
+  <div class="container">
+    <div class="article-content__inner gh-content">
+      {{#if custom_excerpt}}<p class="article-content__lead">{{custom_excerpt}}</p>{{/if}}
+      {{content}}
+      {{#if tags}}
+      <div class="article-content__tags">{{#foreach tags}}<a class="article-tag" href="{{url}}" rel="tag">{{name}}</a>{{/foreach}}</div>
+      {{/if}}
+      <div class="fy-share">
+        <span class="fy-share__label">Share</span>
+        <a class="author-bio__social-link" href="https://www.facebook.com/sharer/sharer.php?u={{encode (url absolute="true")}}" target="_blank" rel="noopener" aria-label="Share on Facebook">{{> "icon" name="facebook" size="16" stroke="2"}}</a>
+        <a class="author-bio__social-link" href="https://x.com/intent/tweet?url={{encode (url absolute="true")}}&amp;text={{encode title}}" target="_blank" rel="noopener" aria-label="Share on X">{{> "icon" name="x" size="16" stroke="2"}}</a>
+        <a class="author-bio__social-link" href="mailto:?subject={{encode title}}&amp;body={{encode (url absolute="true")}}" aria-label="Share by email">{{> "icon" name="mail" size="16" stroke="2"}}</a>
+      </div>
+      {{#if comments}}<div class="fy-comments">{{comments}}</div>{{/if}}
+    </div>
+  </div>
+</article>
+
+{{#primary_author}}
+<section class="author-bio">
+  <div class="container">
+    <div class="author-bio__inner">
+      {{#if profile_image}}<img class="author-bio__avatar" src="{{img_url profile_image size="s"}}" alt="{{name}}">{{/if}}
+      <div class="author-bio__content">
+        <h3 class="author-bio__name">Written by <a href="{{url}}">{{name}}</a></h3>
+        {{#if location}}<p class="author-bio__role">{{location}}</p>{{/if}}
+        {{#if bio}}<p class="author-bio__text">{{bio}}</p>{{/if}}
+        <div class="author-bio__social">
+          {{#if website}}<a class="author-bio__social-link" href="{{website}}" rel="noopener" aria-label="Website">{{> "icon" name="arrow-up" size="16" stroke="2"}}</a>{{/if}}
+          {{#if twitter}}<a class="author-bio__social-link" href="{{social_url type="twitter"}}" rel="noopener" aria-label="X">{{> "icon" name="x" size="16" stroke="2"}}</a>{{/if}}
+          {{#if facebook}}<a class="author-bio__social-link" href="{{social_url type="facebook"}}" rel="noopener" aria-label="Facebook">{{> "icon" name="facebook" size="16" stroke="2"}}</a>{{/if}}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{{/primary_author}}
+
+<nav class="post-navigation" aria-label="More stories">
+  <div class="container">
+    <div class="post-navigation__inner">
+      {{#prev_post}}<a class="post-navigation__prev" href="{{url}}"><span class="post-navigation__label">Previous Article</span><span class="post-navigation__title">{{title}}</span></a>{{else}}<span></span>{{/prev_post}}
+      {{#next_post}}<a class="post-navigation__next" href="{{url}}"><span class="post-navigation__label">Next Article</span><span class="post-navigation__title">{{title}}</span></a>{{/next_post}}
+    </div>
+  </div>
+</nav>
+
+{{#if primary_tag}}
+{{#get "posts" filter="tags:{{primary_tag.slug}}+id:-{{id}}" limit="3" include="tags" as |more|}}
+{{#if more}}
+<section class="related-posts-section">
+  <div class="container">
+    <h3 class="related-posts-section__title">You Might Also Like</h3>
+    <div class="related-posts-section__grid">
+      {{#foreach more}}
+      <article class="blog-post">
+        <a href="{{url}}" class="blog-post__media" tabindex="-1" aria-hidden="true">
+          {{#if feature_image}}<img class="blog-post__img" src="{{img_url feature_image size="m"}}" alt="" loading="lazy">{{else}}<span class="blog-post__img fy-ph"></span>{{/if}}
+          {{#if primary_tag}}<div class="blog-post__overlay"><span class="blog-post__category">{{primary_tag.name}}</span></div>{{/if}}
+        </a>
+        <div class="blog-post__content">
+          <div class="blog-post__meta"><time class="blog-post__date" datetime="{{date format="YYYY-MM-DD"}}">{{date format="MMMM D, YYYY"}}</time></div>
+          <h4 class="blog-post__title"><a href="{{url}}">{{title}}</a></h4>
+        </div>
+      </article>
+      {{/foreach}}
+    </div>
+  </div>
+</section>
+{{/if}}
+{{/get}}
+{{/if}}
+</main>
+{{/post}}

@@ -14,7 +14,7 @@
         <div class="header-actions">
             {{#if shop.url}}
                 <a class="icon-link" href="{{shop.url}}#shop-search" aria-label="Search products">{{> "icon" name="search"}}</a>
-                <a class="cart-link" href="{{shop.cart_url}}">{{> "icon" name="bag"}}<span>Cart{{#if shop.cart_count}} ({{shop.cart_count}}){{/if}}</span></a>
+                <a class="cart-link" href="{{shop.cart_url}}" data-vs-cart-link="Cart">{{> "icon" name="bag"}}<span>Cart<span data-vs-cart-count=" (%)"{{#unless shop.cart_count}} hidden{{/unless}}>{{#if shop.cart_count}} ({{shop.cart_count}}){{/if}}</span></span></a>
             {{else}}
                 <button class="icon-link" type="button" data-ghost-search aria-label="Search">{{> "icon" name="search"}}</button>
             {{/if}}

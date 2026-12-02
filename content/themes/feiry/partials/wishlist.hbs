@@ -1,0 +1,18 @@
+{{!-- The wishlist: pieces saved with the heart on any card or product page,
+     kept in this browser (localStorage "feiry-wishlist") and listed here
+     by feiry.js. --}}
+<aside class="fy-wish" id="fy-wishlist" aria-label="Wishlist" hidden>
+  <div class="fy-wish__overlay" data-fy-wishlist-close></div>
+  <div class="fy-wish__panel">
+    <header class="fy-wish__head">
+      <h2 class="fy-wish__title">{{> "icon" name="heart" size="20"}} Your Wishlist</h2>
+      <button class="fy-wish__close" type="button" aria-label="Close wishlist" data-fy-wishlist-close>{{> "icon" name="close" stroke="2"}}</button>
+    </header>
+    <ul class="fy-wish__list" data-fy-wish-list></ul>
+    <div class="fy-wish__empty" data-fy-wish-empty>
+      <p>Nothing saved yet.</p>
+      <p class="fy-wish__hint">Tap the heart on any piece to keep it here for later.</p>
+      {{#if shop.url}}<a class="btn btn-primary" href="{{shop.url}}">Browse the shop</a>{{/if}}
+    </div>
+  </div>
+</aside>

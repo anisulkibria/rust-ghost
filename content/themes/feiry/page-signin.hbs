@@ -1,0 +1,61 @@
+{{!< default}}
+{{!-- Sign in: give a page the slug `signin`. Members sign in, or join, with
+     a link sent by email (no password); store orders and downloads live in
+     the store's own account page. --}}
+{{#post}}
+<main id="main" class="login-page">
+  <div class="login-container">
+    <div class="login-card">
+      {{#if @member}}
+      <div class="login-card__header">
+        <h1 class="login-card__title">You're signed in</h1>
+        <p class="login-card__subtitle">{{@member.email}}</p>
+      </div>
+      <div class="login-form">
+        {{#if shop.url}}<a class="btn btn-primary fy-wide" href="{{shop.dashboard_url}}">Orders &amp; downloads</a>{{/if}}
+        <a class="btn btn-glass fy-wide" href="#/portal/account">Your membership</a>
+        <a class="fy-link" href="javascript:" data-members-signout>Sign out</a>
+      </div>
+      {{else}}
+      <div class="login-card__header">
+        <h1 class="login-card__title">{{title}}</h1>
+        <p class="login-card__subtitle">{{#if custom_excerpt}}{{custom_excerpt}}{{else}}Enter your email and we'll send you a link to sign in.{{/if}}</p>
+      </div>
+      <form class="login-form" data-members-form="signin">
+        <div class="form-field">
+          <label class="form-field__label" for="fy-signin-email">Email Address</label>
+          <input class="form-field__input" id="fy-signin-email" type="email" data-members-email placeholder="Enter your email" required autocomplete="email">
+        </div>
+        <button class="btn btn-primary fy-wide" type="submit">Send me a sign-in link</button>
+        <p class="fy-form-msg fy-form-msg--ok" role="status">Check your inbox: the link signs you in.</p>
+        <p class="fy-form-msg fy-form-msg--err" role="alert">No account with that email. Join below instead.</p>
+      </form>
+      <div class="login-card__divider"><span class="login-card__divider-text">New here?</span></div>
+      <form class="login-form" data-members-form="signup">
+        <div class="form-field">
+          <label class="form-field__label" for="fy-signup-name">Name</label>
+          <input class="form-field__input" id="fy-signup-name" type="text" data-members-name placeholder="Your name" autocomplete="name">
+        </div>
+        <div class="form-field">
+          <label class="form-field__label" for="fy-signup-email">Email Address</label>
+          <input class="form-field__input" id="fy-signup-email" type="email" data-members-email placeholder="Enter your email" required autocomplete="email">
+        </div>
+        <button class="btn btn-glass fy-wide" type="submit">Create an account</button>
+        <p class="fy-form-msg fy-form-msg--ok" role="status">Check your inbox to finish joining.</p>
+        <p class="fy-form-msg fy-form-msg--err" role="alert">That did not go through. Please try again.</p>
+      </form>
+      {{/if}}
+      {{#if content}}<div class="login-card__footer gh-content">{{content}}</div>{{/if}}
+    </div>
+    <div class="login-benefits">
+      <h3 class="login-benefits__title">Why join {{@site.title}}?</h3>
+      <ul class="login-benefits__list">
+        <li class="login-benefit">{{> "icon" name="bolt" size="22"}}<div><strong>Fast checkout</strong><span>Your details, ready for next time</span></div></li>
+        <li class="login-benefit">{{> "icon" name="heart" size="22"}}<div><strong>Wishlist</strong><span>Save the pieces you love</span></div></li>
+        <li class="login-benefit">{{> "icon" name="orders" size="22"}}<div><strong>Order tracking</strong><span>Every order and download in one place</span></div></li>
+        <li class="login-benefit">{{> "icon" name="mail" size="22"}}<div><strong>Members' offers</strong><span>New gear and stories first</span></div></li>
+      </ul>
+    </div>
+  </div>
+</main>
+{{/post}}

@@ -1,0 +1,190 @@
+{{!< default}}
+{{!-- One product. Data: shop, product (card fields + description, options,
+     variants, variant, variants_json, files, digital, get_free,
+     button_label, available, max_quantity, added, schema), collection,
+     related. The buy form keeps the store's hooks (.vs-buy, .vs-opt,
+     #vs-variant, #vs-add, #vs-stock, #vs-price-row, #vs-main-img), so the
+     store's script switches variant, price, stock and photo. Tags written
+     key:value fill the Specifications tab; rating:4.8 draws the stars. --}}
+<main id="main" class="product-main">
+{{> "breadcrumbs"}}
+<div class="container">
+
+<section class="product-hero">
+  <div class="product-hero__gallery">
+    <div class="product-gallery">
+      <div class="product-gallery__main">
+        {{#if product.feature_image}}
+        <button class="product-gallery__zoom" type="button" aria-label="Enlarge photo" data-fy-zoom>{{> "icon" name="zoom" size="18" stroke="2"}}</button>
+        <img class="product-gallery__img" id="vs-main-img" src="{{#if product.variant.feature_image}}{{product.variant.feature_image}}{{else}}{{product.feature_image}}{{/if}}" alt="{{product.title}}" fetchpriority="high">
+        {{else}}
+        <span class="product-gallery__img fy-ph fy-ph--tall">{{product.title}}</span>
+        {{/if}}
+        {{#if product.save_percent}}<span class="badge badge--sale fy-gallery-badge">-{{product.save_percent}}%</span>{{/if}}
+      </div>
+      {{#if product.images.[1]}}
+      <div class="product-gallery__thumbs" role="group" aria-label="Photos">
+        {{#foreach product.images}}<button class="vs-thumb product-gallery__thumb{{#if @first}} on product-gallery__thumb--active{{/if}}" type="button" data-src="{{this}}" aria-label="Photo {{@number}}"><img src="{{this}}" alt="" loading="lazy"></button>{{/foreach}}
+      </div>
+      {{/if}}
+    </div>
+  </div>
+
+  <div class="product-hero__info">
+    <div class="product-meta">
+      <span class="product-meta__sku">{{#if product.vendor}}{{product.vendor}}{{/if}}{{#if product.vendor}}{{#if product.product_type}} · {{/if}}{{/if}}{{product.product_type}}</span>
+    </div>
+    <h1 class="product-hero__title">{{product.title}}</h1>
+    {{#if product.meta.rating}}
+    <div class="product-hero__rating">
+      <div class="rating-stars fy-stars" style="--fy-rating: {{product.meta.rating}}" aria-label="Rated {{product.meta.rating}} out of 5"><span class="fy-stars__fill">★★★★★</span><span class="fy-stars__empty">★★★★★</span></div>
+      <span class="product-hero__rating-score">{{product.meta.rating}}{{#if product.meta.reviews}} · {{product.meta.reviews}} reviews{{/if}}</span>
+    </div>
+    {{/if}}
+    <div class="product-hero__price" id="vs-price-row"><span class="vs-price vs-price-lg">{{#if product.free}}Free{{else}}{{lookup product.variant "price"}}{{/if}}</span>{{#if product.variant.compare_at}} <s class="vs-was">{{product.variant.compare_at}}</s> <span class="vs-tag">Sale</span>{{/if}}</div>
+    {{#if shop.tax_note}}<p class="fy-note">{{shop.tax_note}}</p>{{/if}}
+    {{#if product.excerpt}}<p class="product-hero__description">{{product.excerpt}}</p>{{/if}}
+
+    {{#if product.purchase_url}}
+    <div class="product-actions">
+      <a class="btn-add-cart btn-add-cart--link" href="{{product.purchase_url}}" rel="noopener">{{#if product.free}}Get it free{{else}}Buy now{{/if}}</a>
+      <button class="btn-wishlist" type="button" data-fy-wish aria-pressed="false" aria-label="Save to wishlist">{{> "icon" name="heart" size="20"}}</button>
+    </div>
+    {{else}}
+    <form class="vs-buy product-buy" method="post" action="{{shop.add_url}}" data-variants="{{product.variants_json}}"
+      data-fy-card data-url="{{product.url}}" data-title="{{product.title}}" data-image="{{product.feature_image}}" data-price="{{lookup product "price"}}" data-compare="{{product.compare_at}}">
+      {{#foreach product.options}}
+      {{#match name "~" "olo"}}
+      <div class="vs-opt product-selector product-selector--color" role="radiogroup" aria-labelledby="fy-opt-{{index}}" data-index="{{index}}">
+        <span class="product-selector__label" id="fy-opt-{{index}}">{{name}}</span>
+        <div class="product-selector__options product-selector__options--color">
+          {{#foreach values}}<label class="vs-pill color-option" title="{{value}}"><input type="radio" name="{{input}}" value="{{value}}"{{#if selected}} checked{{/if}}><span class="color-option__swatch" data-fy-color="{{value}}"></span><span class="fy-sr">{{value}}</span></label>{{/foreach}}
+        </div>
+        <span class="product-selector__selected" data-chosen>{{chosen}}</span>
+      </div>
+      {{else}}
+      <div class="vs-opt product-selector" role="radiogroup" aria-labelledby="fy-opt-{{index}}" data-index="{{index}}">
+        <span class="product-selector__label" id="fy-opt-{{index}}">{{name}}:</span>
+        <div class="product-selector__options">
+          {{#foreach values}}<label class="vs-pill fy-pill"><input type="radio" name="{{input}}" value="{{value}}"{{#if selected}} checked{{/if}}><span class="fy-pill__face">{{value}}</span></label>{{/foreach}}
+        </div>
+        <span class="product-selector__selected" data-chosen>{{chosen}}</span>
+      </div>
+      {{/match}}
+      {{/foreach}}
+      {{#get "pages" filter="slug:size-guide" limit="1" as |guide|}}{{#foreach guide}}<a class="fy-size-guide" href="{{url}}">Size guide</a>{{/foreach}}{{/get}}
+
+      <label class="vs-variant-select product-selector"{{#unless product.has_variants}} hidden{{/unless}}>
+        <span class="product-selector__label">Option</span>
+        <select name="variant_id" id="vs-variant" class="collection-toolbar__select">
+          {{#foreach product.variants}}<option value="{{id}}"{{#if selected}} selected{{/if}}{{#unless available}} disabled{{/unless}}>{{this.title}} — {{lookup this "price"}}{{#unless available}} (sold out){{/unless}}</option>{{/foreach}}
+        </select>
+      </label>
+
+      {{#if product.free}}
+      <input type="hidden" name="qty" value="1">
+      {{#if product.get_free}}<input type="hidden" name="back" value="checkout">{{/if}}
+      {{else}}
+      <div class="product-selector product-selector--quantity">
+        <span class="product-selector__label">Quantity:</span>
+        <div class="quantity-selector" data-fy-qty>
+          <button class="quantity-selector__btn" type="button" data-step="-1" aria-label="One fewer">−</button>
+          <input class="quantity-selector__input" type="number" name="qty" value="1" min="1" max="{{product.max_quantity}}" inputmode="numeric" aria-label="Quantity">
+          <button class="quantity-selector__btn" type="button" data-step="1" aria-label="One more">+</button>
+        </div>
+      </div>
+      {{!-- one `back` for the whole form: Add stays here, Buy Now switches it to checkout --}}
+      <input type="hidden" name="back" value="product" data-fy-back>
+      {{/if}}
+
+      <div class="product-actions">
+        <button class="btn-add-cart" id="vs-add" type="submit"{{#unless product.available}} disabled{{/unless}}>{{product.button_label}}</button>
+        {{#unless product.free}}<button class="btn-buy-now" type="submit" data-fy-buy-now{{#unless product.available}} disabled{{/unless}}>{{> "icon" name="bolt" size="18" stroke="2"}}Buy Now</button>{{/unless}}
+        <button class="btn-wishlist" type="button" data-fy-wish aria-pressed="false" aria-label="Save to wishlist">{{> "icon" name="heart" size="20"}}</button>
+      </div>
+      {{#if product.added}}<p class="fy-added" role="status">{{> "icon" name="check" size="18" stroke="2"}} Added to your cart. <a href="{{shop.cart_url}}">View cart</a> · <a href="{{shop.checkout_url}}">Check out</a></p>{{/if}}
+    </form>
+    {{/if}}
+    {{#if product.demo_url}}<a class="fy-demo-link" href="{{product.demo_url}}" target="_blank" rel="noopener">See it live ↗</a>{{/if}}
+
+    {{#if @custom.features}}
+    <div class="product-trust-badges">
+      {{#split @custom.features separator="|" trim=true}}
+      <div class="trust-badge">
+        <div class="trust-badge__icon">{{#match @number 1}}{{> "icon" name="box" size="20"}}{{else match @number 2}}{{> "icon" name="returns" size="20"}}{{else match @number 3}}{{> "icon" name="card" size="20"}}{{else}}{{> "icon" name="support" size="20"}}{{/match}}</div>
+        <div class="trust-badge__text">{{#split this separator="/" trim=true}}{{#if @first}}<span class="trust-badge__title">{{this}}</span>{{else}}<span class="trust-badge__desc">{{this}}</span>{{/if}}{{/split}}</div>
+      </div>
+      {{/split}}
+    </div>
+    {{/if}}
+
+    <div class="product-availability">
+      <span class="availability-dot {{#if product.available}}availability-dot--in-stock{{else}}availability-dot--out{{/if}}"></span>
+      <span class="availability-text vs-stock" id="vs-stock" aria-live="polite">{{product.variant.stock_line}}</span>
+    </div>
+  </div>
+</section>
+
+<section class="product-details" data-fy-tabs>
+  <div class="product-details__tabs" role="tablist">
+    {{#if product.description}}<button class="product-tab product-tab--active" type="button" role="tab" data-tab="description">Description</button>{{/if}}
+    {{#if product.meta}}<button class="product-tab{{#unless product.description}} product-tab--active{{/unless}}" type="button" role="tab" data-tab="specifications">Specifications</button>{{/if}}
+    {{#if product.digital}}<button class="product-tab" type="button" role="tab" data-tab="download">In the Download</button>{{/if}}
+    {{#if shop.policies}}<button class="product-tab" type="button" role="tab" data-tab="shipping">Shipping &amp; Returns</button>{{/if}}
+  </div>
+  <div class="product-details__content">
+    {{#if product.description}}
+    <div class="product-pane product-pane--active" role="tabpanel" data-pane="description">
+      <div class="product-description"><div class="product-description__content gh-content">{{{product.description}}}</div></div>
+    </div>
+    {{/if}}
+    {{#if product.meta}}
+    <div class="product-pane{{#unless product.description}} product-pane--active{{/unless}}" role="tabpanel" data-pane="specifications">
+      <table class="spec-table"><tbody>
+        {{#if product.vendor}}<tr><th>Brand</th><td>{{product.vendor}}</td></tr>{{/if}}
+        {{#foreach product.meta}}{{#match @key "rating"}}{{else match @key "reviews"}}{{else}}<tr><th class="fy-spec-key">{{@key}}</th><td>{{this}}</td></tr>{{/match}}{{/foreach}}
+      </tbody></table>
+    </div>
+    {{/if}}
+    {{#if product.digital}}
+    <div class="product-pane" role="tabpanel" data-pane="download">
+      <table class="spec-table"><tbody>{{#foreach product.files}}<tr><th>{{name}}</th><td>{{size}}</td></tr>{{/foreach}}</tbody></table>
+      <p class="fy-note">{{#if product.get_free}}Free: enter your email at checkout and the files are kept in your account.{{else}}After payment the files are added to your account.{{/if}}</p>
+    </div>
+    {{/if}}
+    {{#if shop.policies}}
+    <div class="product-pane" role="tabpanel" data-pane="shipping">
+      <div class="shipping-info">
+        {{#foreach shop.policies}}
+        <div class="shipping-info__block">
+          <h4>{{> "icon" name="truck" size="18" stroke="2"}} {{title}}</h4>
+          <p><a href="{{url}}">Read the {{title}} →</a></p>
+        </div>
+        {{/foreach}}
+        {{#if @custom.contact_email}}
+        <div class="shipping-info__block">
+          <h4>{{> "icon" name="support" size="18" stroke="2"}} Questions?</h4>
+          <p>Write to <a href="mailto:{{@custom.contact_email}}">{{@custom.contact_email}}</a>{{#if @custom.phone}} or call {{@custom.phone}}{{/if}}.</p>
+        </div>
+        {{/if}}
+      </div>
+    </div>
+    {{/if}}
+  </div>
+</section>
+
+{{#if related}}
+<section class="related-products">
+  <div class="section-head">
+    <h2 class="section-head__title">You May Also Like</h2>
+    <p class="section-head__subtitle">Complete your setup with these essentials.</p>
+  </div>
+  <div class="related-products__grid">{{#foreach related}}{{> "product-card"}}{{/foreach}}</div>
+</section>
+{{/if}}
+
+</div>
+</main>
+<div class="fy-lightbox" data-fy-lightbox hidden><button class="fy-lightbox__close" type="button" aria-label="Close">{{> "icon" name="close" stroke="2"}}</button><img src="" alt="{{product.title}}"></div>
+<script type="application/ld+json">{{{product.schema}}}</script>
+<script src="{{shop.script_url}}" defer></script>

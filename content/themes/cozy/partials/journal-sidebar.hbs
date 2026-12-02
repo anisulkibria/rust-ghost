@@ -1,0 +1,94 @@
+<aside class="journal-sidebar">
+  <!-- Categories -->
+  {{#get "tags" limit="8" filter="visibility:public" order="count.posts desc" include="count.posts" as |jtags|}}
+  {{#if jtags}}
+  <div class="journal-sidebar__widget journal-sidebar__widget--categories">
+    <h3 class="journal-sidebar__widget-title">Categories</h3>
+    <ul class="journal-categories__list">
+      {{#foreach jtags}}
+      <li class="journal-categories__item">
+        <a href="{{url}}" class="journal-categories__link">
+          <span class="journal-categories__name">{{name}}</span>
+          <span class="journal-categories__count">{{count.posts}}</span>
+        </a>
+      </li>
+      {{/foreach}}
+    </ul>
+  </div>
+  {{/if}}
+  {{/get}}
+
+  <!-- Popular Posts -->
+  {{#get "posts" limit="3" filter="featured:true" as |pop|}}
+  {{#if pop}}
+  <div class="journal-sidebar__widget journal-sidebar__widget--popular">
+    <h3 class="journal-sidebar__widget-title">Popular Posts</h3>
+    <div class="journal-popular__list">
+      {{#foreach pop}}
+      <a href="{{url}}" class="journal-popular__item">
+        <div class="journal-popular__image ph{{#unless feature_image}} cozy-ph{{/unless}}"{{#if feature_image}} style="background-image: url('{{img_url feature_image size="s"}}')"{{/if}}></div>
+        <div class="journal-popular__info">
+          <h4 class="journal-popular__title">{{title}}</h4>
+          <span class="journal-popular__meta">{{date format="MMM D"}} · {{reading_time}}</span>
+        </div>
+      </a>
+      {{/foreach}}
+    </div>
+  </div>
+  {{else}}
+  {{#get "posts" limit="3" as |recent|}}
+  {{#if recent}}
+  <div class="journal-sidebar__widget journal-sidebar__widget--popular">
+    <h3 class="journal-sidebar__widget-title">Recent Stories</h3>
+    <div class="journal-popular__list">
+      {{#foreach recent}}
+      <a href="{{url}}" class="journal-popular__item">
+        <div class="journal-popular__image ph{{#unless feature_image}} cozy-ph{{/unless}}"{{#if feature_image}} style="background-image: url('{{img_url feature_image size="s"}}')"{{/if}}></div>
+        <div class="journal-popular__info">
+          <h4 class="journal-popular__title">{{title}}</h4>
+          <span class="journal-popular__meta">{{date format="MMM D"}} · {{reading_time}}</span>
+        </div>
+      </a>
+      {{/foreach}}
+    </div>
+  </div>
+  {{/if}}
+  {{/get}}
+  {{/if}}
+  {{/get}}
+
+  <!-- Newsletter -->
+  {{#if @site.members_enabled}}
+  <div class="newsletter-subscribe">
+    <div class="newsletter-subscribe__header">
+      <h3 class="newsletter-subscribe__title">Subscribe to Journal</h3>
+      <p class="newsletter-subscribe__description">Receive curated fashion insights and exclusive content directly in your inbox.</p>
+    </div>
+    <form class="newsletter-subscribe__form" data-members-form="subscribe">
+      <div class="newsletter-subscribe__field">
+        <input type="email" data-members-email class="newsletter-subscribe__input" placeholder="Enter your email" required>
+        <button type="submit" class="newsletter-subscribe__button">
+          <span>Join</span>
+        </button>
+      </div>
+      <p class="cozy-form-msg cozy-form-msg--ok" role="status">Check your inbox to confirm your subscription.</p>
+      <p class="cozy-form-msg cozy-form-msg--err" role="alert">Something went wrong. Please try again.</p>
+      <p class="newsletter-subscribe__legal">By subscribing, you agree to receive updates from {{@site.title}}.</p>
+    </form>
+  </div>
+  {{/if}}
+
+  <!-- Tags Cloud -->
+  {{#get "tags" limit="10" filter="visibility:public" as |cloud|}}
+  {{#if cloud}}
+  <div class="journal-sidebar__widget journal-sidebar__widget--tags">
+    <h3 class="journal-sidebar__widget-title">Explore Tags</h3>
+    <div class="journal-tags__cloud">
+      {{#foreach cloud}}
+      <a href="{{url}}" class="journal-tags__tag">#{{slug}}</a>
+      {{/foreach}}
+    </div>
+  </div>
+  {{/if}}
+  {{/get}}
+</aside>

@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Camping Collection — Feiry</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="collection.css">
+</head>
+<body>
+
+  <!-- ============ WOODY TOPBAR ============ -->
+  <div class="topbar">
+    <div class="container topbar__inner">
+      <p class="topbar__promo">
+        <span class="topbar__promo-arrow">&lsaquo;</span>
+        30 days easy and hassle-free returns
+        <span class="topbar__promo-arrow">&rsaquo;</span>
+      </p>
+      <button class="topbar__close" aria-label="Close announcement">&times;</button>
+    </div>
+  </div>
+
+  <!-- ============ WOODY UTILITY BAR ============ -->
+  <div class="utilbar">
+    <div class="container utilbar__inner">
+      <div class="utilbar__stats">
+        <span class="utilbar__stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>100K</span>
+        <span class="utilbar__stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg>40K</span>
+        <span class="utilbar__stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 3a10.9 10.9 0 0 1-3.14 1.53A4.48 4.48 0 0 0 12 8v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"/></svg>19K</span>
+        <span class="utilbar__stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33 2.78 2.78 0 0 0 1.94 2C5.12 19.5 12 19.5 12 19.5s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.29 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/></svg>12K</span>
+      </div>
+      <div class="utilbar__locale">
+        <span class="utilbar__flag">🇬🇧</span>
+        <span>English</span>
+        <span>$ USD</span>
+      </div>
+      <div class="utilbar__links">
+        <a class="utilbar__link" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>My Orders</a>
+        <a class="utilbar__link" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 4v4h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Shipping Info</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ WOODY HEADER ============ -->
+  <header class="header">
+    <div class="container header__inner">
+      <a class="header__logo" href="index.html">Feiry<span class="header__logo-dot">.</span></a>
+
+      <form class="search" action="#" role="search">
+        <button class="search__category" type="button">All <span class="nav__caret">▾</span></button>
+        <input class="search__input" type="search" placeholder="Search here...">
+        <button class="search__submit" type="submit" aria-label="Search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </button>
+      </form>
+
+      <div class="header__actions">
+        <a class="action" href="account.html">
+          <svg class="action__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span class="action__label">
+            <span class="action__title">Account</span>
+            <span class="action__sub">Login / Register</span>
+          </span>
+        </a>
+        <a class="action" href="#">
+          <svg class="action__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <span class="action__label">
+            <span class="action__title">Wishlist</span>
+            <span class="action__sub">Your wishlist</span>
+          </span>
+        </a>
+        <a class="action" href="#">
+          <svg class="action__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          <span class="action__label">
+            <span class="action__title">Compare</span>
+            <span class="action__sub">Product Compare</span>
+          </span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ MOBILE MENU BUTTON ============ -->
+  <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle menu" aria-expanded="false">
+    <span class="hamburger">
+      <span class="hamburger__line"></span>
+      <span class="hamburger__line"></span>
+      <span class="hamburger__line"></span>
+    </span>
+  </button>
+
+  <!-- ============ MOBILE MENU OVERLAY ============ -->
+  <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
+    <div class="mobile-menu__overlay" id="mobileMenuOverlay"></div>
+    <div class="mobile-menu__panel">
+      <button class="mobile-menu__close" id="mobileMenuClose" aria-label="Close menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <nav class="mobile-menu__nav">
+        <ul class="mobile-menu__list">
+          <li class="mobile-menu__item"><a class="mobile-menu__link" href="index.html">Shop</a></li>
+          <li class="mobile-menu__item"><a class="mobile-menu__link" href="collection.html">Collection</a></li>
+          <li class="mobile-menu__item"><a class="mobile-menu__link" href="#">Mega Menu</a></li>
+          <li class="mobile-menu__item"><a class="mobile-menu__link" href="#">Dropdown</a></li>
+          <li class="mobile-menu__item"><a class="mobile-menu__link mobile-menu__link--highlight" href="#">SALE -15%</a></li>
+        </ul>
+        <ul class="mobile-menu__list mobile-menu__list--secondary">
+          <li class="mobile-menu__item"><a class="mobile-menu__link" href="about.html">About Us</a></li>
+          <li class="mobile-menu__item"><a class="mobile-menu__link" href="#">FAQ</a></li>
+          <li class="mobile-menu__item"><a class="mobile-menu__link" href="contact.html">Contact</a></li>
+          <li class="mobile-menu__item"><a class="mobile-menu__link" href="blog.html">Blog</a></li>
+        </ul>
+        <div class="mobile-menu__cart">
+          <a class="mobile-menu__cart-link" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            <span>Cart: 0 item(s) - $0.00</span>
+          </a>
+        </div>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ============ WOODY NAV ============ -->
+  <nav class="nav">
+    <div class="container nav__inner">
+      <ul class="nav__menu">
+        <li class="nav__item"><a class="nav__link" href="index.html">Shop <span class="nav__caret">▾</span></a></li>
+        <li class="nav__item"><a class="nav__link nav__link--active" href="collection.html">Collection <span class="nav__caret">▾</span></a></li>
+        <li class="nav__item"><a class="nav__link" href="#">Mega Menu <span class="nav__caret">▾</span></a></li>
+        <li class="nav__item"><a class="nav__link" href="#">Dropdown <span class="nav__caret">▾</span></a></li>
+        <li class="nav__item"><a class="nav__link" href="#">SALE <span class="nav__badge">-15%</span></a></li>
+      </ul>
+      <ul class="nav__secondary">
+        <li class="nav__item"><a class="nav__link" href="about.html">About Us</a></li>
+        <li class="nav__item"><a class="nav__link" href="#">FAQ</a></li>
+        <li class="nav__item"><a class="nav__link" href="contact.html">Contact</a></li>
+        <li class="nav__item"><a class="nav__link" href="blog.html">Blog</a></li>
+      </ul>
+      <a class="nav__cart" href="cart.html">
+        0 item(s) - $0.00
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+      </a>
+    </div>
+  </nav>
+
+  <!-- ============ BREADCRUMBS ============ -->
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <div class="container breadcrumbs__inner">
+      <a class="breadcrumbs__link" href="index.html">Home</a>
+      <span class="breadcrumbs__sep">/</span>
+      <span class="breadcrumbs__current">Camping Collection</span>
+    </div>
+  </nav>
+
+  <!-- ============ COLLECTION MAIN ============ -->
+  <main>
+    <!-- ===================== Collection Hero ===================== -->
+    <section class="collection-hero">
+      <div class="container">
+        <div class="collection-hero__inner">
+          <div class="collection-hero__content">
+            <p class="collection-hero__eyebrow">24 Products</p>
+            <h1 class="collection-hero__title">Camping Collection</h1>
+            <p class="collection-hero__text">
+              Discover our premium camping gear designed for durability, comfort, and unforgettable outdoor adventures.
+              From backpacks to lanterns, find everything you need for your next expedition.
+            </p>
+          </div>
+          <div class="collection-hero__image">
+            <img src="https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?w=1200&q=80&auto=format&fit=crop"
+                 alt="Camping tent glowing under the night sky">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Collection Layout ===================== -->
+    <section class="collection-layout">
+      <div class="container collection-layout__grid">
+
+        <!-- ============ COLLECTION SIDEBAR ============ -->
+        <aside class="collection-sidebar">
+          <div class="collection-sidebar__inner">
+
+            <!-- Categories Filter -->
+            <div class="filter-group">
+              <button class="filter-group__toggle" aria-expanded="true">
+                <svg class="filter-group__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18M3 12h18M3 17h18"/></svg>
+                Categories
+                <svg class="filter-group__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+              <div class="filter-group__content">
+                <ul class="filter-list">
+                  <li class="filter-list__item">
+                    <label class="filter-checkbox">
+                      <input type="checkbox" name="category" value="backpacks" checked>
+                      <span class="filter-checkbox__box"></span>
+                      <span class="filter-checkbox__label">Backpacks</span>
+                      <span class="filter-checkbox__count">12</span>
+                    </label>
+                  </li>
+                  <li class="filter-list__item">
+                    <label class="filter-checkbox">
+                      <input type="checkbox" name="category" value="tents">
+                      <span class="filter-checkbox__box"></span>
+                      <span class="filter-checkbox__label">Tents &amp; Shelters</span>
+                      <span class="filter-checkbox__count">8</span>
+                    </label>
+                  </li>
+                  <li class="filter-list__item">
+                    <label class="filter-checkbox">
+                      <input type="checkbox" name="category" value="lighting" checked>
+                      <span class="filter-checkbox__box"></span>
+                      <span class="filter-checkbox__label">Lighting</span>
+                      <span class="filter-checkbox__count">15</span>
+                    </label>
+                  </li>
+                  <li class="filter-list__item">
+                    <label class="filter-checkbox">
+                      <input type="checkbox" name="category" value="furniture">
+                      <span class="filter-checkbox__box"></span>
+                      <span class="filter-checkbox__label">Camp Furniture</span>
+                      <span class="filter-checkbox__count">10</span>
+                    </label>
+                  </li>
+                  <li class="filter-list__item">
+                    <label class="filter-checkbox">
+                      <input type="checkbox" name="category" value="accessories">
+                      <span class="filter-checkbox__box"></span>
+                      <span class="filter-checkbox__label">Accessories</span>
+                      <span class="filter-checkbox__count">20</span>
+                    </label>
+                  </li>
+                  <li class="filter-list__item">
+                    <label class="filter-checkbox">
+                      <input type="checkbox" name="category" value="cookware">
+                      <span class="filter-checkbox__box"></span>
+                      <span class="filter-checkbox__label">Cookware</span>
+                      <span class="filter-checkbox__count">6</span>
+                    </label>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Price Filter -->
+            <div class="filter-group">
+              <button class="filter-group__toggle" aria-expanded="true">
+                <svg class="filter-group__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                Price Range
+                <svg class="filter-group__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+              <div class="filter-group__content">
+                <div class="price-filter">
+                  <div class="price-filter__slider">
+                    <div class="price-filter__track"></div>
+                    <div class="price-filter__range" style="left: 0%; right: 40%;"></div>
+                    <input type="range" class="price-filter__input" min="0" max="500" value="100" step="10">
+                    <input type="range" class="price-filter__input" min="0" max="500" value="300" step="10">
+                  </div>
+                  <div class="price-filter__values">
+                    <span class="price-filter__label">Price:</span>
+                    <span class="price-filter__price">$100</span>
+                    <span class="price-filter__sep">-</span>
+                    <span class="price-filter__price">$300</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Color Filter -->
+            <div class="filter-group">
+              <button class="filter-group__toggle" aria-expanded="true">
+                <svg class="filter-group__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>
+                Color
+                <svg class="filter-group__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+              <div class="filter-group__content">
+                <ul class="color-list">
+                  <li class="color-list__item">
+                    <label class="color-swatch">
+                      <input type="checkbox" name="color" value="black" checked>
+                      <span class="color-swatch__swatch" style="background-color: #1a1a1a;"></span>
+                      <span class="color-swatch__label">Black</span>
+                    </label>
+                  </li>
+                  <li class="color-list__item">
+                    <label class="color-swatch">
+                      <input type="checkbox" name="color" value="green">
+                      <span class="color-swatch__swatch" style="background-color: #2d4a3d;"></span>
+                      <span class="color-swatch__label">Green</span>
+                    </label>
+                  </li>
+                  <li class="color-list__item">
+                    <label class="color-swatch">
+                      <input type="checkbox" name="color" value="beige">
+                      <span class="color-swatch__swatch" style="background-color: #d4c4a8;"></span>
+                      <span class="color-swatch__label">Beige</span>
+                    </label>
+                  </li>
+                  <li class="color-list__item">
+                    <label class="color-swatch">
+                      <input type="checkbox" name="color" value="navy">
+                      <span class="color-swatch__swatch" style="background-color: #1a2e4a;"></span>
+                      <span class="color-swatch__label">Navy</span>
+                    </label>
+                  </li>
+                  <li class="color-list__item">
+                    <label class="color-swatch">
+                      <input type="checkbox" name="color" value="red">
+                      <span class="color-swatch__swatch" style="background-color: #c45a3a;"></span>
+                      <span class="color-swatch__label">Red</span>
+                    </label>
+                  </li>
+                  <li class="color-list__item">
+                    <label class="color-swatch">
+                      <input type="checkbox" name="color" value="grey">
+                      <span class="color-swatch__swatch" style="background-color: #6a6a6a;"></span>
+                      <span class="color-swatch__label">Grey</span>
+                    </label>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Brand Filter -->
+            <div class="filter-group">
+              <button class="filter-group__toggle" aria-expanded="true">
+                <svg class="filter-group__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5m-4 0h4"/></svg>
+                Brand
+                <svg class="filter-group__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+              <div class="filter-group__content">
+                <ul class="filter-list">
+                  <li class="filter-list__item">
+                    <label class="filter-checkbox">
+                      <input type="checkbox" name="brand" value="feiry">
+                      <span class="filter-checkbox__box"></span>
+                      <span class="filter-checkbox__label">Feiry</span>
+                      <span class="filter-checkbox__count">8</span>
+                    </label>
+                  </li>
+                  <li class="filter-list__item">
+                    <label class="filter-checkbox">
+                      <input type="checkbox" name="brand" value="glozin">
+                      <span class="filter-checkbox__box"></span>
+                      <span class="filter-checkbox__label">Glozin</span>
+                      <span class="filter-checkbox__count">12</span>
+                    </label>
+                  </li>
+                  <li class="filter-list__item">
+                    <label class="filter-checkbox">
+                      <input type="checkbox" name="brand" value="outdoor-pro">
+                      <span class="filter-checkbox__box"></span>
+                      <span class="filter-checkbox__label">Outdoor Pro</span>
+                      <span class="filter-checkbox__count">5</span>
+                    </label>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Availability Filter -->
+            <div class="filter-group">
+              <button class="filter-group__toggle" aria-expanded="true">
+                <svg class="filter-group__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                Availability
+                <svg class="filter-group__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+              <div class="filter-group__content">
+                <ul class="filter-list">
+                  <li class="filter-list__item">
+                    <label class="filter-checkbox">
+                      <input type="checkbox" name="availability" value="in-stock" checked>
+                      <span class="filter-checkbox__box"></span>
+                      <span class="filter-checkbox__label">In Stock</span>
+                      <span class="filter-checkbox__count">42</span>
+                    </label>
+                  </li>
+                  <li class="filter-list__item">
+                    <label class="filter-checkbox">
+                      <input type="checkbox" name="availability" value="pre-order">
+                      <span class="filter-checkbox__box"></span>
+                      <span class="filter-checkbox__label">Pre-Order</span>
+                      <span class="filter-checkbox__count">3</span>
+                    </label>
+                  </li>
+                  <li class="filter-list__item">
+                    <label class="filter-checkbox">
+                      <input type="checkbox" name="availability" value="sale">
+                      <span class="filter-checkbox__box"></span>
+                      <span class="filter-checkbox__label">On Sale</span>
+                      <span class="filter-checkbox__count">8</span>
+                    </label>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+          </div>
+        </aside>
+
+        <!-- ============ COLLECTION PRODUCTS ============ -->
+        <div class="collection-main">
+
+          <!-- Toolbar -->
+          <div class="collection-toolbar">
+            <div class="collection-toolbar__row">
+              <div class="collection-toolbar__left">
+                <p class="collection-toolbar__count">Showing 1-12 of 24 products</p>
+              </div>
+              <div class="collection-toolbar__right">
+                <div class="collection-toolbar__sort">
+                  <label class="collection-toolbar__label" for="sort-by">Sort by:</label>
+                  <select class="collection-toolbar__select" id="sort-by">
+                    <option value="featured">Featured</option>
+                    <option value="newest">Newest</option>
+                    <option value="price-asc">Price: Low to High</option>
+                    <option value="price-desc" selected>Price: High to Low</option>
+                    <option value="rating">Top Rated</option>
+                  </select>
+                </div>
+                <div class="collection-toolbar__view">
+                  <button class="view-btn view-btn--active" aria-label="Grid view" data-view="grid">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                  </button>
+                  <button class="view-btn" aria-label="List view" data-view="list">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Filters -->
+          <div class="active-filters">
+            <div class="active-filters__inner">
+              <span class="active-filters__title">Active Filters:</span>
+              <button class="active-filter-tag">
+                <span>Backpacks</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+              <button class="active-filter-tag">
+                <span>Lighting</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+              <button class="active-filter-tag">
+                <span>Black</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+              <button class="active-filters__clear">Clear All</button>
+            </div>
+          </div>
+
+          <!-- Products Grid -->
+          <div class="collection-products">
+
+            <!-- Product 1 -->
+            <article class="product-card">
+              <a href="product.html" class="product-card__media">
+                <img class="product-card__img"
+                     src="https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?w=600&q=80&auto=format&fit=crop"
+                     alt="Portable outdoor camping light" />
+                <button class="product-card__quickview" aria-label="Quick view">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button class="product-card__wishlist" aria-label="Add to wishlist">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </button>
+              </a>
+              <h3 class="product-card__title"><a href="product.html">Portable Outdoor Camping Light</a></h3>
+              <p class="product-card__rating rating" aria-label="Rated 5 out of 5">★★★★★</p>
+              <p class="product-card__price">$175.00</p>
+            </article>
+
+            <!-- Product 2 -->
+            <article class="product-card">
+              <a href="product.html" class="product-card__media">
+                <span class="product-card__badges">
+                  <span class="badge badge--sale">-10%</span>
+                  <span class="badge badge--preorder">Pre-Order</span>
+                </span>
+                <img class="product-card__img"
+                     src="https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?w=600&q=80&auto=format&fit=crop"
+                     alt="Edison mini lantern in vintage black" />
+                <button class="product-card__quickview" aria-label="Quick view">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button class="product-card__wishlist" aria-label="Add to wishlist">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </button>
+              </a>
+              <h3 class="product-card__title"><a href="product.html">Edison Mini Lantern Vintage Black</a></h3>
+              <p class="product-card__rating rating" aria-label="Rated 5 out of 5">★★★★★</p>
+              <p class="product-card__price product-card__price--sale">$175.00 <s class="product-card__price-old">$195.00</s></p>
+            </article>
+
+            <!-- Product 3 -->
+            <article class="product-card">
+              <a href="product.html" class="product-card__media">
+                <span class="product-card__badges">
+                  <span class="badge badge--sale">-14%</span>
+                </span>
+                <img class="product-card__img"
+                     src="https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=600&q=80&auto=format&fit=crop"
+                     alt="Compact black thermal bottle" />
+                <button class="product-card__quickview" aria-label="Quick view">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button class="product-card__wishlist" aria-label="Add to wishlist">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </button>
+              </a>
+              <h3 class="product-card__title"><a href="product.html">Compact Black Thermal Bottle</a></h3>
+              <p class="product-card__rating rating" aria-label="Rated 5 out of 5">★★★★★</p>
+              <p class="product-card__price product-card__price--sale">$150.00 <s class="product-card__price-old">$175.00</s></p>
+            </article>
+
+            <!-- Product 4 -->
+            <article class="product-card">
+              <a href="product.html" class="product-card__media">
+                <img class="product-card__img"
+                     src="https://images.unsplash.com/photo-1551632811-561732d1e306?w=600&q=80&auto=format&fit=crop"
+                     alt="Hiker wearing a large yellow backpack in the forest" />
+                <button class="product-card__quickview" aria-label="Quick view">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button class="product-card__wishlist" aria-label="Add to wishlist">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </button>
+              </a>
+              <h3 class="product-card__title"><a href="product.html">Explorer Pro 65L Backpack</a></h3>
+              <p class="product-card__rating rating" aria-label="Rated 5 out of 5">★★★★★</p>
+              <p class="product-card__price">$220.00</p>
+            </article>
+
+            <!-- Product 5 -->
+            <article class="product-card">
+              <a href="product.html" class="product-card__media">
+                <span class="product-card__badges">
+                  <span class="badge badge--stock">🔋 Limited Stock</span>
+                </span>
+                <img class="product-card__img product-card__img--cover"
+                     src="https://images.unsplash.com/photo-1470246973918-29a93221c455?w=600&q=80&auto=format&fit=crop"
+                     alt="Green outdoor hanging lantern with camping gear" />
+                <button class="product-card__quickview" aria-label="Quick view">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button class="product-card__wishlist" aria-label="Add to wishlist">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </button>
+              </a>
+              <h3 class="product-card__title"><a href="product.html">Green Outdoor Hanging Lantern</a></h3>
+              <p class="product-card__rating rating" aria-label="Rated 5 out of 5">★★★★★</p>
+              <p class="product-card__price">$150.00</p>
+            </article>
+
+            <!-- Product 6 -->
+            <article class="product-card">
+              <a href="product.html" class="product-card__media">
+                <img class="product-card__img"
+                     src="https://images.unsplash.com/photo-1544145945-f90425340c7e?w=600&q=80&auto=format&fit=crop"
+                     alt="Portable insulated travel bottle" />
+                <button class="product-card__quickview" aria-label="Quick view">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button class="product-card__wishlist" aria-label="Add to wishlist">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </button>
+              </a>
+              <h3 class="product-card__title"><a href="product.html">Portable Insulated Travel Bottle</a></h3>
+              <p class="product-card__rating rating" aria-label="Rated 5 out of 5">★★★★★</p>
+              <p class="product-card__price">$150.00</p>
+            </article>
+
+            <!-- Product 7 -->
+            <article class="product-card">
+              <a href="product.html" class="product-card__media">
+                <span class="product-card__badges">
+                  <span class="badge badge--sale">-17%</span>
+                </span>
+                <img class="product-card__img"
+                     src="https://images.unsplash.com/photo-1504148455328-c376907d081c?w=600&q=80&auto=format&fit=crop"
+                     alt="Outdoor survival camping hammer" />
+                <button class="product-card__quickview" aria-label="Quick view">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button class="product-card__wishlist" aria-label="Add to wishlist">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </button>
+              </a>
+              <h3 class="product-card__title"><a href="product.html">Outdoor Survival Camping Hammer</a></h3>
+              <p class="product-card__rating rating" aria-label="Rated 5 out of 5">★★★★★</p>
+              <p class="product-card__price product-card__price--sale">$125.00 <s class="product-card__price-old">$150.00</s></p>
+            </article>
+
+            <!-- Product 8 -->
+            <article class="product-card">
+              <a href="product.html" class="product-card__media">
+                <img class="product-card__img"
+                     src="https://images.unsplash.com/photo-1567016432779-094069958ea5?w=600&q=80&auto=format&fit=crop"
+                     alt="Portable outdoor camping chair in beige fabric" />
+                <button class="product-card__quickview" aria-label="Quick view">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button class="product-card__wishlist" aria-label="Add to wishlist">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </button>
+              </a>
+              <h3 class="product-card__title"><a href="product.html">Portable Outdoor Camping Chair</a></h3>
+              <p class="product-card__rating rating" aria-label="Rated 5 out of 5">★★★★★</p>
+              <p class="product-card__price">$150.00</p>
+            </article>
+
+            <!-- Product 9 -->
+            <article class="product-card">
+              <a href="product.html" class="product-card__media">
+                <img class="product-card__img"
+                     src="https://images.unsplash.com/photo-1592078615290-033ee584e267?w=600&q=80&auto=format&fit=crop"
+                     alt="Foldable outdoor camping chair in white canvas" />
+                <button class="product-card__quickview" aria-label="Quick view">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button class="product-card__wishlist" aria-label="Add to wishlist">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </button>
+              </a>
+              <h3 class="product-card__title"><a href="product.html">Foldable Outdoor Camping Chair</a></h3>
+              <p class="product-card__rating rating" aria-label="Rated 5 out of 5">★★★★★</p>
+              <p class="product-card__price">$150.00</p>
+            </article>
+
+            <!-- Product 10 -->
+            <article class="product-card">
+              <a href="product.html" class="product-card__media">
+                <span class="product-card__badges">
+                  <span class="badge badge--sale">-10%</span>
+                </span>
+                <img class="product-card__img"
+                     src="https://images.unsplash.com/photo-1526491109672-74740652b963?w=600&q=80&auto=format&fit=crop"
+                     alt="Edison mini lantern in vintage black" />
+                <button class="product-card__quickview" aria-label="Quick view">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button class="product-card__wishlist" aria-label="Add to wishlist">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </button>
+              </a>
+              <h3 class="product-card__title"><a href="product.html">Premium Camping Lantern Set</a></h3>
+              <p class="product-card__rating rating" aria-label="Rated 5 out of 5">★★★★★</p>
+              <p class="product-card__price product-card__price--sale">$180.00 <s class="product-card__price-old">$200.00</s></p>
+            </article>
+
+            <!-- Product 11 -->
+            <article class="product-card">
+              <a href="product.html" class="product-card__media">
+                <img class="product-card__img"
+                     src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&q=80&auto=format&fit=crop"
+                     alt="Black travel backpack with accessories" />
+                <button class="product-card__quickview" aria-label="Quick view">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button class="product-card__wishlist" aria-label="Add to wishlist">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </button>
+              </a>
+              <h3 class="product-card__title"><a href="product.html">Adventure Travel Backpack 45L</a></h3>
+              <p class="product-card__rating rating" aria-label="Rated 5 out of 5">★★★★★</p>
+              <p class="product-card__price">$180.00</p>
+            </article>
+
+            <!-- Product 12 -->
+            <article class="product-card">
+              <a href="product.html" class="product-card__media">
+                <span class="product-card__badges">
+                  <span class="badge badge--new">New</span>
+                </span>
+                <img class="product-card__img"
+                     src="https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?w=600&q=80&auto=format&fit=crop"
+                     alt="Hiker walking a mountain ridge at sunrise" />
+                <button class="product-card__quickview" aria-label="Quick view">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button class="product-card__wishlist" aria-label="Add to wishlist">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </button>
+              </a>
+              <h3 class="product-card__title"><a href="product.html">Summit Hiking Pack</a></h3>
+              <p class="product-card__rating rating" aria-label="Rated 5 out of 5">★★★★★</p>
+              <p class="product-card__price">$195.00</p>
+            </article>
+
+          </div>
+
+          <!-- Pagination -->
+          <nav class="pagination" aria-label="Pagination">
+            <a href="#" class="pagination__prev" aria-label="Previous page">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+            </a>
+            <a href="#" class="pagination__link pagination__link--active">1</a>
+            <a href="#" class="pagination__link">2</a>
+            <a href="#" class="pagination__link">3</a>
+            <span class="pagination__ellipsis">...</span>
+            <a href="#" class="pagination__link">12</a>
+            <a href="#" class="pagination__next" aria-label="Next page">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+            </a>
+          </nav>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============ WOODY FOOTER ============ -->
+  <footer class="footer">
+    <div class="container footer__grid">
+      <div class="footer__col">
+        <a class="footer__logo" href="index.html">Feiry<span class="header__logo-dot">.</span></a>
+        <div class="footer__contact">
+          <span class="footer__contact-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>123 Main Str, London, UK</span>
+          <span class="footer__contact-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>1.800.555.8899</span>
+          <a class="footer__contact-item footer__link" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>Contact Us</a>
+        </div>
+        <div class="footer__social">
+          <a class="footer__social-link" href="#" aria-label="Facebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></a>
+          <a class="footer__social-link" href="#" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg></a>
+          <a class="footer__social-link" href="#" aria-label="X"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l16 16M20 4L4 20"/></svg></a>
+          <a class="footer__social-link" href="#" aria-label="TikTok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12a4 4 0 1 0 4 4V4c.5 2.5 2.5 4.5 5 5"/></svg></a>
+          <a class="footer__social-link" href="#" aria-label="YouTube"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33 2.78 2.78 0 0 0 1.94 2C5.12 19.5 12 19.5 12 19.5s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.29 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/></svg></a>
+        </div>
+      </div>
+
+      <div class="footer__col">
+        <h3 class="footer__heading">About Us</h3>
+        <ul class="footer__links">
+          <li><a class="footer__link" href="about.html">About Us</a></li>
+          <li><a class="footer__link" href="blog.html">Blog</a></li>
+          <li><a class="footer__link" href="#">FAQ</a></li>
+          <li><a class="footer__link" href="#">Privacy Policy</a></li>
+          <li><a class="footer__link" href="#">Terms &amp; Conditions</a></li>
+        </ul>
+      </div>
+
+      <div class="footer__col">
+        <h3 class="footer__heading">My Account</h3>
+        <ul class="footer__links">
+          <li><a class="footer__link" href="login.html">Login</a></li>
+          <li><a class="footer__link" href="account.html">Order History</a></li>
+          <li><a class="footer__link" href="#">Affiliates</a></li>
+          <li><a class="footer__link" href="#">Newsletter</a></li>
+          <li><a class="footer__link" href="#">Gift Certificate</a></li>
+          <li><a class="footer__link" href="#">Returns</a></li>
+        </ul>
+      </div>
+
+      <div class="footer__col">
+        <h3 class="footer__heading">Customer Service</h3>
+        <ul class="footer__links">
+          <li><a class="footer__link" href="contact.html">Contact Us</a></li>
+          <li><a class="footer__link" href="#">Store Locations</a></li>
+          <li><a class="footer__link" href="#">Our Brands</a></li>
+          <li><a class="footer__link" href="#">Site Map</a></li>
+          <li><a class="footer__link" href="#">Delivery Information</a></li>
+          <li><a class="footer__link" href="#">Unlimited Links</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <div class="container footer__bottom-inner">
+        <p class="footer__copy">© Copyright 2026, Your Store. All Rights Reserved.</p>
+        <div class="footer__payments">
+          <span class="footer__payment">VISA</span>
+          <span class="footer__payment">MC</span>
+          <span class="footer__payment">AMEX</span>
+          <span class="footer__payment">PayPal</span>
+          <span class="footer__payment">GPay</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Mobile Menu Toggle
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    const mobileMenuOverlay = document.getElementById('mobileMenuOverlay');
+    const mobileMenuClose = document.getElementById('mobileMenuClose');
+
+    function openMenu() {
+      mobileMenu.classList.add('mobile-menu--open');
+      mobileMenu.setAttribute('aria-hidden', 'false');
+      mobileMenuBtn.setAttribute('aria-expanded', 'true');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeMenu() {
+      mobileMenu.classList.remove('mobile-menu--open');
+      mobileMenu.setAttribute('aria-hidden', 'true');
+      mobileMenuBtn.setAttribute('aria-expanded', 'false');
+      document.body.style.overflow = '';
+    }
+
+    mobileMenuBtn.addEventListener('click', () => {
+      if (mobileMenu.classList.contains('mobile-menu--open')) {
+        closeMenu();
+      } else {
+        openMenu();
+      }
+    });
+
+    mobileMenuClose.addEventListener('click', closeMenu);
+    mobileMenuOverlay.addEventListener('click', closeMenu);
+
+    // Close menu on escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && mobileMenu.classList.contains('mobile-menu--open')) {
+        closeMenu();
+      }
+    });
+
+    // Filter Group Toggle
+    const filterToggles = document.querySelectorAll('.filter-group__toggle');
+    filterToggles.forEach(toggle => {
+      toggle.addEventListener('click', () => {
+        const isExpanded = toggle.getAttribute('aria-expanded') === 'true';
+        toggle.setAttribute('aria-expanded', !isExpanded);
+        const content = toggle.nextElementSibling;
+        content.style.display = isExpanded ? 'none' : 'block';
+        toggle.querySelector('.filter-group__caret').style.transform = isExpanded ? 'rotate(-90deg)' : 'rotate(0deg)';
+      });
+    });
+
+    // View Toggle
+    const viewBtns = document.querySelectorAll('.view-btn');
+    viewBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        viewBtns.forEach(b => b.classList.remove('view-btn--active'));
+        btn.classList.add('view-btn--active');
+        // Add logic to switch between grid and list view
+      });
+    });
+
+    // Active Filter Remove
+    const activeFilterTags = document.querySelectorAll('.active-filter-tag');
+    activeFilterTags.forEach(tag => {
+      tag.addEventListener('click', () => {
+        tag.remove();
+      });
+    });
+
+    // Clear All Filters
+    const clearAllBtn = document.querySelector('.active-filters__clear');
+    if (clearAllBtn) {
+      clearAllBtn.addEventListener('click', () => {
+        document.querySelectorAll('.active-filter-tag').forEach(tag => tag.remove());
+      });
+    }
+  </script>
+
+</body>
+</html>

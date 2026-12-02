@@ -1,0 +1,98 @@
+{{!< default}}
+{{!-- The journal's front page: give any page the slug `journal`. The
+     store homepage owns `/`, so the post list needs an address of its own;
+     older stories continue at /page/2/ (index.hbs). It shows six stories,
+     the same as posts_per_page, so page 2 starts with the seventh: the
+     lead is the newest and the other five follow in the list. --}}
+{{#post}}
+<main id="main" class="cozy-journal">
+{{> "journal-hero" title=title description=custom_excerpt}}
+
+{{#get "posts" limit="6" include="tags,authors" as |stories pages|}}
+{{#if stories}}
+<section class="featured-post">
+  <div class="container">
+    <div class="featured-post__wrapper">
+      {{#foreach stories limit="1"}}
+      <div class="featured-post__image ph{{#unless feature_image}} cozy-ph{{/unless}}"{{#if feature_image}} style="background-image: url('{{img_url feature_image size="xl"}}')"{{/if}}>
+        <div class="featured-post__overlay"></div>
+      </div>
+      <div class="featured-post__content">
+        <div class="featured-post__meta">
+          {{#if featured}}<span class="featured-post__category">Featured</span>{{else if primary_tag}}<span class="featured-post__category">{{primary_tag.name}}</span>{{/if}}
+          <span class="featured-post__date">{{date format="MMMM D, YYYY"}}</span>
+        </div>
+        <h2 class="featured-post__title"><a href="{{url}}">{{title}}</a></h2>
+        <p class="featured-post__excerpt">{{excerpt words="40"}}</p>
+        {{#primary_author}}
+        <div class="featured-post__author">
+          <div class="featured-post__avatar ph{{#unless profile_image}} cozy-ph{{/unless}}"{{#if profile_image}} style="background-image: url('{{img_url profile_image size="s"}}')"{{/if}}></div>
+          <div class="featured-post__author-info">
+            <a href="{{url}}" class="featured-post__author-name">{{name}}</a>
+            <span class="featured-post__author-role">{{@site.title}}</span>
+          </div>
+        </div>
+        {{/primary_author}}
+        <a href="{{url}}" class="featured-post__read-more">
+          Read Article
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </a>
+      </div>
+      {{/foreach}}
+    </div>
+  </div>
+</section>
+{{/if}}
+
+<section class="journal-grid">
+  <div class="container">
+    <div class="journal-grid__layout">
+      <!-- Main Content -->
+      <div class="journal-posts">
+        <div class="journal-posts__header">
+          <h2 class="journal-posts__header-title">Latest Stories</h2>
+          <p class="journal-posts__header-subtitle">Explore our curated collection of fashion insights and lifestyle inspiration</p>
+        </div>
+
+        {{#if stories.[1]}}
+        <div class="journal-posts__list">
+          {{#foreach stories from="2"}}{{> "post-card"}}{{/foreach}}
+        </div>
+        {{else}}
+        <div class="cozy-empty">
+          <h2 class="cozy-empty__title">The first story is on its way.</h2>
+          <p class="cozy-empty__text">Publish a post and it appears here.</p>
+        </div>
+        {{/if}}
+
+        {{#match pages.pages ">" 1}}
+        <div class="pagination">
+          <span class="pagination__link pagination__link--prev pagination__link--disabled" aria-disabled="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+            Previous
+          </span>
+          <div class="pagination__numbers">
+            <span class="pagination__number pagination__number--active" aria-current="page">1</span>
+            <span class="pagination__ellipsis">...</span>
+            <a href="{{@site.url}}/page/{{pages.pages}}/" class="pagination__number">{{pages.pages}}</a>
+          </div>
+          <a href="{{@site.url}}/page/2/" class="pagination__link pagination__link--next">
+            Next
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+          </a>
+        </div>
+        {{/match}}
+      </div>
+
+      {{> "journal-sidebar"}}
+    </div>
+  </div>
+</section>
+{{/get}}
+
+{{#if content}}<div class="container"><div class="page-content__main page-content__main--full-width gh-content cozy-page-note">{{{content}}}</div></div>{{/if}}
+{{> "journal-news"}}
+</main>
+{{/post}}

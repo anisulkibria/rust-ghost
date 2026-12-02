@@ -1,0 +1,81 @@
+{{!< default}}
+{{!-- Every published collection, in Cozy's design. Data: shop, collections
+     (each with feature_image and product_count). --}}
+<main id="main" class="cozy-collections">
+
+<!-- ============ BREADCRUMB ============ -->
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <div class="breadcrumb__container container">
+    <a class="breadcrumb__link" href="{{@site.url}}">Home</a>
+    <span class="breadcrumb__separator">/</span>
+    <span class="breadcrumb__current">All Collections</span>
+  </div>
+</nav>
+
+<!-- ============ PAGE HERO ============ -->
+<section class="page-hero page-hero--simple">
+  <div class="page-hero__container">
+    <h1 class="page-hero__title" data-mark="COLLECTIONS">Collections</h1>
+    <p class="page-hero__description">Explore our curated collections of timeless elegance and contemporary sophistication</p>
+  </div>
+</section>
+
+<!-- ============ COLLECTIONS GRID ============ -->
+<div class="collections-page">
+  <div class="collections-page__container">
+    {{#if collections}}
+    <div class="collections-grid">
+      {{#foreach collections}}
+      <a href="{{url}}" class="collection-card{{#if @first}} collection-card--featured{{/if}}">
+        <div class="collection-card__image-wrapper">
+          {{#if feature_image}}<img class="collection-card__image" src="{{feature_image}}" alt="{{title}}" loading="lazy">{{/if}}
+          <div class="collection-card__overlay"></div>
+          {{#if @first}}
+          <div class="collection-card__badge">
+            <span>&#9733;</span>
+            <span>Featured</span>
+          </div>
+          {{else}}
+          <span class="collection-card__tag collection-card__tag--new">Curated</span>
+          {{/if}}
+        </div>
+        <div class="collection-card__content">
+          {{#if @first}}<h2 class="collection-card__title">{{title}}</h2>{{else}}<h3 class="collection-card__title">{{title}}</h3>{{/if}}
+          <p class="collection-card__description">{{#if description}}{{description}}{{else}}A curated edit from the maison.{{/if}}</p>
+          <div class="collection-card__meta">
+            <span class="collection-card__item-count">{{plural product_count empty="Coming soon" singular="% piece" plural="% pieces"}}</span>
+            <span class="collection-card__arrow">Explore →</span>
+          </div>
+        </div>
+      </a>
+      {{/foreach}}
+    </div>
+    {{else}}
+    <div class="cozy-empty">
+      <h2 class="cozy-empty__title">No collections yet.</h2>
+      <p class="cozy-empty__text">Collections you publish in the store appear here.</p>
+      <a class="cozy-empty__btn" href="{{shop.url}}">Shop Everything</a>
+    </div>
+    {{/if}}
+  </div>
+</div>
+
+{{!-- Shop by Category: each collection's count --}}
+{{#if collections}}
+<section class="shop-by-category">
+  <div class="shop-by-category__container">
+    <h2 class="shop-by-category__title">Shop by Category</h2>
+    <div class="shop-by-category__grid">
+      {{#foreach collections}}
+      <a href="{{url}}" class="category-card">
+        <span class="category-card__icon">&#9733;</span>
+        <span class="category-card__name">{{title}}</span>
+        <span class="category-card__count">{{plural product_count empty="Coming soon" singular="% item" plural="% items"}}</span>
+      </a>
+      {{/foreach}}
+    </div>
+  </div>
+</section>
+{{/if}}
+
+</main>

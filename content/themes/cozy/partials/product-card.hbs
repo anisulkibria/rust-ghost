@@ -1,0 +1,7 @@
+{{!-- One product, in the card design of its section. `style` is
+     "curated", "featured", "search", or by default the catalogue's.
+     `add` is the store's add-to-cart address when the card carries none. --}}
+{{#match style "search"}}{{> "product-search-card" add=add}}
+{{else match style "curated"}}{{> "product-tile" item="curated-section__item" part="curated-section" img="curated-section__img" add=add}}
+{{else match style "featured"}}{{> "product-tile" item="featured-section__item" part="featured-section" img="featured-section__img" add=add}}
+{{else}}{{> "product-tile" item="collection-grid__item" part="collection-item" add=add}}{{/match}}

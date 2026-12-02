@@ -1,0 +1,24 @@
+{{!< default}}
+{{!-- One collection: its banner, then the catalogue. Data: shop,
+     collection, products, collections, query, sort, sorts, total,
+     pagination. --}}
+<main id="main" class="collection-page">
+{{> "breadcrumbs"}}
+<section class="collection-hero">
+  <div class="container">
+    <div class="collection-hero__inner">
+      <div class="collection-hero__content">
+        <p class="collection-hero__eyebrow">{{plural total empty="Coming soon" singular="% Product" plural="% Products"}}</p>
+        <h1 class="collection-hero__title">{{collection.title}}</h1>
+        {{#if collection.description}}<p class="collection-hero__text">{{collection.description}}</p>{{/if}}
+      </div>
+      {{#if collection.feature_image}}
+      <div class="collection-hero__image"><img src="{{collection.feature_image}}" alt="" fetchpriority="high"></div>
+      {{else}}
+      {{#foreach products limit="1"}}{{#if feature_image}}<div class="collection-hero__image"><img src="{{feature_image}}" alt="" fetchpriority="high"></div>{{/if}}{{/foreach}}
+      {{/if}}
+    </div>
+  </div>
+</section>
+{{> "catalogue"}}
+</main>

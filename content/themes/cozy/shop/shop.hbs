@@ -1,0 +1,350 @@
+{{!< default}}
+{{!-- The catalogue and its search results. With a `query` this is Cozy's
+     search page; without one it is the whole boutique. Data: shop,
+     products, collections (each with `current`), query, sort, sorts,
+     heading, intro, total, pagination. --}}
+{{#if query}}
+<main id="main" class="cozy-search">
+
+<!-- ============ BREADCRUMB ============ -->
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <div class="breadcrumb__container container">
+    <a class="breadcrumb__link" href="{{@site.url}}">Home</a>
+    <span class="breadcrumb__separator">/</span>
+    <a class="breadcrumb__link" href="{{shop.url}}">Shop</a>
+    <span class="breadcrumb__separator">/</span>
+    <span class="breadcrumb__current">Search: {{query}}</span>
+  </div>
+</nav>
+
+<div class="search-page">
+<div class="container">
+  <div class="search-layout">
+    <!-- Filters Sidebar -->
+    <aside class="search-filters" data-cozy-filters data-currency="{{shop.currency}}">
+      <div class="search-filters__header">
+        <h2 class="search-filters__title">Filters</h2>
+        <a href="{{shop.url}}?q={{encode query}}" class="search-filters__clear">Clear All</a>
+      </div>
+
+      <!-- Availability Filter -->
+      <div class="search-filters__group">
+        <h3 class="search-filters__group-title">Availability</h3>
+        <label class="search-filters__checkbox">
+          <input type="checkbox" data-cozy-filter="availability" value="in" checked>
+          <span>In Stock</span>
+        </label>
+        <label class="search-filters__checkbox">
+          <input type="checkbox" data-cozy-filter="availability" value="out" checked>
+          <span>Out of Stock</span>
+        </label>
+      </div>
+
+      <!-- Price Range Filter -->
+      <div class="search-filters__group">
+        <h3 class="search-filters__group-title">Price Range</h3>
+        <label class="search-filters__checkbox">
+          <input type="checkbox" data-cozy-filter="price" value="0-100">
+          <span>Under $100</span>
+        </label>
+        <label class="search-filters__checkbox">
+          <input type="checkbox" data-cozy-filter="price" value="100-200">
+          <span>$100 - $200</span>
+        </label>
+        <label class="search-filters__checkbox">
+          <input type="checkbox" data-cozy-filter="price" value="200-300">
+          <span>$200 - $300</span>
+        </label>
+        <label class="search-filters__checkbox">
+          <input type="checkbox" data-cozy-filter="price" value="300-500">
+          <span>$300 - $500</span>
+        </label>
+        <label class="search-filters__checkbox">
+          <input type="checkbox" data-cozy-filter="price" value="500-">
+          <span>$500+</span>
+        </label>
+      </div>
+
+      <!-- Category Filter -->
+      <div class="search-filters__group">
+        <h3 class="search-filters__group-title">Category</h3>
+        {{#foreach collections}}
+        <label class="search-filters__checkbox">
+          <input type="checkbox" data-cozy-filter="collection" value="{{slug}}">
+          <span>{{title}}</span>
+        </label>
+        {{/foreach}}
+      </div>
+
+      <button type="button" class="search-filters__apply" data-cozy-apply>Apply Filters</button>
+    </aside>
+
+    <!-- Results Section -->
+    <section class="search-results">
+      <!-- Results Header -->
+      <div class="search-results__header">
+        <h1 class="search-results__title">Search Results for "{{query}}"</h1>
+        <p class="search-results__count"><span data-cozy-count>{{plural total empty="No results" singular="% result" plural="% results"}}</span> found</p>
+      </div>
+
+      <!-- Sort & View Options -->
+      <div class="search-results__toolbar">
+        <form method="get" action="{{shop.url}}" class="search-results__sort-dropdown" data-cozy-toolbar>
+          <input type="hidden" name="q" value="{{query}}">
+          <label for="sortSelect">Sort by:</label>
+          <select id="sortSelect" name="sort" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
+            {{#foreach sorts}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/foreach}}
+          </select>
+          <noscript><button type="submit" class="filters__clear">Sort</button></noscript>
+        </form>
+        <div class="search-results__view-options">
+          <button type="button" class="search-results__view-btn search-results__view-btn--active" data-cozy-view="grid" aria-label="Grid view">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7"></rect>
+              <rect x="14" y="3" width="7" height="7"></rect>
+              <rect x="14" y="14" width="7" height="7"></rect>
+              <rect x="3" y="14" width="7" height="7"></rect>
+            </svg>
+          </button>
+          <button type="button" class="search-results__view-btn" data-cozy-view="list" aria-label="List view">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <line x1="8" y1="6" x2="21" y2="6"></line>
+              <line x1="8" y1="12" x2="21" y2="12"></line>
+              <line x1="8" y1="18" x2="21" y2="18"></line>
+              <line x1="3" y1="6" x2="3.01" y2="6"></line>
+              <line x1="3" y1="12" x2="3.01" y2="12"></line>
+              <line x1="3" y1="18" x2="3.01" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Filters -->
+      <div class="search-results__active-filters" data-cozy-active hidden>
+        <span class="search-results__active-filters-label">Active filters:</span>
+      </div>
+
+      <!-- Products Grid -->
+      {{#if products}}
+      <div class="search-results__products-grid" data-cozy-grid>
+        {{#foreach products}}{{> "product-card" style="search" add=../shop.add_url}}{{/foreach}}
+      </div>
+      <p class="search-results__count" data-cozy-nomatch hidden>No pieces match those filters. Try widening them.</p>
+      {{else}}
+      <div class="cozy-empty">
+        <h2 class="cozy-empty__title">Nothing matches that search.</h2>
+        <p class="cozy-empty__text">Try another word, or browse everything in the boutique.</p>
+        <a class="cozy-empty__btn" href="{{shop.url}}">Shop Everything</a>
+      </div>
+      {{/if}}
+
+      <!-- Pagination -->
+      {{#match pagination.pages ">" 1}}
+      <nav class="search-results__pagination" aria-label="Search results pagination">
+        {{#if pagination.prev_url}}<a href="{{pagination.prev_url}}" class="search-results__pagination-link search-results__pagination-link--prev" aria-label="Previous page">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          Previous
+        </a>{{/if}}
+        <div class="search-results__pagination-numbers">
+          <span class="search-results__pagination-number search-results__pagination-number--active">{{pagination.page}}</span>
+          <span class="search-results__pagination-ellipsis">of {{pagination.pages}}</span>
+        </div>
+        {{#if pagination.next_url}}<a href="{{pagination.next_url}}" class="search-results__pagination-link search-results__pagination-link--next" aria-label="Next page">
+          Next
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </a>{{/if}}
+      </nav>
+      {{/match}}
+    </section>
+  </div>
+</div>
+</div>
+
+</main>
+
+{{else}}
+<main id="main" class="cozy-shop">
+
+<!-- ============ BREADCRUMB ============ -->
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <div class="breadcrumb__container container">
+    <a class="breadcrumb__link" href="{{@site.url}}">Home</a>
+    <span class="breadcrumb__separator">/</span>
+    <span class="breadcrumb__current">Shop</span>
+  </div>
+</nav>
+
+<!-- ============ PAGE HERO ============ -->
+{{!-- `heading` is the store's name, which is the site's title until the
+     store is given one of its own: then it is the headline. --}}
+<section class="page-hero page-hero--simple">
+  <div class="page-hero__container">
+    <h1 class="page-hero__title" data-mark="BOUTIQUE">{{#match heading @site.title}}The Boutique{{else}}{{#if heading}}{{heading}}{{else}}The Boutique{{/if}}{{/match}}</h1>
+    {{#if intro}}<p class="page-hero__description">{{intro}}</p>{{/if}}
+  </div>
+</section>
+
+<!-- ============ SHOP BY CATEGORY ============ -->
+{{#if collections}}
+<section class="shop-by-category">
+  <div class="shop-by-category__container">
+    <h2 class="shop-by-category__title">Shop by Category</h2>
+    <div class="shop-by-category__grid">
+      {{#get "collections" limit="8" as |cats|}}
+      {{#foreach cats}}
+      <a href="{{url}}" class="category-card">
+        <span class="category-card__icon">&#9733;</span>
+        <span class="category-card__name">{{title}}</span>
+        <span class="category-card__count">{{plural product_count empty="Coming soon" singular="% item" plural="% items"}}</span>
+      </a>
+      {{/foreach}}
+      {{/get}}
+    </div>
+  </div>
+</section>
+{{/if}}
+
+<!-- ============ CATALOGUE ============ -->
+<section class="collection-page">
+  <div class="container">
+    <div class="collection-page__layout">
+
+      <!-- Filters Sidebar -->
+      <aside class="collection-page__filters" data-cozy-filters data-currency="{{shop.currency}}">
+        <div class="filters__header">
+          <h3 class="filters__title">Filters</h3>
+          <a class="filters__clear" href="{{shop.url}}">Clear All</a>
+        </div>
+
+        <!-- Category Filter -->
+        <div class="filters__group">
+          <button type="button" class="filters__toggle filters__toggle--active" data-filter="category" aria-expanded="true" aria-controls="filter-category">
+            <span>Category</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          <div class="filters__options filters__options--active" id="filter-category">
+            {{#foreach collections}}
+            <a class="filters__cat-link{{#if current}} is-active{{/if}}" href="{{url}}">{{title}}</a>
+            {{/foreach}}
+          </div>
+        </div>
+
+        <!-- Availability Filter -->
+        <div class="filters__group">
+          <button type="button" class="filters__toggle" data-filter="availability" aria-expanded="false" aria-controls="filter-availability">
+            <span>Availability</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          <div class="filters__options" id="filter-availability">
+            <label class="filters__option">
+              <input type="checkbox" data-cozy-filter="availability" value="in" checked>
+              <span>In Stock</span>
+            </label>
+            <label class="filters__option">
+              <input type="checkbox" data-cozy-filter="availability" value="out" checked>
+              <span>Out of Stock</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Price Filter -->
+        <div class="filters__group">
+          <button type="button" class="filters__toggle" data-filter="price" aria-expanded="false" aria-controls="filter-price">
+            <span>Price</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          <div class="filters__options" id="filter-price">
+            <label class="filters__option">
+              <input type="checkbox" data-cozy-filter="price" value="0-100">
+              <span>Under $100</span>
+            </label>
+            <label class="filters__option">
+              <input type="checkbox" data-cozy-filter="price" value="100-200">
+              <span>$100 - $200</span>
+            </label>
+            <label class="filters__option">
+              <input type="checkbox" data-cozy-filter="price" value="200-300">
+              <span>$200 - $300</span>
+            </label>
+            <label class="filters__option">
+              <input type="checkbox" data-cozy-filter="price" value="300-500">
+              <span>$300 - $500</span>
+            </label>
+            <label class="filters__option">
+              <input type="checkbox" data-cozy-filter="price" value="500-">
+              <span>$500+</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Sort Filter -->
+        <div class="filters__group">
+          <button type="button" class="filters__toggle" data-filter="sort" aria-expanded="false" aria-controls="filter-sort">
+            <span>Sort by</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          <div class="filters__options" id="filter-sort">
+            {{#foreach sorts}}
+            <label class="filters__option">
+              <input type="radio" name="cozy-sort" value="{{value}}" data-cozy-sort{{#if selected}} checked{{/if}}>
+              <span>{{label}}</span>
+            </label>
+            {{/foreach}}
+          </div>
+        </div>
+      </aside>
+
+      <!-- Product Grid Section -->
+      <div class="collection-page__main">
+        <form method="get" action="{{shop.url}}" class="collection-page__toolbar" data-cozy-toolbar>
+          <div class="toolbar__count"><span data-cozy-count data-noun="piece">{{plural total empty="No pieces here yet" singular="% piece" plural="% pieces"}}</span></div>
+          <div class="toolbar__sort">
+            <label class="toolbar__sort-label" for="sort-select">Sort by:</label>
+            <select class="toolbar__sort-select" id="sort-select" name="sort" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
+              {{#foreach sorts}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/foreach}}
+            </select>
+            <noscript><button type="submit" class="filters__clear">Sort</button></noscript>
+          </div>
+        </form>
+
+        {{#if products}}
+        <div class="collection-page__grid" data-cozy-grid>
+          {{#foreach products}}{{> "product-card" add=../shop.add_url}}{{/foreach}}
+        </div>
+        <p class="toolbar__count" data-cozy-nomatch hidden>No pieces match those filters. Try widening them.</p>
+
+        {{#match pagination.pages ">" 1}}
+        <div class="collection-page__pagination">
+          {{#if pagination.prev_url}}<a href="{{pagination.prev_url}}" class="pagination__btn pagination__btn--prev" aria-label="Previous page">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+          </a>{{/if}}
+          <span class="pagination__link pagination__link--active">{{pagination.page}}</span>
+          <span class="pagination__ellipsis">of {{pagination.pages}}</span>
+          {{#if pagination.next_url}}<a href="{{pagination.next_url}}" class="pagination__btn pagination__btn--next" aria-label="Next page">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+          </a>{{/if}}
+        </div>
+        {{/match}}
+        {{else}}
+        <div class="cozy-empty">
+          <h2 class="cozy-empty__title">Nothing on the floor yet.</h2>
+          <p class="cozy-empty__text">New pieces are on their way. Browse the collections meanwhile.</p>
+          {{#if shop.collections_url}}<a class="cozy-empty__btn" href="{{shop.collections_url}}">Browse Collections</a>{{/if}}
+        </div>
+        {{/if}}
+      </div>
+
+    </div>
+  </div>
+</section>
+
+</main>
+{{/if}}

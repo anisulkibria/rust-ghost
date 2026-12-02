@@ -1,0 +1,342 @@
+{
+ "vuuut": {
+  "theme": "cozy",
+  "title": "Fashion house",
+  "description": "A luxury fashion boutique: nineteen pieces with sizes, colours and photos, a journal, a size guide and an about page.",
+  "tools": [],
+  "theme_settings": {
+   "hero_left_image": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1200&q=80",
+   "hero_right_image": "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=1200&q=80"
+  }
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1795000000000,
+    "version": "6.0.0"
+   },
+   "data": {
+    "users": [
+     {
+      "id": "b16e4c1e6d7e1fa2b924a282",
+      "name": "Céline Marchand",
+      "slug": "celine-marchand",
+      "email": "celine.marchand@example.com",
+      "profile_image": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=300&q=80",
+      "bio": "Fashion editor of the journal. Writes about cloth, craft and the people who make both.",
+      "location": "Paris",
+      "status": "active",
+      "visibility": "public",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z"
+     }
+    ],
+    "tags": [
+     {
+      "id": "4d82c06aa93cbfee681ed001",
+      "name": "Style",
+      "slug": "style",
+      "description": "How to wear the season's pieces, and how to keep them for many more.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z"
+     },
+     {
+      "id": "f6e0177405a0a071ec4ff3c3",
+      "name": "Craft",
+      "slug": "craft",
+      "description": "Visits to the ateliers, mills and workshops behind the collection.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z"
+     },
+     {
+      "id": "3e451e2927645dad96dff927",
+      "name": "Travel",
+      "slug": "travel",
+      "description": "Where we go for colour, light and ideas.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z"
+     },
+     {
+      "id": "7491d41979dce96f7ef7cd83",
+      "name": "Care",
+      "slug": "care",
+      "description": "Looking after silk, wool, leather and the rest.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z"
+     }
+    ],
+    "posts": [
+     {
+      "id": "367e92959440459a60e9ab2d",
+      "title": "The art of the capsule wardrobe",
+      "slug": "the-art-of-the-capsule-wardrobe",
+      "type": "post",
+      "html": "<p>Thirty pieces, chosen well, will dress you for a whole season. The trick is choosing them in the right order.</p><h2>Start with the coat</h2><p>A coat is the piece people see most, and the one that has to work with everything beneath it. Choose its colour first; let the rest follow.</p><blockquote>Buy less, choose well, make it last.</blockquote><h2>Then build in threes</h2><ul><li>Three knits in one colour family</li><li>Three trousers that share a shoe</li><li>Three shirts you would wear open over a slip dress</li></ul><p>Edit at the end of every season. Anything you did not reach for goes to someone who will.</p>",
+      "feature_image": "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=1600&q=80",
+      "featured": true,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Thirty pieces, chosen well, will dress you for a whole season.",
+      "created_at": "2026-11-27T10:00:00Z",
+      "updated_at": "2026-11-27T10:00:00Z",
+      "published_at": "2026-11-27T10:00:00Z"
+     },
+     {
+      "id": "0752736a30717449b342386f",
+      "title": "Inside the silk mill at Como",
+      "slug": "inside-the-silk-mill-at-como",
+      "type": "post",
+      "html": "<p>Lake Como has woven silk for five centuries. We spent a morning with the family who weave ours.</p><h2>From cocoon to twill</h2><p>Each scarf begins as raw silk dyed in small batches, then woven on looms that run slower than any modern mill would allow.</p><blockquote>Slow looms make a cloth that drapes; fast ones make a cloth that lies flat.</blockquote><h2>What to look for</h2><ul><li>Hand-rolled edges, stitched from the back</li><li>A weight you can feel: 14 momme or more</li><li>Colour that goes all the way through</li></ul><p>The new scarves arrive in the boutique this week.</p>",
+      "feature_image": "https://images.unsplash.com/photo-1558171813-4c088753af8f?w=1600&q=80",
+      "featured": true,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "A morning with the weavers who make our scarves.",
+      "created_at": "2026-11-24T10:00:00Z",
+      "updated_at": "2026-11-24T10:00:00Z",
+      "published_at": "2026-11-24T10:00:00Z"
+     },
+     {
+      "id": "51f2511b3ee35803b48bd0d0",
+      "title": "A weekend on the Côte d'Azur",
+      "slug": "a-weekend-on-the-cote-dazur",
+      "type": "post",
+      "html": "<p>We went south for the light and came back with a new palette.</p><h2>What we packed</h2><p>One trench, two slip dresses, a pair of loafers and a scarf to tie on anything.</p><blockquote>Pack for the evenings; the days take care of themselves.</blockquote><h2>Where we went</h2><ul><li>Antibes at seven in the morning</li><li>The market in Nice</li><li>A long lunch above Èze</li></ul><p>The colours of that weekend run through the spring collection.</p>",
+      "feature_image": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=1600&q=80",
+      "featured": false,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Linen, sunlight and what we packed.",
+      "created_at": "2026-11-20T10:00:00Z",
+      "updated_at": "2026-11-20T10:00:00Z",
+      "published_at": "2026-11-20T10:00:00Z"
+     },
+     {
+      "id": "a877381d52634fb8b2705dd6",
+      "title": "How to care for cashmere",
+      "slug": "how-to-care-for-cashmere",
+      "type": "post",
+      "html": "<p>Good cashmere improves with wear, if it is looked after.</p><h2>Wash less, and gently</h2><p>Air a knit between wears and wash it only when it needs it: cool water, a wool soap, and never wring.</p><blockquote>Fold it, never hang it.</blockquote><h2>Five habits</h2><ul><li>Rest a knit a day between wears</li><li>De-pill with a comb, not a razor</li><li>Dry flat, away from heat</li><li>Store folded with cedar</li><li>Repair small holes early</li></ul><p>Bring any of our knits back to the boutique and we will mend it for free.</p>",
+      "feature_image": "https://images.unsplash.com/photo-1445205170230-053b83016050?w=1600&q=80",
+      "featured": false,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Five habits that keep a knit soft for twenty years.",
+      "created_at": "2026-11-16T10:00:00Z",
+      "updated_at": "2026-11-16T10:00:00Z",
+      "published_at": "2026-11-16T10:00:00Z"
+     },
+     {
+      "id": "515d4f97a9ab9b238ccf093f",
+      "title": "Meet the leatherworkers of Florence",
+      "slug": "meet-the-leatherworkers-of-florence",
+      "type": "post",
+      "html": "<p>Each tote takes two days and one pair of hands.</p><h2>Vegetable-tanned</h2><p>The leather is tanned with bark over forty days, so it darkens and softens as you carry it.</p><blockquote>A bag should look better in its tenth year than its first.</blockquote><h2>Made to be repaired</h2><ul><li>Stitched, not glued</li><li>Edges painted by hand in three coats</li><li>Hardware that can be replaced</li></ul><p>Our leather pieces carry a lifetime repair promise.</p>",
+      "feature_image": "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=1600&q=80",
+      "featured": false,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "The hands behind our bags.",
+      "created_at": "2026-11-12T10:00:00Z",
+      "updated_at": "2026-11-12T10:00:00Z",
+      "published_at": "2026-11-12T10:00:00Z"
+     },
+     {
+      "id": "a1b59a58d73f8932d18d67cc",
+      "title": "Dressing for the evening, quietly",
+      "slug": "dressing-for-the-evening,-quietly",
+      "type": "post",
+      "html": "<p>Evening dressing is less about more and more about one perfect thing.</p><h2>One statement</h2><p>Let a single piece speak: a silk slip, a sharp blazer, a pair of pearls.</p><blockquote>Elegance is refusal.</blockquote><h2>Three ways to wear the slip dress</h2><ul><li>Under a tailored blazer</li><li>With a cashmere rollneck beneath</li><li>Alone, with a scarf at the throat</li></ul><p>Find the evening edit in the boutique.</p>",
+      "feature_image": "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=1600&q=80",
+      "featured": false,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Black tie without the noise.",
+      "created_at": "2026-11-08T10:00:00Z",
+      "updated_at": "2026-11-08T10:00:00Z",
+      "published_at": "2026-11-08T10:00:00Z"
+     },
+     {
+      "id": "27f503533f86c573f95ccc0f",
+      "title": "Journal",
+      "slug": "journal",
+      "type": "page",
+      "html": "",
+      "feature_image": null,
+      "featured": false,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Thoughts on style, craftsmanship, and the art of living beautifully.",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z",
+      "published_at": "2026-11-28T09:00:00.000Z"
+     },
+     {
+      "id": "73b73baa08ea84dd327c7b19",
+      "title": "Size Guide",
+      "slug": "size-guide",
+      "type": "page",
+      "html": "<h2>Clothing</h2><table><thead><tr><th>Size</th><th>UK</th><th>EU</th><th>US</th><th>Bust (cm)</th><th>Waist (cm)</th></tr></thead><tbody><tr><td>XS</td><td>6</td><td>34</td><td>2</td><td>80</td><td>62</td></tr><tr><td>S</td><td>8</td><td>36</td><td>4</td><td>84</td><td>66</td></tr><tr><td>M</td><td>10</td><td>38</td><td>6</td><td>88</td><td>70</td></tr><tr><td>L</td><td>12</td><td>40</td><td>8</td><td>93</td><td>75</td></tr></tbody></table><h2>Shoes</h2><p>Our shoes run true to size. Between sizes, choose the larger.</p><h2>Still unsure?</h2><p>Write to our concierge and we will help you choose.</p>",
+      "feature_image": null,
+      "featured": false,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Find your fit across dresses, tailoring and shoes.",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z",
+      "published_at": "2026-11-28T09:00:00.000Z"
+     },
+     {
+      "id": "9eea845cb2f143d4e6f7092b",
+      "title": "Our Maison",
+      "slug": "about",
+      "type": "page",
+      "html": "<p>We began as a single boutique with a simple idea: fewer pieces, made better, sold by people who know them.</p><h2>How we choose</h2><p>Every piece is made by an atelier we have visited, in a material we would wear ourselves.</p><blockquote>Buy less, choose well, make it last.</blockquote><h2>Visit us</h2><p>Our flagship is open every day but Sunday.</p>",
+      "feature_image": null,
+      "featured": false,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Curated elegance since the first stitch.",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z",
+      "published_at": "2026-11-28T09:00:00.000Z"
+     },
+     {
+      "id": "5e024824d232bb2dbeb399bb",
+      "title": "Privacy Policy",
+      "slug": "privacy",
+      "type": "page",
+      "html": "<p>We collect only what we need to deliver your order and, if you ask, to write to you.</p><h2>What we keep</h2><p>Your name, address and order history. We never sell them.</p><h2>Unsubscribing</h2><p>Every email has a link at the bottom. One click and you are off the list.</p>",
+      "feature_image": null,
+      "featured": false,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "How we look after your information.",
+      "created_at": "2026-11-28T09:00:00.000Z",
+      "updated_at": "2026-11-28T09:00:00.000Z",
+      "published_at": "2026-11-28T09:00:00.000Z"
+     }
+    ],
+    "posts_tags": [
+     {
+      "id": "70e949c80774d3bd40334d0f",
+      "post_id": "367e92959440459a60e9ab2d",
+      "tag_id": "4d82c06aa93cbfee681ed001",
+      "sort_order": 0
+     },
+     {
+      "id": "3d6893439811534393d4f4fb",
+      "post_id": "0752736a30717449b342386f",
+      "tag_id": "f6e0177405a0a071ec4ff3c3",
+      "sort_order": 0
+     },
+     {
+      "id": "ecaf8711fb64817277527028",
+      "post_id": "51f2511b3ee35803b48bd0d0",
+      "tag_id": "3e451e2927645dad96dff927",
+      "sort_order": 0
+     },
+     {
+      "id": "27262ef3ae4f298a62588c7f",
+      "post_id": "a877381d52634fb8b2705dd6",
+      "tag_id": "7491d41979dce96f7ef7cd83",
+      "sort_order": 0
+     },
+     {
+      "id": "3b854afccf6a789d5a0e34d7",
+      "post_id": "515d4f97a9ab9b238ccf093f",
+      "tag_id": "f6e0177405a0a071ec4ff3c3",
+      "sort_order": 0
+     },
+     {
+      "id": "fa3b696b659466fee5a6e787",
+      "post_id": "a1b59a58d73f8932d18d67cc",
+      "tag_id": "4d82c06aa93cbfee681ed001",
+      "sort_order": 0
+     }
+    ],
+    "posts_authors": [
+     {
+      "id": "b9d1222e71e5979a4c9bfd6d",
+      "post_id": "367e92959440459a60e9ab2d",
+      "author_id": "b16e4c1e6d7e1fa2b924a282",
+      "sort_order": 0
+     },
+     {
+      "id": "c6603f842222dad24006e986",
+      "post_id": "0752736a30717449b342386f",
+      "author_id": "b16e4c1e6d7e1fa2b924a282",
+      "sort_order": 0
+     },
+     {
+      "id": "32f6980c7a87c3a553bc1420",
+      "post_id": "51f2511b3ee35803b48bd0d0",
+      "author_id": "b16e4c1e6d7e1fa2b924a282",
+      "sort_order": 0
+     },
+     {
+      "id": "6c5f0c1b73f69623435907af",
+      "post_id": "a877381d52634fb8b2705dd6",
+      "author_id": "b16e4c1e6d7e1fa2b924a282",
+      "sort_order": 0
+     },
+     {
+      "id": "ded8f22047cc5f7d8e442de8",
+      "post_id": "515d4f97a9ab9b238ccf093f",
+      "author_id": "b16e4c1e6d7e1fa2b924a282",
+      "sort_order": 0
+     },
+     {
+      "id": "7bac2b93781e4549f6808255",
+      "post_id": "a1b59a58d73f8932d18d67cc",
+      "author_id": "b16e4c1e6d7e1fa2b924a282",
+      "sort_order": 0
+     },
+     {
+      "id": "775f6b4c4e2b74faeeee932b",
+      "post_id": "27f503533f86c573f95ccc0f",
+      "author_id": "b16e4c1e6d7e1fa2b924a282",
+      "sort_order": 0
+     },
+     {
+      "id": "fbfc1fd900557c0779a158a7",
+      "post_id": "73b73baa08ea84dd327c7b19",
+      "author_id": "b16e4c1e6d7e1fa2b924a282",
+      "sort_order": 0
+     },
+     {
+      "id": "3e3b533f618f1ae482cad985",
+      "post_id": "9eea845cb2f143d4e6f7092b",
+      "author_id": "b16e4c1e6d7e1fa2b924a282",
+      "sort_order": 0
+     },
+     {
+      "id": "474c76d990a282c3b371f5f1",
+      "post_id": "5e024824d232bb2dbeb399bb",
+      "author_id": "b16e4c1e6d7e1fa2b924a282",
+      "sort_order": 0
+     }
+    ],
+    "posts_meta": [],
+    "settings": [
+     {
+      "key": "navigation",
+      "value": "[{\"label\": \"Shop\", \"url\": \"/shop/\"}, {\"label\": \"Collections\", \"url\": \"/shop/collections/\"}, {\"label\": \"New In\", \"url\": \"/shop/?sort=newest\"}, {\"label\": \"Journal\", \"url\": \"/journal/\"}, {\"label\": \"Our Maison\", \"url\": \"/about/\"}]"
+     },
+     {
+      "key": "secondary_navigation",
+      "value": "[{\"label\": \"Size Guide\", \"url\": \"/size-guide/\"}, {\"label\": \"Privacy\", \"url\": \"/privacy/\"}]"
+     }
+    ]
+   }
+  }
+ ]
+}

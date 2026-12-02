@@ -1,0 +1,149 @@
+{
+    "name": "cozy",
+    "description": "A luxury fashion house storefront theme for Vuuut. Warm ivory, deep obsidian, brushed gold, and Cormorant Garamond editorial typography built for curated e-commerce.",
+    "demo": "https://vuuut.com/themes/cozy",
+    "version": "1.0.0",
+    "engines": {
+        "ghost": ">=5.0.0"
+    },
+    "license": "MIT",
+    "scripts": {
+        "zip": "mkdir -p dist && rm -f dist/$npm_package_name.zip && zip -rq dist/$npm_package_name.zip . -x 'dist/*' 'node_modules/*' '.*' '*/.*' '*.zip' && echo \"dist/$npm_package_name.zip\""
+    },
+    "author": {
+        "name": "Vuuut",
+        "email": "themes@vuuut.com",
+        "url": "https://vuuut.com"
+    },
+    "keywords": [
+        "vuuut",
+        "vuuut-theme",
+        "ghost-theme",
+        "shop",
+        "ecommerce",
+        "fashion",
+        "luxury"
+    ],
+    "config": {
+        "posts_per_page": 6,
+        "image_sizes": {
+            "s": {
+                "width": 320
+            },
+            "m": {
+                "width": 640
+            },
+            "l": {
+                "width": 960
+            },
+            "xl": {
+                "width": 1440
+            },
+            "xxl": {
+                "width": 2000
+            }
+        },
+        "card_assets": true,
+        "custom": {
+            "announcement": {
+                "type": "text",
+                "default": "COMPLIMENTARY SHIPPING ON FIRST ORDER",
+                "description": "Announcement displayed in the center of the top bar."
+            },
+            "phone": {
+                "type": "text",
+                "default": "+1 212 555 0100",
+                "description": "Concierge phone shown in the top bar and footer."
+            },
+            "contact_email": {
+                "type": "text",
+                "default": "concierge@cozy.com",
+                "description": "Concierge email shown in the top bar."
+            },
+            "address": {
+                "type": "text",
+                "default": "Madison Avenue, New York",
+                "description": "Flagship address shown in the footer."
+            },
+            "sale_url": {
+                "type": "text",
+                "default": "",
+                "description": "Link target for Private Sale / Boutique links. Empty goes to the shop."
+            },
+            "hero_eyebrow": {
+                "type": "text",
+                "default": "The Art of Style",
+                "group": "homepage",
+                "description": "Small uppercase eyebrow above the hero title."
+            },
+            "hero_title": {
+                "type": "text",
+                "default": "MAISON",
+                "group": "homepage",
+                "description": "Main hero display headline."
+            },
+            "hero_description": {
+                "type": "text",
+                "default": "Curated elegance and timeless sophistication — pieces crafted for the discerning few who appreciate the extraordinary.",
+                "group": "homepage",
+                "description": "Editorial intro under the hero headline."
+            },
+            "hero_left_image": {
+                "type": "image",
+                "group": "homepage",
+                "description": "Left editorial photograph in the homepage hero."
+            },
+            "hero_right_image": {
+                "type": "image",
+                "group": "homepage",
+                "description": "Right editorial photograph in the homepage hero."
+            },
+            "discount_code": {
+                "type": "text",
+                "default": "LUXURY",
+                "group": "homepage",
+                "description": "Promo code displayed in the discount strip. Clear to hide the strip."
+            },
+            "discount_offers": {
+                "type": "text",
+                "default": "10% Off / On orders over $150* | 20% Off / On orders over $300* | 30% Off / On orders over $500*",
+                "group": "homepage",
+                "description": "Discount strip offers, split by |. Each is headline / small print."
+            },
+            "essential_season": {
+                "type": "text",
+                "default": "Autumn/Winter 2026",
+                "group": "homepage",
+                "description": "Season label above The Essential Edit and collection banners."
+            },
+            "sale_ends": {
+                "type": "text",
+                "default": "2026-12-31",
+                "group": "homepage",
+                "description": "Private sale end date (YYYY-MM-DD or YYYY-MM-DDTHH:MM). Empty hides the countdown."
+            },
+            "sale_discount": {
+                "type": "text",
+                "default": "50",
+                "group": "homepage",
+                "description": "Headline discount percentage in the Private Sale banner."
+            },
+            "sale_note": {
+                "type": "text",
+                "default": "*Valid until December 31, 2026. Terms apply.",
+                "group": "homepage",
+                "description": "Fine print beneath the Private Sale CTA."
+            },
+            "instagram_handle": {
+                "type": "text",
+                "default": "",
+                "description": "Instagram username without @."
+            },
+            "pinterest_url": {
+                "type": "text",
+                "default": "",
+                "description": "Full Pinterest profile URL."
+            }
+        }
+    }
+}

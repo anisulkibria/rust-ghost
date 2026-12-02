@@ -1,0 +1,405 @@
+{{!< default}}
+{{!-- The storefront homepage, in Cozy's original order: cover, discount
+     strip, categories, The Essential Edit, Private Sale, Designer Spotlight,
+     Côte d'Azur Dreams, New Arrivals, Curated Selection, Current Obsession,
+     Featured Pieces and the Style Gallery. Collections and products fill
+     the banners and grids; theme settings (Design → Homepage) hold the
+     words. A block with nothing to show is left out. --}}
+<main id="main" class="cozy-home">
+
+{{!-- Cover: two photographs flank the words. The photographs come from
+     the theme settings, else from featured products. --}}
+<section class="hero-section">
+  <div class="container">
+    <div class="hero">
+      <div class="hero__side hero__side--left">
+        {{#if @custom.hero_left_image}}
+        <img class="hero__image" src="{{img_url @custom.hero_left_image size="l"}}" alt="" loading="eager">
+        {{else}}
+        {{#get "products" limit="1" filter="featured:true" as |lead|}}
+        {{#foreach lead}}{{#if feature_image}}<img class="hero__image" src="{{feature_image}}" alt="" loading="eager">{{/if}}{{/foreach}}
+        {{/get}}
+        {{/if}}
+      </div>
+      <div class="hero__center">
+        <div class="hero__eyebrow">{{@custom.hero_eyebrow}}</div>
+        <h1 class="hero__title">{{@custom.hero_title}}</h1>
+        <p class="hero__description">{{@custom.hero_description}}</p>
+        <div class="hero__actions">
+          {{#get "collections" limit="2" filter="product_count:>0" as |rooms|}}
+          {{#foreach rooms}}<a class="hero__btn{{#if @first}} hero__btn--dark{{else}} hero__btn--light{{/if}}" href="{{url}}">{{title}}</a>{{/foreach}}
+          {{/get}}
+        </div>
+      </div>
+      <div class="hero__side hero__side--right">
+        {{#if @custom.hero_right_image}}
+        <img class="hero__image" src="{{img_url @custom.hero_right_image size="l"}}" alt="" loading="lazy">
+        {{else}}
+        {{#get "products" limit="2" filter="featured:true" as |side|}}
+        {{#foreach side from="2"}}{{#if feature_image}}<img class="hero__image" src="{{feature_image}}" alt="" loading="lazy">{{/if}}{{/foreach}}
+        {{/get}}
+        {{/if}}
+      </div>
+    </div>
+  </div>
+</section>
+
+{{!-- Discount strip: Design → discount_offers, offers split by "|", each
+     "headline / small print"; the code from discount_code --}}
+{{#if @custom.discount_code}}
+<section class="discount-strip">
+  <div class="container">
+    <div class="discount-strip__inner">
+      {{#split @custom.discount_offers separator="|" trim=true}}
+      <div class="discount-strip__item">{{#split this separator="/" trim=true}}{{#if @first}}<h3 class="discount-strip__title">Enjoy <em>{{this}}</em></h3>{{else}}<p class="discount-strip__subtitle">{{this}}</p>{{/if}}{{/split}}</div>
+      {{/split}}
+      <a href="{{> "sale-url" fallback=shop.url}}" class="discount-strip__code">CODE: <span>{{@custom.discount_code}}</span></a>
+    </div>
+  </div>
+</section>
+{{/if}}
+
+{{!-- Curated Collections: the published collections --}}
+{{#get "collections" limit="10" filter="product_count:>0" as |cats|}}
+{{#if cats}}
+<section class="categories-section">
+  <div class="container">
+    <h2 class="categories__title">Curated Collections</h2>
+    <div class="categories">
+      {{#foreach cats}}<a class="categories__item" href="{{url}}"><span class="categories__icon">&#9733;</span><span>{{title}}</span></a>{{/foreach}}
+    </div>
+  </div>
+</section>
+{{/if}}
+{{/get}}
+
+{{!-- The Essential Edit: the first collection with products --}}
+{{#get "collections" limit="1" filter="product_count:>0" as |edit|}}
+{{#foreach edit}}
+<section class="essential-section">
+  <div class="container">
+    <div class="essential-header">
+      <span class="essential-header__season">{{@custom.essential_season}}</span>
+      <h2 class="essential-header__title">The Essential Edit</h2>
+      <p class="essential-header__subtitle">Curated pieces that define timeless sophistication</p>
+    </div>
+    <div class="essential-showcase">
+      <div class="essential-showcase__visual">
+        <div class="essential-showcase__image-frame{{#unless feature_image}} cozy-ph{{/unless}}">
+          {{#if feature_image}}<img class="essential-showcase__image" src="{{feature_image}}" alt="{{title}}" loading="lazy">{{/if}}
+          <div class="essential-showcase__overlay"></div>
+          <div class="essential-showcase__decoration"></div>
+        </div>
+        <div class="essential-showcase__badge essential-showcase__badge--limited">
+          <span>LIMITED</span>
+          <span>EDITION</span>
+        </div>
+      </div>
+      <div class="essential-showcase__content">
+        <div class="essential-showcase__mark">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 6v6l4 2"/>
+          </svg>
+          <span>Exclusive Release</span>
+        </div>
+        <h3 class="essential-showcase__name">{{title}}</h3>
+        <p class="essential-showcase__description">{{#if description}}{{description}}{{else}}{{plural product_count empty="Browse the collection" singular="% piece, made to be worn together." plural="% pieces, made to be worn together."}}{{/if}}</p>
+        <div class="essential-showcase__actions">
+          <a class="essential-showcase__btn essential-showcase__btn--primary" href="{{url}}">
+            <span>Explore Collection</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{{/foreach}}
+{{/get}}
+
+{{!-- Private Sale: a countdown to Design → sale_ends, over the pieces on sale --}}
+{{#get "products" limit="1" filter="on_sale:true" as |deal|}}
+{{#if deal}}
+<section class="private-sale-section">
+  <div class="container">
+    <div class="private-sale">
+      {{#foreach deal}}
+      <div class="private-sale__visual{{#unless feature_image}} cozy-ph{{/unless}}">
+        {{#if feature_image}}<img class="private-sale__image" src="{{feature_image}}" alt="" loading="lazy">{{/if}}
+        <div class="private-sale__overlay"></div>
+        <div class="private-sale__pattern"></div>
+      </div>
+      {{/foreach}}
+      <div class="private-sale__content">
+        <div class="private-sale__header">
+          <span class="private-sale__label">Members Only</span>
+          <div class="private-sale__divider">
+            <span></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
+            </svg>
+            <span></span>
+          </div>
+        </div>
+        <h3 class="private-sale__title">Private Sale</h3>
+        <p class="private-sale__subtitle">Exclusive privileges for our distinguished clientele</p>
+        <div class="private-sale__amount">
+          <div class="private-sale__amount-label">Save up to</div>
+          <div class="private-sale__amount-value">
+            <span class="private-sale__amount-number">{{#if @custom.sale_discount}}{{@custom.sale_discount}}{{else}}50{{/if}}</span>
+            <span class="private-sale__amount-percent">%</span>
+          </div>
+          <div class="private-sale__amount-note">on selected luxury pieces</div>
+        </div>
+        {{#if @custom.sale_ends}}
+        <div class="private-sale__timer" data-cozy-countdown="{{@custom.sale_ends}}">
+          <div class="private-sale__timer-block">
+            <span class="private-sale__timer-value" data-d>00</span>
+            <span class="private-sale__timer-label">Days</span>
+          </div>
+          <span class="private-sale__timer-separator">:</span>
+          <div class="private-sale__timer-block">
+            <span class="private-sale__timer-value" data-h>00</span>
+            <span class="private-sale__timer-label">Hours</span>
+          </div>
+          <span class="private-sale__timer-separator">:</span>
+          <div class="private-sale__timer-block">
+            <span class="private-sale__timer-value" data-m>00</span>
+            <span class="private-sale__timer-label">Mins</span>
+          </div>
+        </div>
+        {{/if}}
+        <div class="private-sale__actions">
+          <a class="private-sale__btn private-sale__btn--primary" href="{{> "sale-url" fallback=shop.url}}">
+            <span>Shop Private Sale</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </a>
+        </div>
+        {{#if @custom.sale_note}}<p class="private-sale__note">{{@custom.sale_note}}</p>{{/if}}
+      </div>
+    </div>
+  </div>
+</section>
+{{/if}}
+{{/get}}
+
+{{!-- Designer Spotlight: the second collection --}}
+{{#get "collections" limit="2" filter="product_count:>0" as |makers|}}
+{{#foreach makers from="2"}}
+<section class="designer-section">
+  <div class="container">
+    <h2 class="designer-section__title">Designer Spotlight</h2>
+    <div class="designer-showcase">
+      <div class="designer-showcase__visual designer-showcase__visual--left{{#unless feature_image}} cozy-ph{{/unless}}">
+        {{#if feature_image}}<img class="designer-showcase__image" src="{{feature_image}}" alt="" loading="lazy">{{/if}}
+        <div class="designer-showcase__overlay"></div>
+      </div>
+      <div class="designer-showcase__content">
+        <div class="designer-showcase__mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
+          </svg>
+          <span>Featured Maison</span>
+        </div>
+        <h3 class="designer-showcase__name">{{title}}</h3>
+        <p class="designer-showcase__description">{{#if description}}{{description}}{{else}}{{plural product_count empty="Coming soon" singular="% piece" plural="% pieces"}} in this collection.{{/if}}</p>
+        <div class="designer-showcase__heritage">
+          <div class="designer-showcase__heritage-item">
+            <span class="designer-showcase__heritage-number">{{product_count}}</span>
+            <span class="designer-showcase__heritage-label">Pieces</span>
+          </div>
+          <div class="designer-showcase__heritage-divider"></div>
+          <div class="designer-showcase__heritage-item">
+            <span class="designer-showcase__heritage-number">Curated</span>
+            <span class="designer-showcase__heritage-label">Edit</span>
+          </div>
+          <div class="designer-showcase__heritage-divider"></div>
+          <div class="designer-showcase__heritage-item">
+            <span class="designer-showcase__heritage-number">Limited</span>
+            <span class="designer-showcase__heritage-label">Run</span>
+          </div>
+        </div>
+        <a class="designer-showcase__btn" href="{{url}}">
+          <span>Discover Collection</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </a>
+      </div>
+      {{!-- The right photograph is the collection's second piece (the
+           left is already its first), else its first piece's second photo --}}
+      {{#get "products" filter="collections:{{slug}}" limit="2" as |piece|}}
+      <div class="designer-showcase__visual designer-showcase__visual--right cozy-ph">
+        {{#if piece.[1]}}
+        {{#foreach piece from="2"}}{{#if feature_image}}<img class="designer-showcase__image" src="{{feature_image}}" alt="{{title}}" loading="lazy">{{/if}}{{/foreach}}
+        {{else}}
+        {{#foreach piece}}{{#if images.[1]}}<img class="designer-showcase__image" src="{{images.[1]}}" alt="{{title}}" loading="lazy">{{/if}}{{/foreach}}
+        {{/if}}
+        <div class="designer-showcase__overlay"></div>
+      </div>
+      {{/get}}
+    </div>
+  </div>
+</section>
+{{/foreach}}
+{{/get}}
+
+{{!-- Côte d'Azur Dreams: the third collection --}}
+{{#get "collections" limit="3" filter="product_count:>0" as |azure|}}
+{{#foreach azure from="3"}}
+<section class="azure-section">
+  <div class="container">
+    <div class="azure-showcase">
+      <div class="azure-showcase__visual{{#unless feature_image}} cozy-ph{{/unless}}">
+        {{#if feature_image}}<img class="azure-showcase__image" src="{{feature_image}}" alt="" loading="lazy">{{/if}}
+        <div class="azure-showcase__overlay"></div>
+      </div>
+      <div class="azure-showcase__content">
+        <div class="azure-showcase__mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
+          </svg>
+          <span>Exclusive Collection</span>
+        </div>
+        <h3 class="azure-showcase__title">{{title}}</h3>
+        <p class="azure-showcase__description">{{#if description}}{{description}}{{else}}{{plural product_count empty="Coming soon" singular="% piece" plural="% pieces"}} in this collection.{{/if}}</p>
+        <div class="azure-showcase__actions">
+          <a class="azure-showcase__btn azure-showcase__btn--primary" href="{{url}}">
+            <span>Shop Collection</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{{/foreach}}
+{{/get}}
+
+{{!-- New Arrivals: the newest products --}}
+{{#get "products" order="newest" limit="10" as |arrivals found|}}
+{{#if arrivals}}
+<section class="newarrivals-section">
+  <div class="container">
+    <h2 class="newarrivals-section__title">New Arrivals</h2>
+    <div class="newarrivals-showcase">
+      {{#foreach arrivals limit="1"}}
+      <div class="newarrivals-showcase__visual newarrivals-showcase__visual--left{{#unless feature_image}} cozy-ph{{/unless}}">
+        {{#if feature_image}}<img class="newarrivals-showcase__image" src="{{feature_image}}" alt="" loading="lazy">{{/if}}
+        <div class="newarrivals-showcase__overlay"></div>
+      </div>
+      {{/foreach}}
+      <div class="newarrivals-showcase__content">
+        <div class="newarrivals-showcase__badge">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
+          </svg>
+          <span>Fresh Drops</span>
+        </div>
+        <h3 class="newarrivals-showcase__title">Just Arrived</h3>
+        <p class="newarrivals-showcase__description">Discover the season's most coveted pieces from renowned designers worldwide.</p>
+        <div class="newarrivals-showcase__stats">
+          <div class="newarrivals-showcase__stat-item">
+            <span class="newarrivals-showcase__stat-number">{{found.total}}</span>
+            <span class="newarrivals-showcase__stat-label">{{plural found.total empty="New Pieces" singular="New Piece" plural="New Pieces"}}</span>
+          </div>
+        </div>
+        <a class="newarrivals-showcase__btn" href="{{shop.url}}?sort=newest">
+          <span>Explore Collection</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </a>
+      </div>
+      {{#foreach arrivals from="2" limit="1"}}
+      <div class="newarrivals-showcase__visual newarrivals-showcase__visual--right{{#unless feature_image}} cozy-ph{{/unless}}">
+        {{#if feature_image}}<img class="newarrivals-showcase__image" src="{{feature_image}}" alt="" loading="lazy">{{/if}}
+        <div class="newarrivals-showcase__overlay"></div>
+      </div>
+      {{/foreach}}
+    </div>
+  </div>
+</section>
+{{/if}}
+{{/get}}
+
+{{!-- Curated Selection: products marked for the home, in a five-across grid --}}
+{{#get "products" filter="featured:true" limit="5" as |picks|}}
+{{#if picks}}
+<section class="curated-section">
+  <div class="container">
+    <h2 class="curated-section__title">Curated Selection</h2>
+    <div class="curated-section__grid">
+      {{#foreach picks}}{{> "product-card" style="curated"}}{{/foreach}}
+    </div>
+  </div>
+</section>
+{{/if}}
+{{/get}}
+
+{{!-- Current Obsession: three tiles, each to a collection --}}
+{{#get "collections" limit="6" filter="product_count:>0" as |tiles|}}
+{{#if tiles.[3]}}
+<section class="trend-section">
+  <div class="container">
+    <h2 class="trend-section__title">Current Obsession</h2>
+    <div class="trend-section__grid">
+      {{#foreach tiles from="4" to="6"}}
+      <a class="trend-section__tile{{#match @number 4}} trend-section__tile--gold{{else match @number 5}} trend-section__tile--navy{{else}} trend-section__tile--burgundy{{/match}}" href="{{url}}">
+        {{#if feature_image}}<img class="trend-section__image" src="{{feature_image}}" alt="" loading="lazy">{{/if}}
+        <span class="trend-section__tag">{{#match @number 4}}New Season{{else match @number 5}}Curated{{else}}Fresh{{/match}}</span>
+        <h3 class="trend-section__tile-title">{{title}}</h3>
+      </a>
+      {{/foreach}}
+    </div>
+  </div>
+</section>
+{{/if}}
+{{/get}}
+
+{{!-- Featured Pieces: products marked for the home, after the picks --}}
+{{#get "products" filter="featured:true" limit="10" as |stars|}}
+{{#if stars.[5]}}
+<section class="featured-section">
+  <div class="container">
+    <h2 class="featured-section__title">Featured Pieces</h2>
+    <div class="featured-section__grid">
+      {{#foreach stars from="6" to="10"}}{{> "product-card" style="featured"}}{{/foreach}}
+    </div>
+  </div>
+</section>
+{{/if}}
+{{/get}}
+
+{{!-- Style Gallery: six photographs from the shop, one with a product card --}}
+{{#get "products" limit="6" filter="sold_out:false" as |gallery|}}
+{{#if gallery.[2]}}
+<section class="gallery-section">
+  <div class="container">
+    <h2 class="gallery-section__title">Style Gallery</h2>
+    <div class="gallery-section__grid">
+      {{#foreach gallery}}
+      <div class="gallery-section__item{{#match @number 1}} gallery-section__item--bronze{{else match @number 2}} gallery-section__item--beige{{else match @number 3}} gallery-section__item--navy{{else match @number 4}} gallery-section__item--gold{{else match @number 5}} gallery-section__item--platinum{{else}} gallery-section__item--warm-beige{{/match}}">
+        {{#if feature_image}}<img class="gallery-section__image" src="{{feature_image}}" alt="{{title}}" loading="lazy">{{/if}}
+        {{#match @number 3}}
+        <div class="gallery-section__card">
+          <div class="gallery-section__card-mini"></div>
+          <div class="gallery-section__card-text">{{title}}<small>{{lookup this "price"}} · <a href="{{url}}">Select Options</a></small></div>
+        </div>
+        {{/match}}
+      </div>
+      {{/foreach}}
+    </div>
+  </div>
+</section>
+{{/if}}
+{{/get}}
+
+</main>

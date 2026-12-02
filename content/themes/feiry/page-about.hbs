@@ -1,0 +1,63 @@
+{{!< default}}
+{{!-- The About page: give a page the slug `about`. Banner from its title,
+     excerpt and feature image; its content is the story; the values are
+     Design → commitments; members can subscribe at the end. --}}
+{{#post}}
+<main id="main" class="fy-page">
+<section class="page-hero{{#unless feature_image}} page-hero--plain{{/unless}}">
+  {{#if feature_image}}<div class="page-hero__bg"><img src="{{img_url feature_image size="xl"}}" alt=""></div>{{/if}}
+  <div class="page-hero__overlay"></div>
+  <div class="container">
+    <div class="page-hero__content">
+      <span class="page-hero__label">Our Story</span>
+      <h1 class="page-hero__title">{{title}}</h1>
+      {{#if custom_excerpt}}<p class="page-hero__text">{{custom_excerpt}}</p>{{/if}}
+    </div>
+  </div>
+</section>
+
+<section class="story">
+  <div class="container">
+    <div class="story__content story__content--full gh-content article-content__inner">{{content}}</div>
+  </div>
+</section>
+
+{{#if @custom.commitments}}
+<section class="values">
+  <div class="container">
+    <div class="section__header section__header--center">
+      <span class="section__label">What We Stand For</span>
+      <h2 class="section__title">Our Values</h2>
+    </div>
+    <div class="values__grid">
+      {{#split @custom.commitments separator="|" trim=true}}
+      <div class="value-card">
+        <div class="value-card__icon">{{#match @number 1}}{{> "icon" name="bag" size="28" stroke="1.4"}}{{else match @number 2}}{{> "icon" name="users" size="28" stroke="1.4"}}{{else}}{{> "icon" name="leaf" size="28" stroke="1.4"}}{{/match}}</div>
+        {{#split this separator="/" trim=true}}{{#if @first}}<h3 class="value-card__title">{{this}}</h3>{{else}}<p class="value-card__text">{{this}}</p>{{/if}}{{/split}}
+      </div>
+      {{/split}}
+    </div>
+  </div>
+</section>
+{{/if}}
+
+{{#if @site.members_enabled}}
+<section class="cta-section">
+  <div class="container">
+    <div class="cta-card">
+      <h2 class="cta-card__title">Join the {{@site.title}} Community</h2>
+      <p class="cta-card__text">New gear, trail stories and members' offers, in your inbox.</p>
+      <form class="cta-form" data-members-form="subscribe">
+        <label class="fy-sr" for="fy-cta-email">Email address</label>
+        <input type="email" id="fy-cta-email" class="cta-form__input" data-members-email placeholder="Your email address" required>
+        <button type="submit" class="btn btn-primary">Subscribe</button>
+        <p class="fy-form-msg fy-form-msg--ok" role="status">Check your inbox to confirm.</p>
+        <p class="fy-form-msg fy-form-msg--err" role="alert">That did not go through. Please try again.</p>
+      </form>
+      <p class="cta-card__note">No spam. Unsubscribe any time.</p>
+    </div>
+  </div>
+</section>
+{{/if}}
+</main>
+{{/post}}

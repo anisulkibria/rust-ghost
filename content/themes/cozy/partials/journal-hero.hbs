@@ -1,0 +1,21 @@
+{{!-- The journal's banner and the band that invites readers to subscribe. --}}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <div class="breadcrumb__container container">
+    <a href="{{@site.url}}" class="breadcrumb__link">Home</a>
+    <span class="breadcrumb__separator">/</span>
+    <span class="breadcrumb__current">{{#if title}}{{title}}{{else}}Journal{{/if}}</span>
+  </div>
+</nav>
+
+<section class="journal-hero">
+  <div class="container">
+    <div class="journal-hero__content">
+      <h1 class="journal-hero__title">{{#if title}}{{title}}{{else}}The Journal{{/if}}</h1>
+      {{#if description}}
+      <p class="journal-hero__subtitle">{{description}}</p>
+      {{else}}
+      <p class="journal-hero__subtitle">Thoughts on style, craftsmanship, and the art of living beautifully</p>
+      {{/if}}
+    </div>
+  </div>
+</section>

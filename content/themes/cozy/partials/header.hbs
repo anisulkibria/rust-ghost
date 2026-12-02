@@ -1,0 +1,182 @@
+<!-- ============ TOP BAR ============ -->
+<div class="topbar">
+  <div class="topbar__container">
+    <div class="topbar__left">
+      {{#if @custom.phone}}
+      <a class="topbar__contact-info" href="tel:{{@custom.phone}}">
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+        </svg>
+        {{@custom.phone}}
+      </a>
+      {{/if}}
+      {{#if @custom.phone}}{{#if @custom.contact_email}}<span class="topbar__separator">|</span>{{/if}}{{/if}}
+      {{#if @custom.contact_email}}
+      <a class="topbar__contact-info" href="mailto:{{@custom.contact_email}}">
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+          <polyline points="22,6 12,13 2,6"/>
+        </svg>
+        {{@custom.contact_email}}
+      </a>
+      {{/if}}
+    </div>
+    <div class="topbar__center">
+      {{#if @custom.announcement}}
+      <span class="topbar__promo"><b>{{@custom.announcement}}</b></span>
+      {{/if}}
+    </div>
+    <div class="topbar__right">
+      <div class="topbar__user-menu" id="userMenu">
+        <button type="button" class="topbar__user-menu-btn" aria-label="User menu" aria-expanded="false">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+          <span>Account</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="topbar__user-menu-arrow" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <div class="topbar__user-menu-dropdown">
+          {{#if shop.dashboard_url}}
+          <a href="{{shop.dashboard_url}}" class="topbar__user-menu-item">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            <span>Orders &amp; Downloads</span>
+          </a>
+          {{/if}}
+          {{#if shop.cart_url}}
+          <a href="{{shop.cart_url}}" class="topbar__user-menu-item">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="9" cy="21" r="1"/>
+              <circle cx="20" cy="21" r="1"/>
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+            </svg>
+            <span>Shopping Bag</span>
+            <span class="topbar__user-menu-badge" data-vs-cart-count{{#unless shop.cart_count}} hidden{{/unless}}>{{shop.cart_count}}</span>
+          </a>
+          {{/if}}
+          {{#if shop.collections_url}}
+          <a href="{{shop.collections_url}}" class="topbar__user-menu-item">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+            </svg>
+            <span>Collections</span>
+          </a>
+          {{/if}}
+        </div>
+      </div>
+      {{#if shop.cart_url}}
+      <a href="{{shop.cart_url}}" class="topbar__cart" aria-label="Cart{{#if shop.cart_count}}, {{shop.cart_count}} items{{/if}}" data-vs-cart-link="Cart">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="9" cy="21" r="1"/>
+          <circle cx="20" cy="21" r="1"/>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+        </svg>
+        <span class="topbar__cart-count" data-vs-cart-count{{#unless shop.cart_count}} hidden{{/unless}}>{{shop.cart_count}}</span>
+      </a>
+      {{/if}}
+    </div>
+  </div>
+</div>
+
+<!-- ============ HEADER ============ -->
+<header class="header">
+  <div class="container">
+    <a class="header__logo" href="{{@site.url}}">
+      {{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">{{else}}{{@site.title}}{{/if}}
+    </a>
+    {{!-- The menu is Settings → Navigation. Until it has links, the store's
+         own pages stand in so a new site is never without a way in. --}}
+    <nav class="header__nav" aria-label="Main navigation">
+      {{#if @site.navigation}}
+      {{navigation}}
+      {{else}}
+      {{!-- no menu yet: the store's pages and the journal --}}
+      {{#if shop.url}}<a class="header__nav-link" href="{{shop.url}}">Shop</a>
+      <a class="header__nav-link" href="{{shop.collections_url}}">Collections</a>
+      <a class="header__nav-link" href="{{shop.url}}?sort=newest">New In</a>{{/if}}
+      {{#get "pages" filter="slug:journal" limit="1" as |journal|}}{{#foreach journal}}<a class="header__nav-link" href="{{url}}">{{title}}</a>{{/foreach}}{{/get}}
+      {{/if}}
+      {{#if @custom.sale_url}}
+      <a class="header__nav-link header__nav-link--sale" href="{{@custom.sale_url}}">Private Sale</a>
+      {{/if}}
+    </nav>
+    {{#if shop.url}}
+    <form class="header__search" action="{{shop.url}}" method="get" role="search">
+      <input type="search" class="header__search-input" name="q" placeholder="Search collection..." aria-label="Search products" maxlength="100"{{#if query}} value="{{query}}"{{/if}}>
+      <button type="submit" class="header__search-button" aria-label="Submit search">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+        </svg>
+      </button>
+    </form>
+    {{/if}}
+    <!-- Mobile Hamburger Menu -->
+    <button type="button" class="header__hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false">
+      <span class="header__hamburger-line"></span>
+      <span class="header__hamburger-line"></span>
+      <span class="header__hamburger-line"></span>
+    </button>
+  </div>
+  <!-- Mobile Menu Panel -->
+  <div class="mobile-menu" id="mobileMenu">
+    <nav class="mobile-menu__nav" aria-label="Mobile navigation">
+      {{#if @site.navigation}}
+      {{#foreach @site.navigation}}
+      <a class="mobile-menu__link" href="{{url absolute="true"}}">{{label}}</a>
+      {{/foreach}}
+      {{else}}
+      {{!-- no menu yet: the store's pages and the journal --}}
+      {{#if shop.url}}<a class="mobile-menu__link" href="{{shop.url}}">Shop</a>
+      <a class="mobile-menu__link" href="{{shop.collections_url}}">Collections</a>
+      <a class="mobile-menu__link" href="{{shop.url}}?sort=newest">New In</a>{{/if}}
+      {{#get "pages" filter="slug:journal" limit="1" as |journal|}}{{#foreach journal}}<a class="mobile-menu__link" href="{{url}}">{{title}}</a>{{/foreach}}{{/get}}
+      {{/if}}
+      {{#if @custom.sale_url}}
+      <a class="mobile-menu__link mobile-menu__link--sale" href="{{@custom.sale_url}}">Private Sale</a>
+      {{/if}}
+    </nav>
+    <div class="mobile-menu__footer">
+      {{#if shop.url}}
+      <form class="mobile-menu__search" action="{{shop.url}}" method="get" role="search">
+        <input type="search" class="mobile-menu__search-input" name="q" placeholder="Search collection..." aria-label="Search products" maxlength="100"{{#if query}} value="{{query}}"{{/if}}>
+        <button type="submit" class="mobile-menu__search-button" aria-label="Submit search">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+          </svg>
+        </button>
+      </form>
+      {{/if}}
+      <div class="mobile-menu__icons">
+        {{#if shop.dashboard_url}}
+        <a class="mobile-menu__icon-link" href="{{shop.dashboard_url}}" aria-label="Account">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+          <span>Account</span>
+        </a>
+        {{/if}}
+        {{#if shop.collections_url}}
+        <a class="mobile-menu__icon-link" href="{{shop.collections_url}}" aria-label="Collections">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4h6v6H4zM14 4h6v6h-6zM14 14h6v6h-6zM4 14h6v6H4z" />
+          </svg>
+          <span>Collections</span>
+        </a>
+        {{/if}}
+        {{#if shop.cart_url}}
+        <a class="mobile-menu__icon-link" href="{{shop.cart_url}}" aria-label="Cart">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+          </svg>
+          <span>Cart<span data-vs-cart-count=" (%)"{{#unless shop.cart_count}} hidden{{/unless}}>{{#if shop.cart_count}} ({{shop.cart_count}}){{/if}}</span></span>
+        </a>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+</header>

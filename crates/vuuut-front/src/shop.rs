@@ -32,7 +32,7 @@
 //!
 //! Writes are same-origin only; checkout has a per-address budget.
 
-use crate::routes::{render_virtual_page_as, render_virtual_page_with};
+use crate::routes::render_virtual_page_as;
 use serde_json::{json, Value};
 use axum::{
     extract::{Path, Query, State},
@@ -49,6 +49,8 @@ use std::collections::HashMap;
 const BASE: &str = "/shop/";
 static CSS: &str = include_str!("../assets/shop.css");
 static JS: &str = include_str!("../assets/shop.js");
+/// Fills a theme's cart badge on every page; see [`cart_count`].
+static COUNT_JS: &str = include_str!("../assets/cart-count.js");
 
 fn hash(s: &str) -> String {
     let mut h: u64 = 0xcbf29ce484222325;
@@ -60,7 +62,7 @@ fn hash(s: &str) -> String {
 }
 
 fn assets_version() -> &'static str {
-    static V: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| hash(&format!("{CSS}{JS}")));
+    static V: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| hash(&format!("{CSS}{JS}{COUNT_JS}")));
     &V
 }
 
@@ -70,10 +72,12 @@ pub fn router() -> Router<AppState> {
         .route("/shop", get(|| async { Redirect::permanent("/shop/") }))
         .route("/shop/assets/{v}/shop.css", get(|| async { asset("text/css; charset=utf-8", CSS) }))
         .route("/shop/assets/{v}/shop.js", get(|| async { asset("text/javascript; charset=utf-8", JS) }))
+        .route("/shop/assets/{v}/cart-count.js", get(|| async { asset("text/javascript; charset=utf-8", COUNT_JS) }))
         .route("/shop/collections/", get(collections_index))
         .route("/shop/collections/{handle}/", get(collection))
         .route("/shop/products/{handle}/", get(product))
         .route("/shop/cart/", get(cart_page))
+        .route("/shop/cart/count/", get(cart_count))
         .route("/shop/cart/add/", post(cart_add))
         .route("/shop/cart/update/", post(cart_update))
         .route("/shop/checkout/", get(checkout_page).post(checkout_submit))
@@ -190,7 +194,11 @@ async fn page(state: &AppState, headers: &HeaderMap, path: &str, title: &str, ex
     );
     // The page's own URL (canonical, sharing) is its public address.
     let public_url = public(path);
-    let res = render_virtual_page_with(state, headers, &public_url, title, excerpt, html, image, false).await;
+    // `shop` with this visitor's count, so the theme's cart badge is right
+    // in the page itself (these pages are private, never shared from cache)
+    let mut data = serde_json::Map::new();
+    data.insert("shop".into(), shop_json(state, &s, count));
+    let res = render_virtual_page_as(state, headers, &public_url, title, excerpt, html, image, false, &[], data, &[]).await;
     keep_private(res, count, path)
 }
 
@@ -200,6 +208,23 @@ fn keep_private(mut res: Response, count: i64, path: &str) -> Response {
         res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
     }
     res
+}
+
+/// `{"count": n}`: the items in this visitor's cart, for the badge in a
+/// theme's header. Pages are cached for everyone, so their own count can be
+/// stale; `cart-count.js` asks here. Never cached, and nothing while the
+/// store is off.
+async fn cart_count(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let count: i64 = if settings(&state).enabled {
+        current_cart(&state, &headers).await.map(|c| c.lines().iter().map(|l| l.qty).sum()).unwrap_or(0)
+    } else {
+        0
+    };
+    (
+        [(header::CONTENT_TYPE, "application/json"), (header::CACHE_CONTROL, "private, no-store")],
+        json!({ "count": count }).to_string(),
+    )
+        .into_response()
 }
 
 // ---------------------------------------------------------------------------
@@ -254,6 +279,10 @@ fn shop_json(state: &AppState, s: &Settings, count: i64) -> Value {
         "cart_count": count,
         "style_url": link(&format!("/shop/assets/{v}/shop.css")),
         "script_url": link(&format!("/shop/assets/{v}/shop.js")),
+        // the visitor's own count, for pages cached for everyone: {{ghost_foot}}
+        // adds the script, which asks `count_url` and fills the badge
+        "count_url": link("/shop/cart/count/"),
+        "count_script_url": link(&format!("/shop/assets/{v}/cart-count.js")),
         "policies": policies,
         "tax_note": if s.tax_rate_bp > 0 { if s.tax_included { "Tax included." } else { "Tax calculated at checkout." } } else { "" },
     })

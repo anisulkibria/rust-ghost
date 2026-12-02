@@ -1,0 +1,89 @@
+<!-- ============ QUICK VIEW MODAL ============ -->
+<div id="quickViewModal" class="quickview" role="dialog" aria-modal="true" aria-labelledby="quickview__title" hidden>
+  <div class="quickview__overlay" data-qv-close></div>
+  <div class="quickview__container">
+    <button type="button" class="quickview__close" data-qv-close aria-label="Close modal">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+
+    <div class="quickview__content">
+      <div class="quickview__gallery">
+        <div class="quickview__main-image">
+          <img id="quickViewMainImage" class="quickview__main-img" src="" alt="">
+          <div id="quickViewBadge" class="quickview__badge quickview__badge--sale" hidden>Sale</div>
+        </div>
+        <div id="quickViewThumbs" class="quickview__thumbnails"></div>
+      </div>
+
+      <div class="quickview__details">
+        <div id="quickViewVendor" class="quickview__vendor"></div>
+        <h2 id="quickview__title" class="quickview__title"></h2>
+
+        <div class="quickview__price">
+          <s id="quickViewOriginal" class="quickview__price--original" hidden></s>
+          <span id="quickViewCurrent" class="quickview__price--current"></span>
+          <span id="quickViewSavings" class="quickview__savings" hidden></span>
+        </div>
+
+        <div id="quickViewDescription" class="quickview__description" hidden>
+          <p></p>
+        </div>
+
+        <form id="quickViewForm" class="quickview__actions" method="post" action="{{#if shop.add_url}}{{shop.add_url}}{{else}}/shop/cart/add/{{/if}}">
+          <input type="hidden" id="quickViewVariantId" name="variant_id" value="">
+          <div class="quantity-selector" id="quickViewQtyBox" data-cozy-qty>
+            <button type="button" class="quantity-selector__btn" data-step="-1" aria-label="Decrease quantity">−</button>
+            <input type="number" id="quickViewQty" name="qty" class="quantity-selector__input" value="1" min="1" max="10" inputmode="numeric">
+            <button type="button" class="quantity-selector__btn" data-step="1" aria-label="Increase quantity">+</button>
+          </div>
+          <button type="submit" id="quickViewAddBtn" class="quickview__add-btn">
+            <span class="quickview__add-btn-text">Add to Cart</span>
+            <svg class="quickview__add-btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </button>
+          <a id="quickViewSelectLink" href="#" class="quickview__add-btn" hidden>
+            <span class="quickview__add-btn-text">Select Options</span>
+            <svg class="quickview__add-btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </a>
+        </form>
+
+        <div class="quickview__features">
+          <div class="quickview__feature">
+            <svg class="quickview__feature-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+            <span class="quickview__feature-text">Curated Quality</span>
+          </div>
+          <div class="quickview__feature">
+            <svg class="quickview__feature-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span class="quickview__feature-text">Ready to Ship</span>
+          </div>
+          <div class="quickview__feature">
+            <svg class="quickview__feature-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+            <span class="quickview__feature-text">Secure Checkout</span>
+          </div>
+        </div>
+
+        <a id="quickViewFullLink" href="#" class="quickview__full-details">
+          <span class="quickview__full-details-text">View Full Details</span>
+          <svg class="quickview__full-details-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

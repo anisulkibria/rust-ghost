@@ -1,0 +1,46 @@
+{{!< default}}
+{{!-- The journal's front page: give any page the slug `blog`. The store
+     owns `/`, so the stories need an address of their own; this shows the
+     first six (posts_per_page) and older ones continue at /page/2/. The
+     page's title, excerpt and feature image make the banner; its content,
+     if any, follows the list. --}}
+{{#post}}
+<main id="main" class="blog-main">
+<section class="blog-hero">
+  <div class="container">
+    <div class="blog-hero__inner">
+      <div class="blog-hero__content">
+        <p class="blog-hero__eyebrow">{{@site.title}} Journal</p>
+        <h1 class="blog-hero__title">{{title}}</h1>
+        {{#if custom_excerpt}}<p class="blog-hero__text">{{custom_excerpt}}</p>{{/if}}
+      </div>
+      {{#if feature_image}}<div class="blog-hero__image"><img src="{{img_url feature_image size="xl"}}" alt="" fetchpriority="high"></div>{{/if}}
+    </div>
+  </div>
+</section>
+
+<section class="blog-content">
+  <div class="container">
+    <div class="blog-layout">
+      <div class="blog-posts" data-fy-posts>
+        {{#get "posts" limit="6" include="tags,authors" as |stories pages|}}
+        {{#if stories}}
+        {{#foreach stories}}{{> "post-card"}}{{/foreach}}
+        {{#match pages.pages ">" 1}}
+        <div class="blog-load-more" data-fy-more="{{@site.url}}/page/2/">
+          <button class="btn btn-glass" type="button" data-fy-more-btn hidden>Load More Articles</button>
+          <a class="btn btn-glass" href="{{@site.url}}/page/2/" data-fy-more-link>Older Articles</a>
+        </div>
+        {{/match}}
+        {{else}}
+        <div class="fy-empty"><h2 class="fy-empty__title">The first story is on its way.</h2><p class="fy-empty__text">Publish a post and it appears here.</p></div>
+        {{/if}}
+        {{/get}}
+      </div>
+      {{> "blog-sidebar"}}
+    </div>
+    {{#if content}}<div class="article-content__inner gh-content fy-page-note">{{{content}}}</div>{{/if}}
+  </div>
+</section>
+</main>
+{{/post}}

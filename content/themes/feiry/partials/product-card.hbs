@@ -1,0 +1,44 @@
+{{!-- One product, from {{#get "products"}} or a store template. `add` is
+     the store's add-to-cart address for cards that carry none (store
+     templates pass shop.add_url). The data attributes feed the quick view,
+     the wishlist and the catalogue's live filters. A `rating:4.8` tag on
+     the product draws its stars. --}}
+<article class="product-card{{#if sold_out}} product-card--sold-out{{/if}}"
+  data-fy-card
+  data-url="{{url}}"
+  data-title="{{title}}"
+  data-image="{{feature_image}}"
+  data-images="{{#foreach images}}{{this}}|{{/foreach}}"
+  data-price="{{lookup this "price"}}"
+  data-compare="{{compare_at}}"
+  data-save="{{save_percent}}"
+  data-price-cents="{{price_cents}}"
+  data-vendor="{{vendor}}"
+  data-colors="{{#foreach colors}}{{this}}|{{/foreach}}"
+  data-sold-out="{{#if sold_out}}true{{else}}false{{/if}}"
+  data-sale="{{#if on_sale}}true{{else}}false{{/if}}"
+  data-excerpt="{{excerpt}}"
+  data-variant="{{quick_add}}"
+  data-add="{{#if add_url}}{{add_url}}{{else}}{{add}}{{/if}}">
+  <div class="product-card__media">
+    <a class="product-card__link" href="{{url}}" tabindex="-1" aria-hidden="true">
+      {{#if feature_image}}
+      <img class="product-card__img" src="{{feature_image}}" alt="{{title}}" loading="lazy">
+      {{else}}
+      <span class="product-card__placeholder">{{title}}</span>
+      {{/if}}
+    </a>
+    <span class="product-card__badges">
+      {{#if sold_out}}<span class="badge badge--stock">Sold out</span>{{else}}{{#if save_percent}}<span class="badge badge--sale">-{{save_percent}}%</span>{{/if}}{{/if}}
+    </span>
+    <button class="product-card__quickview" type="button" data-fy-quickview aria-label="Quick view: {{title}}">{{> "icon" name="eye" size="18"}}</button>
+    <button class="product-card__wishlist" type="button" data-fy-wish aria-pressed="false" aria-label="Save {{title}} to your wishlist">{{> "icon" name="heart" size="18"}}</button>
+  </div>
+  <h3 class="product-card__title"><a href="{{url}}">{{title}}</a></h3>
+  {{#if meta.rating}}<p class="product-card__rating rating fy-stars" style="--fy-rating: {{meta.rating}}" aria-label="Rated {{meta.rating}} out of 5"><span class="fy-stars__fill">★★★★★</span><span class="fy-stars__empty">★★★★★</span></p>{{/if}}
+  {{#if compare_at}}
+  <p class="product-card__price product-card__price--sale">{{lookup this "price"}} <s class="product-card__price-old">{{compare_at}}</s></p>
+  {{else}}
+  <p class="product-card__price">{{lookup this "price"}}</p>
+  {{/if}}
+</article>

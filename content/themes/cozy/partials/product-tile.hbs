@@ -1,0 +1,43 @@
+{{!-- A product in a grid, in Cozy's card design: `item` is the card's
+     class, `part` the prefix of its parts and `img` the photograph's class
+     where the design has one. The photograph fills the frame; a product
+     without one gets a quiet beige panel. The data attributes feed the
+     quick view and the catalogue's filters. --}}
+<div class="{{item}}"
+  data-product-card
+  data-price-cents="{{price_cents}}"
+  data-sold-out="{{#if sold_out}}true{{else}}false{{/if}}"
+  data-collections="{{#foreach collections}}{{this}} {{/foreach}}"
+  data-qv-title="{{title}}"
+  data-qv-vendor="{{#if vendor}}{{vendor}}{{else}}{{product_type}}{{/if}}"
+  data-qv-price="{{lookup this "price"}}"
+  data-qv-compare="{{compare_at}}"
+  data-qv-save="{{save_percent}}"
+  data-qv-image="{{feature_image}}"
+  data-qv-images="{{#foreach images}}{{this}}|{{/foreach}}"
+  data-qv-excerpt="{{excerpt}}"
+  data-qv-url="{{url}}"
+  data-qv-variant="{{quick_add}}"
+  data-qv-add="{{#if add_url}}{{add_url}}{{else}}{{add}}{{/if}}"
+  data-qv-soldout="{{#if sold_out}}true{{else}}false{{/if}}">
+  <div class="{{concat part "__image"}}">
+    <a href="{{url}}" aria-label="{{title}}">
+      {{#if feature_image}}<img{{#if img}} class="{{img}}"{{/if}} src="{{feature_image}}" alt="{{title}}" loading="lazy">{{else}}<div class="cozy-placeholder-media">{{title}}</div>{{/if}}
+    </a>
+    {{#if sold_out}}<span class="{{concat part "__badge"}}">Sold Out</span>
+    {{else if on_sale}}<span class="{{concat part "__badge"}} {{concat part "__badge--sale"}}">Sale</span>{{/if}}
+    <div class="{{concat part "__overlay"}}">
+      <button type="button" class="{{concat part "__quickview"}}" data-cozy-quickview aria-label="Quick view {{title}}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          <path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+  {{#if vendor}}<div class="{{concat part "__vendor"}}">{{vendor}}</div>{{else if product_type}}<div class="{{concat part "__vendor"}}">{{product_type}}</div>{{/if}}
+  <a class="{{concat part "__name"}}" href="{{url}}">{{title}}</a>
+  <div class="{{concat part "__price"}}">
+    {{#if compare_at}}<s>{{compare_at}}</s><span class="{{concat part "__sale-price"}}">{{lookup this "price"}}</span>{{else}}{{lookup this "price"}}{{/if}}
+  </div>
+</div>

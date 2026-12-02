@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="{{@site.locale}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{statusCode}} — {{@site.title}}</title>
+<link rel="stylesheet" href="{{asset "css/styles.css"}}">
+</head>
+<body>
+<main class="error-page">
+  <div class="container error-page__inner">
+    <div class="error-page__content">
+      <p class="error-page__code">{{statusCode}}</p>
+      <h1 class="error-page__title">{{message}}</h1>
+      <p class="error-page__text">Something went wrong on our side. Please try again in a moment.</p>
+      <div class="error-page__actions"><a class="btn btn-primary" href="{{@site.url}}">Back to Home</a></div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

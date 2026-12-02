@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="{{@site.locale}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{statusCode}} — {{@site.title}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{asset "css/style.css"}}">
+</head>
+<body class="cozy-error">
+<main class="error-page">
+  <div class="error-page__container">
+    <div class="error-page__visual">
+      <div class="error-page__code">{{statusCode}}</div>
+    </div>
+    <div class="error-page__content">
+      <h1 class="error-page__title">{{message}}</h1>
+      <p class="error-page__description">We apologize, but something went wrong on our side. Please try again in a moment.</p>
+    </div>
+    <div class="error-page__actions">
+      <a href="{{@site.url}}" class="error-page__btn error-page__btn--primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+        Return Home
+      </a>
+    </div>
+  </div>
+</main>
+<footer class="error-footer">
+  <p>© {{date format="YYYY"}} {{@site.title}}. All rights reserved.</p>
+</footer>
+</body>
+</html>

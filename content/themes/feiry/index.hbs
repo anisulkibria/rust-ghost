@@ -1,0 +1,17 @@
+{{!< default}}
+{{!-- Older stories (/page/2/ on). The store owns `/`; the journal's first
+     page is the page with the slug `blog` (page-blog.hbs). --}}
+<main id="main" class="blog-main">
+<section class="blog-hero">
+  <div class="container">
+    <div class="blog-hero__inner">
+      <div class="blog-hero__content">
+        <p class="blog-hero__eyebrow">Page {{pagination.page}} of {{pagination.pages}}</p>
+        <h1 class="blog-hero__title">The Journal</h1>
+        <p class="blog-hero__text">Stories, guides and gear notes from the trail.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{{> "journal"}}
+</main>

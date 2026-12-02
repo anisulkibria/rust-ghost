@@ -1,0 +1,38 @@
+{{!< default}}
+{{!-- One topic, in the journal's design. --}}
+<main id="main" class="cozy-journal">
+
+{{#tag}}
+{{> "journal-hero" title=name description=description}}
+{{/tag}}
+
+<section class="journal-grid">
+  <div class="container">
+    <div class="journal-grid__layout">
+      <!-- Main Content -->
+      <div class="journal-posts">
+        <div class="journal-posts__header">
+          <h2 class="journal-posts__header-title">Latest Stories</h2>
+          <p class="journal-posts__header-subtitle">{{plural ../pagination.total empty="No stories yet" singular="% story" plural="% stories"}} in this topic</p>
+        </div>
+
+        {{#if posts}}
+        <div class="journal-posts__list">
+          {{#foreach posts}}{{> "post-card"}}{{/foreach}}
+        </div>
+        {{> "pagination"}}
+        {{else}}
+        <div class="cozy-empty">
+          <h2 class="cozy-empty__title">No stories here yet.</h2>
+          <p class="cozy-empty__text">The first story in this topic is on its way.</p>
+        </div>
+        {{/if}}
+      </div>
+
+      {{> "journal-sidebar"}}
+    </div>
+  </div>
+</section>
+
+{{> "journal-news"}}
+</main>

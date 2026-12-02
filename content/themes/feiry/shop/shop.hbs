@@ -1,0 +1,54 @@
+{{!< default}}
+{{!-- The catalogue, and the search page when there is a query. Data: shop,
+     products, collections, query, sort, sorts, heading, intro, total,
+     pagination. shop/collection.hbs takes over on a collection. --}}
+<main id="main" class="collection-page">
+{{> "breadcrumbs"}}
+
+{{#if query}}
+<section class="search-container">
+  <header class="search-header">
+    <h1 class="search-title">
+      <span class="search-title__line">Results for</span>
+      <span class="search-title__line search-title__line--accent">“{{query}}”</span>
+    </h1>
+    <p class="search-subtitle">{{plural total empty="Nothing found yet" singular="% product found" plural="% products found"}}</p>
+  </header>
+  <div class="search-input-area">
+    <div class="search-wrapper">
+      <form class="search-form" action="{{shop.url}}" method="get" role="search">
+        <div class="search-input-container">
+          {{> "icon" name="search" class="search-icon" stroke="2"}}
+          <label class="fy-sr" for="fy-search-again">Search the shop</label>
+          <input class="search-input" id="fy-search-again" type="search" name="q" value="{{query}}" placeholder="What are you looking for?" maxlength="100" autocomplete="off">
+        </div>
+        <button type="submit" class="search-submit"><span>Search</span>{{> "icon" name="arrow" size="18" stroke="2"}}</button>
+      </form>
+    </div>
+    {{#if collections}}
+    <div class="search-suggestions">
+      <div class="suggestions-header"><span class="suggestions-title">Browse instead</span></div>
+      <div class="suggestions-tags">{{#foreach collections}}<a class="suggestion-tag" href="{{url}}">{{title}}</a>{{/foreach}}</div>
+    </div>
+    {{/if}}
+  </div>
+</section>
+{{else}}
+<section class="collection-hero">
+  <div class="container">
+    <div class="collection-hero__inner">
+      <div class="collection-hero__content">
+        <p class="collection-hero__eyebrow">{{plural total empty="Coming soon" singular="% Product" plural="% Products"}}</p>
+        <h1 class="collection-hero__title">{{#match heading @site.title}}Shop All{{else}}{{#if heading}}{{heading}}{{else}}Shop All{{/if}}{{/match}}</h1>
+        <p class="collection-hero__text">{{#if intro}}{{intro}}{{else}}Everything in the shop, in one place. Filter by price, colour, brand and availability.{{/if}}</p>
+      </div>
+      {{#get "collections" limit="1" filter="product_count:>0" as |lead|}}{{#foreach lead}}{{#if feature_image}}
+      <div class="collection-hero__image"><img src="{{feature_image}}" alt="" fetchpriority="high"></div>
+      {{/if}}{{/foreach}}{{/get}}
+    </div>
+  </div>
+</section>
+{{/if}}
+
+{{> "catalogue"}}
+</main>

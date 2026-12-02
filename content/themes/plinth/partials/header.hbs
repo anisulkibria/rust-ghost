@@ -28,7 +28,7 @@
 </form>
 <div class="pl-header-actions">
 <a class="pl-action pl-hide-s" href="{{shop.dashboard_url}}">{{> "icon" name="user"}}<span><small>Your account</small>Sign in</span></a>
-<a class="pl-cart" href="{{shop.cart_url}}" aria-label="Cart{{#if shop.cart_count}}, {{shop.cart_count}} items{{/if}}">{{> "icon" name="bag" size="22"}}{{#if shop.cart_count}}<span class="pl-cart-count">{{shop.cart_count}}</span>{{/if}}</a>
+<a class="pl-cart" href="{{shop.cart_url}}" aria-label="Cart{{#if shop.cart_count}}, {{shop.cart_count}} items{{/if}}" data-vs-cart-link="Cart">{{> "icon" name="bag" size="22"}}<span class="pl-cart-count" data-vs-cart-count{{#unless shop.cart_count}} hidden{{/unless}}>{{shop.cart_count}}</span></a>
 </div>
 </div>
 <nav class="pl-nav" id="pl-nav" aria-label="Main">

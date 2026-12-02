@@ -1,0 +1,48 @@
+{{!-- The journal's pager, in Cozy's design. Page 1 of the stories is the
+     page with the slug `journal`, since the store owns `/`. --}}
+{{#if pagination.pages}}{{#match pagination.pages ">" 1}}
+<div class="pagination">
+  {{#if pagination.prev}}
+  {{#match pagination.prev 1}}
+  {{#get "pages" filter="slug:journal" limit="1" as |journal|}}{{#foreach journal}}<a href="{{url}}" class="pagination__link pagination__link--prev">{{/foreach}}{{else}}<a href="{{@site.url}}/journal/" class="pagination__link pagination__link--prev">{{/get}}
+  {{else}}
+  <a href="{{page_url pagination.prev}}" class="pagination__link pagination__link--prev">
+  {{/match}}
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M15 18l-6-6 6-6"/>
+    </svg>
+    Previous
+  </a>
+  {{else}}
+  <span class="pagination__link pagination__link--prev pagination__link--disabled" aria-disabled="true">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M15 18l-6-6 6-6"/>
+    </svg>
+    Previous
+  </span>
+  {{/if}}
+  <div class="pagination__numbers">
+    <span class="pagination__number pagination__number--active" aria-current="page">{{pagination.page}}</span>
+    {{#match pagination.page pagination.pages}}
+    {{else}}
+    <span class="pagination__ellipsis">...</span>
+    <a href="{{page_url pagination.pages}}" class="pagination__number">{{pagination.pages}}</a>
+    {{/match}}
+  </div>
+  {{#if pagination.next}}
+  <a href="{{page_url pagination.next}}" class="pagination__link pagination__link--next">
+    Next
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M9 18l6-6-6-6"/>
+    </svg>
+  </a>
+  {{else}}
+  <span class="pagination__link pagination__link--next pagination__link--disabled" aria-disabled="true">
+    Next
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M9 18l6-6-6-6"/>
+    </svg>
+  </span>
+  {{/if}}
+</div>
+{{/match}}{{/if}}

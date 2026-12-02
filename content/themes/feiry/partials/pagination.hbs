@@ -1,0 +1,12 @@
+{{!-- The journal's pager: a Load More button that brings in the next page
+     without leaving this one (feiry.js), and plain links underneath for
+     anyone without scripts. --}}
+{{#if pagination.next}}
+<div class="blog-load-more" data-fy-more="{{page_url pagination.next}}">
+  <button class="btn btn-glass" type="button" data-fy-more-btn hidden>Load More Articles</button>
+  <a class="btn btn-glass" href="{{page_url pagination.next}}" data-fy-more-link>Older Articles {{> "icon" name="arrow" size="16" stroke="2"}}</a>
+</div>
+{{/if}}
+{{#if pagination.prev}}
+<div class="blog-load-more blog-load-more--back"><a class="fy-link" href="{{page_url pagination.prev}}">← Newer articles</a></div>
+{{/if}}

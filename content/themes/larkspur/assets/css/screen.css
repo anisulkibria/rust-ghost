@@ -322,3 +322,6 @@ main:has(> .home-offers:last-child) + .site-footer { margin-top: 0; }
     .collection-feature-art { min-height: 0; aspect-ratio: 1.6; }
     .home-collection-grid .collection-art { aspect-ratio: 1.4; }
 }
+
+/* The cart badge, filled on every page by the store's cart-count script */
+[data-vs-cart-count][hidden] { display: none !important; }

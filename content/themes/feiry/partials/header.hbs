@@ -1,0 +1,153 @@
+{{!-- Announcement bar, utility bar, header (logo, store search, account,
+     wishlist, cart) and the menu row. Both menus are Settings → Navigation;
+     while the primary menu is empty the store's own pages stand in. The
+     cart count is filled on every page by the store's cart-count script
+     ([data-vs-cart-count]); the wishlist count by feiry.js. --}}
+{{#if @custom.announcement}}
+<div class="topbar" data-fy-topbar>
+  <div class="container topbar__inner">
+    <p class="topbar__promo"><span class="topbar__promo-arrow">&lsaquo;</span> {{@custom.announcement}} <span class="topbar__promo-arrow">&rsaquo;</span></p>
+    <button class="topbar__close" type="button" aria-label="Close announcement" data-fy-topbar-close>&times;</button>
+  </div>
+</div>
+{{/if}}
+
+<div class="utilbar">
+  <div class="container utilbar__inner">
+    <div class="utilbar__stats">
+      {{#if @site.facebook}}<a class="utilbar__stat" href="{{social_url type="facebook"}}" rel="noopener" aria-label="Facebook">{{> "icon" name="facebook" size="14" stroke="2"}}</a>{{/if}}
+      {{#if @custom.instagram_handle}}<a class="utilbar__stat" href="https://instagram.com/{{@custom.instagram_handle}}" rel="noopener" aria-label="Instagram">{{> "icon" name="instagram" size="14" stroke="2"}}</a>{{/if}}
+      {{#if @site.twitter}}<a class="utilbar__stat" href="{{social_url type="twitter"}}" rel="noopener" aria-label="X">{{> "icon" name="x" size="14" stroke="2"}}</a>{{/if}}
+      {{#if @custom.phone}}<a class="utilbar__stat" href="tel:{{@custom.phone}}">{{> "icon" name="phone" size="14" stroke="2"}}{{@custom.phone}}</a>{{/if}}
+    </div>
+    {{#if shop.currency}}
+    <div class="utilbar__locale" data-fy-locale="{{@site.locale}}" data-fy-currency="{{shop.currency}}">
+      <span class="utilbar__flag" data-fy-flag aria-hidden="true"></span>
+      <span data-fy-lang>{{@site.locale}}</span>
+      <span data-fy-cur>{{shop.currency}}</span>
+    </div>
+    {{/if}}
+    {{#if shop.url}}
+    <div class="utilbar__links">
+      <a class="utilbar__link" href="{{shop.dashboard_url}}">{{> "icon" name="orders" size="14" stroke="2"}}My Orders</a>
+      {{#foreach shop.policies}}<a class="utilbar__link" href="{{url}}">{{> "icon" name="truck" size="14" stroke="2"}}{{title}}</a>{{/foreach}}
+    </div>
+    {{/if}}
+  </div>
+</div>
+
+<header class="header">
+  <div class="container header__inner">
+    <a class="header__logo" href="{{@site.url}}">{{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">{{else}}{{@site.title}}<span class="header__logo-dot">.</span>{{/if}}</a>
+
+    {{#if shop.url}}
+    <form class="search" action="{{shop.url}}" method="get" role="search" data-fy-search>
+      <label class="fy-sr" for="fy-search-cat">Search in</label>
+      <select class="search__category" id="fy-search-cat" data-fy-search-cat>
+        <option value="{{shop.url}}">All</option>
+        {{#get "collections" limit="30" filter="product_count:>0" as |cats|}}{{#foreach cats}}<option value="{{url}}">{{title}}</option>{{/foreach}}{{/get}}
+      </select>
+      <label class="fy-sr" for="fy-search-q">Search the shop</label>
+      <input class="search__input" id="fy-search-q" type="search" name="q" placeholder="Search here..." maxlength="100"{{#if query}} value="{{query}}"{{/if}}>
+      <button class="search__submit" type="submit" aria-label="Search">{{> "icon" name="search" stroke="2"}}</button>
+    </form>
+    {{/if}}
+
+    <div class="header__actions">
+      {{#if shop.url}}
+      <a class="action" href="{{shop.dashboard_url}}">
+        {{> "icon" name="user" class="action__icon" stroke="1.6"}}
+        <span class="action__label">
+          <span class="action__title">Account</span>
+          <span class="action__sub">Orders &amp; downloads</span>
+        </span>
+      </a>
+      {{/if}}
+      <button class="action" type="button" data-fy-wishlist-open aria-controls="fy-wishlist" aria-expanded="false">
+        <span class="action__icon-wrap">{{> "icon" name="heart" class="action__icon" stroke="1.6"}}<span class="action__count" data-fy-wish-count hidden>0</span></span>
+        <span class="action__label">
+          <span class="action__title">Wishlist</span>
+          <span class="action__sub">Your saved pieces</span>
+        </span>
+      </button>
+      {{#if shop.url}}
+      <a class="action" href="{{shop.cart_url}}" data-vs-cart-link="Cart">
+        <span class="action__icon-wrap">{{> "icon" name="cart" class="action__icon" stroke="1.6"}}<span class="action__count" data-vs-cart-count{{#unless shop.cart_count}} hidden{{/unless}}>{{shop.cart_count}}</span></span>
+        <span class="action__label">
+          <span class="action__title">Cart</span>
+          <span class="action__sub">View your bag</span>
+        </span>
+      </a>
+      {{/if}}
+    </div>
+    <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">
+      <span class="hamburger"><span class="hamburger__line"></span><span class="hamburger__line"></span><span class="hamburger__line"></span></span>
+    </button>
+  </div>
+</header>
+
+
+<div class="mobile-menu" id="mobileMenu" aria-hidden="true">
+  <div class="mobile-menu__overlay" data-fy-menu-close></div>
+  <div class="mobile-menu__panel" role="dialog" aria-label="Menu">
+    <button class="mobile-menu__close" type="button" aria-label="Close menu" data-fy-menu-close>{{> "icon" name="close" stroke="2"}}</button>
+    <nav class="mobile-menu__nav" aria-label="Mobile">
+      {{#if shop.url}}
+      <form class="mobile-menu__search" action="{{shop.url}}" method="get" role="search">
+        <input class="search__input" type="search" name="q" placeholder="Search the shop" aria-label="Search the shop" maxlength="100">
+        <button class="search__submit" type="submit" aria-label="Search">{{> "icon" name="search" stroke="2"}}</button>
+      </form>
+      {{/if}}
+      <ul class="mobile-menu__list">
+        {{#if @site.navigation}}
+        {{#foreach @site.navigation}}<li class="mobile-menu__item"><a class="mobile-menu__link" href="{{url absolute="true"}}">{{label}}</a></li>{{/foreach}}
+        {{else}}
+        {{#if shop.url}}<li class="mobile-menu__item"><a class="mobile-menu__link" href="{{shop.url}}">Shop</a></li>
+        <li class="mobile-menu__item"><a class="mobile-menu__link" href="{{shop.collections_url}}">Collections</a></li>{{/if}}
+        {{#get "pages" filter="slug:blog" limit="1" as |blog|}}{{#foreach blog}}<li class="mobile-menu__item"><a class="mobile-menu__link" href="{{url}}">{{title}}</a></li>{{/foreach}}{{/get}}
+        {{/if}}
+        {{#if @custom.sale_url}}<li class="mobile-menu__item"><a class="mobile-menu__link mobile-menu__link--highlight" href="{{@custom.sale_url}}">{{@custom.sale_label}}</a></li>{{/if}}
+      </ul>
+      {{#if @site.secondary_navigation}}
+      <ul class="mobile-menu__list mobile-menu__list--secondary">
+        {{#foreach @site.secondary_navigation}}<li class="mobile-menu__item"><a class="mobile-menu__link" href="{{url absolute="true"}}">{{label}}</a></li>{{/foreach}}
+      </ul>
+      {{/if}}
+      {{#if shop.url}}
+      <div class="mobile-menu__cart">
+        <a class="mobile-menu__cart-link" href="{{shop.cart_url}}" data-vs-cart-link="Cart">
+          {{> "icon" name="cart" stroke="2"}}
+          <span>Cart: <span data-vs-cart-count="% item(s)"{{#unless shop.cart_count}} hidden{{/unless}}>{{shop.cart_count}} item(s)</span><span class="fy-cart-zero">0 item(s)</span></span>
+        </a>
+      </div>
+      {{/if}}
+    </nav>
+  </div>
+</div>
+
+<nav class="nav" aria-label="Main">
+  <div class="container nav__inner">
+    <ul class="nav__menu">
+      {{#if @site.navigation}}
+      {{navigation}}
+      {{else}}
+      {{#if shop.url}}<li class="nav__item"><a class="nav__link" href="{{shop.url}}">Shop</a></li>
+      <li class="nav__item"><a class="nav__link" href="{{shop.collections_url}}">Collections</a></li>
+      <li class="nav__item"><a class="nav__link" href="{{shop.url}}?sort=newest">New In</a></li>{{/if}}
+      {{#get "pages" filter="slug:blog" limit="1" as |blog|}}{{#foreach blog}}<li class="nav__item"><a class="nav__link" href="{{url}}">{{title}}</a></li>{{/foreach}}{{/get}}
+      {{/if}}
+      {{#if @custom.sale_url}}<li class="nav__item"><a class="nav__link" href="{{@custom.sale_url}}">{{#split @custom.sale_label separator=" " trim=true}}{{#match this "~" "%"}}<span class="nav__badge">{{this}}</span>{{else}}{{this}} {{/match}}{{/split}}</a></li>{{/if}}
+    </ul>
+    {{#if @site.secondary_navigation}}
+    <ul class="nav__secondary">
+      {{navigation type="secondary"}}
+    </ul>
+    {{/if}}
+    {{#if shop.url}}
+    <a class="nav__cart" href="{{shop.cart_url}}" data-vs-cart-link="Cart">
+      <span data-vs-cart-count="% item(s)"{{#unless shop.cart_count}} hidden{{/unless}}>{{shop.cart_count}} item(s)</span><span class="fy-cart-zero">0 item(s)</span>
+      {{> "icon" name="cart" stroke="2"}}
+    </a>
+    {{/if}}
+  </div>
+</nav>

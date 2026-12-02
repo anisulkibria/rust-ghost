@@ -1,0 +1,25 @@
+{{!-- One story, in Cozy's journal card design. --}}
+<article class="journal-post-card {{post_class}}">
+  <div class="journal-post-card__image ph{{#unless feature_image}} cozy-ph{{/unless}}"{{#if feature_image}} style="background-image: url('{{img_url feature_image size="l"}}')"{{/if}}>
+    <div class="journal-post-card__overlay">
+      {{#if primary_tag}}<span class="journal-post-card__category">{{primary_tag.name}}</span>{{/if}}
+    </div>
+  </div>
+  <div class="journal-post-card__body">
+    <div class="journal-post-card__meta">
+      <time class="journal-post-card__date" datetime="{{date format="YYYY-MM-DD"}}">{{date format="MMMM D, YYYY"}}</time>
+      <span class="journal-post-card__read-time">{{reading_time}}</span>
+    </div>
+    <h3 class="journal-post-card__title"><a href="{{url}}">{{title}}</a></h3>
+    <p class="journal-post-card__excerpt">{{excerpt words="24"}}</p>
+    <div class="journal-post-card__footer">
+      {{#primary_author}}
+      <div class="journal-post-card__author">
+        <div class="journal-post-card__author-avatar ph{{#unless profile_image}} cozy-ph{{/unless}}"{{#if profile_image}} style="background-image: url('{{img_url profile_image size="s"}}')"{{/if}}></div>
+        <a href="{{url}}" class="journal-post-card__author-name">{{name}}</a>
+      </div>
+      {{/primary_author}}
+      <a href="{{url}}" class="journal-post-card__link">Read More</a>
+    </div>
+  </div>
+</article>

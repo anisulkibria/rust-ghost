@@ -1,0 +1,64 @@
+{{!< default}}
+{{!-- The Contact page: give a page the slug `contact`. Its content sits on
+     the left (add a form there with the editor's Form card); the cards on
+     the right come from Design → address, contact_email, phone and
+     opening_hours, each only when set. --}}
+{{#post}}
+<main id="main" class="contact-main">
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <div class="container breadcrumbs__inner">
+    <a class="breadcrumbs__link" href="{{@site.url}}">Home</a>
+    <span class="breadcrumbs__sep">/</span><span class="breadcrumbs__current">{{title}}</span>
+  </div>
+</nav>
+<section class="contact-hero">
+  <div class="container">
+    <span class="hero-eyebrow">Get in Touch</span>
+    <h1 class="hero-title serif">{{title}}</h1>
+    {{#if custom_excerpt}}<p class="hero-subtitle">{{custom_excerpt}}</p>{{/if}}
+  </div>
+</section>
+<section class="contact-content">
+  <div class="container contact-layout">
+    <div class="contact-form-wrapper gh-content article-content__inner">{{content}}</div>
+    <aside class="contact-info">
+      {{#if @custom.address}}
+      <div class="contact-card">
+        <span class="contact-card__icon">{{> "icon" name="pin"}}</span>
+        <div class="contact-card__content"><h4 class="contact-card__title">Visit Us</h4><p class="contact-card__text">{{@custom.address}}</p></div>
+      </div>
+      {{/if}}
+      {{#if @custom.contact_email}}
+      <div class="contact-card">
+        <span class="contact-card__icon">{{> "icon" name="mail"}}</span>
+        <div class="contact-card__content"><h4 class="contact-card__title">Email Us</h4><p class="contact-card__text"><a href="mailto:{{@custom.contact_email}}">{{@custom.contact_email}}</a></p></div>
+      </div>
+      {{/if}}
+      {{#if @custom.phone}}
+      <div class="contact-card">
+        <span class="contact-card__icon">{{> "icon" name="phone"}}</span>
+        <div class="contact-card__content"><h4 class="contact-card__title">Call Us</h4><p class="contact-card__text"><a href="tel:{{@custom.phone}}">{{@custom.phone}}</a></p>{{#if @custom.opening_hours}}<span class="contact-card__hours">{{@custom.opening_hours}}</span>{{/if}}</div>
+      </div>
+      {{else if @custom.opening_hours}}
+      <div class="contact-card">
+        <span class="contact-card__icon">{{> "icon" name="clock"}}</span>
+        <div class="contact-card__content"><h4 class="contact-card__title">Opening Hours</h4><p class="contact-card__text">{{@custom.opening_hours}}</p></div>
+      </div>
+      {{/if}}
+      {{#if shop.policies}}
+      <div class="contact-faq">
+        <h4 class="contact-faq__title">Before you write</h4>
+        <ul class="contact-faq__list">{{#foreach shop.policies}}<li><a class="contact-faq__link" href="{{url}}">{{title}}</a></li>{{/foreach}}<li><a class="contact-faq__link" href="{{shop.dashboard_url}}">Your orders</a></li></ul>
+      </div>
+      {{/if}}
+      {{#if @custom.instagram_handle}}
+      <div class="contact-social">
+        <h4 class="contact-social__title">Follow Us</h4>
+        <div class="contact-social__links"><a class="contact-social__link" href="https://instagram.com/{{@custom.instagram_handle}}" rel="noopener" aria-label="Instagram">{{> "icon" name="instagram"}}</a>{{#if @site.facebook}}<a class="contact-social__link" href="{{social_url type="facebook"}}" rel="noopener" aria-label="Facebook">{{> "icon" name="facebook"}}</a>{{/if}}</div>
+      </div>
+      {{/if}}
+    </aside>
+  </div>
+</section>
+</main>
+{{/post}}
