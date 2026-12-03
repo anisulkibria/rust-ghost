@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="{{@site.locale}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{meta_title}}</title>
+<link rel="preload" href="{{asset "fonts/host-grotesk.woff2"}}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{asset "fonts/geist-mono.woff2"}}" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Host Grotesk"; font-style: normal; font-weight: 300 800; font-display: swap; src: url("{{asset "fonts/host-grotesk.woff2"}}") format("woff2"); }
+@font-face { font-family: "Geist Mono"; font-style: normal; font-weight: 300 600; font-display: swap; src: url("{{asset "fonts/geist-mono.woff2"}}") format("woff2"); }
+</style>
+<link rel="stylesheet" href="{{asset "css/screen.css"}}">
+{{ghost_head}}
+</head>
+<body class="{{body_class}} tp" data-tp-mode="cool">
+<a class="tp-skip" href="#main">Skip to content</a>
+{{#if @custom.emergency_banner}}<div class="tp-emerg"><div class="tp-wrap tp-emerg-in"><span class="tp-led tp-led-red" aria-hidden="true"></span><span class="tp-emerg-msg">{{@custom.emergency_banner}}</span>{{#if @custom.phone}}<a href="tel:{{@custom.phone}}">{{@custom.phone}}</a>{{/if}}</div></div>{{/if}}
+{{> "header"}}
+{{{body}}}
+{{> "footer"}}
+<div class="tp-mbar" aria-label="Quick contact">{{#if @custom.phone}}<a href="tel:{{@custom.phone}}">{{> "icon" name="phone" size="18"}} Call</a>{{/if}}<a class="tp-mbar-cta" href="#book">Book service {{> "icon" name="arrow" size="17"}}</a></div>
+<script src="{{asset "js/tempra.js"}}" defer></script>
+{{ghost_foot}}
+</body>
+</html>

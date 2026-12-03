@@ -1,0 +1,6 @@
+{{!< default}}
+<main id="main" class="tp-main">
+<header class="tp-wrap tp-list-head"><p class="tp-kicker">{{@site.title}}</p><h1 class="tp-h1">Comfort tips &amp; news</h1></header>
+<section class="tp-wrap tp-sec tp-sec-top"><div class="tp-posts">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>{{> "pager"}}</section>
+{{> "book"}}
+</main>

@@ -244,7 +244,7 @@ async fn open(state: &AppState, headers: &HeaderMap, q: &HashMap<String, String>
             title = esc(&c.s.title),
             intro = esc(&c.s.intro),
         );
-        return Err(render_virtual_page_as(state, headers, &public(path), &c.s.title, &c.s.intro, body, None, false, &[], serde_json::Map::new(), &["forums"]).await);
+        return Err(render_virtual_page_as(state, headers, &public(path), &c.s.title, &c.s.intro, body, None, false, &["forums".to_string()], serde_json::Map::new(), &["forums"]).await);
     }
     Ok(c)
 }
@@ -384,7 +384,7 @@ fn shell(c: &Ctx, active: &str, main: &str, side: &str) -> String {
 }
 
 async fn page(state: &AppState, headers: &HeaderMap, path: &str, title: &str, excerpt: &str, html: String) -> Response {
-    let mut r = render_virtual_page_as(state, headers, &public(path), title, excerpt, html, None, false, &[], serde_json::Map::new(), &["forums"]).await;
+    let mut r = render_virtual_page_as(state, headers, &public(path), title, excerpt, html, None, false, &["forums".to_string()], serde_json::Map::new(), &["forums"]).await;
     r.headers_mut().insert(header::CACHE_CONTROL, header::HeaderValue::from_static("private, no-store"));
     r
 }
@@ -1915,4 +1915,58 @@ async fn notifications_page(State(state): State<AppState>, headers: HeaderMap, Q
         if rows.is_empty() { r#"<div class="vq-empty"><b>Nothing yet.</b><p>Replies, mentions, likes and accepted answers show up here.</p></div>"#.to_string() } else { rows },
     );
     page(&state, &headers, &path, "Notifications", "", shell(&c, "", &main, "")).await
+}
+
+/// `forums` on every page while the forums are on, so a theme's header and
+/// homepage can link to the board and show it is alive: its addresses, the
+/// board's totals and who is around right now. The lists themselves come
+/// from `{{#get "forum_topics"}}` and friends.
+pub(crate) async fn site_forums(state: &AppState) -> Option<serde_json::Value> {
+    let s = vuuut_api::forums::settings(state);
+    if !s.enabled {
+        return None;
+    }
+    let at = |p: &str| vuuut_core::url::base(&s.paths.public_path(p));
+    let st = repo::stats(&state.db).await;
+    let since = vuuut_core::dates::to_db_string(&(Utc::now() - Duration::minutes(15)));
+    let online = repo::online(&state.db, &since, 12).await;
+    let tint = |name: &str| {
+        let n: u32 = name.bytes().map(u32::from).sum();
+        rules::TINTS[(n as usize) % rules::TINTS.len()]
+    };
+    Some(json!({
+        "title": s.title,
+        "intro": s.intro,
+        "url": at(BASE),
+        "latest_url": at("/forums/latest/"),
+        "top_url": at("/forums/latest/?view=top"),
+        "unanswered_url": at("/forums/latest/?view=unanswered"),
+        "new_url": at("/forums/new/"),
+        "search_url": at("/forums/search/"),
+        "members_url": at("/forums/u/"),
+        "notifications_url": at("/forums/notifications/"),
+        "rss_url": at("/forums/rss/"),
+        "members_only": s.visibility == "members",
+        "guidelines": s.guidelines,
+        "style_url": link(&format!("/forums/assets/{}/forums.css", css_version())),
+        "stats": {
+            "forums": st.forums,
+            "topics": st.topics,
+            "posts": st.posts,
+            "members": st.members,
+            "topics_30d": st.topics_30d,
+            "posts_30d": st.posts_30d,
+            "topics_label": rules::compact(st.topics),
+            "posts_label": rules::compact(st.posts),
+            "members_label": rules::compact(st.members),
+        },
+        "online_count": online.len(),
+        "online": online.iter().map(|p| json!({
+            "name": p.display_name,
+            "url": at(&format!("/forums/u/{}/", p.username)),
+            "avatar": p.avatar,
+            "initials": initials(&p.display_name),
+            "tint": tint(&p.username),
+        })).collect::<Vec<_>>(),
+    }))
 }

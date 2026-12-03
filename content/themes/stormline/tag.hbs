@@ -1,0 +1,6 @@
+{{!< default}}
+<main id="main" class="rc-main">
+{{#tag}}<header class="rc-wrap rc-list-head"><p class="rc-kicker">Topic</p><h1 class="rc-h1">{{name}}</h1>{{#if description}}<p class="rc-lede">{{description}}</p>{{/if}}</header>{{/tag}}
+<section class="rc-wrap rc-sec rc-sec-top"><div class="rc-posts">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>{{> "pager"}}</section>
+{{> "estimate"}}
+</main>

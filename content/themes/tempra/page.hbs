@@ -1,0 +1,28 @@
+{{!< default}}
+{{#post}}
+<main id="main" class="tp-main">
+{{#has tag="#service,#area"}}
+<header class="tp-phero">
+    <div class="tp-wrap tp-phero-in">
+        <div>
+            <p class="tp-idx"><span>●</span>{{#has tag="#area"}}Heating &amp; cooling near you{{else}}Service{{/has}}</p>
+            <h1 class="tp-display tp-display-md">{{title}}</h1>
+            {{#if custom_excerpt}}<p class="tp-lede">{{custom_excerpt}}</p>{{/if}}
+            <div class="tp-hero-acts"><a class="tp-btn tp-btn-live tp-btn-lg" href="#book">{{> "icon" name="calendar" size="19"}} Book now</a>{{#if @custom.phone}}<a class="tp-btn tp-btn-ghost tp-btn-lg" href="tel:{{@custom.phone}}">{{> "icon" name="phone" size="19"}} {{@custom.phone}}</a>{{/if}}</div>
+        </div>
+        <div class="tp-phero-art"><span class="tp-mono tp-phero-tag"><i class="tp-led tp-led-live"></i>{{#has tag="heating"}}Heating{{else}}{{#has tag="air-quality"}}Air quality{{else}}Cooling{{/has}}{{/has}}</span>{{#if feature_image}}<img src="{{img_url feature_image size="l"}}" alt="{{title}}">{{else}}<div class="tp-phero-orb">{{#has tag="heating"}}{{> "icon" name="flame" size="96"}}{{else}}{{#has tag="air-quality"}}{{> "icon" name="wind" size="96"}}{{else}}{{> "icon" name="snow" size="96"}}{{/has}}{{/has}}</div>{{/if}}</div>
+    </div>
+</header>
+<div class="tp-wrap tp-pbody">
+    <article class="tp-content gh-content">{{content}}</article>
+    <aside class="tp-side"><div class="tp-side-card"><span class="tp-mono"><i class="tp-led tp-led-ok"></i>Same day</span><b>Same-day {{title}}</b><p data-tp-countdown data-cutoff="{{@custom.same_day_cutoff}}">Book before the cutoff for same-day service.</p><a class="tp-btn tp-btn-live tp-btn-block" href="#book">Book a visit</a>{{#if @custom.phone}}<a class="tp-btn tp-btn-ghost tp-btn-block" href="tel:{{@custom.phone}}">{{> "icon" name="phone" size="17"}} {{@custom.phone}}</a>{{/if}}<ul><li>Upfront, flat-rate pricing</li><li>{{@custom.warranty}}</li><li>Licensed {{@custom.license_number}}</li></ul></div></aside>
+</div>
+{{else}}
+<article class="tp-article">
+{{#match @page.show_title_and_feature_image}}<header class="tp-narrow tp-article-head"><h1 class="tp-h1">{{title}}</h1>{{#if custom_excerpt}}<p class="tp-lede">{{custom_excerpt}}</p>{{/if}}</header>{{#if feature_image}}<figure class="tp-wrap tp-article-img"><img src="{{img_url feature_image size="l"}}" alt="{{title}}"></figure>{{/if}}{{/match}}
+<div class="tp-content gh-content">{{content}}</div>
+</article>
+{{/has}}
+{{> "book"}}
+</main>
+{{/post}}

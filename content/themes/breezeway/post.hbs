@@ -1,0 +1,14 @@
+{{!< default}}
+{{#post}}
+<main id="main" class="tp-main">
+<article class="tp-article {{post_class}}">
+<header class="tp-narrow tp-article-head">{{#if primary_tag}}<a class="tp-tag" href="{{primary_tag.url}}">{{primary_tag.name}}</a>{{/if}}<h1 class="tp-h1">{{title}}</h1>{{#if custom_excerpt}}<p class="tp-lede">{{custom_excerpt}}</p>{{/if}}<div class="tp-meta"><span>{{authors separator=", "}}</span><span>{{date format="MMMM D, YYYY"}}</span><span>{{reading_time}}</span></div></header>
+{{#if feature_image}}<figure class="tp-wrap tp-article-img"><img src="{{img_url feature_image size="l"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}">{{#if feature_image_caption}}<figcaption>{{feature_image_caption}}</figcaption>{{/if}}</figure>{{/if}}
+<div class="tp-content gh-content">{{content}}</div>
+<aside class="tp-narrow tp-inline-cta"><span class="tp-chip-ic">{{> "icon" name="tool" size="20"}}</span><div><b>Rather have a pro look at it?</b><p>Same-day appointments, upfront pricing, no overtime charges.</p></div><a class="tp-btn tp-btn-primary" href="#book">Book service</a></aside>
+<div class="tp-narrow tp-comments">{{comments}}</div>
+</article>
+{{#get "posts" filter="id:-{{id}}" limit="3" include="tags"}}{{#if posts}}<section class="tp-sec tp-wrap"><header class="tp-sec-head"><h2 class="tp-h2">Keep reading</h2></header><div class="tp-posts">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div></section>{{/if}}{{/get}}
+{{> "book"}}
+</main>
+{{/post}}

@@ -1,0 +1,10 @@
+<article class="rc-post {{post_class}}">
+    <a class="rc-post-link" href="{{url}}" aria-label="{{title}}"></a>
+    <div class="rc-post-img">{{#if feature_image}}<img src="{{img_url feature_image size="m"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}" loading="lazy">{{else}}<span class="rc-post-blank">{{> "icon" name="home" size="34"}}</span>{{/if}}</div>
+    <div class="rc-post-body">
+        {{#if primary_tag}}<span class="rc-tag">{{primary_tag.name}}</span>{{/if}}
+        <h3>{{title}}</h3>
+        <p>{{excerpt words="22"}}</p>
+        <span class="rc-post-meta">{{date format="MMM D, YYYY"}} · {{reading_time}}</span>
+    </div>
+</article>

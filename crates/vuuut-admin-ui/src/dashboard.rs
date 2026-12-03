@@ -64,6 +64,8 @@ use super::*;
 use vuuut_core::dashboard::{Audits, Health, Pending, Setup};
 use vuuut_db::repos::dashboard as repo;
 
+mod tools;
+
 /// The window the headline figures and the sparkline cover.
 ///
 /// Seven days rather than thirty: the home screen is somewhere you look most
@@ -146,7 +148,12 @@ pub async fn dashboard_page(State(state): State<AppState>, headers: HeaderMap) -
     } else {
         String::new()
     };
-    let attention = if role.is_admin() { pending_card(&snapshot) } else { String::new() };
+    // The tools' own queues are gated per tool rather than per role, so an
+    // Editor who has been given the shop is told about the orders to ship.
+    let tool_queues = tools::visible_queues(&state, role, &stamp_now).await;
+    let attention = needs_you(role.is_admin().then_some(&snapshot), &tool_queues);
+    let agenda = tools::agenda_card(&tools::agenda(&state, role, &timezone, now).await, role);
+    let business = tools::business_section(&state, role, now).await;
     let modules = if role.is_admin() { health_card(&audits) } else { String::new() };
     let work = work_card(&queue, &timezone, role);
     let figures = if role.is_admin() {
@@ -164,7 +171,7 @@ pub async fn dashboard_page(State(state): State<AppState>, headers: HeaderMap) -
     // else — the module-pattern rule is that a module never edits a shared
     // rule to suit itself, and a class to scope by is how it keeps that.
     page_for_role(role, "Dashboard", "dashboard", Some(&actor.user), &format!(
-        r#"<div class="dash">{head}{checklist}{attention}{modules}{work}{figures}{published}</div>"#
+        r#"<div class="dash">{head}{checklist}{attention}{modules}{agenda}{work}{figures}{business}{published}</div>"#
     ), true)
     .into_response()
 }
@@ -343,22 +350,47 @@ fn setup_row(step: Setup) -> String {
 /// counts are facts about the whole site: how many readers reported a comment,
 /// whether a newsletter reached anybody. A writer has no business with those
 /// even where the screen behind the link would let them in.
+#[cfg(test)]
 fn pending_card(snapshot: &repo::Snapshot) -> String {
+    needs_you(Some(snapshot), &[])
+}
+
+/// "Needs you": the site's own queues (Administrator-only) and the tools'
+/// queues the viewer may act on, faults before chores, or nothing at all.
+fn needs_you(snapshot: Option<&repo::Snapshot>, tool_queues: &[tools::Queue]) -> String {
+    let items = snapshot.map(site_queues).unwrap_or_default();
+    let mut rows = String::new();
+    // Faults lead whichever side they come from: the site's (a scheduler
+    // that stopped, a send that failed), then a visitor waiting in chat.
+    for item in items.iter().filter(|i| i.is_fault()) {
+        rows.push_str(&pending_row(*item));
+    }
+    for item in tool_queues.iter().filter(|q| q.fault) {
+        rows.push_str(&tools::queue_row(item));
+    }
+    for item in items.iter().filter(|i| !i.is_fault()) {
+        rows.push_str(&pending_row(*item));
+    }
+    for item in tool_queues.iter().filter(|q| !q.fault) {
+        rows.push_str(&tools::queue_row(item));
+    }
+    if rows.is_empty() {
+        return String::new();
+    }
+    format!(
+        r#"<div class="section">Needs you</div>
+<div class="card rows dash-rows rise" style="--i:2">{rows}</div>"#,
+    )
+}
+
+fn site_queues(snapshot: &repo::Snapshot) -> Vec<Pending> {
     let queues = vuuut_core::dashboard::Queues {
         reported_comments: snapshot.reported_comments,
         new_responses: snapshot.new_responses,
         failed_emails: snapshot.failed_emails,
         overdue_scheduled: snapshot.overdue_scheduled,
     };
-    let items = vuuut_core::dashboard::pending(&queues);
-    if items.is_empty() {
-        return String::new();
-    }
-    let rows: String = items.iter().map(|item| pending_row(*item)).collect();
-    format!(
-        r#"<div class="section">Needs you</div>
-<div class="card rows dash-rows rise" style="--i:2">{rows}</div>"#,
-    )
+    vuuut_core::dashboard::pending(&queues)
 }
 
 /// One queue as a row. A fault is tinted red and chipped `error`; a chore is

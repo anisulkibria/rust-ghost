@@ -216,23 +216,31 @@ pub(crate) async fn builder_page(State(state): State<AppState>, headers: HeaderM
 <form class="card padded vb-start-card" method="get" action="{BASE}open/"><span class="ic tint-blue">{edit}</span><div class="vb-start-body"><b>Open an existing page</b><p class="muted">Its title and text come in as the first section; the original is kept.</p>
 <div class="vb-inline"><label class="field fixed" style="margin:0;flex:1"><select name="post" required>{options}</select><span>Post or page</span>{caret}</label><button class="btn tonal" type="submit">Open</button></div></div></form>
 </div>
-<form class="card padded vb-start-card vb-import" method="post" enctype="multipart/form-data" action="{BASE}import/">
-<span class="ic tint-purple">{upload}</span>
-<div class="vb-start-body"><label for="vb-import-file"><b>Import a layout</b></label><p class="muted" id="vb-import-help">Open an Elementor or Vuuut JSON file as a new draft page.</p>
-<div class="vb-import-actions"><input class="vb-import-file" id="vb-import-file" name="layout" type="file" aria-describedby="vb-import-help" accept=".json,application/json" required><button class="btn tonal" type="submit">Import</button></div>
-<label for="vb-import-companion">Companion HTML (optional)</label>
-<input class="vb-import-file" id="vb-import-companion" name="companion" type="file" accept=".html,.htm,text/html" aria-describedby="vb-import-media-help">
-<p class="muted" id="vb-import-media-help">Add the matching HTML from your Elementor kit to recover missing image URLs.</p>
-<label for="vb-import-kit-settings">Kit global.json (optional)</label>
-<input class="vb-import-file" id="vb-import-kit-settings" name="kitSettings" type="file" accept=".json,application/json" aria-describedby="vb-import-kit-help">
-<p class="muted" id="vb-import-kit-help">Use the global.json from the same templates folder for shared colors and fonts.</p>
-<label for="vb-import-linked">Linked carousel templates (optional)</label>
-<input class="vb-import-file" id="vb-import-linked" name="linkedTemplate" type="file" accept=".json,application/json" multiple></div></form>
-<div class="section">Designed with the builder</div><div class="rise" style="--i:4">{list}</div>
-<p class="muted rise" style="--i:5;margin:14px 4px 0">A layout replaces only the content area: the theme still draws the header, footer and navigation. Switch a layout off and the page shows what was written in the editor again.</p>"#,
+<div class="section vb-tl-head rise" style="--i:4"><span>Layouts in your themes</span><span class="muted">One click makes a draft page you can edit</span></div>
+<div class="rise" style="--i:4">{theme_layouts}</div>
+<form class="card vb-import rise" style="--i:5" method="post" enctype="multipart/form-data" action="{BASE}import/">
+<div class="vb-import-head"><span class="ic tint-purple">{upload}</span><div><b>Import a layout file</b><p class="muted" id="vb-import-help">A Vuuut or Elementor JSON export becomes a new draft page. Nothing on the site changes until you publish it.</p></div></div>
+<label class="vb-drop" for="vb-import-file">
+<input class="vb-drop-input" id="vb-import-file" name="layout" type="file" aria-describedby="vb-import-help" accept=".json,application/json" required>
+<span class="vb-drop-ic" aria-hidden="true">{upload}</span>
+<span class="vb-drop-idle"><b>Drop a layout file here</b> <span class="muted">or click to browse</span></span>
+<span class="vb-drop-ready"><b>File ready</b> <span class="muted">— press Import to create the draft</span></span>
+<span class="vb-drop-formats"><span class="chip">Vuuut .json</span><span class="chip">Elementor .json</span></span>
+</label>
+<details class="vb-extras"><summary><span>Elementor extras</span><span class="muted">optional — helps an Elementor kit come across complete</span></summary>
+<div class="vb-extras-grid">
+<label class="vb-extra"><b>Companion HTML</b><span class="muted" id="vb-import-media-help">Recovers image URLs the JSON leaves out.</span><input class="vb-import-file" id="vb-import-companion" name="companion" type="file" accept=".html,.htm,text/html" aria-describedby="vb-import-media-help"></label>
+<label class="vb-extra"><b>Kit global.json</b><span class="muted" id="vb-import-kit-help">Brings the kit's shared colours and fonts.</span><input class="vb-import-file" id="vb-import-kit-settings" name="kitSettings" type="file" accept=".json,application/json" aria-describedby="vb-import-kit-help"></label>
+<label class="vb-extra"><b>Linked carousel templates</b><span class="muted" id="vb-import-linked-help">The templates a carousel points at.</span><input class="vb-import-file" id="vb-import-linked" name="linkedTemplate" type="file" accept=".json,application/json" multiple aria-describedby="vb-import-linked-help"></label>
+</div></details>
+<div class="vb-import-foot"><span class="muted">Layouts are checked and cleaned before they are saved.</span><button class="btn" type="submit">{upload} Import</button></div>
+</form>
+<div class="section">Designed with the builder</div><div class="rise" style="--i:6">{list}</div>
+<p class="muted rise" style="--i:7;margin:14px 4px 0">A layout replaces only the content area: the theme still draws the header, footer and navigation. Switch a layout off and the page shows what was written in the editor again.</p>"#,
             head = crate::tools::tool_head("builder", None, ""),
             tabs = tabs("overview"),
             banner = flash_banner(&q),
+            theme_layouts = theme_layout_cards(&state),
             t1 = tile("Pages with a layout", &layouts.len().to_string(), "posts and pages", "layout", "pink"),
             t2 = tile("Live", &live.to_string(), "drawn from their layout", "globe", "green"),
             t3 = tile("Templates", &templates.len().to_string(), "saved sections and pages", "copy", "purple"),
@@ -303,6 +311,151 @@ async fn create_draft(state: &AppState, actor: &Actor, title: String, layout: se
             tracing::error!("builder: creating a page failed: {}", e.message());
             flash_to(BASE, "error", "The page could not be created — check the logs.")
         }
+    }
+}
+
+/// A ready-made layout shipped inside an installed theme, at
+/// `content/themes/<theme>/builder/<name>.json`.
+struct ThemeLayout {
+    theme: String,
+    file: String,
+    title: String,
+    sections: usize,
+    widgets: usize,
+    bytes: u64,
+    active: bool,
+}
+
+/// Folder and file names that may be read: plain names, no paths.
+fn safe_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 120
+        && !name.starts_with('.')
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+}
+
+/// "ridgecap-homepage.json" in theme "ridgecap" reads as "Ridgecap homepage".
+fn layout_title(theme: &str, file: &str) -> String {
+    let stem = file.trim_end_matches(".json");
+    let rest = stem.strip_prefix(theme).unwrap_or(stem).trim_matches(|c| c == '-' || c == '_');
+    let words = |s: &str| s.split(['-', '_']).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ");
+    if rest.is_empty() { capitalise(&words(theme)) } else { format!("{} {}", capitalise(&words(theme)), words(rest)) }
+}
+
+/// Every layout file in every installed theme's `builder/` folder, the
+/// active theme first.
+fn theme_layouts(state: &AppState) -> Vec<ThemeLayout> {
+    let root = state.config.themes_dir();
+    let active = state.settings.get_str("active_theme").unwrap_or_default();
+    let mut out = Vec::new();
+    let Ok(themes) = std::fs::read_dir(&root) else { return out };
+    for theme in themes.flatten() {
+        let theme_name = theme.file_name().to_string_lossy().to_string();
+        if !safe_name(&theme_name) || !theme.path().join("package.json").is_file() {
+            continue;
+        }
+        let Ok(files) = std::fs::read_dir(theme.path().join("builder")) else { continue };
+        for file in files.flatten() {
+            let file_name = file.file_name().to_string_lossy().to_string();
+            if !safe_name(&file_name) || !file_name.ends_with(".json") {
+                continue;
+            }
+            let bytes = file.metadata().map(|m| m.len()).unwrap_or(0);
+            if bytes == 0 || bytes as usize > elementor::MAX_IMPORT_BODY {
+                continue;
+            }
+            let (sections, widgets) = std::fs::read_to_string(file.path())
+                .ok()
+                .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+                .map(|v| rules::counts(&v))
+                .unwrap_or((0, 0));
+            if sections == 0 {
+                continue;
+            }
+            out.push(ThemeLayout {
+                title: layout_title(&theme_name, &file_name),
+                active: theme_name == active,
+                theme: theme_name.clone(),
+                file: file_name,
+                sections,
+                widgets,
+                bytes,
+            });
+        }
+    }
+    out.sort_by(|a, b| b.active.cmp(&a.active).then(a.theme.cmp(&b.theme)).then(a.file.cmp(&b.file)));
+    out
+}
+
+fn theme_layout_cards(state: &AppState) -> String {
+    let layouts = theme_layouts(state);
+    if layouts.is_empty() {
+        return r#"<div class="card padded vb-tl-empty"><p class="muted" style="margin:0">No installed theme ships builder layouts yet. Put a layout file in a theme's <code>builder/</code> folder — for example <code>content/themes/my-theme/builder/homepage.json</code> — and it appears here, ready to import.</p></div>"#.to_string();
+    }
+    let cards: String = layouts
+        .iter()
+        .map(|l| {
+            // A small wireframe of the layout: one band per section.
+            let bands: String = (0..l.sections.min(9)).map(|i| format!(r#"<i style="--b:{i}"></i>"#)).collect();
+            let initial = l.theme.chars().next().map(|c| c.to_ascii_uppercase()).unwrap_or('T');
+            // A steady hue per theme, so the cards are told apart at a glance.
+            let hue = l.theme.bytes().fold(7u32, |h, b| h.wrapping_mul(31).wrapping_add(b as u32)) % 360;
+            format!(
+                r#"<form class="vb-tl-card" style="--h:{hue}" method="post" action="{BASE}theme-layout/">
+<input type="hidden" name="theme" value="{theme}"><input type="hidden" name="file" value="{file}">
+<div class="vb-tl-art" aria-hidden="true"><span class="vb-tl-mono">{initial}</span><span class="vb-tl-bands">{bands}</span></div>
+<div class="vb-tl-body"><span class="vb-tl-theme">{theme_label}{active}</span><b class="vb-tl-title">{title}</b>
+<span class="vb-tl-meta">{sections} · {widgets} · {size}</span></div>
+<button class="btn tonal small vb-tl-go" type="submit">{dl} Import</button></form>"#,
+                theme = esc(&l.theme),
+                file = esc(&l.file),
+                theme_label = esc(&capitalise(&l.theme)),
+                active = if l.active { r#" <span class="chip published">Active theme</span>"# } else { "" },
+                title = esc(&l.title),
+                sections = countable(l.sections as i64, "section"),
+                widgets = countable(l.widgets as i64, "widget"),
+                size = if l.bytes >= 1024 * 1024 { format!("{:.1} MB", l.bytes as f64 / 1048576.0) } else { format!("{} KB", (l.bytes + 1023) / 1024) },
+                dl = svg("import"),
+            )
+        })
+        .collect();
+    format!(r#"<div class="vb-tl-grid">{cards}</div>"#)
+}
+
+#[derive(serde::Deserialize, Default)]
+#[serde(default)]
+pub(crate) struct ThemeLayoutForm {
+    theme: String,
+    file: String,
+}
+
+/// One-click import of a layout file shipped in an installed theme.
+pub(crate) async fn builder_theme_layout(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<ThemeLayoutForm>) -> Response {
+    let actor = match guard(&state, &headers, Role::Administrator, true).await {
+        Ok(actor) => actor,
+        Err(response) => return response,
+    };
+    if !builder_settings(&state).enabled {
+        return flash_to(BASE, "error", "Turn on the page builder before importing a layout.");
+    }
+    if !safe_name(&form.theme) || !safe_name(&form.file) || !form.file.ends_with(".json") {
+        return flash_to(BASE, "error", "That layout file does not exist.");
+    }
+    let path = state.config.themes_dir().join(&form.theme).join("builder").join(&form.file);
+    let Ok(raw) = tokio::fs::read_to_string(&path).await else {
+        return flash_to(BASE, "error", "That layout file does not exist.");
+    };
+    if raw.len() > elementor::MAX_IMPORT_BODY {
+        return flash_to(BASE, "error", "That layout file is too large to import.");
+    }
+    let Ok(document) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return flash_to(BASE, "error", "That layout file is not valid JSON.");
+    };
+    match elementor::import_layout_with_links(&document, None, None, &[]) {
+        Ok(import) if import.layout["sections"].as_array().is_some_and(|sections| !sections.is_empty()) =>
+            create_draft(&state, &actor, layout_title(&form.theme, &form.file), import.layout, &import.warnings).await,
+        Ok(_) => flash_to(BASE, "error", "The file has no sections."),
+        Err(error) => flash_to(BASE, "error", &error),
     }
 }
 

@@ -1,0 +1,12 @@
+{{!< default}}
+{{#post}}
+<main id="main" class="pa-main">
+<article class="pa-article">
+{{#match @page.show_title_and_feature_image}}
+<header class="pa-narrow pa-article-head"><h1 class="pa-h1">{{title}}</h1>{{#if custom_excerpt}}<p class="pa-lede">{{custom_excerpt}}</p>{{/if}}</header>
+{{#if feature_image}}<figure class="pa-wrap pa-article-img"><img src="{{img_url feature_image size="l"}}" alt="{{title}}"></figure>{{/if}}
+{{/match}}
+<div class="pa-content gh-content">{{content}}</div>
+</article>
+</main>
+{{/post}}

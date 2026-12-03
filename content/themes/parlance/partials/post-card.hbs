@@ -1,0 +1,10 @@
+<article class="pa-pcard {{post_class}}">
+    <a class="pa-pcard-link" href="{{url}}" aria-label="{{title}}"></a>
+    {{#if feature_image}}<figure class="pa-pcard-img"><img src="{{img_url feature_image size="m"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}" loading="lazy"></figure>{{/if}}
+    <div class="pa-pcard-body">
+        {{#if primary_tag}}<span class="pa-eyebrow">{{primary_tag.name}}</span>{{/if}}
+        <h3>{{title}}</h3>
+        <p>{{excerpt words="24"}}</p>
+        <span class="pa-pcard-meta">{{date format="D MMM YYYY"}} · {{reading_time}}</span>
+    </div>
+</article>

@@ -1,0 +1,24 @@
+<footer class="tp-foot">
+    <div class="tp-wrap">
+        <div class="tp-foot-grid">
+            <div class="tp-foot-brand">
+                <a class="tp-logo" href="{{@site.url}}">{{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">{{else}}<span class="tp-mark" aria-hidden="true"><i></i></span><span>{{@site.title}}</span>{{/if}}</a>
+                <p>{{#if @site.description}}{{@site.description}}{{else}}Heating, cooling and indoor air quality.{{/if}}</p>
+            </div>
+            <div class="tp-foot-col"><b class="tp-mono">Services</b>{{#get "pages" filter="tag:hash-service" limit="7" order="published_at asc"}}{{#foreach pages}}<a href="{{url}}">{{title}}</a>{{/foreach}}{{/get}}</div>
+            <div class="tp-foot-col"><b class="tp-mono">Areas</b>{{#get "pages" filter="tag:hash-area" limit="7" order="title asc"}}{{#foreach pages}}<a href="{{url}}">{{title}}</a>{{/foreach}}{{/get}}</div>
+            <div class="tp-foot-col"><b class="tp-mono">Contact</b>{{#if @custom.phone}}<a class="tp-foot-phone" href="tel:{{@custom.phone}}">{{@custom.phone}}</a>{{/if}}{{#if @custom.address}}<span>{{@custom.address}}</span>{{/if}}{{#if @custom.hours}}<span>{{@custom.hours}}</span>{{/if}}</div>
+        </div>
+        <div class="tp-foot-spec">
+            <div><small class="tp-mono">Rating</small><b>{{@custom.rating}} / 5</b></div>
+            <div><small class="tp-mono">Reviews</small><b>{{@custom.review_count}}</b></div>
+            <div><small class="tp-mono">Licence</small><b>{{@custom.license_number}}</b></div>
+            <div><small class="tp-mono">Guarantee</small><b>{{@custom.warranty}}</b></div>
+        </div>
+        <div class="tp-foot-base">
+            <span>© {{date format="YYYY"}} {{@site.title}}</span>
+            <nav aria-label="Footer">{{navigation type="secondary"}}</nav>
+            <span class="tp-foot-mode" aria-hidden="true"><i class="tp-led tp-led-ok"></i><span class="tp-mono">System normal</span></span>
+        </div>
+    </div>
+</footer>

@@ -1,0 +1,6 @@
+<a class="rc-svc" href="{{url}}">
+    <span class="rc-svc-n">{{#if num}}{{num}}{{/if}}</span>
+    {{#if feature_image}}<span class="rc-svc-img"><img src="{{img_url feature_image size="m"}}" alt="" loading="lazy"></span>{{/if}}
+    <span class="rc-svc-body"><b>{{title}}</b><span>{{#if custom_excerpt}}{{custom_excerpt}}{{else}}{{excerpt words="20"}}{{/if}}</span></span>
+    <span class="rc-svc-go">Learn more {{> "icon" name="arrow" size="16"}}</span>
+</a>

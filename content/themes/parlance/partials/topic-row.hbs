@@ -1,0 +1,23 @@
+<article class="pa-trow{{#if solved}} is-solved{{/if}}{{#if hot}} is-hot{{/if}}" data-solved="{{solved}}" data-replies="{{replies}}">
+    <a class="pa-trow-av" href="{{author.url}}" tabindex="-1">{{> "avatar" person=author size="md"}}</a>
+    <div class="pa-trow-main">
+        <h3 class="pa-trow-title">
+            {{#if announcement}}<span class="pa-flag pa-flag-ann" title="Announcement">{{> "icon" name="megaphone" size="14"}}</span>{{/if}}
+            {{#if sticky}}<span class="pa-flag" title="Pinned">{{> "icon" name="pin" size="14"}}</span>{{/if}}
+            {{#if locked}}<span class="pa-flag" title="Closed">{{> "icon" name="lock" size="14"}}</span>{{/if}}
+            <a href="{{url}}">{{title}}</a>
+            {{#if solved}}<span class="pa-solved">{{> "icon" name="check" size="12"}} Solved</span>{{/if}}
+            {{#if hot}}<span class="pa-hot">{{> "icon" name="flame" size="12"}} Hot</span>{{/if}}
+        </h3>
+        {{#if excerpt}}<p class="pa-trow-excerpt">{{excerpt}}</p>{{/if}}
+        <div class="pa-trow-meta">
+            <a class="pa-chip pa-t-{{forum.tint}}" href="{{forum.url}}"><i></i>{{forum.name}}</a>
+            {{#foreach tags limit="3"}}<a class="pa-tag" href="{{url}}">{{name}}</a>{{/foreach}}
+            <span class="pa-trow-by">by <a href="{{author.url}}">{{author.name}}</a> · {{ago}}</span>
+        </div>
+    </div>
+    <div class="pa-stack" aria-label="People in this topic">{{#foreach participants limit="4"}}<a href="{{url}}" title="{{name}}">{{> "avatar" person=this size="xs"}}</a>{{/foreach}}</div>
+    <div class="pa-trow-num"><b>{{replies}}</b><small>{{#match replies 1}}reply{{else}}replies{{/match}}</small></div>
+    <div class="pa-trow-num pa-hide-m"><b>{{views}}</b><small>views</small></div>
+    <a class="pa-trow-when" href="{{last_url}}" title="Latest reply"><span class="pa-heat" style="--h:{{replies}}"></span>{{last_ago}}</a>
+</article>

@@ -1,0 +1,15 @@
+<article class="pa-tcard pa-t-{{forum.tint}}{{#if big}} is-big{{/if}}">
+    <a class="pa-tcard-link" href="{{url}}" aria-label="{{title}}"></a>
+    <div class="pa-tcard-top">
+        <a class="pa-chip pa-t-{{forum.tint}}" href="{{forum.url}}"><i></i>{{forum.name}}</a>
+        {{#if solved}}<span class="pa-solved">{{> "icon" name="check" size="12"}} Solved</span>{{/if}}
+        {{#if hot}}<span class="pa-hot">{{> "icon" name="flame" size="12"}} Hot</span>{{/if}}
+    </div>
+    <h3>{{title}}</h3>
+    {{#if excerpt}}<p class="pa-tcard-excerpt">{{excerpt}}</p>{{/if}}
+    <div class="pa-tcard-foot">
+        <div class="pa-stack">{{#foreach participants limit="5"}}{{> "avatar" person=this size="xs"}}{{/foreach}}</div>
+        <span class="pa-tcard-stats"><span>{{> "icon" name="chat" size="14"}}{{replies}}</span><span>{{> "icon" name="heart" size="14"}}{{likes}}</span><span class="pa-hide-s">{{> "icon" name="eye" size="14"}}{{views}}</span></span>
+        <span class="pa-tcard-when">{{last_ago}}</span>
+    </div>
+</article>

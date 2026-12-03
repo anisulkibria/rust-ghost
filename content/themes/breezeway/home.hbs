@@ -1,0 +1,193 @@
+{{!< default}}
+<main id="main" class="tp-main tp-home">
+
+<section class="tp-hero" data-tp-hero>
+    <div class="tp-hero-glow" aria-hidden="true"><i></i><i></i></div>
+    <div class="tp-wrap tp-hero-in">
+        <div class="tp-hero-copy">
+            <p class="tp-pill"><span class="tp-pill-dot" aria-hidden="true"></span><span data-tp-countdown data-cutoff="{{@custom.same_day_cutoff}}">Same-day service available</span></p>
+            <h1 class="tp-display" data-tp-title>{{#if @custom.hero_title}}{{@custom.hero_title}}{{else}}{{@site.title}}{{/if}}</h1>
+            <p class="tp-lede">{{#if @site.description}}{{@site.description}}{{else}}Air conditioning, heating and indoor air quality — installed, repaired and maintained by certified technicians who show up on time.{{/if}}</p>
+            <div class="tp-hero-acts">
+                <a class="tp-btn tp-btn-primary tp-btn-lg" href="#book" data-tp-cta>{{> "icon" name="calendar" size="19"}} <span data-tp-cta-label>Book cooling service</span></a>
+                {{#if @custom.phone}}<a class="tp-btn tp-btn-soft tp-btn-lg" href="tel:{{@custom.phone}}">{{> "icon" name="phone" size="19"}} {{@custom.phone}}</a>{{/if}}
+            </div>
+            <ul class="tp-promises">
+                <li>{{> "icon" name="clock" size="18"}}<span><b>On time</b> or your service call is free</span></li>
+                <li>{{> "icon" name="dollar" size="18"}}<span><b>Upfront pricing</b> before any work starts</span></li>
+                <li>{{> "icon" name="shield" size="18"}}<span><b>{{@custom.warranty}}</b></span></li>
+            </ul>
+        </div>
+
+        <div class="tp-dial-wrap">
+            {{#if @custom.hero_image}}<img class="tp-dial-photo" src="{{img_url @custom.hero_image size="l"}}" alt="">{{/if}}
+            <div class="tp-dial" data-tp-dial data-temp="72">
+                <svg class="tp-dial-ring" viewBox="0 0 320 320" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="tp-arc" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2f8cff"/><stop offset=".55" stop-color="#7fd0ff"/><stop offset=".72" stop-color="#ffb36b"/><stop offset="1" stop-color="#ff5a36"/></linearGradient>
+                    </defs>
+                    <circle class="tp-dial-track" cx="160" cy="160" r="132" pathLength="100"/>
+                    <circle class="tp-dial-arc" cx="160" cy="160" r="132" pathLength="100" stroke="url(#tp-arc)"/>
+                    <g class="tp-dial-ticks">{{!-- drawn by tempra.js --}}</g>
+                    <circle class="tp-dial-knob" cx="292" cy="160" r="11"/>
+                </svg>
+                <div class="tp-dial-face">
+                    <span class="tp-dial-mode" data-tp-mode-label>{{> "icon" name="snow" size="16"}} Cooling</span>
+                    <output class="tp-dial-temp" data-tp-temp aria-live="polite">72<sup>°</sup></output>
+                    <span class="tp-dial-sub" data-tp-feel>Just right</span>
+                    <div class="tp-dial-btns">
+                        <button type="button" data-tp-step="-1" aria-label="Cooler">{{> "icon" name="minus" size="20"}}</button>
+                        <button type="button" data-tp-step="1" aria-label="Warmer">{{> "icon" name="plus" size="20"}}</button>
+                    </div>
+                </div>
+                <input class="tp-sr" type="range" min="60" max="84" value="72" data-tp-range aria-label="Set your ideal temperature">
+            </div>
+            <div class="tp-chip tp-chip-1"><span class="tp-chip-ic">{{> "icon" name="star" size="16"}}</span><span><b>{{@custom.rating}}</b> · {{@custom.review_count}} reviews</span></div>
+            <div class="tp-chip tp-chip-2"><span class="tp-chip-ic tp-chip-ok">{{> "icon" name="check" size="16"}}</span><span><b>Certified techs</b> · background-checked</span></div>
+            
+        </div>
+    </div>
+    <div class="tp-wrap">
+        <dl class="tp-figures">
+            <div><dt>Years keeping homes comfortable</dt><dd>{{@custom.years_in_business}}</dd></div>
+            <div><dt>Average rating</dt><dd>{{@custom.rating}}<small>/5</small></dd></div>
+            <div><dt>Reviews from neighbors</dt><dd>{{@custom.review_count}}</dd></div>
+            <div><dt>Licensed &amp; insured</dt><dd class="tp-fig-lic">{{@custom.license_number}}</dd></div>
+        </dl>
+    </div>
+</section>
+
+<section class="tp-sec tp-wrap tp-diag" data-tp-diag>
+    <header class="tp-sec-head tp-sec-head-c">
+        <p class="tp-kicker">{{> "icon" name="spark" size="15"}} Quick diagnosis</p>
+        <h2 class="tp-h2">What's going on at home?</h2>
+        <p class="tp-sec-note">Pick what you're noticing. We'll tell you the usual causes — and whether it can wait.</p>
+    </header>
+    <div class="tp-diag-tray"><div class="tp-diag-chips" role="tablist" aria-label="Symptoms">
+        <button role="tab" aria-selected="true" data-sym="warm">{{> "icon" name="thermo" size="18"}} AC blowing warm air</button>
+        <button role="tab" aria-selected="false" data-sym="heat">{{> "icon" name="flame" size="18"}} No heat</button>
+        <button role="tab" aria-selected="false" data-sym="noise">{{> "icon" name="sound" size="18"}} Strange noises</button>
+        <button role="tab" aria-selected="false" data-sym="bills">{{> "icon" name="bolt" size="18"}} High energy bills</button>
+        <button role="tab" aria-selected="false" data-sym="leak">{{> "icon" name="drop" size="18"}} Water around the unit</button>
+        <button role="tab" aria-selected="false" data-sym="uneven">{{> "icon" name="home" size="18"}} Some rooms too hot or cold</button>
+    </div></div>
+    <div class="tp-diag-panels">
+        <article class="tp-diag-panel is-on" data-panel="warm"><span class="tp-diag-mark" aria-hidden="true">{{> "icon" name="thermo" size="220"}}</span><div class="tp-diag-main"><span class="tp-urgency tp-u-high">Book today</span><h3>Your AC is running but not cooling.</h3><p>Most often it's a clogged filter, a tripped outdoor breaker, low refrigerant or a failed capacitor. In summer heat this gets worse fast — and running it this way can damage the compressor.</p><p class="tp-diag-try">Try this first</p><ol><li>Check the filter and replace it if it's grey</li><li>Make sure the thermostat says <b>Cool</b>, not <b>Fan</b></li><li>Look for a tripped breaker for the outdoor unit</li></ol></div><aside class="tp-diag-side"><div class="tp-gauge tp-u-high"><span>Urgency</span><span class="tp-gauge-bars"><i class="on"></i><i class="on"></i><i class="on"></i></span><b>Book today</b></div><dl><div><dt>Outcome</dt><dd>Usually fixed on the first visit</dd></div><div><dt>Typical visit</dt><dd>45–90 min</dd></div></dl><a class="tp-btn tp-btn-primary tp-btn-block" href="#book">Book AC repair {{> "icon" name="arrow" size="17"}}</a>{{#if @custom.phone}}<a class="tp-diag-call" href="tel:{{@custom.phone}}">or call <b>{{@custom.phone}}</b></a>{{/if}}</aside></article>
+        <article class="tp-diag-panel" data-panel="heat"><span class="tp-diag-mark" aria-hidden="true">{{> "icon" name="flame" size="220"}}</span><div class="tp-diag-main"><span class="tp-urgency tp-u-high">Book today</span><h3>The furnace won't start or blows cold.</h3><p>Usually an ignitor, flame sensor, pilot or limit switch — sometimes a thermostat that's lost power. If you smell gas, leave the house and call your gas company first.</p><p class="tp-diag-try">Try this first</p><ol><li>Replace thermostat batteries</li><li>Check the furnace switch (it looks like a light switch) is on</li><li>Make sure the filter isn't blocked</li></ol></div><aside class="tp-diag-side"><div class="tp-gauge tp-u-high"><span>Urgency</span><span class="tp-gauge-bars"><i class="on"></i><i class="on"></i><i class="on"></i></span><b>Book today</b></div><dl><div><dt>Outcome</dt><dd>Usually fixed on the first visit</dd></div><div><dt>Typical visit</dt><dd>45–90 min</dd></div></dl><a class="tp-btn tp-btn-primary tp-btn-block" href="#book">Book heating repair {{> "icon" name="arrow" size="17"}}</a>{{#if @custom.phone}}<a class="tp-diag-call" href="tel:{{@custom.phone}}">or call <b>{{@custom.phone}}</b></a>{{/if}}</aside></article>
+        <article class="tp-diag-panel" data-panel="noise"><span class="tp-diag-mark" aria-hidden="true">{{> "icon" name="sound" size="220"}}</span><div class="tp-diag-main"><span class="tp-urgency tp-u-med">This week</span><h3>Banging, squealing or buzzing.</h3><p>Squeals point to a motor or belt; bangs to a loose part or delayed ignition; buzzing to an electrical fault. Noises are early warnings — fixing them now is far cheaper than a breakdown.</p><p class="tp-diag-try">Try this first</p><ol><li>Note when it happens: start-up, running, or shut-off</li><li>Turn the system off if you smell burning</li></ol></div><aside class="tp-diag-side"><div class="tp-gauge tp-u-med"><span>Urgency</span><span class="tp-gauge-bars"><i class="on"></i><i class="on"></i><i></i></span><b>This week</b></div><dl><div><dt>Outcome</dt><dd>Diagnosed on the first visit</dd></div><div><dt>Typical visit</dt><dd>About 60 min</dd></div></dl><a class="tp-btn tp-btn-primary tp-btn-block" href="#book">Book a diagnostic {{> "icon" name="arrow" size="17"}}</a>{{#if @custom.phone}}<a class="tp-diag-call" href="tel:{{@custom.phone}}">or call <b>{{@custom.phone}}</b></a>{{/if}}</aside></article>
+        <article class="tp-diag-panel" data-panel="bills"><span class="tp-diag-mark" aria-hidden="true">{{> "icon" name="bolt" size="220"}}</span><div class="tp-diag-main"><span class="tp-urgency tp-u-low">Plan ahead</span><h3>Your bills keep climbing.</h3><p>Dirty coils, leaky ducts and ageing systems waste energy quietly. A tune-up often recovers 10–15%; a high-efficiency upgrade can cut cooling costs by up to 40%.</p><p class="tp-diag-try">Try this first</p><ol><li>Systems over 12 years old are worth a replacement quote</li><li>Try the savings calculator below</li></ol></div><aside class="tp-diag-side"><div class="tp-gauge tp-u-low"><span>Urgency</span><span class="tp-gauge-bars"><i class="on"></i><i></i><i></i></span><b>Plan ahead</b></div><dl><div><dt>Outcome</dt><dd>Free efficiency check</dd></div><div><dt>Typical visit</dt><dd>About 60 min</dd></div></dl><a class="tp-btn tp-btn-primary tp-btn-block" href="#savings">Estimate my savings {{> "icon" name="arrow" size="17"}}</a>{{#if @custom.phone}}<a class="tp-diag-call" href="tel:{{@custom.phone}}">or call <b>{{@custom.phone}}</b></a>{{/if}}</aside></article>
+        <article class="tp-diag-panel" data-panel="leak"><span class="tp-diag-mark" aria-hidden="true">{{> "icon" name="drop" size="220"}}</span><div class="tp-diag-main"><span class="tp-urgency tp-u-high">Book today</span><h3>Water pooling near the indoor unit.</h3><p>Typically a clogged condensate line or a full drain pan; sometimes a frozen coil thawing. Left alone it can damage ceilings and floors.</p><p class="tp-diag-try">Try this first</p><ol><li>Turn the system off to stop more water</li><li>Check for ice on the refrigerant lines</li></ol></div><aside class="tp-diag-side"><div class="tp-gauge tp-u-high"><span>Urgency</span><span class="tp-gauge-bars"><i class="on"></i><i class="on"></i><i class="on"></i></span><b>Book today</b></div><dl><div><dt>Outcome</dt><dd>Usually fixed on the first visit</dd></div><div><dt>Typical visit</dt><dd>30–60 min</dd></div></dl><a class="tp-btn tp-btn-primary tp-btn-block" href="#book">Book a repair {{> "icon" name="arrow" size="17"}}</a>{{#if @custom.phone}}<a class="tp-diag-call" href="tel:{{@custom.phone}}">or call <b>{{@custom.phone}}</b></a>{{/if}}</aside></article>
+        <article class="tp-diag-panel" data-panel="uneven"><span class="tp-diag-mark" aria-hidden="true">{{> "icon" name="home" size="220"}}</span><div class="tp-diag-main"><span class="tp-urgency tp-u-low">Plan ahead</span><h3>Hot upstairs, freezing downstairs.</h3><p>Uneven rooms usually mean duct problems, poor balancing or a system sized wrong for the house. Zoning or a ductless mini-split can fix the rooms the main system never reaches.</p><p class="tp-diag-try">Try this first</p><ol><li>Make sure every vent is open</li><li>Ask us about zoning and mini-splits</li></ol></div><aside class="tp-diag-side"><div class="tp-gauge tp-u-low"><span>Urgency</span><span class="tp-gauge-bars"><i class="on"></i><i></i><i></i></span><b>Plan ahead</b></div><dl><div><dt>Outcome</dt><dd>Free comfort check</dd></div><div><dt>Typical visit</dt><dd>60–90 min</dd></div></dl><a class="tp-btn tp-btn-primary tp-btn-block" href="#book">Book a comfort check {{> "icon" name="arrow" size="17"}}</a>{{#if @custom.phone}}<a class="tp-diag-call" href="tel:{{@custom.phone}}">or call <b>{{@custom.phone}}</b></a>{{/if}}</aside></article>
+    </div>
+</section>
+
+{{#get "pages" filter="tag:hash-service" limit="9" order="published_at asc" include="tags"}}{{#if pages}}
+<section class="tp-sec tp-wrap" id="services">
+    <header class="tp-sec-head">
+        <div><p class="tp-kicker">{{> "icon" name="tool" size="15"}} Services</p><h2 class="tp-h2">Everything that keeps your home comfortable.</h2></div>
+        <div class="tp-seg" role="tablist" aria-label="Filter services" data-tp-filter>
+            <button type="button" class="on" data-f="all">All</button><button type="button" data-f="cooling">{{> "icon" name="snow" size="16"}} Cooling</button><button type="button" data-f="heating">{{> "icon" name="flame" size="16"}} Heating</button><button type="button" data-f="air-quality">{{> "icon" name="wind" size="16"}} Air quality</button>
+        </div>
+    </header>
+    <div class="tp-svcs" data-tp-svcs>
+        {{#foreach pages}}
+        <a class="tp-svc" href="{{url}}" data-cats="{{#foreach tags}}{{slug}} {{/foreach}}">
+            <span class="tp-svc-ic">{{#has tag="heating"}}{{> "icon" name="flame" size="24"}}{{else}}{{#has tag="air-quality"}}{{> "icon" name="wind" size="24"}}{{else}}{{> "icon" name="snow" size="24"}}{{/has}}{{/has}}</span>
+            <b>{{title}}</b>
+            <span>{{#if custom_excerpt}}{{custom_excerpt}}{{else}}{{excerpt words="18"}}{{/if}}</span>
+            <span class="tp-svc-go">Details {{> "icon" name="arrow" size="16"}}</span>
+        </a>
+        {{/foreach}}
+    </div>
+</section>
+{{/if}}{{/get}}
+
+<section class="tp-sec tp-club-sec">
+    <div class="tp-wrap">
+        <header class="tp-sec-head tp-sec-head-c">
+            <p class="tp-kicker tp-kicker-light">{{> "icon" name="shield" size="15"}} Comfort Club</p>
+            <h2 class="tp-h2 tp-on-dark">Never pay for a breakdown you could have prevented.</h2>
+            <p class="tp-sec-note tp-on-dark-2">Two precision tune-ups a year, priority scheduling and member pricing on every repair. Cancel any time.</p>
+        </header>
+        <div class="tp-plans">
+            <article class="tp-plan">
+                <h3>Essential</h3><p class="tp-plan-price"><span>$</span>{{@custom.plan_basic}}<small>/mo</small></p><p class="tp-plan-for">One system, the basics done right.</p>
+                <ul><li>{{> "icon" name="check" size="16"}} 2 tune-ups a year</li><li>{{> "icon" name="check" size="16"}} 10% off repairs</li><li>{{> "icon" name="check" size="16"}} Priority scheduling</li><li class="is-off">{{> "icon" name="minus" size="16"}} No overtime charges</li><li class="is-off">{{> "icon" name="minus" size="16"}} Filter delivery</li></ul>
+                <a class="tp-btn tp-btn-soft tp-btn-block" href="#book">Join Essential</a>
+            </article>
+            <article class="tp-plan is-best">
+                <span class="tp-plan-badge">Most chosen</span>
+                <h3>Plus</h3><p class="tp-plan-price"><span>$</span>{{@custom.plan_plus}}<small>/mo</small></p><p class="tp-plan-for">For homes that rely on their AC.</p>
+                <ul><li>{{> "icon" name="check" size="16"}} 2 tune-ups a year</li><li>{{> "icon" name="check" size="16"}} 15% off repairs</li><li>{{> "icon" name="check" size="16"}} Front-of-line scheduling</li><li>{{> "icon" name="check" size="16"}} No overtime charges, ever</li><li class="is-off">{{> "icon" name="minus" size="16"}} Filter delivery</li></ul>
+                <a class="tp-btn tp-btn-primary tp-btn-block" href="#book">Join Plus</a>
+            </article>
+            <article class="tp-plan">
+                <h3>Premier</h3><p class="tp-plan-price"><span>$</span>{{@custom.plan_premier}}<small>/mo</small></p><p class="tp-plan-for">Total coverage for the whole house.</p>
+                <ul><li>{{> "icon" name="check" size="16"}} 2 tune-ups, every system</li><li>{{> "icon" name="check" size="16"}} 20% off repairs</li><li>{{> "icon" name="check" size="16"}} Same-day guarantee</li><li>{{> "icon" name="check" size="16"}} No overtime charges, ever</li><li>{{> "icon" name="check" size="16"}} Filters delivered quarterly</li></ul>
+                <a class="tp-btn tp-btn-soft tp-btn-block" href="#book">Join Premier</a>
+            </article>
+        </div>
+    </div>
+</section>
+
+<section class="tp-sec tp-wrap tp-save" id="savings" data-tp-save>
+    <div class="tp-save-copy">
+        <p class="tp-kicker">{{> "icon" name="leaf" size="15"}} Energy savings</p>
+        <h2 class="tp-h2">What would a new system save you?</h2>
+        <p class="tp-sec-note">Efficiency is measured in SEER2. Move the sliders to compare your current system with a modern one.</p>
+        <div class="tp-sliders">
+            <label><span>Your summer cooling bill <output data-tp-bill-out>$220</output>/mo</span><input type="range" min="60" max="600" step="10" value="220" data-tp-bill></label>
+            <label><span>Current system efficiency <output data-tp-old-out>10</output> SEER</span><input type="range" min="8" max="16" step="1" value="10" data-tp-old></label>
+            <label><span>New system efficiency <output data-tp-new-out>18</output> SEER2</span><input type="range" min="14" max="24" step="1" value="18" data-tp-new></label>
+        </div>
+    </div>
+    <div class="tp-save-out">
+        <p class="tp-save-label">Estimated yearly savings</p>
+        <p class="tp-save-n" data-tp-save-n>$1,170</p>
+        <div class="tp-save-bars">
+            <div><span>Now</span><i data-tp-bar-old style="--v:1"></i><b data-tp-yr-old>$2,640</b></div>
+            <div><span>New</span><i class="is-new" data-tp-bar-new style="--v:.56"></i><b data-tp-yr-new>$1,467</b></div>
+        </div>
+        <p class="tp-save-note">Estimate assumes a 6-month cooling season. Federal tax credits and utility rebates can lower the upfront cost further — we file the paperwork for you.</p>
+        <a class="tp-btn tp-btn-primary" href="#book">Get a free replacement quote {{> "icon" name="arrow" size="17"}}</a>
+    </div>
+</section>
+
+<section class="tp-sec tp-wrap">
+    <header class="tp-sec-head tp-sec-head-c"><p class="tp-kicker">{{> "icon" name="star" size="15"}} Reviews</p><h2 class="tp-h2">{{@custom.rating}} stars from {{@custom.review_count}} neighbors.</h2></header>
+    <div class="tp-reviews">
+        {{#get "pages" filter="tag:hash-review" limit="6"}}{{#foreach pages}}
+        <figure class="tp-review"><div class="tp-review-top">{{> "stars" size="16"}}<span class="tp-review-src">Verified</span></div><blockquote>{{#if custom_excerpt}}{{custom_excerpt}}{{else}}{{excerpt words="40"}}{{/if}}</blockquote><figcaption><span class="tp-review-av">{{title}}</span><span><b>{{title}}</b><small>{{date format="MMMM YYYY"}}</small></span></figcaption></figure>
+        {{/foreach}}{{/get}}
+    </div>
+</section>
+
+<section class="tp-sec tp-wrap tp-why">
+    <div class="tp-why-card tp-why-cool"><span>{{> "icon" name="snow" size="26"}}</span><h3>Cooling</h3><p>AC repair, installation, heat pumps and ductless mini-splits — sized properly with a Manual J load calculation, not a guess.</p></div>
+    <div class="tp-why-card tp-why-warm"><span>{{> "icon" name="flame" size="26"}}</span><h3>Heating</h3><p>Gas and electric furnaces, heat pumps and boilers, with safety checks for carbon monoxide on every visit.</p></div>
+    <div class="tp-why-card tp-why-air"><span>{{> "icon" name="wind" size="26"}}</span><h3>Air quality</h3><p>Filtration, UV purification, humidity control and duct cleaning for a home that's easier to breathe in.</p></div>
+</section>
+
+{{#get "pages" filter="tag:hash-area" limit="all" order="title asc"}}{{#if pages}}
+<section class="tp-sec tp-wrap tp-areas">
+    <div><p class="tp-kicker">{{> "icon" name="pin" size="15"}} Service area</p><h2 class="tp-h2">Trucks stocked and nearby.</h2><p class="tp-sec-note">Our vans carry the parts for most repairs, so the first visit is usually the only visit.</p></div>
+    <div class="tp-area-list">{{#foreach pages}}<a href="{{url}}"><span>{{> "icon" name="pin" size="16"}}</span>{{title}}{{> "icon" name="chev" size="16"}}</a>{{/foreach}}</div>
+</section>
+{{/if}}{{/get}}
+
+{{#get "pages" filter="tag:hash-faq" limit="8" order="published_at asc"}}{{#if pages}}
+<section class="tp-sec tp-wrap tp-faq">
+    <header class="tp-sec-head tp-sec-head-c"><p class="tp-kicker">Questions</p><h2 class="tp-h2">Good to know.</h2></header>
+    <div class="tp-faq-list">{{#foreach pages}}<details{{#if @first}} open{{/if}}><summary>{{title}}<span class="tp-faq-x">{{> "icon" name="plus" size="18"}}</span></summary><div><p>{{#if custom_excerpt}}{{custom_excerpt}}{{else}}{{excerpt}}{{/if}}</p></div></details>{{/foreach}}</div>
+</section>
+{{/if}}{{/get}}
+
+{{#get "posts" limit="3" include="tags"}}{{#if posts}}
+<section class="tp-sec tp-wrap">
+    <header class="tp-sec-head"><div><p class="tp-kicker">Comfort tips</p><h2 class="tp-h2">From our technicians.</h2></div><a class="tp-link" href="{{@site.url}}/tag/tips/">All tips {{> "icon" name="arrow" size="16"}}</a></header>
+    <div class="tp-posts">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+</section>
+{{/if}}{{/get}}
+
+{{> "book"}}
+</main>

@@ -1,0 +1,3 @@
+{{#if pagination.pages}}{{#match pagination.pages ">" 1}}
+<nav class="tp-pager" aria-label="Pages">{{#if pagination.prev}}<a class="tp-btn tp-btn-soft" href="{{page_url pagination.prev}}">Newer</a>{{/if}}<span>Page {{pagination.page}} of {{pagination.pages}}</span>{{#if pagination.next}}<a class="tp-btn tp-btn-soft" href="{{page_url pagination.next}}">Older</a>{{/if}}</nav>
+{{/match}}{{/if}}

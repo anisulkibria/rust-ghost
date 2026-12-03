@@ -264,6 +264,11 @@ pub async fn render_template(
                     m.insert("podcast".into(), v);
                 }
             }
+            if !m.contains_key("forums") {
+                if let Some(v) = crate::forums::site_forums(state).await {
+                    m.insert("forums".into(), v);
+                }
+            }
             if !m.contains_key("portfolio") {
                 if let Some(v) = crate::portfolio::site_portfolio(state) {
                     m.insert("portfolio".into(), v);

@@ -1,0 +1,246 @@
+{{!< default}}
+<main id="main" class="rc-main rc-home">
+
+<section class="rc-hero">
+    <div class="rc-guides" aria-hidden="true"></div>
+    <div class="rc-wrap rc-hero-in">
+        <div class="rc-hero-copy">
+            <p class="rc-k rc-k-live"><span class="rc-live" aria-hidden="true"></span>Inspectors on call today</p>
+            <h1 class="rc-display" data-rc-title>{{#if @custom.hero_title}}{{@custom.hero_title}}{{else}}{{@site.title}}{{/if}}</h1>
+            <p class="rc-hero-lede">{{#if @site.description}}{{@site.description}}{{else}}Roof replacement, repair and storm restoration from a licensed, insured local crew — with a warranty that outlives your mortgage.{{/if}}</p>
+
+            <form class="rc-instant" data-rc-instant action="#estimate">
+                <div class="rc-instant-head"><span class="rc-mono">Work order</span><span class="rc-mono">Free · No obligation</span></div>
+                <fieldset class="rc-instant-seg">
+                    <legend class="rc-mono">I need</legend>
+                    <label><input type="radio" name="need" value="Roof replacement" checked><span>Replacement</span></label>
+                    <label><input type="radio" name="need" value="Roof repair"><span>Repair</span></label>
+                    <label><input type="radio" name="need" value="Storm damage"><span>Storm damage</span></label>
+                    <label><input type="radio" name="need" value="Inspection"><span>Inspection</span></label>
+                </fieldset>
+                <div class="rc-instant-row">
+                    <label class="rc-zip"><span class="rc-mono">At ZIP</span><input name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="78704" aria-label="ZIP code" autocomplete="postal-code"></label>
+                    <button class="rc-btn rc-btn-mark" type="submit">Get my estimate {{> "icon" name="arrow" size="18"}}</button>
+                </div>
+            </form>
+
+            <ul class="rc-proof">
+                <li>{{> "stars" size="14"}}<span><b>{{@custom.rating}}</b> from {{@custom.review_count}} reviews</span></li>
+                <li><span>{{@custom.warranty}}</span></li>
+            </ul>
+        </div>
+
+        <div class="rc-hero-plate">
+            <div class="rc-drawing">{{> "elevation"}}</div>
+            {{#if @custom.hero_image}}
+            <figure class="rc-print">
+                <img src="{{img_url @custom.hero_image size="l"}}" alt="" fetchpriority="high">
+                <figcaption><span class="rc-mono">Fig. 1</span> Completed this month — built for 130 mph winds</figcaption>
+            </figure>
+            {{/if}}
+        </div>
+    </div>
+
+    <div class="rc-wrap">
+        <dl class="rc-tblock rc-tblock-hero">
+            <div><dt>Years on the job</dt><dd data-rc-count>{{@custom.years_in_business}}</dd></div>
+            <div><dt>Roofs installed</dt><dd data-rc-count>{{@custom.roofs_installed}}</dd></div>
+            <div><dt>Average review</dt><dd><span data-rc-count>{{@custom.rating}}</span><small> / 5</small></dd></div>
+            <div><dt>License</dt><dd class="rc-tblock-lic">{{@custom.license_number}}</dd></div>
+        </dl>
+    </div>
+</section>
+
+{{#get "pages" filter="tag:hash-service" limit="8" order="published_at asc"}}{{#if pages}}
+<section class="rc-sec rc-wrap" id="services">
+    <header class="rc-sec-head">
+        <p class="rc-k"><span>01</span>What we do</p>
+        <h2 class="rc-h2">One crew for the whole roof, <em>and everything under it.</em></h2>
+        <p class="rc-sec-note">Every job is run by an in-house project manager and installed by our own crews. We never subcontract your roof.</p>
+    </header>
+    <div class="rc-svcs">{{#foreach pages}}{{> "service-card" num=@number}}{{/foreach}}</div>
+</section>
+{{/if}}{{/get}}
+
+<section class="rc-sec rc-blueprint">
+    <div class="rc-wrap">
+        <header class="rc-sec-head rc-sec-head-light">
+            <p class="rc-k"><span>02</span>What's under your shingles</p>
+            <h2 class="rc-h2">A roof is a system, <em>not a surface.</em></h2>
+            <p class="rc-sec-note">Most leaks start in a layer you never see. Step through what goes on every roof we build.</p>
+        </header>
+        <div class="rc-layers" data-rc-layers>
+            <ol class="rc-layer-list" role="tablist" aria-label="Roof layers">
+                <li><button role="tab" aria-selected="true" data-layer="6"><span>06</span><b>Ridge vent &amp; cap</b></button></li>
+                <li><button role="tab" aria-selected="false" data-layer="5"><span>05</span><b>Architectural shingles</b></button></li>
+                <li><button role="tab" aria-selected="false" data-layer="4"><span>04</span><b>Synthetic underlayment</b></button></li>
+                <li><button role="tab" aria-selected="false" data-layer="3"><span>03</span><b>Ice &amp; water shield</b></button></li>
+                <li><button role="tab" aria-selected="false" data-layer="2"><span>02</span><b>Drip edge</b></button></li>
+                <li><button role="tab" aria-selected="false" data-layer="1"><span>01</span><b>Deck inspection &amp; repair</b></button></li>
+            </ol>
+            <div class="rc-layer-art" aria-hidden="true">
+                <svg viewBox="0 0 520 440">
+                    <defs>
+                        <pattern id="rc-bp-sh" width="26" height="14" patternUnits="userSpaceOnUse"><path d="M0 13.5h26M13 0v7M0 7h26M6.5 7v7M19.5 7v7" stroke="currentColor" stroke-width="1" fill="none" opacity=".7"/></pattern>
+                        <pattern id="rc-bp-osb" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><path d="M0 2h4M5 6h3" stroke="currentColor" stroke-width="1" opacity=".6"/></pattern>
+                        <pattern id="rc-bp-x" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v8" stroke="currentColor" stroke-width="1" opacity=".45"/></pattern>
+                        <pattern id="rc-bp-dot" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".9" fill="currentColor" opacity=".6"/></pattern>
+                    </defs>
+                    <g class="rc-l" data-l="1" style="--y:0"><path d="M60 330 260 230l200 100-200 100z" fill="url(#rc-bp-osb)"/><path d="M60 330 260 230l200 100-200 100zM60 330v12l200 100 200-100v-12" class="rc-l-ln"/></g>
+                    <g class="rc-l" data-l="2" style="--y:-1"><path d="M52 326 260 222l208 104" class="rc-l-ln rc-l-thick"/></g>
+                    <g class="rc-l" data-l="3" style="--y:-2"><path d="M68 318 260 222l192 96-192 96z" fill="url(#rc-bp-dot)"/><path d="M68 318 260 222l192 96-192 96z" class="rc-l-ln"/></g>
+                    <g class="rc-l" data-l="4" style="--y:-3"><path d="M64 314 260 216l196 98-196 98z" fill="url(#rc-bp-x)"/><path d="M64 314 260 216l196 98-196 98z" class="rc-l-ln"/></g>
+                    <g class="rc-l" data-l="5" style="--y:-4"><path d="M60 310 260 210l200 100-200 100z" fill="url(#rc-bp-sh)"/><path d="M60 310 260 210l200 100-200 100z" class="rc-l-ln"/></g>
+                    <g class="rc-l" data-l="6" style="--y:-5"><path d="M150 258 260 203l110 55-110 18z" class="rc-l-ln"/><path d="M150 258 260 203l110 55" class="rc-l-ln rc-l-mark"/></g>
+                </svg>
+            </div>
+            <div class="rc-layer-info" aria-live="polite">
+                <div class="rc-layer-card is-on" data-info="6"><span class="rc-mono">Layer 06</span><b>Ridge vent &amp; cap</b><p>A continuous vent along the peak lets hot, wet attic air escape. It keeps shingles from cooking in a Texas summer and stops winter condensation rotting the deck.</p><em>Extends shingle life by years</em></div>
+                <div class="rc-layer-card" data-info="5"><span class="rc-mono">Layer 05</span><b>Architectural shingles</b><p>Dimensional laminated shingles, hand-nailed with six nails each in the manufacturer's high-wind pattern — the detail most crews skip.</p><em>Class 4 impact options available</em></div>
+                <div class="rc-layer-card" data-info="4"><span class="rc-mono">Layer 04</span><b>Synthetic underlayment</b><p>A tear-resistant woven membrane under every shingle. If a storm strips shingles away, this is what keeps water out of your attic until we get there.</p><em>Far tougher than old felt paper</em></div>
+                <div class="rc-layer-card" data-info="3"><span class="rc-mono">Layer 03</span><b>Ice &amp; water shield</b><p>A self-sealing membrane in valleys, around chimneys and along the eaves — the places water pools and wind drives rain sideways.</p><em>Seals around every nail</em></div>
+                <div class="rc-layer-card" data-info="2"><span class="rc-mono">Layer 02</span><b>Drip edge</b><p>Metal flashing along every edge that throws water into the gutter instead of letting it wick back into the fascia and deck.</p><em>Required by code — often left out</em></div>
+                <div class="rc-layer-card" data-info="1"><span class="rc-mono">Layer 01</span><b>Deck inspection &amp; repair</b><p>With the old roof off we walk every sheet of decking. Soft or rotten wood is replaced before anything goes on top — and it's on the estimate, not a surprise.</p><em>Photographed for your records</em></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="rc-sec rc-wrap">
+    <header class="rc-sec-head">
+        <p class="rc-k"><span>03</span>Choose your material</p>
+        <h2 class="rc-h2">Four roofs, <em>honestly compared.</em></h2>
+        <p class="rc-sec-note">Price is only half the decision. How long each lasts, what wind it takes, and who it's right for.</p>
+    </header>
+    <div class="rc-spec">
+        <div class="rc-spec-col rc-spec-labels" aria-hidden="true"><span class="rc-spec-sw"></span><span>Material</span><span>Lifespan</span><span>Wind rating</span><span>Cost</span><span>Best for</span></div>
+        <div class="rc-spec-col is-pick"><span class="rc-spec-sw rc-sw-asphalt"><i class="rc-mono">Most chosen</i></span><b>Architectural asphalt</b><span data-l="Lifespan"><i class="rc-meter" style="--v:.3"></i>25–30 yrs</span><span data-l="Wind"><i class="rc-meter" style="--v:.72"></i>130 mph</span><span data-l="Cost" class="rc-cost">$<s>$$$</s></span><span data-l="Best for">Best value for most homes — dimensional look, fast install.</span></div>
+        <div class="rc-spec-col"><span class="rc-spec-sw rc-sw-metal"></span><b>Standing-seam metal</b><span data-l="Lifespan"><i class="rc-meter" style="--v:.65"></i>50–70 yrs</span><span data-l="Wind"><i class="rc-meter" style="--v:.92"></i>160 mph</span><span data-l="Cost" class="rc-cost">$$$<s>$</s></span><span data-l="Best for">Lowest energy bills. Concealed fasteners, outlasts the house.</span></div>
+        <div class="rc-spec-col"><span class="rc-spec-sw rc-sw-tile"></span><b>Concrete &amp; clay tile</b><span data-l="Lifespan"><i class="rc-meter" style="--v:.85"></i>50–100 yrs</span><span data-l="Wind"><i class="rc-meter" style="--v:.82"></i>150 mph</span><span data-l="Cost" class="rc-cost">$$$<s>$</s></span><span data-l="Best for">Fire-proof and cool — the Southwest and Spanish look.</span></div>
+        <div class="rc-spec-col"><span class="rc-spec-sw rc-sw-slate"></span><b>Natural slate</b><span data-l="Lifespan"><i class="rc-meter" style="--v:1"></i>100+ yrs</span><span data-l="Wind"><i class="rc-meter" style="--v:.82"></i>150 mph</span><span data-l="Cost" class="rc-cost">$$$$</span><span data-l="Best for">Quarried stone, laid by hand. Historic and luxury homes.</span></div>
+    </div>
+</section>
+
+<section class="rc-sec rc-work">
+    <div class="rc-wrap">
+        <header class="rc-sec-head rc-sec-head-light">
+            <p class="rc-k"><span>04</span>Recent work</p>
+            <h2 class="rc-h2">Same house. <em>Different roof.</em></h2>
+            <p class="rc-sec-note">Drag the line. Every project is photographed before, during and after — you get the full set.</p>
+        </header>
+        <div class="rc-work-grid">
+            <figure class="rc-ba-fig">
+                <div class="rc-ba" data-rc-ba style="--pos:52%">
+                    {{#if @custom.after_image}}<img class="rc-ba-after" src="{{img_url @custom.after_image size="l"}}" alt="After: new roof">{{else}}<div class="rc-ba-after rc-ba-art rc-ba-art-after">{{> "house-art"}}</div>{{/if}}
+                    <div class="rc-ba-before">{{#if @custom.before_image}}<img src="{{img_url @custom.before_image size="l"}}" alt="Before: damaged roof">{{else}}<div class="rc-ba-art rc-ba-art-before">{{> "house-art" worn=true}}</div>{{/if}}</div>
+                    <span class="rc-ba-tag rc-ba-tag-l">Before</span><span class="rc-ba-tag rc-ba-tag-r">After</span>
+                    <input class="rc-ba-range" type="range" min="0" max="100" value="52" aria-label="Compare before and after">
+                    <span class="rc-ba-handle" aria-hidden="true"><i></i></span>
+                </div>
+                <figcaption><span class="rc-mono">Fig. 2</span> Before and after, same house</figcaption>
+            </figure>
+            <div class="rc-projects">
+                {{#get "posts" filter="tag:projects" limit="4" include="tags"}}
+                {{#foreach posts}}
+                <a class="rc-project" href="{{url}}">
+                    <span class="rc-project-n rc-mono">P-0{{@number}}</span>
+                    <span class="rc-project-body"><b>{{title}}</b><small>{{#if custom_excerpt}}{{custom_excerpt}}{{else}}{{excerpt words="12"}}{{/if}}</small></span>
+                    <span class="rc-project-img">{{#if feature_image}}<img src="{{img_url feature_image size="s"}}" alt="" loading="lazy">{{/if}}</span>
+                </a>
+                {{/foreach}}
+                {{/get}}
+                <a class="rc-link rc-link-light" href="{{@site.url}}/tag/projects/">Every project {{> "icon" name="arrow" size="16"}}</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="rc-sec rc-wrap">
+    <header class="rc-sec-head">
+        <p class="rc-k"><span>05</span>How it works</p>
+        <h2 class="rc-h2">First call to final nail, <em>in five steps.</em></h2>
+    </header>
+    <ol class="rc-steps">
+        <li><span class="rc-step-n">01</span><b>Free inspection</b><p>Drone and hands-on, with a photo report you keep.</p></li>
+        <li><span class="rc-step-n">02</span><b>Written estimate</b><p>Line by line, fixed price, usually the next business day.</p></li>
+        <li><span class="rc-step-n">03</span><b>Insurance &amp; permits</b><p>We meet your adjuster and pull every permit.</p></li>
+        <li><span class="rc-step-n">04</span><b>Install day</b><p>Property protected, magnetic nail sweep, daily clean-up.</p></li>
+        <li><span class="rc-step-n">05</span><b>Final walkthrough</b><p>Inspection, warranty registration and your photo file.</p></li>
+    </ol>
+</section>
+
+<section class="rc-sec rc-reviews-sec">
+    <div class="rc-wrap">
+        <header class="rc-score">
+            <p class="rc-k"><span>06</span>Reviews</p>
+            <p class="rc-score-n">{{@custom.rating}}</p>
+            <div class="rc-score-meta">{{> "stars" size="18"}}<p>Average from <b>{{@custom.review_count}}</b> verified homeowner reviews</p></div>
+        </header>
+        <div class="rc-reviews">
+            {{#get "pages" filter="tag:hash-review" limit="6"}}{{#foreach pages}}{{> "review-card"}}{{/foreach}}{{/get}}
+        </div>
+    </div>
+</section>
+
+<section class="rc-sec rc-wrap rc-money">
+    <div class="rc-fin" data-rc-fin data-apr="{{@custom.financing_apr}}">
+        <p class="rc-k"><span>07</span>Financing</p>
+        <h2 class="rc-h3">A new roof for about</h2>
+        <p class="rc-fin-big"><span data-rc-pay>$189</span><small>/mo</small></p>
+        <label class="rc-fin-row"><span class="rc-mono">Project cost</span><output data-rc-cost-out>$14,000</output></label>
+        <input type="range" min="5000" max="40000" step="500" value="14000" data-rc-cost aria-label="Project cost">
+        <div class="rc-fin-terms" role="radiogroup" aria-label="Term">
+            <label><input type="radio" name="rc-term" value="60"><span>5 yrs</span></label>
+            <label><input type="radio" name="rc-term" value="120" checked><span>10 yrs</span></label>
+            <label><input type="radio" name="rc-term" value="180"><span>15 yrs</span></label>
+        </div>
+        <p class="rc-fin-note">Estimate at {{@custom.financing_apr}}% APR on approved credit. Checking your rate won't affect your credit score.</p>
+    </div>
+    <div class="rc-claim">
+        <p class="rc-k"><span>08</span>Storm damage</p>
+        <h2 class="rc-h3">We work the insurance claim <em>with you.</em></h2>
+        <ol class="rc-claim-steps">
+            <li><b>We document the damage.</b> Hail hits, lifted shingles and interior leaks — photographed and measured.</li>
+            <li><b>You file, we write the scope.</b> An itemised report your adjuster can approve.</li>
+            <li><b>We meet the adjuster on your roof.</b> Nothing gets missed. You pay only your deductible.</li>
+        </ol>
+        <a class="rc-btn rc-btn-mark" href="#estimate">Book a storm inspection {{> "icon" name="arrow" size="17"}}</a>
+    </div>
+</section>
+
+{{#get "pages" filter="tag:hash-area" limit="all" order="title asc"}}{{#if pages}}
+<section class="rc-sec rc-wrap rc-areas">
+    <header class="rc-sec-head">
+        <p class="rc-k"><span>09</span>Service area</p>
+        <h2 class="rc-h2">Local crews, <em>all over Central Texas.</em></h2>
+        <p class="rc-sec-note">Find your city for local permit rules, recent jobs nearby and the crew that covers you.</p>
+    </header>
+    <div class="rc-area-list">{{#foreach pages}}<a href="{{url}}"><span class="rc-mono">{{@number}}</span><b>{{title}}</b>{{> "icon" name="arrow" size="16"}}</a>{{/foreach}}</div>
+</section>
+{{/if}}{{/get}}
+
+{{#get "pages" filter="tag:hash-faq" limit="8" order="published_at asc"}}{{#if pages}}
+<section class="rc-sec rc-wrap rc-faq">
+    <header>
+        <p class="rc-k"><span>10</span>Questions</p>
+        <h2 class="rc-h2">Straight <em>answers.</em></h2>
+        <p class="rc-sec-note">Still wondering about something? Call — a real person picks up.</p>
+        {{#if @custom.phone}}<a class="rc-btn rc-btn-line" href="tel:{{@custom.phone}}">{{> "icon" name="phone" size="17"}} {{@custom.phone}}</a>{{/if}}
+    </header>
+    <div class="rc-faq-list">{{#foreach pages}}<details{{#if @first}} open{{/if}}><summary><span class="rc-mono">Q{{@number}}</span><b>{{title}}</b><span class="rc-faq-x" aria-hidden="true"></span></summary><div>{{#if custom_excerpt}}<p>{{custom_excerpt}}</p>{{else}}{{content}}{{/if}}</div></details>{{/foreach}}</div>
+</section>
+{{/if}}{{/get}}
+
+{{#get "posts" filter="tag:-projects" limit="3" include="tags"}}{{#if posts}}
+<section class="rc-sec rc-wrap">
+    <header class="rc-sec-head rc-sec-head-link">
+        <p class="rc-k"><span>11</span>Roofing guides</p>
+        <h2 class="rc-h2">Know your <em>roof.</em></h2>
+        <a class="rc-link" href="{{@site.url}}/tag/guides/">All guides {{> "icon" name="arrow" size="16"}}</a>
+    </header>
+    <div class="rc-posts">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+</section>
+{{/if}}{{/get}}
+
+{{> "estimate"}}
+</main>

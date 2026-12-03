@@ -1,0 +1,2 @@
+{{!< default}}
+<main id="main" class="rc-main"><section class="rc-wrap rc-error"><p class="rc-error-code">{{statusCode}}</p><h1 class="rc-h1">{{message}}</h1><p class="rc-lede">This page blew off in the last storm. Let's get you somewhere solid.</p><div class="rc-row"><a class="rc-btn rc-btn-copper" href="{{@site.url}}">Back home</a>{{#if @custom.phone}}<a class="rc-btn rc-btn-line" href="tel:{{@custom.phone}}">{{> "icon" name="phone" size="17"}} {{@custom.phone}}</a>{{/if}}</div></section></main>

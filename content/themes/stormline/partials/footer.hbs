@@ -1,0 +1,40 @@
+<footer class="rc-foot">
+    <div class="rc-foot-cta">
+        <div class="rc-wrap rc-foot-cta-in">
+            <h2 class="rc-foot-title">Leak, storm, or just old?<em> Let's take a look.</em></h2>
+            <div class="rc-foot-acts">
+                <a class="rc-btn rc-btn-copper rc-btn-lg" href="#estimate">Free estimate {{> "icon" name="arrow" size="18"}}</a>
+                {{#if @custom.phone}}<a class="rc-btn rc-btn-line rc-btn-lg" href="tel:{{@custom.phone}}">{{> "icon" name="phone" size="18"}} {{@custom.phone}}</a>{{/if}}
+            </div>
+        </div>
+    </div>
+    <div class="rc-wrap rc-foot-grid">
+        <div class="rc-foot-brand">
+            <a class="rc-logo" href="{{@site.url}}">{{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">{{else}}<svg class="rc-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M3 22 20 7l17 15" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M9 21v13h22V21" fill="none" stroke="var(--copper)" stroke-width="4.5" stroke-linejoin="round"/></svg><span>{{@site.title}}</span>{{/if}}</a>
+            <p>{{#if @site.description}}{{@site.description}}{{else}}Licensed, insured roofing for homes and businesses.{{/if}}</p>
+            <div class="rc-badges">
+                <span>{{> "icon" name="shield" size="16"}} Licensed {{@custom.license_number}}</span>
+                <span>{{> "icon" name="award" size="16"}} {{@custom.warranty}}</span>
+                <span>{{> "stars" size="13"}} {{@custom.rating}} · {{@custom.review_count}} reviews</span>
+            </div>
+        </div>
+        <div class="rc-foot-col">
+            <b>Services</b>
+            {{#get "pages" filter="tag:hash-service" limit="6" order="published_at asc"}}{{#foreach pages}}<a href="{{url}}">{{title}}</a>{{/foreach}}{{/get}}
+        </div>
+        <div class="rc-foot-col">
+            <b>Areas we serve</b>
+            {{#get "pages" filter="tag:hash-area" limit="6" order="title asc"}}{{#foreach pages}}<a href="{{url}}">{{title}}</a>{{/foreach}}{{/get}}
+        </div>
+        <div class="rc-foot-col rc-foot-contact">
+            <b>Contact</b>
+            {{#if @custom.phone}}<a class="rc-foot-phone" href="tel:{{@custom.phone}}">{{@custom.phone}}</a>{{/if}}
+            {{#if @custom.address}}<span>{{> "icon" name="pin" size="16"}} {{@custom.address}}</span>{{/if}}
+            {{#if @custom.hours}}<span>{{> "icon" name="clock" size="16"}} {{@custom.hours}}</span>{{/if}}
+        </div>
+    </div>
+    <div class="rc-wrap rc-foot-base">
+        <span>© {{date format="YYYY"}} {{@site.title}}. All rights reserved.</span>
+        <nav aria-label="Footer">{{navigation type="secondary"}}</nav>
+    </div>
+</footer>

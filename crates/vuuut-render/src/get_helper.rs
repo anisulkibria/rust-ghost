@@ -30,7 +30,7 @@ impl GetHelper {
 ///
 /// And the directory's `listings`, `listing_categories` and `listing_places`
 /// (see [`browse_directory`]).
-const RESOURCES: &[&str] = &["posts", "pages", "tags", "authors", "tiers", "newsletters", "products", "collections", "listings", "listing_categories", "listing_places", "courses", "course_categories", "services", "service_categories", "booking_staff", "podcasts", "episodes", "podcast_people", "projects", "project_categories", "portfolio_services", "clients", "testimonials", "team_members", "resume", "skills", "events", "event_calendars", "jobs", "job_categories", "companies", "properties", "property_types", "agents", "property_cities", "community_posts", "community_members", "community_groups", "community_tags"];
+const RESOURCES: &[&str] = &["posts", "pages", "tags", "authors", "tiers", "newsletters", "products", "collections", "listings", "listing_categories", "listing_places", "courses", "course_categories", "services", "service_categories", "booking_staff", "podcasts", "episodes", "podcast_people", "projects", "project_categories", "portfolio_services", "clients", "testimonials", "team_members", "resume", "skills", "events", "event_calendars", "jobs", "job_categories", "companies", "properties", "property_types", "agents", "property_cities", "community_posts", "community_members", "community_groups", "community_tags", "forum_topics", "forum_boards", "forum_categories", "forum_members", "forum_tags", "forms"];
 
 /// Ghost's `optimization:maxLimit`. Since 6.x `limit="all"` is capped here too
 /// rather than fetching the whole table.
@@ -498,6 +498,8 @@ async fn run_get(
         "jobs" | "job_categories" | "companies" => browse_jobs(deps, resource, filter_expr.as_ref(), order, limit, page).await,
         "properties" | "property_types" | "agents" | "property_cities" => browse_properties(deps, resource, filter_expr.as_ref(), order, limit, page).await,
         "community_posts" | "community_members" | "community_groups" | "community_tags" => browse_community(deps, resource, filter_expr.as_ref(), order, limit, page).await,
+        "forms" => browse_forms(deps, filter_expr.as_ref(), limit, page).await,
+        "forum_topics" | "forum_boards" | "forum_categories" | "forum_members" | "forum_tags" => browse_forums(deps, resource, filter_expr.as_ref(), order, limit, page, member_status).await,
         "podcasts" | "episodes" | "podcast_people" => browse_podcast(deps, resource, filter_expr.as_ref(), order, limit, page, member_status).await,
         "projects" | "project_categories" | "portfolio_services" | "clients" | "testimonials" | "team_members" | "resume" | "skills" => browse_portfolio(deps, resource, filter_expr.as_ref(), order, limit, page).await,
         _ => Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, limit.max(1), 0))),
@@ -747,6 +749,271 @@ async fn browse_booking(deps: &HelperDeps, resource: &str, filter: Option<&vuuut
     let total = items.len() as i64;
     let items: Vec<Value> = if limit < 0 { items } else { items.into_iter().skip(((page.max(1) - 1) * per_page) as usize).take(per_page as usize).collect() };
     Ok((Value::Array(items), vuuut_core::models::pagination_json(page, per_page, total)))
+}
+
+/// The site's forms (Tools → Forms), so a theme can put one on any page —
+/// a quote request in a hero, say — without a post to hold it: `id`,
+/// `name`, `fields` (how many) and `embed`, the form card's placeholder,
+/// which the renderer swaps for the live form with a fresh token exactly as
+/// it does in a post. Use it unescaped: `{{{embed}}}`. Closed forms are left
+/// out. Filter by name, e.g. `filter="name:'Free estimate'"`.
+async fn browse_forms(deps: &HelperDeps, filter: Option<&vuuut_nql::Expr>, limit: i64, page: i64) -> vuuut_core::Result<(Value, Value)> {
+    let items: Vec<Value> = vuuut_db::repos::forms::list(&deps.pool)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|f| f.status == "active")
+        .filter_map(|f| {
+            let embed = crate::lexical::form_placeholder(&f.id)?;
+            Some(json!({ "id": f.id, "name": f.name, "fields": f.fields.len(), "embed": embed }))
+        })
+        .collect();
+    Ok(page_of(items, filter, limit, page))
+}
+
+/// The forums for themes: only what the visitor in hand may read (public
+/// forums, plus members-only and paid ones for members who qualify), and
+/// nothing while the forums are off or the whole board is members-only and
+/// nobody is signed in.
+///
+/// * `forum_topics` — published topics, newest activity first (`order`:
+///   `new`, `top`, `views`), announcements included: `title`, `url`,
+///   `excerpt`, `tags` (`name`, `url`), `replies`, `views`, `likes`,
+///   `posts`, `sticky`, `announcement`, `locked`, `solved`, `hot`, `ago`,
+///   `last_ago`, `created_at`, `last_post_at`, `forum` (`name`, `slug`,
+///   `url`, `icon`, `tint`), `author` and `last` (`name`, `username`,
+///   `avatar` or `initials` and `tint`, `url`, `title`) and `participants`
+///   (up to five people). Filter with NQL, e.g. `filter="solved:true"`,
+///   `filter="forum.slug:help"`, `filter="announcement:false"`.
+/// * `forum_boards` — forums (not categories): `name`, `slug`, `url`,
+///   `description`, `icon`, `tint`, `topics`, `posts`, `qa`, `locked`,
+///   `restricted`, `category` (`name`, `slug`, `tint`), `last` (`title`,
+///   `url`, `ago`, `by`).
+/// * `forum_categories` — top-level categories with their `forums` (as
+///   above) and summed `topics` / `posts`.
+/// * `forum_members` — active members, most liked first (`order="new"` for
+///   the newest, `order="posts"` for the most posts): `name`, `username`,
+///   `url`, `avatar`/`initials`/`tint`, `title`, `moderator`, `posts`,
+///   `topics`, `likes`, `solutions`, `joined_ago`, `online`.
+/// * `forum_tags` — popular tags: `tag`, `count`, `url`.
+async fn browse_forums(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, order: Option<&str>, limit: i64, page: i64, member_status: Option<&str>) -> vuuut_core::Result<(Value, Value)> {
+    use vuuut_core::forums as rules;
+    use vuuut_db::repos::forums as repo;
+    use std::collections::HashMap;
+    let per_page = if limit > 0 { limit } else { 15 };
+    let empty = || Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, per_page, 0)));
+    let stored: HashMap<String, String> =
+        vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+    let s = rules::Settings::read(|k| stored.get(k).cloned());
+    if !s.enabled || (s.visibility == "members" && member_status.is_none()) {
+        return empty();
+    }
+    let link = |p: &str| vuuut_core::url::base(&s.paths.public_path(p));
+    let viewer = rules::Viewer::new(member_status, false, false);
+    let tree = repo::all_forums(&deps.pool).await;
+    let can_read = |f: &repo::Forum| {
+        let mut cur = Some(f);
+        let mut hops = 0;
+        while let Some(x) = cur {
+            if !x.access().allows(&viewer) {
+                return false;
+            }
+            hops += 1;
+            if hops > 8 {
+                break;
+            }
+            cur = x.parent_id.as_ref().and_then(|p| tree.iter().find(|y| &y.id == p));
+        }
+        true
+    };
+    let readable: Vec<String> = tree.iter().filter(|f| !f.is_category() && can_read(f)).map(|f| f.id.clone()).collect();
+    let now = chrono::Utc::now();
+    let ago = |t: &str| repo::parse_time(t).map(|d| vuuut_core::community::ago(d, now)).unwrap_or_default();
+    let tint_of = |name: &str| {
+        let n: u32 = name.bytes().map(u32::from).sum();
+        rules::TINTS[(n as usize) % rules::TINTS.len()]
+    };
+    let online_since = vuuut_core::dates::to_db_string(&(now - chrono::Duration::minutes(15)));
+    let person = |p: &repo::Profile| {
+        json!({
+            "name": p.display_name,
+            "username": p.username,
+            "url": link(&format!("/forums/u/{}/", p.username)),
+            "avatar": p.avatar,
+            "initials": vuuut_core::community::initials(&p.display_name),
+            "tint": tint_of(&p.username),
+            "title": p.title,
+            "moderator": p.moderator(),
+            "posts": p.post_count,
+            "topics": p.topic_count,
+            "likes": p.likes_received,
+            "solutions": p.solutions,
+            "joined_ago": ago(&p.created_at),
+            "online": p.last_seen_at.as_deref().is_some_and(|t| t >= online_since.as_str()),
+        })
+    };
+    let category_of = |f: &repo::Forum| -> Option<&repo::Forum> {
+        let mut cur = f.parent_id.as_ref().and_then(|p| tree.iter().find(|y| &y.id == p));
+        while let Some(x) = cur {
+            if x.is_category() {
+                return Some(x);
+            }
+            cur = x.parent_id.as_ref().and_then(|p| tree.iter().find(|y| &y.id == p));
+        }
+        None
+    };
+    let board = |f: &repo::Forum, topics: &HashMap<String, repo::Topic>, people: &HashMap<String, repo::Profile>| {
+        let last = f.last_topic_id.as_ref().and_then(|id| topics.get(id)).map(|t| {
+            json!({
+                "title": t.title,
+                "url": f.last_post_id.as_deref().map(|p| link(&format!("/forums/p/{p}/"))).unwrap_or_else(|| link(&format!("/forums/t/{}/", t.slug))),
+                "ago": ago(f.last_post_at.as_deref().unwrap_or("")),
+                "by": f.last_member_id.as_ref().and_then(|m| people.get(m)).map(person),
+            })
+        });
+        json!({
+            "name": f.name,
+            "slug": f.slug,
+            "url": link(&format!("/forums/f/{}/", f.slug)),
+            "description": f.description,
+            "icon": f.icon,
+            "glyph": if f.icon.is_empty() { vuuut_core::community::initials(&f.name).chars().take(1).collect::<String>() } else { f.icon.clone() },
+            "tint": if f.tint.is_empty() { "blue" } else { f.tint.as_str() },
+            "topics": f.topic_count,
+            "posts": f.post_count,
+            "qa": f.qa(),
+            "locked": f.locked != 0,
+            "restricted": f.access().badge(),
+            "category": category_of(f).map(|c| json!({ "name": c.name, "slug": c.slug, "tint": c.tint })),
+            "last": last,
+        })
+    };
+    let items: Vec<Value> = match resource {
+        "forum_tags" => repo::popular_tags(&deps.pool, &readable, 30)
+            .await
+            .into_iter()
+            .map(|(t, n)| json!({ "tag": t, "count": n, "url": link(&format!("/forums/tags/{t}/")) }))
+            .collect(),
+        "forum_members" => {
+            let o = match order {
+                Some("new") => "new",
+                Some("posts") => "posts",
+                _ => "likes",
+            };
+            let (mut list, _) = repo::profiles(&deps.pool, &repo::Browse { order: o, status: Some("active"), limit: 200, ..Default::default() }).await;
+            match o {
+                "likes" => list.sort_by(|a, b| (b.likes_received, b.post_count).cmp(&(a.likes_received, a.post_count))),
+                "posts" => list.sort_by(|a, b| b.post_count.cmp(&a.post_count)),
+                _ => {}
+            }
+            list.iter().map(person).collect()
+        }
+        "forum_boards" | "forum_categories" => {
+            let ids: Vec<String> = tree.iter().filter_map(|f| f.last_topic_id.clone()).collect();
+            let topics = repo::topics_by_ids(&deps.pool, &ids).await;
+            let pids: Vec<String> = tree.iter().filter_map(|f| f.last_member_id.clone()).collect();
+            let people = repo::profiles_by_ids(&deps.pool, &pids).await;
+            let forums: Vec<&repo::Forum> = tree.iter().filter(|f| !f.is_category() && readable.contains(&f.id)).collect();
+            if resource == "forum_boards" {
+                forums.iter().map(|f| board(f, &topics, &people)).collect()
+            } else {
+                tree.iter()
+                    .filter(|c| c.is_category() && c.parent_id.is_none() && can_read(c))
+                    .filter_map(|c| {
+                        let inside: Vec<&&repo::Forum> = forums.iter().filter(|f| category_of(f).map(|x| x.id.as_str()) == Some(c.id.as_str())).collect();
+                        if inside.is_empty() {
+                            return None;
+                        }
+                        Some(json!({
+                            "name": c.name,
+                            "slug": c.slug,
+                            "description": c.description,
+                            "icon": c.icon,
+                            "tint": if c.tint.is_empty() { "blue" } else { c.tint.as_str() },
+                            "url": format!("{}#c-{}", link("/forums/"), c.slug),
+                            "topics": inside.iter().map(|f| f.topic_count).sum::<i64>(),
+                            "posts": inside.iter().map(|f| f.post_count).sum::<i64>(),
+                            "forums": inside.iter().map(|f| board(f, &topics, &people)).collect::<Vec<_>>(),
+                        }))
+                    })
+                    .collect()
+            }
+        }
+        _ => {
+            let o = match order {
+                Some("new") => "new",
+                Some("top") => "top",
+                Some("views") => "views",
+                _ => "latest",
+            };
+            // Enough rows for the page asked for, and for a filter to
+            // narrow, without reading the whole board.
+            let want = (per_page * page.max(1)).clamp(1, 60) + if filter.is_some() { 120 } else { 0 };
+            let (topics, _) = repo::topics(&deps.pool, &repo::TopicQuery { forum_ids: Some(&readable), order: o, limit: want, ..Default::default() }).await;
+            let first: Vec<String> = topics.iter().filter_map(|t| t.first_post_id.clone()).collect();
+            let posts = repo::posts_by_ids(&deps.pool, &first).await;
+            let mut who: Vec<String> = topics.iter().flat_map(|t| [Some(t.member_id.clone()), t.last_member_id.clone()]).flatten().collect();
+            let mut parts: HashMap<String, Vec<String>> = HashMap::new();
+            for t in topics.iter().take(24) {
+                let ids = repo::participant_ids(&deps.pool, &t.id).await;
+                who.extend(ids.iter().cloned());
+                parts.insert(t.id.clone(), ids);
+            }
+            let people = repo::profiles_by_ids(&deps.pool, &who).await;
+            let hot_since = vuuut_core::dates::to_db_string(&(now - chrono::Duration::days(3)));
+            topics
+                .iter()
+                .filter_map(|t| {
+                    let f = tree.iter().find(|f| f.id == t.forum_id)?;
+                    let author = people.get(&t.member_id);
+                    let mut participants: Vec<Value> = Vec::new();
+                    if let Some(a) = author {
+                        participants.push(person(a));
+                    }
+                    for id in parts.get(&t.id).map(Vec::as_slice).unwrap_or(&[]) {
+                        if participants.len() >= 5 || id == &t.member_id {
+                            continue;
+                        }
+                        if let Some(p) = people.get(id) {
+                            participants.push(person(p));
+                        }
+                    }
+                    let body = t.first_post_id.as_ref().and_then(|id| posts.get(id)).map(|p| {
+                        // Line by line, so "platform.\nWhat's" reads as two sentences.
+                        let flat = p.body.split('\n').map(rules::plain_text).filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" ");
+                        if flat.chars().count() > 220 { format!("{}…", flat.chars().take(220).collect::<String>().trim_end()) } else { flat }
+                    }).unwrap_or_default();
+                    Some(json!({
+                        "id": t.id,
+                        "title": t.title,
+                        "slug": t.slug,
+                        "url": link(&format!("/forums/t/{}/", t.slug)),
+                        "last_url": t.last_post_id.as_deref().map(|p| link(&format!("/forums/p/{p}/"))).unwrap_or_else(|| link(&format!("/forums/t/{}/", t.slug))),
+                        "excerpt": body,
+                        "tags": t.tags().iter().map(|g| json!({ "name": g, "url": link(&format!("/forums/tags/{g}/")) })).collect::<Vec<_>>(),
+                        "replies": t.reply_count,
+                        "posts": t.reply_count + 1,
+                        "views": t.view_count,
+                        "likes": t.like_count,
+                        "sticky": t.sticky == 1,
+                        "announcement": t.sticky == 2,
+                        "locked": t.locked != 0,
+                        "solved": t.solved_post_id.is_some(),
+                        "hot": t.last_post_at.as_str() >= hot_since.as_str() && t.reply_count >= 5,
+                        "ago": ago(&t.created_at),
+                        "last_ago": ago(&t.last_post_at),
+                        "created_at": t.created_at,
+                        "last_post_at": t.last_post_at,
+                        "forum": board(f, &HashMap::new(), &HashMap::new()),
+                        "author": author.map(person),
+                        "last": t.last_member_id.as_ref().and_then(|m| people.get(m)).map(person),
+                        "participants": participants,
+                    }))
+                })
+                .collect()
+        }
+    };
+    Ok(page_of(items, filter, limit, page))
 }
 
 /// The community for themes: only what anyone may read, so nothing at all

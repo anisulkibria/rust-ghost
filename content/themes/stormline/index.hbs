@@ -1,0 +1,6 @@
+{{!< default}}
+<main id="main" class="rc-main">
+<header class="rc-wrap rc-list-head"><p class="rc-kicker">{{@site.title}}</p><h1 class="rc-h1">Roofing guides &amp; projects</h1></header>
+<section class="rc-wrap rc-sec rc-sec-top"><div class="rc-posts">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>{{> "pager"}}</section>
+{{> "estimate"}}
+</main>

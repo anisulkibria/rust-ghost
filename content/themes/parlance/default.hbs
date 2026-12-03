@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="{{@site.locale}}" data-pa-scheme="{{#match @custom.color_scheme "Light"}}light{{else}}{{#match @custom.color_scheme "Dark"}}dark{{else}}system{{/match}}{{/match}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{meta_title}}</title>
+<script>(function(){try{var s=localStorage.getItem('pa-scheme');if(s){document.documentElement.setAttribute('data-pa-scheme',s);}}catch(e){}})();</script>
+<link rel="preload" href="{{asset "fonts/instrument-sans.woff2"}}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{asset "fonts/instrument-serif-italic.woff2"}}" as="font" type="font/woff2" crossorigin>
+{{#if forums}}<link rel="stylesheet" href="{{forums.style_url}}">{{/if}}
+<link rel="stylesheet" href="{{asset "css/screen.css"}}">
+{{ghost_head}}
+</head>
+<body class="{{body_class}} pa pa-surface-{{#match @custom.surface "Paper"}}paper{{else}}{{#match @custom.surface "Slate"}}slate{{else}}porcelain{{/match}}{{/match}}">
+<a class="pa-skip" href="#main">Skip to content</a>
+<div class="pa-aura" aria-hidden="true"></div>
+{{> "header"}}
+{{{body}}}
+{{> "footer"}}
+{{> "search"}}
+<script src="{{asset "js/parlance.js"}}" defer></script>
+{{ghost_foot}}
+</body>
+</html>

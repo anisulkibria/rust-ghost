@@ -1,0 +1,45 @@
+{{!< default}}
+{{#post}}
+<main id="main" class="rc-main">
+{{#has tag="#service,#area"}}
+<header class="rc-phero">
+    <div class="rc-guides" aria-hidden="true"></div>
+    <div class="rc-wrap rc-phero-in">
+        <div>
+            <p class="rc-k">{{#has tag="#area"}}<span>◎</span>Roofing near you{{else}}<span>§</span>Service{{/has}}</p>
+            <h1 class="rc-display rc-display-md">{{title}}</h1>
+            {{#if custom_excerpt}}<p class="rc-hero-lede">{{custom_excerpt}}</p>{{/if}}
+            <div class="rc-phero-acts"><a class="rc-btn rc-btn-mark rc-btn-lg" href="#estimate">Free estimate {{> "icon" name="arrow" size="18"}}</a>{{#if @custom.phone}}<a class="rc-btn rc-btn-line rc-btn-lg" href="tel:{{@custom.phone}}">{{> "icon" name="phone" size="18"}} {{@custom.phone}}</a>{{/if}}</div>
+            <ul class="rc-proof"><li>{{> "stars" size="14"}}<span><b>{{@custom.rating}}</b> from {{@custom.review_count}} reviews</span></li><li><span>{{@custom.warranty}}</span></li></ul>
+        </div>
+        <figure class="rc-print rc-print-lg">{{#if feature_image}}<img src="{{img_url feature_image size="l"}}" alt="{{title}}">{{else}}<div class="rc-drawing">{{> "elevation"}}</div>{{/if}}<figcaption><span class="rc-mono">Fig. 1</span> {{title}}</figcaption></figure>
+    </div>
+</header>
+<div class="rc-wrap rc-pbody">
+    <article class="rc-content gh-content">{{content}}</article>
+    <aside class="rc-side">
+        <div class="rc-side-card">
+            <span class="rc-mono">Work order</span>
+            <b>Get a free {{title}} estimate</b>
+            <p>Written, line-item and fixed — usually by the next business day.</p>
+            <a class="rc-btn rc-btn-mark rc-btn-block" href="#estimate">Start my estimate</a>
+            {{#if @custom.phone}}<a class="rc-btn rc-btn-line rc-btn-block" href="tel:{{@custom.phone}}">{{> "icon" name="phone" size="17"}} {{@custom.phone}}</a>{{/if}}
+            <ul class="rc-side-list"><li>{{@custom.warranty}}</li><li>Licensed {{@custom.license_number}}</li><li>Insurance claims handled</li></ul>
+        </div>
+    </aside>
+</div>
+{{#get "pages" filter="tag:hash-service+id:-{{id}}" limit="3" order="published_at asc"}}{{#if pages}}
+<section class="rc-sec rc-wrap"><header class="rc-sec-head"><p class="rc-k"><span>+</span>Also from our crews</p><h2 class="rc-h2">More <em>services.</em></h2></header><div class="rc-svcs">{{#foreach pages}}{{> "service-card" num=@number}}{{/foreach}}</div></section>
+{{/if}}{{/get}}
+{{else}}
+<article class="rc-article">
+{{#match @page.show_title_and_feature_image}}
+<header class="rc-narrow rc-article-head"><h1 class="rc-h1">{{title}}</h1>{{#if custom_excerpt}}<p class="rc-lede">{{custom_excerpt}}</p>{{/if}}</header>
+{{#if feature_image}}<figure class="rc-wrap rc-article-img"><img src="{{img_url feature_image size="l"}}" alt="{{title}}"></figure>{{/if}}
+{{/match}}
+<div class="rc-content gh-content">{{content}}</div>
+</article>
+{{/has}}
+{{> "estimate"}}
+</main>
+{{/post}}

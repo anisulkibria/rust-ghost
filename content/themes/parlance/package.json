@@ -1,0 +1,24 @@
+{
+    "name": "parlance",
+    "description": "A premium discussion-board theme for Tools → Forums & Discussion Boards: a search-first home with live board stats, trending conversations, category tiles, a rich latest feed and contributor leaderboard, and a complete redesign of every forum screen — boards, topics, threads, profiles, search and the composer — in light, dark or system mode.",
+    "version": "1.0.0",
+    "engines": { "ghost": ">=5.0.0" },
+    "license": "MIT",
+    "author": { "name": "Vuuut", "email": "themes@vuuut.com", "url": "https://vuuut.com" },
+    "keywords": ["vuuut", "vuuut-theme", "ghost-theme", "forum", "forums", "community", "discussion", "q-and-a"],
+    "config": {
+        "posts_per_page": 9,
+        "image_sizes": { "xs": { "width": 160 }, "s": { "width": 400 }, "m": { "width": 720 }, "l": { "width": 1200 }, "xl": { "width": 2000 } },
+        "card_assets": true,
+        "custom": {
+            "color_scheme": { "type": "select", "options": ["System", "Light", "Dark"], "default": "System", "description": "System follows each visitor's device." },
+            "surface": { "type": "select", "options": ["Porcelain", "Paper", "Slate"], "default": "Porcelain", "description": "The tone of the page behind the cards." },
+            "hero_title": { "type": "text", "default": "Where good questions", "group": "homepage", "description": "The first line of the homepage headline." },
+            "hero_emphasis": { "type": "text", "default": "find great answers.", "group": "homepage", "description": "The second line, set in italic accent." },
+            "show_trending": { "type": "boolean", "default": true, "group": "homepage", "description": "The most active conversations, as a bento of cards." },
+            "show_leaderboard": { "type": "boolean", "default": true, "group": "homepage", "description": "Top contributors beside the latest topics." },
+            "show_posts": { "type": "boolean", "default": true, "group": "homepage", "description": "Blog posts at the foot of the homepage." },
+            "posts_label": { "type": "text", "default": "From the team", "group": "homepage" }
+        }
+    }
+}

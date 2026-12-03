@@ -1,0 +1,30 @@
+<section class="rc-estimate" id="estimate">
+    <div class="rc-wrap rc-estimate-in">
+        <div class="rc-estimate-copy">
+            <p class="rc-k"><span>✦</span>Free · No obligation · 24-hour response</p>
+            <h2 class="rc-h2">Get your roof looked at <em>by tomorrow.</em></h2>
+            <p class="rc-estimate-lede">A licensed inspector walks your roof, photographs every problem and gives you a written, line-item estimate — usually the next business day.</p>
+            <ol class="rc-checks">
+                <li>Drone and hands-on inspection, with a photo report you keep</li>
+                <li>A fixed written price — no surprise change orders</li>
+                <li>We meet your insurance adjuster on site</li>
+            </ol>
+            {{#if @custom.phone}}<a class="rc-bigphone" href="tel:{{@custom.phone}}"><small class="rc-mono">Rather talk? A real person answers</small>{{@custom.phone}}</a>{{/if}}
+            {{#if @custom.hours}}<p class="rc-hours rc-mono">{{@custom.hours}}</p>{{/if}}
+        </div>
+        <div class="rc-quote">
+            <div class="rc-quote-head"><b>Request your free estimate</b><span class="rc-mono">Form E-1 · under a minute</span></div>
+            {{#get "forms" filter="name:'{{@custom.quote_form}}'" limit="1"}}
+                {{#if forms}}{{#foreach forms}}<div class="rc-quote-form">{{{embed}}}</div>{{/foreach}}
+                {{else}}
+                <div class="rc-quote-fallback">
+                    <p>Tell us where you are and what's going on — a project manager calls you back within the hour during business hours.</p>
+                    {{#if @custom.phone}}<a class="rc-btn rc-btn-mark rc-btn-lg rc-btn-block" href="tel:{{@custom.phone}}">{{> "icon" name="phone" size="18"}} Call {{@custom.phone}}</a>{{/if}}
+                    {{#if @site.members_enabled}}<a class="rc-btn rc-btn-line rc-btn-block" href="#/portal/signup">Ask for a call back</a>{{/if}}
+                </div>
+                {{/if}}
+            {{/get}}
+            <p class="rc-quote-foot rc-mono">Licensed {{@custom.license_number}} · Fully insured · Never sold</p>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,43 @@
+<footer class="pa-foot">
+    <div class="pa-foot-glow" aria-hidden="true"></div>
+    <div class="pa-wrap">
+        <section class="pa-foot-band">
+            <div class="pa-foot-pitch">
+                <p class="pa-eyebrow">{{#if forums}}{{#if forums.online_count}}<span class="pa-pulse" aria-hidden="true"></span>{{forums.online_count}} online now{{else}}The conversation is open{{/if}}{{else}}{{@site.title}}{{/if}}</p>
+                <h2 class="pa-foot-title">Every good answer<em>started as a question.</em></h2>
+            </div>
+            <div class="pa-foot-acts">
+                {{#if forums}}<a class="pa-btn pa-btn-lg" href="{{forums.new_url}}">{{> "icon" name="plus" size="18"}} Start a topic</a>{{/if}}
+                {{#if @site.members_enabled}}{{#unless @member}}<a class="pa-btn pa-btn-lg pa-btn-ghost" href="#/portal/signup" data-portal="signup">Join free</a>{{/unless}}{{/if}}
+            </div>
+        </section>
+
+        <div class="pa-foot-grid">
+            <div class="pa-foot-brand">
+                <a class="pa-logo" href="{{@site.url}}">{{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">{{else}}<span class="pa-mark" aria-hidden="true"><i></i><i></i></span><span class="pa-logo-name">{{@site.title}}</span>{{/if}}</a>
+                <p>{{#if @site.description}}{{@site.description}}{{else}}A place to ask, answer and think out loud together.{{/if}}</p>
+                {{#if forums}}
+                <dl class="pa-foot-stats">
+                    <div><dt>Topics</dt><dd>{{forums.stats.topics_label}}</dd></div>
+                    <div><dt>Replies</dt><dd>{{forums.stats.posts_label}}</dd></div>
+                    <div><dt>Members</dt><dd>{{forums.stats.members_label}}</dd></div>
+                </dl>
+                {{/if}}
+            </div>
+            {{#if forums}}
+            <nav class="pa-foot-col" aria-label="Forums"><b>Discuss</b><a href="{{forums.url}}">Categories</a><a href="{{forums.latest_url}}">Latest</a><a href="{{forums.top_url}}">Top topics</a><a href="{{forums.unanswered_url}}">Unanswered</a><a href="{{forums.members_url}}">Members</a></nav>
+            {{/if}}
+            <nav class="pa-foot-col" aria-label="Site"><b>{{@site.title}}</b>{{#foreach @site.navigation}}<a href="{{url absolute="true"}}">{{label}}</a>{{/foreach}}</nav>
+            <nav class="pa-foot-col" aria-label="More"><b>More</b>{{#foreach @site.secondary_navigation}}<a href="{{url absolute="true"}}">{{label}}</a>{{/foreach}}{{#if @site.members_enabled}}{{#if @member}}<a href="#/portal/account">Your account</a>{{else}}<a href="#/portal/signin" data-portal="signin">Sign in</a>{{/if}}{{/if}}{{#if forums}}<a href="{{forums.rss_url}}">RSS feed</a>{{/if}}</nav>
+        </div>
+    </div>
+    <div class="pa-foot-word" aria-hidden="true">{{@site.title}}</div>
+    <div class="pa-wrap pa-foot-base">
+        <span>© {{date format="YYYY"}} {{@site.title}} · Conversations worth keeping</span>
+        <div class="pa-foot-tools">
+            {{#if forums}}<a class="pa-iconbtn" href="{{forums.rss_url}}" aria-label="RSS feed">{{> "icon" name="rss" size="17"}}</a>{{/if}}
+            <button class="pa-iconbtn" type="button" data-pa-scheme-toggle aria-label="Switch light or dark"><span class="pa-sun">{{> "icon" name="sun" size="17"}}</span><span class="pa-moon">{{> "icon" name="moon" size="17"}}</span></button>
+            <a class="pa-top" href="#main" data-pa-top>Back to top <span aria-hidden="true">↑</span></a>
+        </div>
+    </div>
+</footer>

@@ -1,0 +1,2 @@
+{{!< default}}
+<main id="main" class="tp-main"><section class="tp-wrap tp-error"><p class="tp-error-code">{{statusCode}}<sup>°</sup></p><h1 class="tp-h1">{{message}}</h1><p class="tp-lede">This page isn't at the right temperature. Let's get you back to comfortable.</p><div class="tp-row"><a class="tp-btn tp-btn-live" href="{{@site.url}}">Back home</a>{{#if @custom.phone}}<a class="tp-btn tp-btn-ghost" href="tel:{{@custom.phone}}">{{> "icon" name="phone" size="17"}} {{@custom.phone}}</a>{{/if}}</div></section></main>

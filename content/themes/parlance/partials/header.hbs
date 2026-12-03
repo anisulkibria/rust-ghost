@@ -1,0 +1,35 @@
+<header class="pa-head" data-pa-head>
+    <div class="pa-wrap pa-head-in">
+        <a class="pa-logo" href="{{@site.url}}">
+            {{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">
+            {{else}}<span class="pa-mark" aria-hidden="true"><i></i><i></i></span><span class="pa-logo-name">{{@site.title}}</span>{{/if}}
+        </a>
+        <nav class="pa-nav" aria-label="Main">
+            {{navigation}}
+        </nav>
+        <div class="pa-head-end">
+            <button class="pa-searchpill" type="button" data-pa-search-open aria-label="Search">
+                {{> "icon" name="search" size="16"}}<span>Search</span><kbd>⌘K</kbd>
+            </button>
+            <button class="pa-iconbtn" type="button" data-pa-scheme-toggle aria-label="Switch light or dark">
+                <span class="pa-sun">{{> "icon" name="sun"}}</span><span class="pa-moon">{{> "icon" name="moon"}}</span>
+            </button>
+            {{#if forums}}<a class="pa-btn pa-btn-sm pa-hide-s pa-head-new" href="{{forums.new_url}}">{{> "icon" name="plus" size="16"}} New topic</a>{{/if}}
+            {{#if @site.members_enabled}}
+                {{#if @member}}<a class="pa-iconbtn pa-hide-s pa-head-acct" href="{{#if forums}}{{forums.notifications_url}}{{else}}#/portal/account{{/if}}" aria-label="Notifications">{{> "icon" name="bell"}}</a>
+                {{else}}<a class="pa-link pa-hide-s pa-head-acct" href="#/portal/signin" data-portal="signin">Sign in</a>{{/if}}
+            {{/if}}
+            <button class="pa-iconbtn pa-burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="pa-menu" data-pa-burger>{{> "icon" name="menu" size="20"}}</button>
+        </div>
+    </div>
+</header>
+<dialog class="pa-drawer" id="pa-menu" aria-label="Site menu" data-pa-drawer>
+    <button class="pa-iconbtn pa-drawer-close" type="button" aria-label="Close" data-pa-drawer-close>{{> "icon" name="close" size="22"}}</button>
+    <nav aria-label="Main">
+        {{#foreach @site.navigation}}<a href="{{url absolute="true"}}">{{label}}</a>{{/foreach}}
+    </nav>
+    <div class="pa-drawer-actions">
+        {{#if forums}}<a class="pa-btn" href="{{forums.new_url}}">{{> "icon" name="plus" size="16"}} New topic</a>{{/if}}
+        {{#if @site.members_enabled}}{{#if @member}}<a class="pa-btn pa-btn-ghost" href="#/portal/account">Account</a>{{else}}<a class="pa-btn pa-btn-ghost" href="#/portal/signup">Join</a><a class="pa-link" href="#/portal/signin">Sign in</a>{{/if}}{{/if}}
+    </div>
+</dialog>

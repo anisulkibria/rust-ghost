@@ -1,0 +1,22 @@
+<header class="tp-head" data-tp-head>
+    <div class="tp-wrap tp-head-in">
+        <a class="tp-logo" href="{{@site.url}}">
+            {{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">
+            {{else}}<span class="tp-mark" aria-hidden="true"><i class="tp-mark-c"></i><i class="tp-mark-w"></i></span><span>{{@site.title}}</span>{{/if}}
+        </a>
+        <nav class="tp-nav" aria-label="Main">{{navigation}}</nav>
+        <div class="tp-head-end">
+            {{#if @custom.phone}}<a class="tp-phone" href="tel:{{@custom.phone}}"><span class="tp-phone-ic">{{> "icon" name="phone" size="17"}}</span><span><small>Available 24/7</small>{{@custom.phone}}</span></a>{{/if}}
+            <a class="tp-btn tp-btn-primary tp-hide-s" href="#book">{{> "icon" name="calendar" size="17"}} Book service</a>
+            <button class="tp-iconbtn tp-burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="tp-menu" data-tp-burger>{{> "icon" name="menu" size="22"}}</button>
+        </div>
+    </div>
+</header>
+<dialog class="tp-drawer" id="tp-menu" aria-label="Site menu" data-tp-drawer>
+    <button class="tp-iconbtn tp-drawer-close" type="button" aria-label="Close" data-tp-drawer-close>{{> "icon" name="close" size="24"}}</button>
+    <nav aria-label="Main">{{navigation}}</nav>
+    <div class="tp-drawer-acts">
+        <a class="tp-btn tp-btn-primary" href="#book" data-tp-drawer-close>{{> "icon" name="calendar" size="17"}} Book service</a>
+        {{#if @custom.phone}}<a class="tp-btn tp-btn-soft" href="tel:{{@custom.phone}}">{{> "icon" name="phone" size="17"}} {{@custom.phone}}</a>{{/if}}
+    </div>
+</dialog>

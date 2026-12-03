@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="{{@site.locale}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{meta_title}}</title>
+<link rel="preload" href="{{asset "fonts/newsreader-roman.woff2"}}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{asset "fonts/familjen-grotesk.woff2"}}" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Newsreader"; font-style: normal; font-weight: 200 800; font-display: swap; src: url("{{asset "fonts/newsreader-roman.woff2"}}") format("woff2"); }
+@font-face { font-family: "Newsreader"; font-style: italic; font-weight: 200 800; font-display: swap; src: url("{{asset "fonts/newsreader-italic.woff2"}}") format("woff2"); }
+@font-face { font-family: "Familjen Grotesk"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("{{asset "fonts/familjen-grotesk.woff2"}}") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("{{asset "fonts/jetbrains-mono.woff2"}}") format("woff2"); }
+</style>
+<link rel="stylesheet" href="{{asset "css/screen.css"}}">
+{{ghost_head}}
+</head>
+<body class="{{body_class}} rc">
+<a class="rc-skip" href="#main">Skip to content</a>
+{{#if @custom.storm_alert}}<div class="rc-alert" role="status"><div class="rc-wrap rc-alert-in"><span class="rc-alert-tag">{{> "icon" name="hail" size="16"}} Advisory</span><span class="rc-alert-msg">{{@custom.storm_alert}}</span><a href="#estimate">Book a free inspection {{> "icon" name="arrow" size="14"}}</a></div></div>{{/if}}
+{{> "header"}}
+{{{body}}}
+{{> "footer"}}
+{{> "mobile-bar"}}
+<script src="{{asset "js/ridgecap.js"}}" defer></script>
+{{ghost_foot}}
+</body>
+</html>

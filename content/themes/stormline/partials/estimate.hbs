@@ -1,0 +1,32 @@
+<section class="rc-estimate" id="estimate">
+    <div class="rc-wrap rc-estimate-in">
+        <div class="rc-estimate-copy">
+            <p class="rc-kicker">Free · No obligation · 24-hour response</p>
+            <h2 class="rc-h2 rc-on-dark">Get your roof looked at <em>by tomorrow.</em></h2>
+            <p class="rc-estimate-lede">A licensed inspector walks your roof, photographs every problem and gives you a written, line-item estimate — usually the next business day.</p>
+            <ul class="rc-checks">
+                <li>{{> "icon" name="check" size="18"}} Drone and hands-on inspection with photo report</li>
+                <li>{{> "icon" name="check" size="18"}} Fixed written price — no surprise change orders</li>
+                <li>{{> "icon" name="check" size="18"}} We meet your insurance adjuster on site</li>
+            </ul>
+            <div class="rc-estimate-contact">
+                {{#if @custom.phone}}<a class="rc-bigphone" href="tel:{{@custom.phone}}"><span>{{> "icon" name="phone" size="22"}}</span><span><small>Rather talk? Call us</small>{{@custom.phone}}</span></a>{{/if}}
+                {{#if @custom.hours}}<p class="rc-hours">{{> "icon" name="clock" size="16"}} {{@custom.hours}}</p>{{/if}}
+            </div>
+        </div>
+        <div class="rc-quote">
+            <div class="rc-quote-head"><span class="rc-quote-badge">{{> "icon" name="file" size="18"}}</span><div><b>Request your free estimate</b><small>Takes under a minute</small></div></div>
+            {{#get "forms" filter="name:'{{@custom.quote_form}}'" limit="1"}}
+                {{#if forms}}{{#foreach forms}}<div class="rc-quote-form">{{{embed}}}</div>{{/foreach}}
+                {{else}}
+                <div class="rc-quote-fallback">
+                    <p>Tell us where you are and what's going on — a project manager calls you back within the hour during business hours.</p>
+                    {{#if @custom.phone}}<a class="rc-btn rc-btn-copper rc-btn-lg rc-btn-block" href="tel:{{@custom.phone}}">{{> "icon" name="phone" size="18"}} Call {{@custom.phone}}</a>{{/if}}
+                    {{#if @site.members_enabled}}<a class="rc-btn rc-btn-line rc-btn-block" href="#/portal/signup">Ask for a call back</a>{{/if}}
+                </div>
+                {{/if}}
+            {{/get}}
+            <p class="rc-quote-foot">{{> "icon" name="shield" size="15"}} Licensed {{@custom.license_number}} · Fully insured · Your details are never sold.</p>
+        </div>
+    </div>
+</section>

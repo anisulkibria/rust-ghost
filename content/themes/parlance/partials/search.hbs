@@ -1,0 +1,22 @@
+<dialog class="pa-search" data-pa-search aria-label="Search">
+    <form class="pa-search-box" method="get" action="{{#if forums}}{{forums.search_url}}{{else}}{{@site.url}}{{/if}}" role="search">
+        {{> "icon" name="search" size="20"}}
+        <input type="search" name="q" placeholder="{{#if forums}}Search every topic and reply…{{else}}Search…{{/if}}" aria-label="Search" autocomplete="off" data-pa-search-input>
+        <kbd data-pa-search-close>esc</kbd>
+    </form>
+    {{#if forums}}
+    <div class="pa-search-hints">
+        <p class="pa-eyebrow">Jump to</p>
+        <div class="pa-search-links">
+            <a href="{{forums.latest_url}}">{{> "icon" name="clock"}} Latest topics</a>
+            <a href="{{forums.top_url}}">{{> "icon" name="flame"}} Top this month</a>
+            <a href="{{forums.unanswered_url}}">{{> "icon" name="question"}} Unanswered</a>
+            <a href="{{forums.new_url}}">{{> "icon" name="plus"}} Start a topic</a>
+        </div>
+        {{#get "forum_tags" limit="10"}}{{#if forum_tags}}
+        <p class="pa-eyebrow">Popular tags</p>
+        <div class="pa-tagcloud">{{#foreach forum_tags}}<a class="pa-tag" href="{{url}}">{{tag}}</a>{{/foreach}}</div>
+        {{/if}}{{/get}}
+    </div>
+    {{/if}}
+</dialog>

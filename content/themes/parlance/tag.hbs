@@ -1,0 +1,5 @@
+{{!< default}}
+<main id="main" class="pa-main">
+{{#tag}}<header class="pa-wrap pa-page-head"><p class="pa-eyebrow">Tag</p><h1 class="pa-h1">{{name}}</h1>{{#if description}}<p class="pa-lede">{{description}}</p>{{/if}}</header>{{/tag}}
+<section class="pa-wrap pa-block pa-block-top"><div class="pa-posts">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>{{> "pager"}}</section>
+</main>

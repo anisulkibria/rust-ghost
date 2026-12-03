@@ -1,0 +1,20 @@
+{
+ "vuuut": {
+  "theme": "parlance",
+  "title": "Forums",
+  "description": "A sample discussion board: categories, forums, topics with replies, solved answers, tags and members.",
+  "tools": [
+   "forums"
+  ],
+  "theme_settings": {}
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1795000000000,
+    "version": "6.0.0"
+   },
+   "data": {}
+  }
+ ]
+}

@@ -3926,8 +3926,55 @@ a.dr-tile:hover { border-color: var(--outline); }
 .vb-start-card { display: flex; gap: 14px; align-items: flex-start; }
 .vb-start-body { flex: 1; min-width: 0; }
 .vb-start-body p { margin: 2px 0 12px; }
-.vb-import { margin-top: 12px; }
-.vb-import-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+/* Import a layout file: a drop zone, the Elementor extras folded away. */
+.vb-import { margin-top: 4px; padding: 22px; }
+.vb-import-head { display: flex; gap: 14px; align-items: flex-start; }
+.vb-import-head p { margin: 2px 0 0; }
+.vb-drop { position: relative; display: grid; justify-items: center; gap: 6px; margin-top: 18px; padding: 30px 20px 24px; border: 1.5px dashed var(--outline-variant); border-radius: 20px; background: color-mix(in srgb, var(--primary) 3%, transparent); text-align: center; cursor: pointer; transition: border-color .2s var(--ease), background .2s var(--ease); }
+.vb-drop:hover, .vb-drop:focus-within { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 7%, transparent); }
+.vb-drop-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.vb-drop-ic { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 6px; border-radius: 16px; background: var(--purple-bg, var(--secondary-container)); color: var(--on-secondary-container); transition: transform .3s var(--ease); }
+.vb-drop-ic svg { width: 24px; height: 24px; fill: currentColor; }
+.vb-drop:hover .vb-drop-ic { transform: translateY(-3px); }
+.vb-drop-ready { display: none; }
+.vb-drop:has(.vb-drop-input:valid) { border-style: solid; border-color: #2e9e5b; background: color-mix(in srgb, #2e9e5b 7%, transparent); }
+.vb-drop:has(.vb-drop-input:valid) .vb-drop-idle { display: none; }
+.vb-drop:has(.vb-drop-input:valid) .vb-drop-ready { display: inline; }
+.vb-drop:has(.vb-drop-input:valid) .vb-drop-ic { background: color-mix(in srgb, #2e9e5b 16%, transparent); color: #1f7a43; }
+.vb-drop-formats { display: flex; gap: 6px; margin-top: 8px; }
+.vb-drop-formats .chip { height: 22px; font-size: 12px; background: color-mix(in srgb, var(--on-surface) 7%, transparent); }
+.vb-extras { margin-top: 14px; border: 1px solid var(--glass-stroke); border-radius: 16px; }
+.vb-extras > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 12px 16px; cursor: pointer; list-style: none; font-weight: 600; }
+.vb-extras > summary::-webkit-details-marker { display: none; }
+.vb-extras > summary::before { content: ""; align-self: center; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.8px 1.8px 0; transform: rotate(-45deg); transition: transform .2s var(--ease); margin-right: 4px; }
+.vb-extras[open] > summary::before { transform: rotate(45deg); }
+.vb-extras > summary .muted { font-weight: 400; font-size: 13px; }
+.vb-extras-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; padding: 4px 16px 16px; }
+.vb-extra { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.vb-extra .muted { font-size: 13px; margin-bottom: 4px; }
+.vb-extra .vb-import-file { flex: none; max-width: none; }
+.vb-import-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; }
+.vb-import-foot .muted { font-size: 13px; }
+/* Layouts shipped in installed themes (themes/<theme>/builder/*.json). */
+.vb-tl-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.vb-tl-head .muted { font-size: 12.5px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.vb-tl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.vb-tl-card { display: flex; flex-direction: column; margin: 0; overflow: hidden; border: 1px solid var(--glass-stroke); border-radius: 22px; background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-edge); transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
+.vb-tl-card:hover { transform: translateY(-2px); box-shadow: var(--glass-shadow-lift, var(--glass-shadow)), inset 0 1px 0 var(--glass-edge); }
+.vb-tl-art { --tc: hsl(var(--h, 330) 55% 46%); position: relative; display: flex; gap: 14px; align-items: stretch; height: 112px; padding: 16px; background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 18%, transparent), color-mix(in srgb, var(--tc) 4%, transparent)); border-bottom: 1px solid var(--glass-stroke); }
+.vb-tl-mono { display: grid; place-items: center; flex: none; width: 56px; border-radius: 16px; background: linear-gradient(160deg, color-mix(in srgb, var(--tc) 80%, #fff), var(--tc)); color: #fff; font-size: 26px; font-weight: 700; letter-spacing: -.02em; box-shadow: 0 8px 18px -10px var(--tc), inset 0 1px 0 rgba(255,255,255,.3); }
+.vb-tl-bands { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 12px; background: color-mix(in srgb, var(--surface, #fff) 78%, transparent); box-shadow: inset 0 0 0 1px var(--glass-stroke); }
+.vb-tl-bands i { flex: 1; border-radius: 3px; background: color-mix(in srgb, var(--on-surface) calc(6% + var(--b) * 1%), transparent); }
+.vb-tl-bands i:first-child { flex: 2.4; background: color-mix(in srgb, var(--tc) 30%, transparent); }
+.vb-tl-bands i:nth-child(4) { background: color-mix(in srgb, var(--tc) 22%, transparent); }
+.vb-tl-bands i:nth-child(3n) { background: color-mix(in srgb, var(--on-surface) 16%, transparent); }
+.vb-tl-body { display: flex; flex-direction: column; gap: 3px; padding: 14px 16px 6px; flex: 1; }
+.vb-tl-theme { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--on-surface-variant); }
+.vb-tl-theme .chip { height: 20px; padding: 0 8px; font-size: 11px; letter-spacing: 0; text-transform: none; }
+.vb-tl-title { font-size: 16px; font-weight: 600; }
+.vb-tl-meta { font-size: 13px; color: var(--on-surface-variant); }
+.vb-tl-go { align-self: flex-start; margin: 10px 16px 16px; }
+.vb-tl-empty code { font-size: 12.5px; }
 .vb-import-file { flex: 1 1 260px; min-width: 0; max-width: 420px; box-sizing: border-box; padding: 4px; border: 1px solid var(--outline-variant, GrayText); border-radius: 12px; font: inherit; font-size: 14px; color: inherit; }
 .vb-import-file::file-selector-button { margin-inline-end: 10px; padding: 7px 12px; border: 0; border-radius: 8px; background: color-mix(in srgb, currentColor 9%, transparent); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .vb-import-file::file-selector-button:hover { background: color-mix(in srgb, currentColor 15%, transparent); }
@@ -5678,3 +5725,20 @@ details.pm-about > summary::-webkit-details-marker { display: none; }
   .sp-settings-grid, .sp-canned-grid { grid-template-columns: 1fr; }
   .sp-hint { display: none; }
 }
+
+/* Dashboard: the tools. A "Needs you" row names the tool it came from in a
+   small label before its count, since the rows now come from a dozen tools
+   and the icon alone is not always enough. The business tiles are links into
+   their tool, carrying the tool's icon in the corner. */
+.dash-tool { font-size: 12px; color: var(--on-surface-variant); white-space: nowrap; margin-right: 4px; }
+@media (max-width: 599px) { .dash-tool { display: none; } }
+.dash-tiles { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.dash-tile { position: relative; display: block; color: inherit; text-decoration: none; border-radius: 26px; }
+.dash-tile:hover { text-decoration: none; }
+.dash-tile .tile { height: 100%; box-sizing: border-box; }
+.dash-tile:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.dash-tile-ic.ic { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px;
+  border-radius: 10px; display: grid; place-items: center; pointer-events: none; z-index: 1; }
+.dash-tile-ic.ic svg.i { width: 17px; height: 17px; }
+.dash .dash-tiles .tile .value { font-size: 28px; }
+.dash-tile .tile .label { padding-right: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

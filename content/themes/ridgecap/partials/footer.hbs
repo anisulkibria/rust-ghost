@@ -1,0 +1,35 @@
+<footer class="rc-foot">
+    <div class="rc-wrap">
+        <div class="rc-foot-grid">
+            <div class="rc-foot-brand">
+                <a class="rc-logo" href="{{@site.url}}">{{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">{{else}}{{> "mark"}}<span>{{@site.title}}</span>{{/if}}</a>
+                <p>{{#if @site.description}}{{@site.description}}{{else}}Licensed, insured roofing for homes and businesses.{{/if}}</p>
+            </div>
+            <div class="rc-foot-col">
+                <b class="rc-mono">Services</b>
+                {{#get "pages" filter="tag:hash-service" limit="6" order="published_at asc"}}{{#foreach pages}}<a href="{{url}}">{{title}}</a>{{/foreach}}{{/get}}
+            </div>
+            <div class="rc-foot-col">
+                <b class="rc-mono">Areas</b>
+                {{#get "pages" filter="tag:hash-area" limit="6" order="title asc"}}{{#foreach pages}}<a href="{{url}}">{{title}}</a>{{/foreach}}{{/get}}
+            </div>
+            <div class="rc-foot-col rc-foot-contact">
+                <b class="rc-mono">Office</b>
+                {{#if @custom.phone}}<a class="rc-foot-phone" href="tel:{{@custom.phone}}">{{@custom.phone}}</a>{{/if}}
+                {{#if @custom.address}}<span>{{@custom.address}}</span>{{/if}}
+                {{#if @custom.hours}}<span>{{@custom.hours}}</span>{{/if}}
+            </div>
+        </div>
+        <div class="rc-tblock" aria-label="Credentials">
+            <div class="rc-tblock-name"><small>Contractor</small><b>{{@site.title}}</b></div>
+            <div><small>License</small><b>{{@custom.license_number}}</b></div>
+            <div><small>Warranty</small><b>{{@custom.warranty}}</b></div>
+            <div><small>Rated</small><b>{{@custom.rating}} / 5 · {{@custom.review_count}}</b></div>
+            <div><small>Sheet</small><b>© {{date format="YYYY"}}</b></div>
+        </div>
+        <div class="rc-foot-base">
+            <span>All rights reserved. Fully insured.</span>
+            <nav aria-label="Footer">{{navigation type="secondary"}}</nav>
+        </div>
+    </div>
+</footer>

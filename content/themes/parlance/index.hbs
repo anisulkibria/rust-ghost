@@ -1,0 +1,5 @@
+{{!< default}}
+<main id="main" class="pa-main">
+<header class="pa-wrap pa-page-head"><p class="pa-eyebrow">{{@site.title}}</p><h1 class="pa-h1">{{#if @custom.posts_label}}{{@custom.posts_label}}{{else}}Journal{{/if}}</h1></header>
+<section class="pa-wrap pa-block pa-block-top"><div class="pa-posts">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>{{> "pager"}}</section>
+</main>

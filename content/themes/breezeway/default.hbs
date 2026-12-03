@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="{{@site.locale}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{meta_title}}</title>
+<link rel="preload" href="{{asset "fonts/bricolage-grotesque.woff2"}}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{asset "fonts/manrope.woff2"}}" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Bricolage Grotesque"; font-style: normal; font-weight: 200 800; font-stretch: 75% 100%; font-display: swap; src: url("{{asset "fonts/bricolage-grotesque.woff2"}}") format("woff2"); }
+@font-face { font-family: "Manrope"; font-style: normal; font-weight: 200 800; font-display: swap; src: url("{{asset "fonts/manrope.woff2"}}") format("woff2"); }
+</style>
+<link rel="stylesheet" href="{{asset "css/screen.css"}}">
+{{ghost_head}}
+</head>
+<body class="{{body_class}} tp" data-tp-mode="cool">
+<a class="tp-skip" href="#main">Skip to content</a>
+{{#if @custom.emergency_banner}}<div class="tp-emerg"><div class="tp-wrap tp-emerg-in"><span class="tp-emerg-dot" aria-hidden="true"></span><span>{{@custom.emergency_banner}}</span>{{#if @custom.phone}}<a href="tel:{{@custom.phone}}">{{> "icon" name="phone" size="15"}} {{@custom.phone}}</a>{{/if}}</div></div>{{/if}}
+{{> "header"}}
+{{{body}}}
+{{> "footer"}}
+<div class="tp-mbar" aria-label="Quick contact">{{#if @custom.phone}}<a href="tel:{{@custom.phone}}">{{> "icon" name="phone" size="18"}} Call</a>{{/if}}<a class="tp-mbar-cta" href="#book">{{> "icon" name="calendar" size="18"}} Book service</a></div>
+<script src="{{asset "js/tempra.js"}}" defer></script>
+{{ghost_foot}}
+</body>
+</html>

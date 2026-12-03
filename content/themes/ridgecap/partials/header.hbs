@@ -1,0 +1,22 @@
+<header class="rc-head" data-rc-head>
+    <div class="rc-wrap rc-head-in">
+        <a class="rc-logo" href="{{@site.url}}">
+            {{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">
+            {{else}}{{> "mark"}}<span>{{@site.title}}</span>{{/if}}
+        </a>
+        <nav class="rc-nav" aria-label="Main">{{navigation}}</nav>
+        <div class="rc-head-end">
+            {{#if @custom.phone}}<a class="rc-phone" href="tel:{{@custom.phone}}"><small>24/7</small><span>{{@custom.phone}}</span></a>{{/if}}
+            <a class="rc-btn rc-btn-mark rc-hide-s" href="#estimate">Free estimate</a>
+            <button class="rc-iconbtn rc-burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="rc-menu" data-rc-burger>{{> "icon" name="menu" size="22"}}</button>
+        </div>
+    </div>
+</header>
+<dialog class="rc-drawer" id="rc-menu" aria-label="Site menu" data-rc-drawer>
+    <div class="rc-drawer-top"><span class="rc-mono">Index</span><button class="rc-iconbtn" type="button" aria-label="Close" data-rc-drawer-close>{{> "icon" name="close" size="24"}}</button></div>
+    <nav aria-label="Main">{{navigation}}</nav>
+    <div class="rc-drawer-acts">
+        <a class="rc-btn rc-btn-mark" href="#estimate" data-rc-drawer-close>Get a free estimate</a>
+        {{#if @custom.phone}}<a class="rc-btn rc-btn-line" href="tel:{{@custom.phone}}">{{> "icon" name="phone" size="17"}} {{@custom.phone}}</a>{{/if}}
+    </div>
+</dialog>

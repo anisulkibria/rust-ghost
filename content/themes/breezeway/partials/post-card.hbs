@@ -1,0 +1,5 @@
+<article class="tp-post {{post_class}}">
+    <a class="tp-post-link" href="{{url}}" aria-label="{{title}}"></a>
+    <div class="tp-post-img">{{#if feature_image}}<img src="{{img_url feature_image size="m"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}" loading="lazy">{{else}}<span class="tp-post-blank">{{> "icon" name="thermo" size="34"}}</span>{{/if}}</div>
+    <div class="tp-post-body">{{#if primary_tag}}<span class="tp-tag">{{primary_tag.name}}</span>{{/if}}<h3>{{title}}</h3><p>{{excerpt words="22"}}</p><span class="tp-post-meta">{{date format="MMM D, YYYY"}} · {{reading_time}}</span></div>
+</article>

@@ -1,0 +1,14 @@
+<footer class="tp-foot">
+    <div class="tp-wrap tp-foot-grid">
+        <div class="tp-foot-brand">
+            <a class="tp-logo" href="{{@site.url}}">{{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">{{else}}<span class="tp-mark" aria-hidden="true"><i class="tp-mark-c"></i><i class="tp-mark-w"></i></span><span>{{@site.title}}</span>{{/if}}</a>
+            <p>{{#if @site.description}}{{@site.description}}{{else}}Heating, cooling and indoor air quality.{{/if}}</p>
+            {{#if @custom.phone}}<a class="tp-foot-phone" href="tel:{{@custom.phone}}">{{> "icon" name="phone" size="20"}} {{@custom.phone}}</a>{{/if}}
+            <div class="tp-foot-badges"><span>{{> "stars" size="13"}} {{@custom.rating}} · {{@custom.review_count}} reviews</span><span>{{> "icon" name="shield" size="15"}} Lic. {{@custom.license_number}}</span></div>
+        </div>
+        <div class="tp-foot-col"><b>Services</b>{{#get "pages" filter="tag:hash-service" limit="7" order="published_at asc"}}{{#foreach pages}}<a href="{{url}}">{{title}}</a>{{/foreach}}{{/get}}</div>
+        <div class="tp-foot-col"><b>Areas</b>{{#get "pages" filter="tag:hash-area" limit="7" order="title asc"}}{{#foreach pages}}<a href="{{url}}">{{title}}</a>{{/foreach}}{{/get}}</div>
+        <div class="tp-foot-col"><b>Visit</b>{{#if @custom.address}}<span>{{> "icon" name="pin" size="16"}} {{@custom.address}}</span>{{/if}}{{#if @custom.hours}}<span>{{> "icon" name="clock" size="16"}} {{@custom.hours}}</span>{{/if}}<nav aria-label="Footer">{{navigation type="secondary"}}</nav></div>
+    </div>
+    <div class="tp-wrap tp-foot-base"><span>© {{date format="YYYY"}} {{@site.title}}</span><span class="tp-foot-temp" aria-hidden="true"><i></i>Cool &amp; warm, all year</span></div>
+</footer>

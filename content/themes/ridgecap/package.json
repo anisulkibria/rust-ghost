@@ -1,0 +1,32 @@
+{
+    "name": "ridgecap",
+    "description": "A premium theme for US roofing contractors, drawn like a set of architectural drawings: drafting paper, ink rules and a red-pencil accent. An animated front-elevation hero with a work-order instant estimate, a title-block trust bar, a blueprint roof-layer explainer, a materials spec table, before-and-after slider, financing calculator, insurance-claim help, reviews, service-area pages and a quote form from Tools → Forms.",
+    "version": "1.0.0",
+    "engines": { "ghost": ">=5.0.0" },
+    "license": "MIT",
+    "author": { "name": "Vuuut", "email": "themes@vuuut.com", "url": "https://vuuut.com" },
+    "keywords": ["vuuut", "vuuut-theme", "ghost-theme", "roofing", "roofer", "contractor", "home-services", "local-business"],
+    "config": {
+        "posts_per_page": 9,
+        "image_sizes": { "xs": { "width": 160 }, "s": { "width": 400 }, "m": { "width": 800 }, "l": { "width": 1400 }, "xl": { "width": 2200 } },
+        "card_assets": true,
+        "custom": {
+            "phone": { "type": "text", "default": "(512) 555-0142", "description": "Shown in the header, the mobile call bar and every estimate panel." },
+            "hero_title": { "type": "text", "default": "Built to take the storm.", "group": "homepage" },
+            "hero_image": { "type": "image", "group": "homepage", "description": "A wide photo of a finished roof. Framed in a gable on the homepage." },
+            "storm_alert": { "type": "text", "default": "", "description": "Optional ribbon across the top, e.g. 'Hail reported in Travis County — free storm inspections this week.' Leave empty to hide." },
+            "rating": { "type": "text", "default": "4.9", "description": "Your average review score." },
+            "review_count": { "type": "text", "default": "1,280", "description": "How many reviews that average comes from." },
+            "years_in_business": { "type": "text", "default": "27" },
+            "roofs_installed": { "type": "text", "default": "6,400" },
+            "license_number": { "type": "text", "default": "TX RC-48219", "description": "Contractor license number, shown in the trust bar and footer." },
+            "warranty": { "type": "text", "default": "Lifetime workmanship warranty" },
+            "quote_form": { "type": "text", "default": "Free estimate", "description": "The name of a form in Tools → Forms to embed as the quote request. Without one, the estimate panel offers a call button instead." },
+            "financing_apr": { "type": "text", "default": "7.99", "description": "APR used by the financing calculator, in percent." },
+            "hours": { "type": "text", "default": "Mon–Sat 7am–7pm · 24/7 emergency tarping" },
+            "address": { "type": "text", "default": "2100 S Lamar Blvd, Austin, TX 78704" },
+            "before_image": { "type": "image", "group": "homepage", "description": "Before photo for the before-and-after slider." },
+            "after_image": { "type": "image", "group": "homepage", "description": "After photo for the before-and-after slider." }
+        }
+    }
+}

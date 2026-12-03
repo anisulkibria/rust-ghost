@@ -1,0 +1,29 @@
+<section class="tp-book" id="book">
+    <div class="tp-wrap tp-book-in">
+        <div class="tp-book-copy">
+            <p class="tp-idx"><span>●</span>Book service</p>
+            <h2 class="tp-h2">Comfortable again <span class="tp-live-text">by tonight.</span></h2>
+            <p class="tp-book-lede"><span data-tp-countdown data-cutoff="{{@custom.same_day_cutoff}}">Book before the cutoff for same-day service.</span> You'll get a text when your technician is on the way, with their photo and live arrival time.</p>
+            <ol class="tp-book-steps">
+                <li><b>Tell us what's wrong</b><small>Takes under a minute</small></li>
+                <li><b>Pick a 2-hour window</b><small>Evenings and Saturdays too</small></li>
+                <li><b>Upfront price on arrival</b><small>Approve before any work starts</small></li>
+            </ol>
+            {{#if @custom.phone}}<a class="tp-callcard" href="tel:{{@custom.phone}}"><small class="tp-mono"><i class="tp-led tp-led-ok"></i>A real person answers 24/7</small><span>{{@custom.phone}}</span></a>{{/if}}
+        </div>
+        <div class="tp-book-card">
+            <div class="tp-book-head"><b>Request service</b><span class="tp-mono">Replies in minutes</span></div>
+            {{#get "forms" filter="name:'{{@custom.quote_form}}'" limit="1"}}
+                {{#if forms}}{{#foreach forms}}<div class="tp-book-form">{{{embed}}}</div>{{/foreach}}
+                {{else}}
+                    {{#get "services" limit="4"}}{{#if services}}
+                    <div class="tp-book-svcs">{{#foreach services}}<a href="{{book_url}}"><span><b>{{name}}</b><small>{{duration}}{{#if price_label}} · {{price_label}}{{/if}}</small></span>{{> "icon" name="arrow" size="17"}}</a>{{/foreach}}</div>
+                    {{else}}
+                    <div class="tp-book-fallback"><p>Call and we'll book you into the next available window — usually today.</p>{{#if @custom.phone}}<a class="tp-btn tp-btn-live tp-btn-lg tp-btn-block" href="tel:{{@custom.phone}}">{{> "icon" name="phone" size="18"}} Call {{@custom.phone}}</a>{{/if}}</div>
+                    {{/if}}{{/get}}
+                {{/if}}
+            {{/get}}
+            <p class="tp-book-foot tp-mono">Licensed {{@custom.license_number}} · Background-checked technicians</p>
+        </div>
+    </div>
+</section>

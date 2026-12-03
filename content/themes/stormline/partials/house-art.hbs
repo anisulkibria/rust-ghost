@@ -1,0 +1,33 @@
+<svg class="rc-house{{#if worn}} is-worn{{/if}}" viewBox="0 0 600 520" preserveAspectRatio="xMidYMid slice" role="img" aria-label="{{#if worn}}A house with a worn, patched roof{{else}}A house with a new roof{{/if}}">
+    <defs>
+        <linearGradient id="rch-sky{{#if worn}}w{{/if}}" x1="0" y1="0" x2="0" y2="1">
+            {{#if worn}}<stop offset="0" stop-color="#5d6670"/><stop offset="1" stop-color="#9aa3aa"/>{{else}}<stop offset="0" stop-color="#f3b36b"/><stop offset=".45" stop-color="#f6cf9c"/><stop offset="1" stop-color="#cfe0e8"/>{{/if}}
+        </linearGradient>
+        <pattern id="rch-sh{{#if worn}}w{{/if}}" width="28" height="15" patternUnits="userSpaceOnUse">
+            <rect width="28" height="15" fill="{{#if worn}}#5b5550{{else}}#2e3640{{/if}}"/>
+            <path d="M0 14.5h28M14 0v7.5M0 7.5h28M7 7.5V15M21 7.5V15" stroke="{{#if worn}}#463f3a{{else}}#232a32{{/if}}" stroke-width="1.3"/>
+        </pattern>
+        <linearGradient id="rch-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4efe7"/><stop offset="1" stop-color="#e4dccf"/></linearGradient>
+        <linearGradient id="rch-win" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe3b0"/><stop offset="1" stop-color="#e9a45c"/></linearGradient>
+    </defs>
+    <rect width="600" height="520" fill="url(#rch-sky{{#if worn}}w{{/if}})"/>
+    {{#unless worn}}<circle cx="470" cy="120" r="46" fill="#fff4dc" opacity=".85"/>{{/unless}}
+    <path d="M0 360c60-30 110-40 170-26s90 10 140-6 120-30 170-14 90 30 120 30v176H0z" fill="{{#if worn}}#6d7a6c{{else}}#9fb896{{/if}}" opacity=".7"/>
+    <g fill="{{#if worn}}#4d5a4d{{else}}#5d7a5a{{/if}}"><ellipse cx="62" cy="352" rx="44" ry="70"/><ellipse cx="548" cy="356" rx="40" ry="62"/><ellipse cx="510" cy="372" rx="30" ry="46"/></g>
+    <rect x="92" y="268" width="330" height="170" fill="url(#rch-wall)"/>
+    <rect x="422" y="318" width="120" height="120" fill="#ece5d9"/>
+    <path d="M410 318h144l-20-44H430z" fill="url(#rch-sh{{#if worn}}w{{/if}})"/>
+    <rect x="438" y="350" width="88" height="88" rx="3" fill="#d8cfc0"/><path d="M438 372h88M438 394h88M438 416h88" stroke="#c6bcab" stroke-width="2"/>
+    <rect x="318" y="158" width="30" height="70" fill="#8a5a44"/><rect x="312" y="152" width="42" height="10" fill="#6f4535"/>
+    <path d="M62 278 257 140l195 138z" fill="url(#rch-sh{{#if worn}}w{{/if}})"/>
+    <path d="M62 278 257 140l195 138" fill="none" stroke="{{#if worn}}#3d3733{{else}}#1b2026{{/if}}" stroke-width="8" stroke-linejoin="round"/>
+    {{#if worn}}
+    <g><path d="M170 210h46v22h-46z" fill="#8e8070"/><path d="M262 238h40v18h-40z" fill="#9a8b79"/><path d="M200 246l70-40 60 30-60 34z" fill="#2f6fb0" opacity=".92"/><path d="M200 246l70-40 60 30" fill="none" stroke="#1f4f80" stroke-width="2"/><path d="M340 250h30v16h-30z" fill="#8e8070"/></g>
+    {{/if}}
+    <rect x="128" y="306" width="62" height="58" rx="3" fill="url(#rch-win)"/><path d="M159 306v58M128 335h62" stroke="#f4efe7" stroke-width="4"/>
+    <rect x="324" y="306" width="62" height="58" rx="3" fill="url(#rch-win)"/><path d="M355 306v58M324 335h62" stroke="#f4efe7" stroke-width="4"/>
+    <rect x="226" y="330" width="62" height="108" rx="3" fill="#3a4a5c"/><circle cx="276" cy="388" r="3.5" fill="#d9b26a"/>
+    <rect x="218" y="438" width="78" height="10" fill="#cfc6b6"/>
+    <path d="M0 448h600v72H0z" fill="{{#if worn}}#5e6b5d{{else}}#7f9d72{{/if}}"/>
+    <path d="M232 448h50l40 72H190z" fill="#d9d1c3"/>
+</svg>

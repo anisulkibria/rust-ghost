@@ -1,0 +1,142 @@
+{{!< default}}
+<main id="main" class="pa-main pa-home">
+{{#if forums}}
+<section class="pa-hero">
+    <div class="pa-hero-bg" aria-hidden="true"><i class="pa-orb pa-orb-1"></i><i class="pa-orb pa-orb-2"></i><i class="pa-orb pa-orb-3"></i><span class="pa-grain"></span></div>
+    <div class="pa-wrap pa-hero-in">
+        <div class="pa-hero-copy">
+            <p class="pa-live-pill"><span class="pa-pulse" aria-hidden="true"></span>{{#if forums.online_count}}{{forums.online_count}} {{#match forums.online_count 1}}person{{else}}people{{/match}} here now{{else}}{{forums.stats.posts_30d}} replies this month{{/if}}<span class="pa-live-sep" aria-hidden="true"></span><a href="{{forums.latest_url}}">See what's new {{> "icon" name="arrow" size="13"}}</a></p>
+            <h1 class="pa-display pa-hero-title">{{#if @custom.hero_title}}{{@custom.hero_title}}{{else}}{{forums.title}}{{/if}}<em>{{@custom.hero_emphasis}}</em></h1>
+            <p class="pa-lede">{{#if forums.intro}}{{forums.intro}}{{else}}{{@site.description}}{{/if}}</p>
+            <form class="pa-hero-search" method="get" action="{{forums.search_url}}" role="search">
+                {{> "icon" name="search" size="20"}}
+                <input type="search" name="q" placeholder="Search {{forums.stats.topics_label}} topics and {{forums.stats.posts_label}} replies…" aria-label="Search the forums">
+                <kbd class="pa-hide-s" aria-hidden="true">/</kbd>
+                <button class="pa-btn" type="submit">Search</button>
+            </form>
+            <div class="pa-quick">
+                <a href="{{forums.latest_url}}">{{> "icon" name="clock" size="15"}} Latest</a>
+                <a href="{{forums.top_url}}">{{> "icon" name="flame" size="15"}} Top</a>
+                <a href="{{forums.unanswered_url}}">{{> "icon" name="question" size="15"}} Unanswered</a>
+                {{#get "forum_tags" limit="3"}}{{#foreach forum_tags}}<a href="{{url}}">#{{tag}}</a>{{/foreach}}{{/get}}
+            </div>
+            {{#get "forum_members" limit="5"}}{{#if forum_members}}
+            <div class="pa-proof"><div class="pa-stack">{{#foreach forum_members}}{{> "avatar" person=this size="sm"}}{{/foreach}}</div><p><b>{{@root.forums.stats.members_label}} members</b> already talking — {{@root.forums.stats.posts_30d}} replies in the last 30 days.</p></div>
+            {{/if}}{{/get}}
+        </div>
+        <div class="pa-pb-wrap">
+            <span class="pa-pb-ghost pa-pb-ghost-1" aria-hidden="true"></span><span class="pa-pb-ghost pa-pb-ghost-2" aria-hidden="true"></span>
+            <aside class="pa-pulseboard" aria-label="The board right now">
+                <div class="pa-pb-head"><span class="pa-eyebrow"><span class="pa-pulse" aria-hidden="true"></span>Right now</span><a href="{{forums.latest_url}}" class="pa-link">Live feed {{> "icon" name="arrow" size="14"}}</a></div>
+                <ol class="pa-pb-feed">
+                    {{#get "forum_topics" limit="4"}}{{#foreach forum_topics}}
+                    <li style="--d:{{@index}}"><a href="{{last_url}}">{{#if last}}{{> "avatar" person=last size="sm"}}{{else}}{{> "avatar" person=author size="sm"}}{{/if}}<span><b>{{#if last}}{{last.name}}{{else}}{{author.name}}{{/if}}</b> {{#if replies}}replied in{{else}}started{{/if}} <em>{{title}}</em><small><i class="pa-t-{{forum.tint}}"></i>{{forum.name}} · {{last_ago}}</small></span></a></li>
+                    {{/foreach}}{{/get}}
+                </ol>
+                <dl class="pa-pb-stats">
+                    <div><dt>Topics</dt><dd>{{forums.stats.topics_label}}</dd></div>
+                    <div><dt>Replies</dt><dd>{{forums.stats.posts_label}}</dd></div>
+                    <div><dt>Members</dt><dd>{{forums.stats.members_label}}</dd></div>
+                </dl>
+            </aside>
+        </div>
+    </div>
+</section>
+
+{{#if @custom.show_trending}}
+{{#get "forum_topics" order="top" limit="5" filter="announcement:false"}}{{#if forum_topics}}
+<section class="pa-wrap pa-block">
+    <div class="pa-block-head"><div><p class="pa-eyebrow">{{> "icon" name="flame" size="14"}} Trending</p><h2 class="pa-h2">The conversations everyone's in</h2></div><a class="pa-link" href="{{@root.forums.top_url}}">See all top topics {{> "icon" name="arrow" size="14"}}</a></div>
+    <div class="pa-bento">{{#foreach forum_topics}}{{#if @first}}{{> "topic-card" big=true}}{{else}}{{> "topic-card"}}{{/if}}{{/foreach}}</div>
+</section>
+{{/if}}{{/get}}
+{{/if}}
+
+{{#get "forum_categories" limit="all"}}{{#if forum_categories}}
+<section class="pa-wrap pa-block">
+    <div class="pa-block-head"><div><p class="pa-eyebrow">{{> "icon" name="layers" size="14"}} Categories</p><h2 class="pa-h2">Find your corner</h2></div><a class="pa-link" href="{{@root.forums.url}}">All categories {{> "icon" name="arrow" size="14"}}</a></div>
+    <div class="pa-cats">
+    {{#foreach forum_categories}}
+        <article class="pa-cat pa-t-{{tint}}">
+            <header class="pa-cat-head">
+                <span class="pa-glyph">{{#if icon}}{{icon}}{{else}}{{> "icon" name="layers" size="20"}}{{/if}}</span>
+                <div><h3><a href="{{url}}">{{name}}</a></h3>{{#if description}}<p>{{description}}</p>{{/if}}</div>
+                <span class="pa-cat-count"><b>{{topics}}</b> topics</span>
+            </header>
+            <ul class="pa-cat-forums">
+                {{#foreach forums limit="4"}}
+                <li><a href="{{url}}"><span class="pa-glyph pa-glyph-sm pa-t-{{tint}}">{{glyph}}</span><span class="pa-cat-f"><b>{{name}}</b>{{#if last}}<small>{{last.title}} · {{last.ago}}</small>{{else}}<small>{{description}}</small>{{/if}}</span><span class="pa-cat-n">{{topics}}</span></a></li>
+                {{/foreach}}
+            </ul>
+        </article>
+    {{/foreach}}
+    </div>
+</section>
+{{/if}}{{/get}}
+
+<section class="pa-wrap pa-block pa-split">
+    <div class="pa-split-main">
+        <div class="pa-block-head"><div><p class="pa-eyebrow">{{> "icon" name="clock" size="14"}} Latest</p><h2 class="pa-h2">Fresh off the board</h2></div>
+            <div class="pa-seg" role="tablist" aria-label="Filter latest topics" data-pa-seg>
+                <button type="button" class="on" data-filter="all">All</button><button type="button" data-filter="unanswered">Unanswered</button><button type="button" data-filter="solved">Solved</button>
+            </div>
+        </div>
+        {{#get "forum_topics" limit="10" filter="announcement:false"}}
+        <div class="pa-list" data-pa-list>{{#foreach forum_topics}}{{> "topic-row"}}{{/foreach}}<p class="pa-list-empty" hidden>Nothing here yet.</p></div>
+        {{/get}}
+        <a class="pa-btn pa-btn-ghost pa-more" href="{{forums.latest_url}}">Browse every topic {{> "icon" name="arrow" size="16"}}</a>
+    </div>
+    <aside class="pa-split-side">
+        <div class="pa-cta">
+            <span class="pa-cta-ic">{{> "icon" name="spark" size="22"}}</span>
+            <h3>Got something to ask?</h3>
+            <p>Questions, ideas, show-and-tell — someone here has been there.</p>
+            <a class="pa-btn" href="{{forums.new_url}}">{{> "icon" name="plus" size="16"}} Start a topic</a>
+        </div>
+        {{#if @custom.show_leaderboard}}
+        {{#get "forum_members" limit="6"}}{{#if forum_members}}
+        <section class="pa-panel">
+            <h3 class="pa-panel-title">{{> "icon" name="trophy" size="16"}} Top contributors</h3>
+            <ol class="pa-leaders">
+            {{#foreach forum_members}}
+                <li><a href="{{url}}"><span class="pa-rank">{{@number}}</span>{{> "avatar" person=this size="sm"}}<span class="pa-leader-who"><b>{{name}}{{#if online}} <i class="pa-dot" title="Online"></i>{{/if}}</b><small>{{#if title}}{{title}}{{else}}{{posts}} posts{{/if}}</small></span><span class="pa-leader-n">{{> "icon" name="heart" size="13"}}{{likes}}</span></a></li>
+            {{/foreach}}
+            </ol>
+            <a class="pa-link" href="{{@root.forums.members_url}}">All members {{> "icon" name="arrow" size="14"}}</a>
+        </section>
+        {{/if}}{{/get}}
+        {{/if}}
+        {{#get "forum_tags" limit="16"}}{{#if forum_tags}}
+        <section class="pa-panel">
+            <h3 class="pa-panel-title">{{> "icon" name="hash" size="16"}} Popular tags</h3>
+            <div class="pa-tagcloud">{{#foreach forum_tags}}<a class="pa-tag" href="{{url}}">{{tag}}<small>{{count}}</small></a>{{/foreach}}</div>
+        </section>
+        {{/if}}{{/get}}
+        {{#if forums.guidelines}}
+        <section class="pa-panel pa-guide"><h3 class="pa-panel-title">{{> "icon" name="users" size="16"}} House rules</h3><p>{{forums.guidelines}}</p></section>
+        {{/if}}
+    </aside>
+</section>
+{{else}}
+<section class="pa-hero">
+    <div class="pa-wrap pa-hero-in pa-hero-solo">
+        <div class="pa-hero-copy">
+            <h1 class="pa-display">{{@site.title}}<em>{{@custom.hero_emphasis}}</em></h1>
+            <p class="pa-lede">{{@site.description}}</p>
+            <p class="pa-note">Switch on Tools → Forums &amp; Discussion Boards and this homepage fills with the board: trending topics, categories, the latest feed and top contributors.</p>
+        </div>
+    </div>
+</section>
+{{/if}}
+
+{{#if @custom.show_posts}}
+{{#get "posts" limit="3" include="tags,authors"}}{{#if posts}}
+<section class="pa-wrap pa-block">
+    <div class="pa-block-head"><div><p class="pa-eyebrow">{{> "icon" name="megaphone" size="14"}} Journal</p><h2 class="pa-h2">{{#if @custom.posts_label}}{{@custom.posts_label}}{{else}}From the team{{/if}}</h2></div></div>
+    <div class="pa-posts">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+</section>
+{{/if}}{{/get}}
+{{/if}}
+
+
+</main>

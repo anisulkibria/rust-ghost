@@ -1,0 +1,5 @@
+<figure class="rc-review">
+    {{> "stars" size="16"}}
+    <blockquote>“{{#if custom_excerpt}}{{custom_excerpt}}{{else}}{{excerpt words="40"}}{{/if}}”</blockquote>
+    <figcaption><span class="rc-review-av">{{title}}</span><span><b>{{title}}</b>{{#if primary_tag}}{{#match primary_tag.slug "!=" "hash-review"}}<small>{{primary_tag.name}}</small>{{/match}}{{/if}}<small>Verified customer · {{date format="MMM YYYY"}}</small></span></figcaption>
+</figure>

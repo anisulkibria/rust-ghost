@@ -302,6 +302,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/builder/new/", post(builder::builder_new))
         .route("/builder/open/", get(builder::builder_open))
         .route("/builder/theme/", get(builder::theme_page))
+        .route("/builder/theme-layout/", post(builder::builder_theme_layout))
         .route("/builder/import/", post(builder::builder_import).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::builder::elementor::MAX_IMPORT_BODY)))
         .route("/builder/{id}/export/", get(builder::builder_export))
         .route("/builder/templates/", get(builder::templates_page))
