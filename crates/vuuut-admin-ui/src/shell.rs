@@ -150,6 +150,11 @@ pub(crate) fn icon(name: &str) -> &'static str {
         "lock" => r#"<path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2z"/>"#,
         "share" => r#"<path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/>"#,
         "layout" => r#"<path d="M3 5v14h18V5H3zm16 2v3H5V7h14zM5 12h5v5H5v-5zm7 5v-5h7v5h-7z"/>"#,
+        // Material Symbols "view_carousel": one card in front with the
+        // edges of its neighbours either side — Slider & Carousel.
+        "carousel" => r#"<path d="M2 6h4v11H2V6zm5 13h10V4H7v15zM18 6h4v11h-4V6z"/>"#,
+        // a grid with a header row
+        "table" => r#"<path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v3h14V5H5zm0 5v4h6v-4H5zm8 0v4h6v-4h-6zm-8 6v3h6v-3H5zm8 0v3h6v-3h-6z"/>"#,
         // a panel open on the right, and the same panel closed
         "panel-hide" => r#"<path d="M3 3h18c1.1 0 2 .9 2 2v14c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2V5c0-1.1.9-2 2-2zm11 2v14h7V5h-7z"/>"#,
         "panel-show" => r#"<path d="M3 3h18c1.1 0 2 .9 2 2v14c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2V5c0-1.1.9-2 2-2zm0 2v14h18V5H3zm11 1.5 1.4-1.4L20.9 12l-5.5 5.5-1.4-1.4 4.1-4.1-4.1-4.5z"/>"#,
@@ -199,7 +204,7 @@ pub(crate) fn svg_stroke(name: &str) -> String {
 /// the largest thing in every admin response and was sent again with each
 /// page; it is now linked, served by [`admin_asset`] from the binary, and
 /// cached behind [`admin_css_hash`].
-pub(crate) const CSS: &str = concat!(include_str!("../assets/admin.css"), include_str!("../assets/unsplash-picker.css"));
+pub(crate) const CSS: &str = concat!(include_str!("../assets/admin.css"), include_str!("../assets/unsplash-picker.css"), include_str!("../assets/media-picker.css"));
 
 /// A short content hash, for an asset's cache-busting query string.
 ///
@@ -248,6 +253,12 @@ pub(crate) const THEME_JS: &str = r#"
   }
 })();
 "#;
+
+/// Sends admin POST forms in the background and patches the page in place,
+/// so a save or an action does not reload the page or leave `?ok=` in the
+/// address. Inline and after the page's markup: it records the server's
+/// version of `.content` before any deferred page script changes it.
+pub(crate) const BOOST_JS: &str = include_str!("../assets/admin-boost.js");
 
 pub(crate) const JS: &str = r#"
 (function () {
@@ -1087,7 +1098,8 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
         // Everything that was a Module is a Tool since 2026-11-21, and the
         // pages still pass their own keys, so all of them light Tools.
         "modules" | "analytics" | "forms" | "media" | "seo" | "languages"
-        | "security" | "memberships" | "newsletters" | "popups" | "cookies" => "tools",
+        | "security" | "memberships" | "newsletters" | "popups" | "cookies" | "sliders"
+        | "maintenance" | "tables" => "tools",
         // Moved to Tools on 2026-11-20: none of the four owns a settings
         // group, which is what separates a module from a tool here. The
         // social screens pass `"tools"` themselves, but the key is mapped as
@@ -1224,7 +1236,7 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
 <div class="rail-foot">
 <div class="who">{who}
 {appearance}
-<a class="icon-btn" href="/ghost/signout/" title="Sign out">{logout}</a></div>
+<form method="post" action="/ghost/signout/" class="inline" data-no-boost><button class="icon-btn" type="submit" title="Sign out" aria-label="Sign out">{logout}</button></form></div>
 </div>
 </aside>"#,
         home = ADMIN_HOME,
@@ -1291,7 +1303,7 @@ pub(crate) fn page_for(title: &str, active: &str, user: Option<&vuuut_core::mode
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23984059'%3E%3Cpath d='M12 2a8 8 0 0 0-8 8v10.6c0 .7.85 1.05 1.35.55l1.9-1.9 2.2 2.2c.3.3.78.3 1.08 0L12 20l1.47 1.45c.3.3.78.3 1.08 0l2.2-2.2 1.9 1.9c.5.5 1.35.15 1.35-.55V10a8 8 0 0 0-8-8z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500..700&family=Roboto+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="{assets}/admin.css?v={css_hash}"></head><body>{shell}<script>{js}</script><script src="{assets}/publishing-workflows.js?v={workflows_hash}" defer></script></body></html>"#,
+<link rel="stylesheet" href="{assets}/admin.css?v={css_hash}"></head><body>{shell}<script>{js}</script><script>{boost}</script><script src="{assets}/publishing-workflows.js?v={workflows_hash}" defer></script></body></html>"#,
         dark = dark,
         theme = theme,
         theme_js = THEME_JS,
@@ -1301,6 +1313,7 @@ pub(crate) fn page_for(title: &str, active: &str, user: Option<&vuuut_core::mode
         workflows_hash = *PUBLISHING_WORKFLOWS_HASH,
         shell = shell,
         js = JS,
+        boost = BOOST_JS,
         assets = ASSETS,
     ))
 }

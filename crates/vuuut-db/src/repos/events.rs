@@ -1,4 +1,4 @@
-//! Event Management & Calendars: calendars, venues, events, ticket types and
+//! Event Management: calendars, venues, events, ticket types and
 //! registrations.
 //!
 //! Every value is bound. Long columns are MEDIUMTEXT on MySQL and are read

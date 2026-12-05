@@ -1,0 +1,157 @@
+{
+ "v": 2,
+ "page": {
+  "bg_colour": "#1b2a3a",
+  "colour": "#ffffff",
+  "font": "dm-sans",
+  "hfont": "playfair",
+  "css": ".vb-page .mx-horizon-form input{background:#ffffff1f;border-color:#ffffff4d;color:#fff;backdrop-filter:blur(8px)}\n.vb-page .mx-horizon-form input::placeholder{color:#ffffffb3}\n.vb-page .mx-horizon .vb-cd-u small{opacity:.85}"
+ },
+ "sections": [
+  {
+   "s": {
+    "layout": "boxed",
+    "stack": "tablet",
+    "min_h": 100,
+    "valign": "center",
+    "width": 860,
+    "pt": 80,
+    "pb": 80,
+    "bg": "image",
+    "bg_image": "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=2400&q=80",
+    "bg_size": "cover",
+    "bg_pos": "center",
+    "kenburns": true,
+    "overlay": "#0b1622",
+    "overlay2": "#1b2a3a",
+    "overlay_opacity": 62,
+    "colour": "#ffffff",
+    "class": "mx-horizon"
+   },
+   "cols": [
+    {
+     "s": {
+      "align": "center"
+     },
+     "items": [
+      {
+       "t": "site-logo",
+       "s": {
+        "height": 34,
+        "align": "center",
+        "show": "auto",
+        "font": "playfair",
+        "fs": 24,
+        "fw": "700"
+       }
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 60,
+        "height_m": 36
+       }
+      },
+      {
+       "t": "heading",
+       "s": {
+        "text": "A new day is almost here",
+        "tag": "h1",
+        "align": "center",
+        "font": "playfair",
+        "size": 80,
+        "size_t": 60,
+        "size_m": 42,
+        "weight": "600",
+        "lh": 11,
+        "colour": "#ffffff",
+        "text_shadow": "soft"
+       }
+      },
+      {
+       "t": "text",
+       "s": {
+        "html": "<p>We are getting ready to open. Join the list and we will send you one email the moment the doors are open — with something special for the first readers.</p>",
+        "align": "center",
+        "size": 19,
+        "size_m": 17,
+        "colour": "#ffffffe0",
+        "font": "dm-sans",
+        "margin": "18 0 0 0",
+        "self_align": "center",
+        "width_mode": "custom",
+        "width_px": 600
+       }
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 30
+       }
+      },
+      {
+       "t": "countdown",
+       "s": {
+        "until": "2027-01-01T09:00",
+        "labels": true,
+        "style": "inline",
+        "show_days": "on",
+        "digit_colour": "#ffffff",
+        "align": "center",
+        "font": "playfair",
+        "expired": "We are open — come in."
+       }
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 30
+       }
+      },
+      {
+       "t": "signup",
+       "s": {
+        "layout": "inline",
+        "placeholder": "Email address",
+        "button": "Keep me posted",
+        "success": "Thank you — talk soon.",
+        "align": "center",
+        "colour": "#f2c48d",
+        "class": "mx-horizon-form"
+       }
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 48
+       }
+      },
+      {
+       "t": "social",
+       "s": {
+        "items": [
+         {
+          "net": "instagram",
+          "href": "https://instagram.com/"
+         },
+         {
+          "net": "x",
+          "href": "https://x.com/"
+         },
+         {
+          "net": "linkedin",
+          "href": "https://linkedin.com/"
+         }
+        ],
+        "size": 20,
+        "colours": "custom",
+        "colour": "#ffffffd9",
+        "align": "center"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

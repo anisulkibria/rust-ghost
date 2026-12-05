@@ -1,0 +1,239 @@
+{
+ "v": 2,
+ "page": {
+  "bg_colour": "#0e3a66",
+  "colour": "#ffffff",
+  "font": "space-grotesk",
+  "hfont": "space-grotesk",
+  "css": ".vb-page .mx-grid{background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px),linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:96px 96px,96px 96px,24px 24px,24px 24px}\n.vb-page .mx-bp-panel{border:1px solid #8fd3ff40;background:#0b2f55cc}\n.vb-page .mx-bp-tag{display:block;width:fit-content;border:1px solid #8fd3ff66;padding:4px 10px}"
+ },
+ "sections": [
+  {
+   "s": {
+    "layout": "boxed",
+    "stack": "tablet",
+    "width": 1180,
+    "gap": 56,
+    "min_h": 100,
+    "valign": "center",
+    "pt": 64,
+    "pb": 64,
+    "bg": "colour",
+    "bg_colour": "#0e3a66",
+    "colour": "#ffffff",
+    "class": "mx-grid"
+   },
+   "cols": [
+    {
+     "s": {
+      "w": 7,
+      "gap": 10
+     },
+     "items": [
+      {
+       "t": "heading",
+       "s": {
+        "text": "STATUS · SCHEDULED MAINTENANCE",
+        "tag": "p",
+        "font": "trispace",
+        "fs": 12,
+        "fw": "600",
+        "ls": 20,
+        "colour": "#8fd3ff",
+        "class": "mx-bp-tag"
+       }
+      },
+      {
+       "t": "heading",
+       "s": {
+        "text": "Rebuilding the engine room.",
+        "tag": "h1",
+        "font": "space-grotesk",
+        "size": 68,
+        "size_t": 54,
+        "size_m": 38,
+        "weight": "700",
+        "lh": 11,
+        "ls": -2,
+        "colour": "#ffffff",
+        "margin": "18 0 0 0"
+       }
+      },
+      {
+       "t": "text",
+       "s": {
+        "html": "<p>We are moving to new infrastructure. The site is offline while the work runs; nothing you have published or saved is affected.</p>",
+        "size": 18,
+        "colour": "#cfe6ff",
+        "font": "space-grotesk",
+        "width_mode": "custom",
+        "width_px": 560
+       }
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 18
+       }
+      },
+      {
+       "t": "heading",
+       "s": {
+        "text": "BACK ONLINE IN",
+        "tag": "p",
+        "font": "trispace",
+        "fs": 12,
+        "fw": "600",
+        "ls": 20,
+        "colour": "#8fd3ff"
+       }
+      },
+      {
+       "t": "countdown",
+       "s": {
+        "until": "2027-01-01T09:00",
+        "labels": true,
+        "style": "boxes",
+        "show_days": "off",
+        "box_bg": "#ffffff10",
+        "digit_colour": "#ffffff",
+        "align": "left",
+        "font": "trispace",
+        "expired": "Systems are coming back up."
+       }
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 18
+       }
+      },
+      {
+       "t": "social",
+       "s": {
+        "items": [
+         {
+          "net": "x",
+          "href": "https://x.com/"
+         },
+         {
+          "net": "github",
+          "href": "https://github.com/"
+         },
+         {
+          "net": "linkedin",
+          "href": "https://linkedin.com/"
+         }
+        ],
+        "size": 18,
+        "colours": "custom",
+        "colour": "#cfe6ff"
+       }
+      }
+     ]
+    },
+    {
+     "s": {
+      "w": 5,
+      "valign": "center"
+     },
+     "items": [
+      {
+       "t": "inner",
+       "s": {
+        "stack": "mobile",
+        "padding": "28 28 28 28",
+        "class": "mx-bp-panel"
+       },
+       "cols": [
+        {
+         "s": {
+          "gap": 16
+         },
+         "items": [
+          {
+           "t": "heading",
+           "s": {
+            "text": "WORK LOG",
+            "tag": "p",
+            "font": "trispace",
+            "fs": 12,
+            "fw": "600",
+            "ls": 20,
+            "colour": "#8fd3ff"
+           }
+          },
+          {
+           "t": "progress",
+           "s": {
+            "items": [
+             {
+              "label": "Database migration",
+              "value": 100,
+              "colour": "#5ee6a8"
+             },
+             {
+              "label": "Media transfer",
+              "value": 84,
+              "colour": "#8fd3ff"
+             },
+             {
+              "label": "Search index rebuild",
+              "value": 41,
+              "colour": "#8fd3ff"
+             },
+             {
+              "label": "Final checks",
+              "value": 6,
+              "colour": "#ffd166"
+             }
+            ],
+            "show_value": true,
+            "height": 6,
+            "track": "#ffffff1a",
+            "font": "trispace",
+            "colour": "#8fd3ff"
+           }
+          },
+          {
+           "t": "divider",
+           "s": {
+            "style": "dashed",
+            "width": 100,
+            "thickness": 1,
+            "colour": "#8fd3ff40",
+            "gap": 8
+           }
+          },
+          {
+           "t": "list",
+           "s": {
+            "icon": "dot",
+            "items": [
+             {
+              "text": "Started 06:00 UTC"
+             },
+             {
+              "text": "Window 4 hours"
+             },
+             {
+              "text": "Updates on our status feed"
+             }
+            ],
+            "icon_colour": "#8fd3ff",
+            "gap": 8,
+            "size": 14,
+            "font": "trispace",
+            "class": "mx-bp-status"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

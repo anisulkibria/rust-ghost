@@ -9,6 +9,25 @@ use super::*;
 
 const ORDERS: &str = "/ghost/ecom/orders/";
 
+/// Select-all and the count above the list's PDF buttons.
+const BULK_JS: &str = r#"<script>
+(function () {
+  var all = document.querySelector('[data-bulk-all]');
+  var note = document.querySelector('[data-bulk-count]');
+  if (!all || !note) return;
+  var boxes = function () { return Array.prototype.slice.call(document.querySelectorAll('input[name=id][form=ec-bulk]')); };
+  var first = note.textContent;
+  function paint() {
+    var n = boxes().filter(function (b) { return b.checked; }).length;
+    note.textContent = n ? (n === 1 ? '1 order selected' : n + ' orders selected') : first;
+    all.checked = n > 0 && n === boxes().length;
+    all.indeterminate = n > 0 && n < boxes().length;
+  }
+  all.addEventListener('change', function () { boxes().forEach(function (b) { b.checked = all.checked; }); paint(); });
+  boxes().forEach(function (b) { b.addEventListener('change', paint); });
+})();
+</script>"#;
+
 const VIEWS: &[(&str, &str)] = &[("all", "All"), ("unfulfilled", "Unfulfilled"), ("unpaid", "Unpaid"), ("open", "Open"), ("archived", "Archived"), ("cancelled", "Cancelled")];
 
 pub(crate) async fn orders_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
@@ -33,7 +52,7 @@ pub(crate) async fn orders_page(State(state): State<AppState>, headers: HeaderMa
             let a = o.address();
             let who = if a.name().is_empty() { o.email.clone() } else { a.name() };
             format!(
-                r#"<tr class="{cls}"><td><a href="{ORDERS}{id}/"><b>#{n}</b></a></td><td>{d}</td><td>{who}</td><td class="ec-num">{t}</td><td>{fin}</td><td>{ful}</td><td>{items}</td><td>{pay}</td></tr>"#,
+                r#"<tr class="{cls}"><td class="ec-check"><input type="checkbox" name="id" value="{id}" form="ec-bulk" aria-label="Select order {n}"></td><td><a href="{ORDERS}{id}/"><b>#{n}</b></a></td><td>{d}</td><td>{who}</td><td class="ec-num">{t}</td><td>{fin}</td><td>{ful}</td><td>{items}</td><td>{pay}</td></tr>"#,
                 cls = if o.is_cancelled() { "ec-cancelled" } else { "" },
                 id = esc(&o.id),
                 n = o.number,
@@ -67,13 +86,16 @@ pub(crate) async fn orders_page(State(state): State<AppState>, headers: HeaderMa
 <form class="ec-filter rise" style="--i:2" method="get" action="{ORDERS}"><input type="hidden" name="view" value="{view}">
 <label class="field" style="margin:0;flex:1"><input type="search" name="q" value="{qv}" placeholder=" " maxlength="100"><span>Search by order number, email, name, product or SKU</span></label>
 <button class="btn tonal" type="submit">{search} Search</button></form>
-<div class="card ec-table-card rise" style="--i:3">{table}</div>{pager}"#,
+<div class="card ec-table-card rise" style="--i:3">{table}</div>{pager}{bulk_js}"#,
         qv = esc(&query),
+        bulk_js = BULK_JS,
         search = svg("search"),
         table = if orders.is_empty() {
             format!(r#"<div class="ec-empty">{}<p><b>No orders here</b></p><p class="muted">Orders from your store appear here as they come in. You can also create one for a customer by hand.</p></div>"#, svg("receipt"))
         } else {
-            format!(r#"<table class="ec-table ec-list"><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th class="ec-num">Total</th><th>Payment</th><th>Fulfillment</th><th>Items</th><th>Method</th></tr></thead><tbody>{rows}</tbody></table>"#)
+            format!(r#"<form id="ec-bulk" method="get" action="{ORDERS}documents.pdf" target="_blank"><input type="hidden" name="view" value="{view}"><input type="hidden" name="q" value="{qv}">
+<div class="ec-bulk-bar"><span class="muted" data-bulk-count>PDFs of every order in this list (up to 200), or tick some.</span><button class="btn text small" type="submit" name="kind" value="invoice">{file} Invoices</button><button class="btn text small" type="submit" name="kind" value="packing-slip">{file} Packing slips</button></div></form>
+<table class="ec-table ec-list"><thead><tr><th class="ec-check"><input type="checkbox" aria-label="Select all orders" data-bulk-all form="ec-bulk-none"></th><th>Order</th><th>Date</th><th>Customer</th><th class="ec-num">Total</th><th>Payment</th><th>Fulfillment</th><th>Items</th><th>Method</th></tr></thead><tbody>{rows}</tbody></table>"#, qv = esc(&query), file = svg("file"))
         },
     );
     ecom_page(
@@ -292,6 +314,7 @@ pub(crate) async fn order_page(State(state): State<AppState>, headers: HeaderMap
         hist = svg("history"),
         downloads = downloads_card(&state, &o, &act).await,
     );
+    let invoice = repo::invoice_for(&state.db, &o.id).await;
     let heading = format!("Order #{}", o.number);
     let body = format!(
         r#"<header class="page-head rise ec-edit-head"><a class="icon-btn" style="transform:rotate(180deg)" href="{ORDERS}" title="Back to orders">{back}</a>
@@ -303,7 +326,14 @@ pub(crate) async fn order_page(State(state): State<AppState>, headers: HeaderMap
         ful = chip_for_fulfillment(&o.fulfillment_status),
         when = date(&o.created_at),
         src = if o.source == "admin" { "the admin" } else { "the online store" },
-        prev = format!(r#"<a class="btn text" href="{act}print/" target="_blank" rel="noopener">{} Packing slip</a>"#, svg("file")),
+        prev = format!(
+            r#"<a class="btn text" href="{act}invoice.pdf" target="_blank" rel="noopener" title="{inv_title}">{f} Invoice</a><a class="btn text" href="{act}packing-slip.pdf" target="_blank" rel="noopener">{f} Packing slip</a>"#,
+            f = svg("file"),
+            inv_title = match &invoice {
+                Some(i) => format!("Invoice {}", esc(&i.number)),
+                None => "Opening it gives this order the next invoice number".to_string(),
+            },
+        ),
         banner = flash_banner(&q),
     );
     page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true).into_response()

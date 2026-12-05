@@ -135,7 +135,24 @@ pub async fn store(
     // Bounded so a very long name cannot push the stored path past the length
     // the media manager's metadata key allows.
     let stem: String = stem.chars().take(60).collect();
-    let name = format!("{stem}-{}.{ext}", vuuut_core::ids::random_hex(4));
+
+    // Safe SVG: an SVG is rebuilt from an allowlist before anything is
+    // written, whichever family it arrived as — see `vuuut_core::svg`. A file
+    // that cannot be cleaned is refused, not stored as it was.
+    let cleaned_svg = if ext.eq_ignore_ascii_case("svg") {
+        match vuuut_core::svg::sanitize(data) {
+            Ok(c) => {
+                if c.removed > 0 {
+                    tracing::info!("upload: removed {} unsafe part(s) from an SVG", c.removed);
+                }
+                Some(c.bytes)
+            }
+            Err(refusal) => return Err(Refused::new(StatusCode::UNSUPPORTED_MEDIA_TYPE, refusal.message())),
+        }
+    } else {
+        None
+    };
+    let data: &[u8] = cleaned_svg.as_deref().unwrap_or(data);
 
     // Settings → Images. Off by default, so an upload is stored exactly as it
     // arrived until somebody switches this on. On, an image is scaled to the
@@ -150,7 +167,7 @@ pub async fn store(
             let bytes = data.to_vec();
             let ext = ext.to_string();
             tokio::task::spawn_blocking(move || {
-                crate::image_optimize::optimize(&bytes, &ext, &settings).map(|o| o.bytes)
+                crate::image_optimize::optimize(&bytes, &ext, &settings).map(|o| (o.bytes, o.extension))
             })
             .await
             .ok()
@@ -162,7 +179,14 @@ pub async fn store(
         None
     };
     let original = data;
-    let data: &[u8] = optimized.as_deref().unwrap_or(data);
+    // Converted to WebP, the file is named — and published — as what it now
+    // is, not as what was uploaded.
+    let (data, ext, content_type): (&[u8], &str, &str) = match &optimized {
+        Some((bytes, out_ext)) if *out_ext != ext && *out_ext == "webp" => (bytes, "webp", "image/webp"),
+        Some((bytes, _)) => (bytes, ext.as_str(), content_type),
+        None => (data, ext.as_str(), content_type),
+    };
+    let name = format!("{stem}-{}.{ext}", vuuut_core::ids::random_hex(4));
 
     if let Err(e) = tokio::fs::write(dir.join(&name), data).await {
         tracing::error!("upload: could not write {}: {e}", dir.join(&name).display());

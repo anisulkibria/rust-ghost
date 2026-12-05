@@ -105,16 +105,16 @@ async fn the_community_renders_through_porchlight() {
     assert!(home.contains("Founders Circle") && home.contains("Private"), "private groups are listed (as Vuuut lists them), marked private");
 
     // The community pages, inside the theme's frame.
-    let feed = page(&state, "/community/").await;
-    assert!(feed.contains(r#"class="app pl"#) && feed.contains(r#"class="rail-item on" href="/community/""#), "the frame, with Feed current");
+    let feed = page(&state, "/network/").await;
+    assert!(feed.contains(r#"class="app pl"#) && feed.contains(r#"class="rail-item on" href="/network/""#), "the frame, with Feed current");
     assert!(feed.contains(r#"<div class="vc pl-vc">"#) && feed.contains("vc-post"), "Vuuut's feed inside it");
     assert!(feed.contains(r#"class="tabbar""#) && feed.contains("rail-join"), "the phone tab bar and the join card");
-    let members = page(&state, "/community/members/").await;
+    let members = page(&state, "/network/members/").await;
     assert!(members.contains(r#"data-section="members""#) && members.contains("vc-person"), "members");
-    let profile = page(&state, "/community/members/maya/").await;
+    let profile = page(&state, "/network/members/maya/").await;
     assert!(profile.contains("vc-profile") && profile.contains("Maya Chen"), "a profile");
-    assert!(page(&state, "/community/groups/").await.contains("vc-group-card"), "groups");
-    assert!(page(&state, "/community/groups/photography-club/").await.contains("Photography Club"), "a group");
+    assert!(page(&state, "/network/groups/").await.contains("vc-group-card"), "groups");
+    assert!(page(&state, "/network/groups/photography-club/").await.contains("Photography Club"), "a group");
 
     // Members-only: the homepage shows nothing from inside.
     state.settings.set(&state.db, vuuut_core::community::SETTING_VISIBILITY, &serde_json::json!("members")).await.unwrap();

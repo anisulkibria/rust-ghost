@@ -216,6 +216,17 @@ body.vbe { margin: 0; font: 14px/1.45 var(--vbe-font); color: var(--vbe-ink); ba
 .vbe dialog.unsplash .u-head { background: var(--vbe-panel); }
 .vbe dialog.unsplash .u-searchbox input { background: #fff; }
 .vbe dialog.unsplash .u-insert { color: #201a1b; font-size: 13px; font-weight: 600; }
+.vbe dialog.vmp {
+  --sc-lowest: var(--vbe-panel); --sc-low: var(--vbe-panel-2); --on-surface: var(--vbe-ink);
+  --on-surface-variant: var(--vbe-ink-2); --outline-variant: var(--vbe-line); --primary: var(--vbe-primary);
+  --ease: var(--vbe-ease); --dur: .2s; --glass-strong: var(--vbe-panel); --glass-stroke: var(--vbe-line);
+  --glass-hover: var(--vbe-panel-2); --glass-blur: none; --display: inherit;
+  --glass-shadow-lift: 0 30px 80px -20px rgb(32 26 27 / .45);
+  --secondary-container: var(--vbe-panel-2); --on-secondary-container: var(--vbe-ink);
+}
+.vbe dialog.vmp .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 0; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; background: var(--vbe-panel-2); color: var(--vbe-ink); }
+.vbe dialog.vmp .btn.text { background: none; color: var(--vbe-primary); }
+.vbe dialog.vmp .btn:disabled { opacity: .5; cursor: default; }
 .vbe-kbd { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 13px; }
 .vbe-kbd kbd { font: 12px var(--vbe-mono); padding: 2px 6px; border-radius: 6px; background: var(--vbe-panel-2); border: 1px solid var(--vbe-line-2); white-space: nowrap; }
 

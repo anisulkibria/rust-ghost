@@ -27,6 +27,10 @@ pub struct Optimized {
     pub height: u32,
     pub resized: bool,
     pub stripped: bool,
+    /// What the bytes are now: `jpg`, `png` or `webp`. Differs from the
+    /// upload's own extension when it was converted to WebP, and then the
+    /// stored file name must change with it.
+    pub extension: &'static str,
 }
 
 /// The same bounds the on-demand resizer decodes under. A 200 MB "PNG" that
@@ -49,7 +53,12 @@ pub fn optimize(bytes: &[u8], extension: &str, settings: &ImageSettings) -> Opti
     if !settings.optimize || !rules::optimizable(extension) {
         return None;
     }
-    let is_jpeg = matches!(extension.to_ascii_lowercase().as_str(), "jpg" | "jpeg");
+    let source = extension.to_ascii_lowercase();
+    // An animated WebP would be flattened to its first frame.
+    if source == "webp" && rules::webp_is_animated(bytes) {
+        return None;
+    }
+    let is_jpeg = matches!(source.as_str(), "jpg" | "jpeg");
     let had_metadata = is_jpeg && rules::jpeg_has_metadata(bytes);
 
     let mut reader = ImageReader::new(Cursor::new(bytes)).with_guessed_format().ok()?;
@@ -72,6 +81,30 @@ pub fn optimize(bytes: &[u8], extension: &str, settings: &ImageSettings) -> Opti
         image = image.resize_exact(w, h, image::imageops::FilterType::Lanczos3);
     }
 
+    let resized = target.is_some();
+    let stripped = settings.strip_metadata && had_metadata;
+    let (width, height) = (image.width(), image.height());
+
+    if rules::becomes_webp(&source, settings) {
+        if let Some(out) = encode_webp(&image, source == "png", settings.jpeg_quality) {
+            // A conversion is kept when it is smaller than what was uploaded
+            // — then it also carries out any resize and strip that was asked
+            // for. A WebP upload follows the ordinary rule.
+            let keep = if source == "webp" {
+                rules::worth_keeping(bytes.len(), out.len(), resized, stripped)
+            } else {
+                out.len() < bytes.len()
+            };
+            if keep {
+                return Some(Optimized { bytes: out, width, height, resized, stripped, extension: "webp" });
+            }
+        }
+        if source == "webp" {
+            return None;
+        }
+        // Not smaller as WebP: the ordinary JPEG/PNG treatment below.
+    }
+
     let mut out = Vec::new();
     if is_jpeg {
         // JPEG has no alpha; flattening here rather than letting the encoder
@@ -88,16 +121,37 @@ pub fn optimize(bytes: &[u8], extension: &str, settings: &ImageSettings) -> Opti
         image.write_with_encoder(encoder).ok()?;
     }
 
-    let resized = target.is_some();
     // A re-encode through `image` writes no EXIF or XMP, so any metadata the
     // original carried is gone — counted as "stripped" only when the setting
     // asked for it, since that is what makes keeping a larger file worth it.
-    let stripped = settings.strip_metadata && had_metadata;
     if !rules::worth_keeping(bytes.len(), out.len(), resized, stripped) {
         return None;
     }
-    let (width, height) = (image.width(), image.height());
-    Some(Optimized { bytes: out, width, height, resized, stripped })
+    Some(Optimized { bytes: out, width, height, resized, stripped, extension: if is_jpeg { "jpg" } else { "png" } })
+}
+
+/// Encode as WebP with libwebp.
+///
+/// A photograph goes lossy at the quality setting. A PNG is usually a
+/// graphic — a logo, a diagram, a screenshot of text — where lossy WebP
+/// smears edges, so it goes lossless, unless lossy comes out at under half
+/// the size: then it was a photograph saved as PNG, and nobody will see the
+/// difference. Transparency is kept whenever a pixel uses it.
+fn encode_webp(image: &DynamicImage, from_png: bool, quality: u8) -> Option<Vec<u8>> {
+    let (w, h) = (image.width(), image.height());
+    let rgba = image.to_rgba8();
+    let alpha = image.color().has_alpha() && rgba.pixels().any(|p| p[3] < 255);
+    let pixels = if alpha { rgba.into_raw() } else { image.to_rgb8().into_raw() };
+    let layout = if alpha { webp::PixelLayout::Rgba } else { webp::PixelLayout::Rgb };
+    let encoder = webp::Encoder::new(&pixels, layout, w, h);
+    let lossy = encoder.encode_simple(false, quality as f32).ok()?.to_vec();
+    if !from_png {
+        return Some(lossy);
+    }
+    match encoder.encode_simple(true, 75.0) {
+        Ok(lossless) if lossy.len() * 2 >= lossless.len() => Some(lossless.to_vec()),
+        _ => Some(lossy),
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -318,7 +372,7 @@ mod tests {
     use super::*;
 
     fn on() -> ImageSettings {
-        ImageSettings { optimize: true, max_dimension: 1000, jpeg_quality: 80, strip_metadata: true }
+        ImageSettings { optimize: true, max_dimension: 1000, jpeg_quality: 80, strip_metadata: true, webp: false }
     }
 
     fn jpeg(width: u32, height: u32, quality: u8) -> Vec<u8> {
@@ -387,7 +441,57 @@ mod tests {
     fn formats_it_does_not_rewrite_are_left_alone() {
         let original = jpeg(3000, 2000, 95);
         assert!(optimize(&original, "gif", &on()).is_none());
-        assert!(optimize(&original, "webp", &on()).is_none());
         assert!(optimize(b"not an image", "jpg", &on()).is_none(), "undecodable is stored as-is");
+    }
+
+    fn webp_on() -> ImageSettings {
+        ImageSettings { webp: true, ..on() }
+    }
+
+    fn is_webp(bytes: &[u8]) -> bool {
+        bytes.len() > 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP"
+    }
+
+    #[test]
+    fn a_photo_is_stored_as_a_smaller_webp_when_conversion_is_on() {
+        let original = jpeg(800, 600, 92);
+        let out = optimize(&original, "jpg", &webp_on()).expect("converted");
+        assert_eq!(out.extension, "webp");
+        assert!(is_webp(&out.bytes));
+        assert!(out.bytes.len() < original.len(), "{} >= {}", out.bytes.len(), original.len());
+        let back = image::load_from_memory(&out.bytes).unwrap();
+        assert_eq!((back.width(), back.height()), (800, 600));
+        // and off, the same upload stays a JPEG
+        let off = optimize(&original, "jpg", &on()).map(|o| o.extension);
+        assert_ne!(off, Some("webp"));
+    }
+
+    #[test]
+    fn a_transparent_png_graphic_keeps_its_transparency() {
+        let img = image::RgbaImage::from_fn(300, 200, |x, _| if x < 150 { image::Rgba([200, 30, 60, 255]) } else { image::Rgba([0, 0, 0, 0]) });
+        let mut png = Vec::new();
+        DynamicImage::ImageRgba8(img).write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
+        let out = optimize(&png, "png", &webp_on()).expect("converted");
+        assert_eq!(out.extension, "webp");
+        let back = image::load_from_memory(&out.bytes).unwrap().to_rgba8();
+        assert_eq!(back.get_pixel(250, 100)[3], 0, "the clear half is still clear");
+        assert_eq!(back.get_pixel(10, 100).0, [200, 30, 60, 255], "a flat graphic is stored losslessly");
+    }
+
+    #[test]
+    fn an_oversized_webp_upload_is_scaled_and_stays_webp() {
+        let big = optimize(&jpeg(3000, 2000, 95), "jpg", &ImageSettings { max_dimension: 8000, ..webp_on() }).expect("webp");
+        assert!(is_webp(&big.bytes));
+        let out = optimize(&big.bytes, "webp", &on()).expect("resized");
+        assert_eq!(out.extension, "webp");
+        assert_eq!((out.width, out.height), (1000, 667));
+    }
+
+    #[test]
+    fn an_animated_webp_is_left_alone() {
+        let mut header = b"RIFF\0\0\0\0WEBPVP8X\x0a\0\0\0\x02\0\0\0".to_vec();
+        header.resize(64, 0);
+        assert!(vuuut_core::images::webp_is_animated(&header));
+        assert!(optimize(&header, "webp", &webp_on()).is_none());
     }
 }

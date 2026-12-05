@@ -1,4 +1,4 @@
-//! Tools → Real Estate & Property Listings: the admin screens.
+//! Tools → Real Estate & Property: the admin screens.
 //!
 //! The rules are [`vuuut_core::properties`], the queries
 //! [`vuuut_db::repos::properties`], and the public catalogue at
@@ -272,7 +272,7 @@ pub(crate) async fn properties_page(State(state): State<AppState>, headers: Head
 
     page_for_role(
         actor.role,
-        "Real Estate & Property Listings",
+        "Real Estate & Property",
         "tools",
         Some(&actor.user),
         &format!(

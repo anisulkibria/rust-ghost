@@ -194,14 +194,27 @@ pub struct Message {
     pub text: String,
 }
 
+/// A file sent with a message — an invoice PDF, say.
+#[derive(Debug, Clone)]
+pub struct Attachment {
+    pub filename: String,
+    pub content_type: String,
+    pub bytes: Vec<u8>,
+}
+
 /// Send a transactional message. Errors carry the transport's own reason,
 /// which is what makes a misconfiguration diagnosable.
 pub async fn send(cfg: &MailConfig, msg: &Message) -> Result<()> {
-    metered(cfg.meter.as_ref(), "transactional", provider(cfg), 1, send_unmetered(cfg, msg)).await
+    metered(cfg.meter.as_ref(), "transactional", provider(cfg), 1, send_unmetered(cfg, msg, &[])).await
+}
+
+/// [`send`], with files attached.
+pub async fn send_with_attachments(cfg: &MailConfig, msg: &Message, attachments: &[Attachment]) -> Result<()> {
+    metered(cfg.meter.as_ref(), "transactional", provider(cfg), 1, send_unmetered(cfg, msg, attachments)).await
 }
 
 pub async fn send_newsletter(cfg: &MailConfig, msg: &Message) -> Result<()> {
-    metered(cfg.meter.as_ref(), "newsletter", provider(cfg), 1, send_unmetered(cfg, msg)).await
+    metered(cfg.meter.as_ref(), "newsletter", provider(cfg), 1, send_unmetered(cfg, msg, &[])).await
 }
 
 pub(crate) fn provider(cfg: &MailConfig) -> &'static str {
@@ -219,18 +232,18 @@ pub(crate) async fn metered<T>(meter: Option<&vuuut_db::mail_usage::Meter>, kind
     result
 }
 
-async fn send_unmetered(cfg: &MailConfig, msg: &Message) -> Result<()> {
+async fn send_unmetered(cfg: &MailConfig, msg: &Message, attachments: &[Attachment]) -> Result<()> {
     match &cfg.transport {
         Transport::Ses { region, endpoint, user, pass } => {
             if let Some(error) = cfg.configuration_error() {
                 return Err(GhostError::EmailError(error));
             }
             let host = vuuut_core::mail_settings::ses_smtp_endpoint(region, endpoint).expect("validated SES region");
-            send_smtp(cfg, msg, &host, 587, SmtpSecurity::StartTls, user, pass).await
+            send_smtp(cfg, msg, attachments, &host, 587, SmtpSecurity::StartTls, user, pass).await
         }
-        Transport::Direct => send_direct(cfg, msg).await,
+        Transport::Direct => send_direct(cfg, msg, attachments).await,
         Transport::Smtp { host, port, security, user, pass } => {
-            send_smtp(cfg, msg, host, *port, *security, user, pass).await
+            send_smtp(cfg, msg, attachments, host, *port, *security, user, pass).await
         }
     }
 }
@@ -240,7 +253,7 @@ async fn send_unmetered(cfg: &MailConfig, msg: &Message) -> Result<()> {
 /// Tries each MX host in preference order and reports the last failure if
 /// none accept, because the useful error is usually from the lowest-priority
 /// host that actually answered rather than the first one that timed out.
-async fn send_direct(cfg: &MailConfig, msg: &Message) -> Result<()> {
+async fn send_direct(cfg: &MailConfig, msg: &Message, attachments: &[Attachment]) -> Result<()> {
     let domain = msg
         .to
         .rsplit('@')
@@ -250,7 +263,7 @@ async fn send_direct(cfg: &MailConfig, msg: &Message) -> Result<()> {
         .to_string();
 
     let hosts = lookup_mx(&domain).await?;
-    let email = build_email(cfg, msg)?;
+    let email = build_email_with(cfg, msg, attachments)?;
     let mut last: Option<String> = None;
 
     for host in &hosts {
@@ -345,6 +358,10 @@ async fn deliver_to_mx(host: &str, email: lettre::Message) -> std::result::Resul
 
 /// Build the MIME message both transports send.
 fn build_email(cfg: &MailConfig, msg: &Message) -> Result<lettre::Message> {
+    build_email_with(cfg, msg, &[])
+}
+
+fn build_email_with(cfg: &MailConfig, msg: &Message, attachments: &[Attachment]) -> Result<lettre::Message> {
     use lettre::message::{header, MultiPart, SinglePart};
 
     let from = format!("{} <{}>", cfg.from_name, cfg.from_address)
@@ -362,26 +379,39 @@ fn build_email(cfg: &MailConfig, msg: &Message) -> Result<lettre::Message> {
         }
     }
     // Both parts, so text-only clients still get a usable link.
-    builder
-        .multipart(
-            MultiPart::alternative()
-                .singlepart(
-                    SinglePart::builder()
-                        .header(header::ContentType::TEXT_PLAIN)
-                        .body(msg.text.clone()),
-                )
-                .singlepart(
-                    SinglePart::builder()
-                        .header(header::ContentType::TEXT_HTML)
-                        .body(msg.html.clone()),
-                ),
+    let body = MultiPart::alternative()
+        .singlepart(
+            SinglePart::builder()
+                .header(header::ContentType::TEXT_PLAIN)
+                .body(msg.text.clone()),
         )
+        .singlepart(
+            SinglePart::builder()
+                .header(header::ContentType::TEXT_HTML)
+                .body(msg.html.clone()),
+        );
+    if attachments.is_empty() {
+        return builder
+            .multipart(body)
+            .map_err(|e| GhostError::EmailError(format!("could not build message: {e}")));
+    }
+    // multipart/mixed: the readable message first, then each file.
+    let mut mixed = MultiPart::mixed().multipart(body);
+    for a in attachments {
+        let kind = header::ContentType::parse(&a.content_type)
+            .map_err(|e| GhostError::EmailError(format!("bad attachment type {}: {e}", a.content_type)))?;
+        mixed = mixed.singlepart(lettre::message::Attachment::new(a.filename.clone()).body(a.bytes.clone(), kind));
+    }
+    builder
+        .multipart(mixed)
         .map_err(|e| GhostError::EmailError(format!("could not build message: {e}")))
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn send_smtp(
     cfg: &MailConfig,
     msg: &Message,
+    attachments: &[Attachment],
     host: &str,
     port: u16,
     security: SmtpSecurity,
@@ -391,7 +421,7 @@ async fn send_smtp(
     use lettre::transport::smtp::authentication::Credentials;
     use lettre::{AsyncSmtpTransport, AsyncTransport, Tokio1Executor};
 
-    let email = build_email(cfg, msg)?;
+    let email = build_email_with(cfg, msg, attachments)?;
 
     let mut transport = match security {
         SmtpSecurity::Tls => AsyncSmtpTransport::<Tokio1Executor>::relay(host)
@@ -702,6 +732,19 @@ mod tests {
         });
         assert!(smtp.uses_relay());
         assert_eq!(smtp.transport_name(), "SMTP");
+    }
+
+    #[test]
+    fn an_attachment_travels_as_a_separate_mime_part() {
+        let msg = Message { to: "ada@example.com".into(), subject: "Order #1".into(), html: "<p>Hi</p>".into(), text: "Hi".into() };
+        let pdf = Attachment { filename: "invoice-INV-00001.pdf".into(), content_type: "application/pdf".into(), bytes: b"%PDF-1.7 test".to_vec() };
+        let built = build_email_with(&cfg(Transport::Direct), &msg, &[pdf]).expect("builds");
+        let raw = String::from_utf8_lossy(&built.formatted()).into_owned();
+        assert!(raw.contains("multipart/mixed"), "{raw}");
+        assert!(raw.contains("application/pdf") && raw.contains("invoice-INV-00001.pdf"));
+        assert!(raw.contains("text/html") && raw.contains("text/plain"), "the body is still both parts");
+        let plain = build_email(&cfg(Transport::Direct), &msg).expect("builds");
+        assert!(!String::from_utf8_lossy(&plain.formatted()).contains("multipart/mixed"), "no attachment, no mixed wrapper");
     }
 
     #[test]

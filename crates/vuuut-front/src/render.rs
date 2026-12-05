@@ -319,6 +319,10 @@ pub async fn render_template(
     // Form cards are stored as a placeholder and filled in here, per
     // request: the form is always the current one, and its token is fresh.
     let html = vuuut_api::forms::expand_html(state, html).await;
+    // Slider placeholders, from posts, theme templates (`{{slider}}`) and
+    // page-builder layouts alike: the slider as it is now.
+    let html = crate::sliders::expand_html(state, html).await;
+    let html = crate::tables::expand_html(state, html).await;
     // And the popup script, when anything is live. It goes last so it sits
     // after the theme's own scripts, and it decides nothing itself: which
     // popups this reader may see on this path is answered by

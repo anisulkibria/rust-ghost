@@ -1,4 +1,4 @@
-//! Tools → Booking & Appointment Scheduling: the admin screens.
+//! Tools → Booking & Appointment: the admin screens.
 //!
 //! The rules are [`vuuut_core::booking`], the queries
 //! [`vuuut_db::repos::booking`], the shared flow (availability, taking a
@@ -259,7 +259,7 @@ pub(crate) async fn booking_page(State(state): State<AppState>, headers: HeaderM
     };
     page_for_role(
         actor.role,
-        "Booking & Appointment Scheduling",
+        "Booking & Appointment",
         "tools",
         Some(&actor.user),
         &format!(

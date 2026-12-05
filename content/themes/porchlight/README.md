@@ -47,7 +47,7 @@ These return nothing unless the community is on and public.
 
 | Setting | What it does |
 |---|---|
-| `community_address` | Where Tools → Community lives (default `/community/`) |
+| `community_address` | Where Tools → Social Networking lives (default `/network/`) |
 | `hero_heading` / `hero_text` | The homepage's headline and line under it |
 | `color_scheme`, `use_site_accent`, `show_journal` | Light, dark or automatic; cobalt or the site's accent; the team's posts on the homepage |
 

@@ -386,8 +386,9 @@ body:has(.vb-page){overflow-x:clip}
 .vb-page .vb-cd-u small{font-size:12px;text-transform:uppercase;letter-spacing:.08em;opacity:.65}
 .vb-page .vb-cd-boxes .vb-cd-u{min-width:84px;padding:16px 10px;border-radius:calc(var(--vb-r)*1.5);background:var(--vb-cd-bg,color-mix(in srgb,currentColor 7%,transparent))}
 .vb-page .vb-cd-inline .vb-cd-u{flex-direction:row;align-items:baseline}
-.vb-page .vb-cd-minimal .vb-cd-u + .vb-cd-u::before{content:":";position:absolute;transform:translateX(-14px);font-size:32px;opacity:.4}
+.vb-page .vb-cd-minimal .vb-cd-units{gap:28px}
 .vb-page .vb-cd-minimal .vb-cd-u{position:relative}
+.vb-page .vb-cd-minimal .vb-cd-u + .vb-cd-u::before{content:":";position:absolute;left:-14px;top:0;transform:translateX(-50%);font-size:clamp(24px,3vw,40px);font-weight:700;line-height:1;opacity:.35}
 
 /* table of contents */
 .vb-page .vb-toc-title{font-weight:700;margin-bottom:8px!important;cursor:default}

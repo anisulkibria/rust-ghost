@@ -21,9 +21,9 @@
     --olive: #5e5f44;
     --sage: #a4a58a;
 
-    --display: "Italiana", "Didot", "Bodoni 72", serif;
+    --display: var(--gh-font-heading, "Italiana", "Didot", "Bodoni 72", serif);
     --italic: "Cormorant Garamond", "Cormorant", Garamond, serif;
-    --sans: "Albert Sans", ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
+    --sans: var(--gh-font-body, "Albert Sans", ui-sans-serif, -apple-system, "Segoe UI", sans-serif);
 
     --r: 4px;
     --shadow: 0 1px 2px rgba(36, 33, 29, .05), 0 18px 40px -26px rgba(36, 33, 29, .45);

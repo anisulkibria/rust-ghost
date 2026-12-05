@@ -88,7 +88,7 @@ impl Paths {
         }
         let clean = crate::ecom::clean_address(base)?;
         let first = clean.split('/').next().unwrap_or_default();
-        if matches!(first, "shop" | "directory" | "courses" | "book" | "properties" | "events" | "community" | "forums" | "podcast" | "portfolio") {
+        if matches!(first, "shop" | "directory" | "courses" | "book" | "properties" | "events" | "community" | "network" | "forums" | "podcast" | "portfolio") {
             return None;
         }
         Some(Paths { base: clean })

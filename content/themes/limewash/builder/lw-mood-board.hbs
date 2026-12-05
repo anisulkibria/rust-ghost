@@ -1,13 +1,14 @@
 {{!-- Page-builder block: the hero mood board (featured project).
      Builder Photo fields: Photo = after, Second = before, Third = detail.
      Edit: The first featured project (tick Featured on it). Big photo = its cover, before = its last gallery photo, small photo = its first gallery photo, chips = its “Tools and technologies”. --}}
+{{#with this as |rt|}}
 <div class="hero-art">
                 {{#get "projects" filter="featured:true" limit="1" as |lead|}}{{#foreach lead}}
                 <figure class="board-main reveal" style="--d:2">
                     <span class="arch-frame" aria-hidden="true"></span>
-                    {{> "before-after" arch=true after=@root.block.image before=@root.block.image_2 alt=@root.block.alt}}
+                    {{> "before-after" arch=true after=rt.block.image before=rt.block.image_2 alt=rt.block.alt}}
                 </figure>
-                {{#if @root.block.image_3}}<figure class="board-detail reveal" style="--d:4"><img src="{{@root.block.image_3}}" alt="" loading="lazy"></figure>{{else}}{{#if gallery}}<figure class="board-detail reveal" style="--d:4">{{#foreach gallery limit="1"}}<img src="{{this}}" alt="" loading="lazy">{{/foreach}}</figure>{{/if}}{{/if}}
+                {{#if rt.block.image_3}}<figure class="board-detail reveal" style="--d:4"><img src="{{rt.block.image_3}}" alt="" loading="lazy"></figure>{{else}}{{#if gallery}}<figure class="board-detail reveal" style="--d:4">{{#foreach gallery limit="1"}}<img src="{{this}}" alt="" loading="lazy">{{/foreach}}</figure>{{/if}}{{/if}}
                 {{#if tools}}
                 <div class="board-chips reveal" style="--d:5">
                     {{#foreach tools limit="3"}}<div class="paint" data-swatch="{{this}}"><span class="paint-c"></span><span class="paint-no">No. 0{{@number}}</span><b>{{this}}</b></div>{{/foreach}}
@@ -16,3 +17,4 @@
                 <p class="fig board-cap reveal" style="--d:5"><span>Fig. 01</span><a href="{{url}}">{{title}}</a>{{#if location}}, {{location}}{{/if}}. <em>Drag the line to see it before.</em></p>
                 {{/foreach}}{{/get}}
 </div>
+{{/with}}

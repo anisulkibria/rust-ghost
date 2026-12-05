@@ -299,6 +299,18 @@ fn card_html(node: &Value) -> String {
         "email" | "email-cta" => String::new(),
         "transistor" => transistor_html(node),
         "vuuut-form" => form_placeholder(&str_of(node, "formId")).unwrap_or_default(),
+        // The Slider card: the same placeholder the editor exports, swapped for
+        // the slider by `vuuut_front::sliders::expand_html`. Only an id is
+        // accepted, as in the editor.
+        "vuuut-slider" => {
+            let id = str_of(node, "sliderId");
+            if vuuut_core::ids::is_objectid(&id) { vuuut_core::sliders::placeholder(&id).unwrap_or_default() } else { String::new() }
+        }
+        // The Table card (Tools → Tables), on the same terms as the Slider card.
+        "vuuut-table" => {
+            let id = str_of(node, "tableId");
+            if vuuut_core::ids::is_objectid(&id) { vuuut_core::tables::placeholder(&id).unwrap_or_default() } else { String::new() }
+        }
         // Unknown cards are omitted.
         _ => String::new(),
     }

@@ -6,7 +6,7 @@
 use super::*;
 use vuuut_core::community as c;
 
-const SETTINGS: &str = "/ghost/communities/settings/";
+const SETTINGS: &str = "/ghost/networks/settings/";
 
 fn switch(name: &str, on: bool) -> String {
     format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
@@ -49,7 +49,7 @@ pub(crate) async fn community_settings_page(State(state): State<AppState>, heade
 </div>
 <div class="section">Address</div>
 <div class="card padded rise" style="--i:3"><label class="ec-urlfield"><span class="ec-urlfield-label">Community</span>
-<span class="ec-urlfield-box"><span class="ec-urlfield-site">{site}/</span><input name="{b_key}" value="{base}" placeholder="community" maxlength="80" spellcheck="false"><span class="ec-urlfield-site">/members/…</span></span></label></div>
+<span class="ec-urlfield-box"><span class="ec-urlfield-site">{site}/</span><input name="{b_key}" value="{base}" placeholder="network" maxlength="80" spellcheck="false"><span class="ec-urlfield-site">/members/…</span></span></label></div>
 <div class="section">Moderation</div>
 <div class="card rows rise" style="--i:3">
 {moderation}

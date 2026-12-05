@@ -168,7 +168,7 @@
     <div class="tp-why-card tp-why-air"><span>{{> "icon" name="wind" size="26"}}</span><h3>Air quality</h3><p>Filtration, UV purification, humidity control and duct cleaning for a home that's easier to breathe in.</p></div>
 </section>
 
-{{#get "pages" filter="tag:hash-area" limit="all" order="title asc"}}{{#if pages}}
+{{#get "pages" filter="tag:hash-area" limit="100" order="title asc"}}{{#if pages}}
 <section class="tp-sec tp-wrap tp-areas">
     <div><p class="tp-kicker">{{> "icon" name="pin" size="15"}} Service area</p><h2 class="tp-h2">Trucks stocked and nearby.</h2><p class="tp-sec-note">Our vans carry the parts for most repairs, so the first visit is usually the only visit.</p></div>
     <div class="tp-area-list">{{#foreach pages}}<a href="{{url}}"><span>{{> "icon" name="pin" size="16"}}</span>{{title}}{{> "icon" name="chev" size="16"}}</a>{{/foreach}}</div>

@@ -1,4 +1,4 @@
-//! Booking & Appointment Scheduling: the rules.
+//! Booking & Appointment: the rules.
 //!
 //! What the popular schedulers share — Calendly, Acuity, Cal.com, Bookly,
 //! Amelia, SimplyBook, Square Appointments — in one tool: services with a

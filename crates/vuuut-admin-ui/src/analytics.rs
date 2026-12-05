@@ -994,13 +994,19 @@ pub(crate) async fn analytics_top_content(
         "pages" => " AND p.type = 'page'",
         _ => "",
     };
+    // Count the window's views per path first (a few hundred rows), then
+    // match paths to posts. Joining raw page_views to posts ran the LIKE once
+    // per view per post — ~6s on 128k views. CROSS JOIN keeps the aggregate
+    // as the outer loop; as the inner side SQLite re-runs it for every post.
     let sql = format!(
-        "SELECT COALESCE(p.title, p.slug), p.slug, p.type, COUNT(*) AS views FROM page_views v \
-         JOIN posts p ON v.path = '/' || p.slug || '/' OR v.path LIKE '/' || p.slug || '/%' \
-         WHERE v.created_at >= ? AND p.status = 'published'{}{} \
-         GROUP BY p.id ORDER BY views DESC LIMIT ?",
+        "SELECT COALESCE(p.title, p.slug), p.slug, p.type, CAST(SUM(v.n) AS SIGNED) AS views FROM \
+         (SELECT path, COUNT(*) AS n FROM page_views WHERE created_at >= ?{} GROUP BY path) v \
+         CROSS JOIN posts p \
+         WHERE (v.path = '/' || p.slug || '/' OR v.path LIKE '/' || p.slug || '/%') \
+         AND p.status = 'published'{} \
+         GROUP BY p.id, p.title, p.slug, p.type ORDER BY views DESC LIMIT ?",
+        audience_clause(audience),
         type_clause,
-        audience_clause(audience)
     );
     sqlx::query_as(&sql).bind(&range.cutoff).bind(limit).fetch_all(db).await.unwrap_or_default()
 }
@@ -1255,41 +1261,47 @@ pub(crate) async fn analytics_page(State(state): State<AppState>, headers: Heade
 
 /// Overview: the headline figures, the traffic shape, and what did best.
 pub(crate) async fn analytics_overview_tab(state: &AppState, range: &AnalyticsRange) -> String {
-    let (visitors, views) = analytics_traffic(&state.db, range, "all").await;
-    let (members, _free, paid, mrr) = analytics_members(&state.db).await;
-    let days = analytics_daily_views(&state.db, range, "all").await;
-
-    // "Right now" is the live counter Ghost puts at the top of the overview.
-    let live: i64 = sqlx::query_scalar(
-        vuuut_db::dialect::sql("SELECT COUNT(DISTINCT viewer) FROM page_views WHERE created_at >= datetime('now', '-5 minutes')"),
-    )
-    .fetch_one(&state.db)
-    .await
-    .unwrap_or(0);
-
     // What the same window before this one looked like, so the headline
     // figures can be read as a movement rather than as four bare numbers.
     let (window, previous) = range.windows();
     let previous_label = range.previous_label();
-    let (before_traffic, before_members) = match &previous {
-        Some(w) => (
-            Some(analytics::traffic(&state.db, w, "all").await),
-            // Members joined before this window started — the total the site
-            // was on when the window opened, which is what the current total
-            // has to be compared against.
-            sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM members WHERE created_at < ?")
-                .bind(&window.from)
-                .fetch_one(&state.db)
-                .await
-                .ok(),
-        ),
-        None => (None, None),
-    };
-    let overview_locations = analytics::locations(&state.db, &window, "all", 10).await;
+    // Independent reads, run side by side (SQLite serves concurrent readers).
+    let ((visitors, views), (members, _free, paid, mrr), days, live, (before_traffic, before_members), overview_locations, top_rows, source_rows) = tokio::join!(
+        analytics_traffic(&state.db, range, "all"),
+        analytics_members(&state.db),
+        analytics_daily_views(&state.db, range, "all"),
+        // "Right now" is the live counter Ghost puts at the top of the overview.
+        async {
+            sqlx::query_scalar::<_, i64>(
+                vuuut_db::dialect::sql("SELECT COUNT(DISTINCT viewer) FROM page_views WHERE created_at >= datetime('now', '-5 minutes')"),
+            )
+            .fetch_one(&state.db)
+            .await
+            .unwrap_or(0)
+        },
+        async {
+            match &previous {
+                Some(w) => (
+                    Some(analytics::traffic(&state.db, w, "all").await),
+                    // Members joined before this window started — the total the site
+                    // was on when the window opened, which is what the current total
+                    // has to be compared against.
+                    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM members WHERE created_at < ?")
+                        .bind(&window.from)
+                        .fetch_one(&state.db)
+                        .await
+                        .ok(),
+                ),
+                None => (None, None),
+            }
+        },
+        analytics::locations(&state.db, &window, "all", 10),
+        analytics_top_content(&state.db, range, "all", "all", 5),
+        analytics_top_sources(&state.db, range, "all", 5),
+    );
     let placed = overview_locations.iter().any(|(code, _, _)| code.is_some());
 
-    let top: String = analytics_top_content(&state.db, range, "all", "all", 5)
-        .await
+    let top: String = top_rows
         .into_iter()
         .map(|(title, slug, kind, views)| {
             analytics_row(
@@ -1303,8 +1315,7 @@ pub(crate) async fn analytics_overview_tab(state: &AppState, range: &AnalyticsRa
         })
         .collect();
 
-    let sources: String = analytics_top_sources(&state.db, range, "all", 5)
-        .await
+    let sources: String = source_rows
         .into_iter()
         .map(|(source, visitors)| {
             analytics_row(
@@ -1373,27 +1384,33 @@ pub(crate) async fn analytics_web_tab(
     kind_segs: String,
     campaign_segs: String,
 ) -> String {
-    let (visitors, views) = analytics_traffic(&state.db, range, audience).await;
-    let days = analytics_daily_views(&state.db, range, audience).await;
-
     // The same window again as explicit bounds, plus the one before it, for
     // the comparisons on the tiles and the two new breakdowns.
     let (window, previous) = range.windows();
-    let before = match &previous {
-        Some(w) => Some(analytics::traffic(&state.db, w, audience).await),
-        None => None,
-    };
+    // Each of these scans the window's page views; they don't depend on one
+    // another, so they run side by side (SQLite serves concurrent readers).
+    let ((visitors, views), days, before, location_rows, campaign_rows, tagged, top_rows, source_rows) = tokio::join!(
+        analytics_traffic(&state.db, range, audience),
+        analytics_daily_views(&state.db, range, audience),
+        async {
+            match &previous {
+                Some(w) => Some(analytics::traffic(&state.db, w, audience).await),
+                None => None,
+            }
+        },
+        analytics::locations(&state.db, &window, audience, 50),
+        analytics::campaigns(&state.db, &window, campaign, audience, 20),
+        analytics::tagged_views(&state.db, &window, audience),
+        analytics_top_content(&state.db, range, audience, kind, 10),
+        analytics_top_sources(&state.db, range, audience, 10),
+    );
     let visitor_change = analytics::Change { now: visitors, before: before.map(|(v, _)| v) };
     let view_change = analytics::Change { now: views, before: before.map(|(_, v)| v) };
     let previous_label = range.previous_label();
 
-    let location_rows = analytics::locations(&state.db, &window, audience, 50).await;
     let placed = location_rows.iter().any(|(code, _, _)| code.is_some());
-    let campaign_rows = analytics::campaigns(&state.db, &window, campaign, audience, 20).await;
-    let tagged = analytics::tagged_views(&state.db, &window, audience).await;
 
-    let top: String = analytics_top_content(&state.db, range, audience, kind, 10)
-        .await
+    let top: String = top_rows
         .into_iter()
         .map(|(title, slug, kind, views)| {
             analytics_row(
@@ -1407,8 +1424,7 @@ pub(crate) async fn analytics_web_tab(
         })
         .collect();
 
-    let sources: String = analytics_top_sources(&state.db, range, audience, 10)
-        .await
+    let sources: String = source_rows
         .into_iter()
         .map(|(source, visitors)| {
             analytics_row(

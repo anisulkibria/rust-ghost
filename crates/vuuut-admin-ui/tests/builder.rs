@@ -516,7 +516,6 @@ async fn global_widgets_update_everywhere_and_maintenance_closes_the_site() {
     let f = fixture().await;
     let owner = f.session().await;
     f.post("designed", "Designed", "Body words", "page", "public", &[]).await;
-    f.post("soon", "Soon", "We open soon", "page", "public", &[]).await;
     let id = post_id(&f, "designed").await;
     let r = post(&f.state, "/builder/templates/new/", &owner, &[("kind", "widget"), ("name", "Shared button")]).await;
     assert_eq!(r.status, StatusCode::SEE_OTHER);
@@ -529,17 +528,65 @@ async fn global_widgets_update_everywhere_and_maintenance_closes_the_site() {
     let r = json(&f.state, &format!("/builder/templates/{gid}/save/"), Some(&owner), Some(ORIGIN), &serde_json::json!({"layout": changed})).await;
     assert_eq!(r.status, StatusCode::OK);
     assert!(site(&f.state, "GET", "/designed/", None).await.body.contains("Changed everywhere"));
-    // maintenance
-    let soon = post_id(&f, "soon").await;
-    let r = post(&f.state, "/builder/settings/", &owner, &[("builder_enabled", "1"), ("builder_maintenance", "maintenance"), ("builder_maintenance_page", &soon)]).await;
-    assert!(r.flash().contains("saved"), "{}", r.flash());
+    // Tools → Maintenance & Coming soon closes the site behind a builder
+    // design.
+    let r = post(&f.state, "/maintenance/premade/greenhouse/use/", &owner, &[]).await;
+    assert!(r.flash().contains("is ready and chosen"), "{}", r.flash());
+    let mid: String = sqlx::query_scalar("SELECT id FROM builder_templates WHERE kind = 'maintenance'").fetch_one(&f.state.db).await.unwrap();
+    // the Page Builder's own list leaves it out; the tool lists it
+    assert!(!get(&f.state, "/builder/templates/", &owner).await.body.contains("Greenhouse"));
+    let page = get(&f.state, "/maintenance/", &owner).await;
+    assert_eq!(page.status, StatusCode::OK);
+    assert!(page.body.contains("Your designs") && page.body.contains(&format!("/ghost/builder/templates/{mid}/edit/")));
+    // its editor draws into the tool's full-screen canvas
+    let ed = get(&f.state, &format!("/builder/templates/{mid}/edit/"), &owner).await;
+    assert!(ed.body.contains(&format!("/ghost/maintenance/canvas/{mid}/")), "canvas url");
+    assert!(get(&f.state, &format!("/maintenance/canvas/{mid}/"), &owner).await.body.contains("data-vb-canvas"));
+    assert!(get(&f.state, &format!("/maintenance/designs/{mid}/preview/"), &owner).await.body.contains("tending the garden"));
+    assert!(get(&f.state, "/maintenance/premade/aurora/preview/", &owner).await.status.is_success());
+
+    let r = post(&f.state, "/maintenance/mode/", &owner, &[("mode", "maintenance")]).await;
+    assert_eq!(r.status, StatusCode::SEE_OTHER);
     let s = site(&f.state, "GET", "/designed/", None).await;
     assert_eq!(s.status, StatusCode::SERVICE_UNAVAILABLE);
-    assert!(s.body.contains("We open soon"));
-    assert!(s.headers.get("retry-after").is_some());
-    let r = post(&f.state, "/builder/settings/", &owner, &[("builder_enabled", "1"), ("builder_maintenance", "off")]).await;
-    assert!(r.flash().contains("saved"));
+    assert!(s.body.contains("tending the garden"), "{}", &s.body[..s.body.len().min(400)]);
+    assert!(s.body.contains("/maintenance/pass/"), "asks the admin whether this is staff");
+    assert_eq!(s.headers.get("retry-after").and_then(|v| v.to_str().ok()), Some("3600"));
+    assert_eq!(s.headers.get("x-robots-tag").and_then(|v| v.to_str().ok()), Some("noindex"));
+    // staff get the pass from the admin; strangers do not
+    let pass = send(&f.state, "GET", "/maintenance/pass/", None, None, None).await;
+    assert_eq!(pass.status, StatusCode::UNAUTHORIZED);
+    let key: String = f.state.settings.get_str("maintenance_key").unwrap_or_default();
+    assert_eq!(key.len(), 32, "turning a mode on made the preview key");
+    // the preview link sets the pass and drops itself from the address
+    let s = site(&f.state, "GET", &format!("/designed/?a=1&site-preview={key}"), None).await;
+    assert_eq!(s.status, StatusCode::SEE_OTHER);
+    assert_eq!(s.headers.get("location").and_then(|v| v.to_str().ok()), Some("/designed/?a=1"));
+    assert!(s.headers.get("set-cookie").and_then(|v| v.to_str().ok()).unwrap_or("").starts_with(&format!("vuuut-maintenance-pass={key};")));
+    let s = site(&f.state, "GET", "/designed/?site-preview=wrong", None).await;
+    assert_eq!(s.status, StatusCode::SERVICE_UNAVAILABLE, "a wrong key is just a visitor");
+    // an address kept open, and a countdown that follows the end time
+    let r = post(&f.state, "/maintenance/", &owner, &[("ends_at_local", "2030-01-02T10:00"), ("tz_offset", "-360"), ("allow_paths", "/designed/"), ("allow_ips", ""), ("frame", "full"), ("title", ""), ("retry_hours", "2")]).await;
+    assert!(r.flash().contains("saved"), "{}", r.flash());
+    assert_eq!(f.state.settings.get_str("maintenance_ends_at").as_deref(), Some("2030-01-02T04:00"), "Dhaka time to UTC");
     assert_eq!(site(&f.state, "GET", "/designed/", None).await.status, StatusCode::OK);
+    let data: String = sqlx::query_scalar("SELECT data FROM builder_templates WHERE id = ?").bind(&mid).fetch_one(&f.state.db).await.unwrap();
+    assert!(data.contains("2030-01-02T04:00"), "the design's countdown follows");
+    let r = post(&f.state, "/maintenance/", &owner, &[("allow_paths", "not a path")]).await;
+    assert!(r.flash().contains("not an address"), "{}", r.flash());
+    // coming soon answers 200
+    post(&f.state, "/maintenance/mode/", &owner, &[("mode", "coming_soon")]).await;
+    let s = site(&f.state, "GET", "/", None).await;
+    assert_eq!(s.status, StatusCode::OK);
+    assert_eq!(s.headers.get("x-vuuut-maintenance").and_then(|v| v.to_str().ok()), Some("coming-soon"));
+    // deleting the design in use falls back to the default one, still closed
+    let r = post(&f.state, &format!("/maintenance/designs/{mid}/delete/"), &owner, &[]).await;
+    assert!(r.flash().contains("Deleted"), "{}", r.flash());
+    assert_eq!(f.state.settings.get_str("maintenance_design").as_deref(), Some(""));
+    assert_eq!(site(&f.state, "GET", "/", None).await.headers.get("x-vuuut-maintenance").and_then(|v| v.to_str().ok()), Some("coming-soon"));
+    post(&f.state, "/maintenance/mode/", &owner, &[("mode", "off")]).await;
+    assert_eq!(site(&f.state, "GET", "/", None).await.status, StatusCode::OK);
+    assert!(site(&f.state, "GET", "/", None).await.headers.get("x-vuuut-maintenance").is_none());
 }
 
 /// Not a test: serves the real admin and site on 127.0.0.1:1980 with sample

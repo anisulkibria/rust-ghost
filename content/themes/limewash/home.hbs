@@ -241,7 +241,7 @@
             {{#foreach quotes}}
             <figure class="letter">
                 <blockquote>{{quote}}</blockquote>
-                <figcaption><span class="sig">{{author}}</span><small>{{#if company}}{{company}}{{/if}}</small></figcaption>
+                <figcaption><span class="sig">{{this.author}}</span><small>{{#if company}}{{company}}{{/if}}</small></figcaption>
             </figure>
             {{/foreach}}
         </div>

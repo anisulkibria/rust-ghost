@@ -25,8 +25,8 @@
 
     --t-pink: #b2566a; --t-green: #3f7553; --t-blue: #2f5683; --t-amber: #a3731d; --t-teal: #2f7472; --t-red: #b8352b; --t-purple: #5f4b97; --t-slate: #5d656f;
 
-    --serif: "Caslon Display", "Libre Caslon Display", "Big Caslon", Georgia, serif;
-    --sans: "Schibsted Grotesk", ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
+    --serif: var(--gh-font-heading, "Caslon Display", "Libre Caslon Display", "Big Caslon", Georgia, serif);
+    --sans: var(--gh-font-body, "Schibsted Grotesk", ui-sans-serif, -apple-system, "Segoe UI", sans-serif);
     --mono: "Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
     --r: 6px;

@@ -48,6 +48,10 @@ pub enum Field {
     Template(&'static str),
     /// A vuuut Forms id.
     FormRef,
+    /// A slider from Tools → Slider & Carousel, by id.
+    SliderRef,
+    /// A table from Tools → Tables, by id.
+    TableRef,
     /// Selected records from a public catalogue.
     Catalogue(&'static str),
 }
@@ -793,6 +797,12 @@ pub const WIDGETS: &[W] = &[
         f("form", FormRef, "Form", 'c').h("Build forms under Tools → Forms; their actions, emails and responses live there."),
         f("form_name", Text(120), "Or the form named", 'c').h("Used when no form is chosen above: the form with exactly this name. Layouts shipped with a theme use it, so an import finds its form."),
     ]},
+    W { key: "slider", label: "Slider & Carousel", cat: "pro", typo: false, defaults: r#"{"slider":""}"#, fields: &[
+        f("slider", SliderRef, "Slider", 'c').h("Design sliders and carousels under Tools → Slider & Carousel; the change shows everywhere the slider is used."),
+    ]},
+    W { key: "table", label: "Table", cat: "pro", typo: false, defaults: r#"{"table":""}"#, fields: &[
+        f("table", TableRef, "Table", 'c').h("Build tables under Tools → Tables — sortable, searchable and responsive; a change there shows everywhere the table is used."),
+    ]},
     W { key: "signup", label: "Newsletter signup", cat: "site", typo: true, defaults: r#"{"button":"Subscribe","placeholder":"Your email address","layout":"inline"}"#, fields: &[
         f("layout", Choice(&[("inline", "Inline"), ("stacked", "Stacked")]), "Layout", 'c'),
         f("name", Bool, "Ask for a name", 'c'),
@@ -1031,7 +1041,7 @@ fn clean_field(v: &Value, f: &F) -> Option<Value> {
                 .filter(|id| seen.insert(*id)).take(MAX_CATALOGUE_ITEMS).collect();
             Some(json!(ids))
         }
-        Template(_) | FormRef => v.as_str().filter(|s| !s.is_empty() && s.len() <= 40 && s.chars().all(|c| c.is_ascii_alphanumeric())).map(|s| json!(s)),
+        Template(_) | FormRef | SliderRef | TableRef => v.as_str().filter(|s| !s.is_empty() && s.len() <= 40 && s.chars().all(|c| c.is_ascii_alphanumeric())).map(|s| json!(s)),
     }
 }
 
@@ -1180,6 +1190,8 @@ fn field_json(f: &F) -> Value {
         Font => ("font", json!({})),
         Template(kind) => ("template", json!({"of": kind})),
         FormRef => ("form", json!({})),
+        SliderRef => ("slider", json!({})),
+        TableRef => ("table", json!({})),
         Catalogue(kind) => ("catalogue", json!({"of": kind, "max": MAX_CATALOGUE_ITEMS})),
     };
     let mut v = json!({"key": f.key, "kind": kind, "label": f.label, "group": f.group.to_string(), "resp": f.resp, "hint": f.hint});

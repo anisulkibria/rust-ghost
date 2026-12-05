@@ -1,4 +1,5 @@
 {{!< default}}
+{{#with this as |rt|}}
 {{#post}}
 <main id="main" class="pa-main">
 <article class="pa-article {{post_class}}">
@@ -10,7 +11,7 @@
 </header>
 {{#if feature_image}}<figure class="pa-wrap pa-article-img"><img src="{{img_url feature_image size="l"}}" srcset="{{img_url feature_image size="m"}} 720w, {{img_url feature_image size="l"}} 1200w, {{img_url feature_image size="xl"}} 2000w" sizes="(max-width: 1200px) 100vw, 1200px" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}">{{#if feature_image_caption}}<figcaption>{{feature_image_caption}}</figcaption>{{/if}}</figure>{{/if}}
 <div class="pa-content gh-content">{{content}}</div>
-{{#if @root.forums}}<aside class="pa-narrow pa-discuss"><span class="pa-cta-ic">{{> "icon" name="chat" size="20"}}</span><div><b>Want to talk about this?</b><p>Bring it to the forums — that's where the good follow-ups happen.</p></div><a class="pa-btn" href="{{@root.forums.new_url}}">Start a discussion</a></aside>{{/if}}
+{{#if rt.forums}}<aside class="pa-narrow pa-discuss"><span class="pa-cta-ic">{{> "icon" name="chat" size="20"}}</span><div><b>Want to talk about this?</b><p>Bring it to the forums — that's where the good follow-ups happen.</p></div><a class="pa-btn" href="{{rt.forums.new_url}}">Start a discussion</a></aside>{{/if}}
 <div class="pa-narrow pa-comments">{{comments}}</div>
 </article>
 {{#get "posts" filter="id:-{{id}}" limit="3" include="tags"}}{{#if posts}}
@@ -18,3 +19,4 @@
 {{/if}}{{/get}}
 </main>
 {{/post}}
+{{/with}}

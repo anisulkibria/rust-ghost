@@ -1,9 +1,10 @@
 {{!-- Page-builder block: the hero exhibit: lead lawyer's photo (or the hero image), the firm seal, next defense slot and the lawyers' faces.
      Pick: booking_staff
      Edit: Photo = Design → Theme → Hero image (or the Photo field here), else the first lawyer in Booking → Staff; faces = the first five lawyers; the urgent card books the theme's Urgent service. --}}
+{{#with this as |rt|}}
 <div class="hero-art">
-    {{#if @root.block.image}}
-    <figure class="exhibit"><img src="{{@root.block.image}}" alt="{{@root.block.alt}}" fetchpriority="high"><span class="exhibit-tag">Exhibit A</span></figure>
+    {{#if rt.block.image}}
+    <figure class="exhibit"><img src="{{rt.block.image}}" alt="{{rt.block.alt}}" fetchpriority="high"><span class="exhibit-tag">Exhibit A</span></figure>
     {{else}}{{#if @custom.hero_image}}
     <figure class="exhibit"><img src="{{img_url @custom.hero_image size="l"}}" alt="" fetchpriority="high"><span class="exhibit-tag">Exhibit A</span></figure>
     {{else}}
@@ -32,3 +33,4 @@
     </a>
     {{/get}}
 </div>
+{{/with}}

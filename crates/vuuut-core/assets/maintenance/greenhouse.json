@@ -1,0 +1,253 @@
+{
+ "v": 2,
+ "page": {
+  "bg_colour": "#e9efe7",
+  "colour": "#1f3a33",
+  "font": "nunito",
+  "hfont": "nunito",
+  "css": ".vb-page .mx-card{backdrop-filter:blur(6px)}\n.vb-page .mx-gh-list .vb-list li{align-items:center}"
+ },
+ "sections": [
+  {
+   "s": {
+    "layout": "boxed",
+    "stack": "tablet",
+    "min_h": 100,
+    "valign": "center",
+    "width": 760,
+    "pt": 56,
+    "pb": 56,
+    "bg": "gradient",
+    "bg_colour": "#eef3ec",
+    "bg_colour2": "#dfe8dc",
+    "bg_angle": 180,
+    "colour": "#1f3a33"
+   },
+   "cols": [
+    {
+     "s": {
+      "align": "center"
+     },
+     "items": [
+      {
+       "t": "site-logo",
+       "s": {
+        "height": 32,
+        "align": "center",
+        "show": "auto",
+        "font": "nunito",
+        "fs": 22,
+        "fw": "800"
+       }
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 28
+       }
+      },
+      {
+       "t": "inner",
+       "s": {
+        "stack": "mobile",
+        "box_bg": "colour",
+        "box_colour": "#ffffffd9",
+        "radius_box": "28",
+        "shadow": "lg",
+        "padding": "44 40 40 40",
+        "padding_m": "32 22 28 22",
+        "width_mode": "custom",
+        "width_px": 560,
+        "self_align": "center",
+        "class": "mx-card"
+       },
+       "cols": [
+        {
+         "s": {
+          "align": "center",
+          "gap": 14
+         },
+         "items": [
+          {
+           "t": "icon",
+           "s": {
+            "icon": "leaf",
+            "size": 30,
+            "shape": "circle",
+            "colour": "#2f5d50",
+            "bg": "#dfe9dc",
+            "align": "center"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "We’re tending the garden",
+            "tag": "h1",
+            "align": "center",
+            "font": "nunito",
+            "size": 44,
+            "size_m": 32,
+            "weight": "800",
+            "colour": "#1f3a33",
+            "margin": "16 0 0 0"
+           }
+          },
+          {
+           "t": "text",
+           "s": {
+            "html": "<p>The site is down for a short spell of planned maintenance. Everything you have saved is safe, and we will be back shortly.</p>",
+            "align": "center",
+            "size": 17,
+            "colour": "#4b6158",
+            "font": "nunito"
+           }
+          },
+          {
+           "t": "spacer",
+           "s": {
+            "height": 8
+           }
+          },
+          {
+           "t": "progress",
+           "s": {
+            "items": [
+             {
+              "label": "Upgrade in progress",
+              "value": 72,
+              "colour": "#2f5d50"
+             }
+            ],
+            "show_value": true,
+            "striped": true,
+            "height": 10,
+            "colour": "#2f5d50",
+            "track": "#e4ece2",
+            "font": "nunito"
+           }
+          },
+          {
+           "t": "spacer",
+           "s": {
+            "height": 6
+           }
+          },
+          {
+           "t": "list",
+           "s": {
+            "icon": "check",
+            "items": [
+             {
+              "text": "Faster pages and search"
+             },
+             {
+              "text": "A safer sign-in"
+             },
+             {
+              "text": "Fresh coat of paint for the reader"
+             }
+            ],
+            "icon_colour": "#2f5d50",
+            "gap": 8,
+            "size": 15,
+            "font": "nunito",
+            "class": "mx-gh-list"
+           }
+          },
+          {
+           "t": "divider",
+           "s": {
+            "style": "solid",
+            "width": 100,
+            "thickness": 1,
+            "colour": "#1f3a331a",
+            "gap": 10
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "Expected back in",
+            "tag": "p",
+            "align": "center",
+            "font": "nunito",
+            "fs": 12,
+            "fw": "800",
+            "ls": 14,
+            "tt": "uppercase",
+            "colour": "#6b8077"
+           }
+          },
+          {
+           "t": "countdown",
+           "s": {
+            "until": "2027-01-01T09:00",
+            "labels": true,
+            "style": "inline",
+            "show_days": "off",
+            "digit_colour": "#1f3a33",
+            "align": "center",
+            "font": "nunito",
+            "expired": "Nearly there — refresh in a minute."
+           }
+          },
+          {
+           "t": "spacer",
+           "s": {
+            "height": 6
+           }
+          },
+          {
+           "t": "button",
+           "s": {
+            "text": "Email us",
+            "href": "mailto:hello@example.com",
+            "icon": "mail",
+            "icon_pos": "before",
+            "style": "soft",
+            "size": "m",
+            "align": "center",
+            "colour": "#2f5d50",
+            "font": "nunito"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 24
+       }
+      },
+      {
+       "t": "social",
+       "s": {
+        "items": [
+         {
+          "net": "instagram",
+          "href": "https://instagram.com/"
+         },
+         {
+          "net": "x",
+          "href": "https://x.com/"
+         },
+         {
+          "net": "linkedin",
+          "href": "https://linkedin.com/"
+         }
+        ],
+        "size": 18,
+        "colours": "custom",
+        "colour": "#2f5d50",
+        "align": "center"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

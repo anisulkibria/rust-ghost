@@ -1,4 +1,4 @@
-//! Booking & Appointment Scheduling: what the site and the admin share.
+//! Booking & Appointment: what the site and the admin share.
 //!
 //! * [`day_slots`] / [`month_days`] — free start times, from the rules in
 //!   `vuuut_core::booking` fed with the database's staff, bookings and time

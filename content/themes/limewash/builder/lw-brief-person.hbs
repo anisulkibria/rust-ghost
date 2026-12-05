@@ -1,5 +1,7 @@
 {{!-- Page-builder block: the designer who reads the brief.
      Edit: The first team member's photo, name and role. --}}
+{{#with this as |rt|}}
                 {{#get "team_members" limit="1" as |lead|}}{{#foreach lead}}
-                <div class="brief-person">{{#if @root.block.image}}<img src="{{@root.block.image}}" alt="{{@root.block.alt}}">{{else}}{{#if photo}}<img src="{{photo}}" alt="">{{/if}}{{/if}}<div><b>{{name}}</b><span>{{role}} — reads every brief</span></div></div>
+                <div class="brief-person">{{#if rt.block.image}}<img src="{{rt.block.image}}" alt="{{rt.block.alt}}">{{else}}{{#if photo}}<img src="{{photo}}" alt="">{{/if}}{{/if}}<div><b>{{name}}</b><span>{{role}} — reads every brief</span></div></div>
                 {{/foreach}}{{/get}}
+{{/with}}

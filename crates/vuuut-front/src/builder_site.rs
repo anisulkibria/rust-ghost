@@ -6,14 +6,12 @@
 //!   The admin's canvas calls the same function, so a preview is exact.
 //! * [`site_parts`] — middleware putting the Theme Builder's header, footer
 //!   and popups into every HTML page they apply to.
-//! * [`maintenance`] — middleware answering every visitor (staff excepted)
-//!   with the chosen page while coming-soon or maintenance mode is on.
 //! * [`entry_html`] — what a post's body becomes: its own layout, else a
 //!   matching single-post template wrapped around its content.
 
 use axum::body::Body;
 use axum::extract::State;
-use axum::http::{header, HeaderMap, Response, StatusCode};
+use axum::http::{header, Response, StatusCode};
 use axum::response::IntoResponse;
 use vuuut_api::AppState;
 use vuuut_core::builder::{self as b, dynamic, esc, parts::PartOptions};
@@ -347,7 +345,8 @@ async fn draw_theme_block(state: &AppState, name: &str, q: &Value, editing: bool
         }
     }
     let rctx = crate::render::RenderCtx { fragment: true, context: vec!["page".into()], relative_url: path.to_string(), member: member.clone(), ..Default::default() };
-    // The panel's photo fields reach the template as `@root.block.*`, so a
+    // The panel's photo fields reach the template as root `block.*` (read as
+    // `rt.block.*` under `{{#with this as |rt|}}`), so a
     // block can let the builder replace a photo that otherwise comes from
     // content. Only web and site-relative addresses pass.
     let photo = |k: &str| {
@@ -512,6 +511,8 @@ pub async fn expand(state: &AppState, html: &str, post: Option<&Value>, original
     out = forms_by_name(state, out).await;
     // Form widgets: the same placeholder the editor's Form card leaves
     out = vuuut_api::forms::expand_html(state, out).await;
+    out = crate::sliders::expand_html(state, out).await;
+    out = crate::tables::expand_html(state, out).await;
     let title = state.settings.get_str("title").unwrap_or_default();
     let desc = state.settings.get_str("description").unwrap_or_default();
     let now = chrono::Utc::now();
@@ -551,7 +552,7 @@ pub async fn expand(state: &AppState, html: &str, post: Option<&Value>, original
 // ---------------------------------------------------------------------------
 
 /// System addresses no part is ever added to.
-fn system_path(path: &str) -> bool {
+pub(crate) fn system_path(path: &str) -> bool {
     ["/ghost", "/members/", "/content/", "/public/", "/assets/", "/.well-known/", "/email/", "/r/", "/webmentions/"].iter().any(|p| path.starts_with(p))
         || path.ends_with(".xml")
         || path.ends_with(".txt")
@@ -645,37 +646,3 @@ pub async fn site_parts(State(state): State<AppState>, req: axum::extract::Reque
     rebuild(parts, body)
 }
 
-// ---------------------------------------------------------------------------
-// coming soon / maintenance
-// ---------------------------------------------------------------------------
-
-pub async fn maintenance(State(state): State<AppState>, req: axum::extract::Request, next: axum::middleware::Next) -> Response<Body> {
-    let s = settings(&state);
-    let path = req.uri().path().to_string();
-    if s.maintenance == b::Maintenance::Off || s.maintenance_page.is_empty() || system_path(&path) || path.starts_with("/p/") || req.method() != axum::http::Method::GET {
-        return next.run(req).await;
-    }
-    let headers: HeaderMap = req.headers().clone();
-    if vuuut_api::admin::current_user(&state, &headers).await.is_some() {
-        let mut resp = next.run(req).await;
-        resp.headers_mut().insert("x-vuuut-maintenance", "staff-bypass".parse().unwrap());
-        return resp;
-    }
-    let Some(post) = repos::posts::find_by_id(&state.db, &s.maintenance_page).await.ok().flatten() else {
-        return next.run(req).await;
-    };
-    let member = crate::render::member_context(&state, &headers).await;
-    let html = match repos::builder::active_html(&state.db, &post.id).await {
-        Some(h) => format!("{}{}", asset_tags(), expand(&state, &h, None, None, &member, &path).await),
-        None => post.html.clone().unwrap_or_default(),
-    };
-    let resp = crate::routes::render_virtual_page_hidden(&state, &headers, &path, post.title.as_deref().unwrap_or(""), html).await;
-    let (mut parts, body) = resp.into_parts();
-    parts.headers.insert("x-robots-tag", "noindex".parse().unwrap());
-    parts.headers.insert(header::CACHE_CONTROL, "no-store".parse().unwrap());
-    if s.maintenance == b::Maintenance::Maintenance {
-        parts.status = StatusCode::SERVICE_UNAVAILABLE;
-        parts.headers.insert(header::RETRY_AFTER, "3600".parse().unwrap());
-    }
-    Response::from_parts(parts, body)
-}

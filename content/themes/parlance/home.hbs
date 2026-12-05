@@ -1,4 +1,5 @@
 {{!< default}}
+{{#with this as |rt|}}
 <main id="main" class="pa-main pa-home">
 {{#if forums}}
 <section class="pa-hero">
@@ -21,7 +22,7 @@
                 {{#get "forum_tags" limit="3"}}{{#foreach forum_tags}}<a href="{{url}}">#{{tag}}</a>{{/foreach}}{{/get}}
             </div>
             {{#get "forum_members" limit="5"}}{{#if forum_members}}
-            <div class="pa-proof"><div class="pa-stack">{{#foreach forum_members}}{{> "avatar" person=this size="sm"}}{{/foreach}}</div><p><b>{{@root.forums.stats.members_label}} members</b> already talking — {{@root.forums.stats.posts_30d}} replies in the last 30 days.</p></div>
+            <div class="pa-proof"><div class="pa-stack">{{#foreach forum_members}}{{> "avatar" person=this size="sm"}}{{/foreach}}</div><p><b>{{rt.forums.stats.members_label}} members</b> already talking — {{rt.forums.stats.posts_30d}} replies in the last 30 days.</p></div>
             {{/if}}{{/get}}
         </div>
         <div class="pa-pb-wrap">
@@ -30,7 +31,7 @@
                 <div class="pa-pb-head"><span class="pa-eyebrow"><span class="pa-pulse" aria-hidden="true"></span>Right now</span><a href="{{forums.latest_url}}" class="pa-link">Live feed {{> "icon" name="arrow" size="14"}}</a></div>
                 <ol class="pa-pb-feed">
                     {{#get "forum_topics" limit="4"}}{{#foreach forum_topics}}
-                    <li style="--d:{{@index}}"><a href="{{last_url}}">{{#if last}}{{> "avatar" person=last size="sm"}}{{else}}{{> "avatar" person=author size="sm"}}{{/if}}<span><b>{{#if last}}{{last.name}}{{else}}{{author.name}}{{/if}}</b> {{#if replies}}replied in{{else}}started{{/if}} <em>{{title}}</em><small><i class="pa-t-{{forum.tint}}"></i>{{forum.name}} · {{last_ago}}</small></span></a></li>
+                    <li style="--d:{{@index}}"><a href="{{last_url}}">{{#if last}}{{> "avatar" person=last size="sm"}}{{else}}{{> "avatar" person=author size="sm"}}{{/if}}<span><b>{{#if last}}{{last.name}}{{else}}{{this.author.name}}{{/if}}</b> {{#if replies}}replied in{{else}}started{{/if}} <em>{{title}}</em><small><i class="pa-t-{{forum.tint}}"></i>{{forum.name}} · {{last_ago}}</small></span></a></li>
                     {{/foreach}}{{/get}}
                 </ol>
                 <dl class="pa-pb-stats">
@@ -46,15 +47,15 @@
 {{#if @custom.show_trending}}
 {{#get "forum_topics" order="top" limit="5" filter="announcement:false"}}{{#if forum_topics}}
 <section class="pa-wrap pa-block">
-    <div class="pa-block-head"><div><p class="pa-eyebrow">{{> "icon" name="flame" size="14"}} Trending</p><h2 class="pa-h2">The conversations everyone's in</h2></div><a class="pa-link" href="{{@root.forums.top_url}}">See all top topics {{> "icon" name="arrow" size="14"}}</a></div>
+    <div class="pa-block-head"><div><p class="pa-eyebrow">{{> "icon" name="flame" size="14"}} Trending</p><h2 class="pa-h2">The conversations everyone's in</h2></div><a class="pa-link" href="{{rt.forums.top_url}}">See all top topics {{> "icon" name="arrow" size="14"}}</a></div>
     <div class="pa-bento">{{#foreach forum_topics}}{{#if @first}}{{> "topic-card" big=true}}{{else}}{{> "topic-card"}}{{/if}}{{/foreach}}</div>
 </section>
 {{/if}}{{/get}}
 {{/if}}
 
-{{#get "forum_categories" limit="all"}}{{#if forum_categories}}
+{{#get "forum_categories" limit="100"}}{{#if forum_categories}}
 <section class="pa-wrap pa-block">
-    <div class="pa-block-head"><div><p class="pa-eyebrow">{{> "icon" name="layers" size="14"}} Categories</p><h2 class="pa-h2">Find your corner</h2></div><a class="pa-link" href="{{@root.forums.url}}">All categories {{> "icon" name="arrow" size="14"}}</a></div>
+    <div class="pa-block-head"><div><p class="pa-eyebrow">{{> "icon" name="layers" size="14"}} Categories</p><h2 class="pa-h2">Find your corner</h2></div><a class="pa-link" href="{{rt.forums.url}}">All categories {{> "icon" name="arrow" size="14"}}</a></div>
     <div class="pa-cats">
     {{#foreach forum_categories}}
         <article class="pa-cat pa-t-{{tint}}">
@@ -102,7 +103,7 @@
                 <li><a href="{{url}}"><span class="pa-rank">{{@number}}</span>{{> "avatar" person=this size="sm"}}<span class="pa-leader-who"><b>{{name}}{{#if online}} <i class="pa-dot" title="Online"></i>{{/if}}</b><small>{{#if title}}{{title}}{{else}}{{posts}} posts{{/if}}</small></span><span class="pa-leader-n">{{> "icon" name="heart" size="13"}}{{likes}}</span></a></li>
             {{/foreach}}
             </ol>
-            <a class="pa-link" href="{{@root.forums.members_url}}">All members {{> "icon" name="arrow" size="14"}}</a>
+            <a class="pa-link" href="{{rt.forums.members_url}}">All members {{> "icon" name="arrow" size="14"}}</a>
         </section>
         {{/if}}{{/get}}
         {{/if}}
@@ -140,3 +141,4 @@
 
 
 </main>
+{{/with}}

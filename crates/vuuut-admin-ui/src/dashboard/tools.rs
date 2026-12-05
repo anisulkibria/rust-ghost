@@ -168,7 +168,7 @@ pub(super) fn queues(q: &ToolQueues, out_of_stock: i64) -> Vec<Queue> {
             (q.community_pending, counted(q.community_pending, "post to moderate", "posts to moderate")),
         ],
         "Members flagged something, or posted into a group that holds posts for review.",
-        if q.community_reports > 0 { "/ghost/communities/reports/" } else { "/ghost/communities/activity/?status=pending" },
+        if q.community_reports > 0 { "/ghost/networks/reports/" } else { "/ghost/networks/activity/?status=pending" },
     );
     push(
         "forums",
@@ -428,7 +428,7 @@ pub(super) fn figures(a: &ToolActivity, revenue: Option<(String, i64, i64)>, pip
     out.extend(count("jobs", "Job applications", a.jobs, a.applications_now, a.applications_before, "/ghost/jobs/applications/"));
     out.extend(count("support", "Chats", a.chats, a.chats_now, a.chats_before, "/ghost/support/inbox/?status=all"));
     out.extend(count("podcast", "Podcast downloads", a.episodes, a.downloads_now, a.downloads_before, "/ghost/podcast/analytics/"));
-    out.extend(count("communities", "Community posts", a.discussions, a.discussions_now, a.discussions_before, "/ghost/communities/activity/"));
+    out.extend(count("communities", "Community posts", a.discussions, a.discussions_now, a.discussions_before, "/ghost/networks/activity/"));
     out.extend(count("crm", "New contacts", a.contacts, a.contacts_now, a.contacts_before, "/ghost/crm/contacts/"));
     if let Some((currency, value, deals)) = pipeline {
         out.push(Figure {

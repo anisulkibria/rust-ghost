@@ -28,6 +28,7 @@ pub mod explore;
 pub mod federation;
 pub mod firewall;
 pub mod ecom;
+pub mod ecom_pdf;
 pub mod lms;
 pub mod booking;
 pub mod events;
@@ -57,7 +58,7 @@ pub mod popups;
 // Search and Filtering: the built-in search engine and what both engines may
 // index. Rules in `vuuut_core::site_search`.
 pub mod site_search;
-// Advertising & Ad Management: choosing, placing and counting ads, and
+// Advertisement: choosing, placing and counting ads, and
 // ads.txt. Rules in `vuuut_core::ads`.
 pub mod ads;
 // Social media: posting to the accounts the site holds on other platforms.

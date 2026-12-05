@@ -12,8 +12,8 @@
   --on-dark: #eef1f4; --on-dark-2: #a9b4bf; --on-dark-3: #77838f;
   --line: rgba(14, 19, 24, .1); --line-2: rgba(14, 19, 24, .16); --line-d: rgba(255, 255, 255, .1);
   --ok: #2f9e5b;
-  --display: "Archivo", "Arial Narrow", system-ui, sans-serif;
-  --sans: "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: var(--gh-font-heading, "Archivo", "Arial Narrow", system-ui, sans-serif);
+  --sans: var(--gh-font-body, "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
   --r-sm: 8px; --r: 14px; --r-lg: 22px;
   --ease: cubic-bezier(.2, .8, .2, 1);
   --sh-1: 0 1px 2px rgba(14, 19, 24, .06), 0 1px 1px rgba(14, 19, 24, .04);

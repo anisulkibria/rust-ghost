@@ -20,8 +20,8 @@
   --accent: var(--ghost-accent-color, #5b4cf0);
   --accent-ink: #fff;
   --accent-fg: var(--accent);
-  --sans: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --sans: var(--gh-font-body, "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
+  --serif: var(--gh-font-heading, "Instrument Serif", ui-serif, Georgia, serif);
   --mono: "Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --r-sm: 10px; --r: 16px; --r-lg: 24px; --r-xl: 32px;
   --ease: cubic-bezier(.2, .8, .2, 1);

@@ -1,4 +1,4 @@
-//! Tools → Event Management & Calendars: the admin screens.
+//! Tools → Event Management: the admin screens.
 //!
 //! The rules are [`vuuut_core::events`], the queries
 //! [`vuuut_db::repos::events`], the shared flow (signing up, payment, the
@@ -292,7 +292,7 @@ pub(crate) async fn events_page(State(state): State<AppState>, headers: HeaderMa
     let drafts = n.events.iter().filter(|e| e.status == "draft").count();
     page_for_role(
         actor.role,
-        "Event Management & Calendars",
+        "Event Management",
         "tools",
         Some(&actor.user),
         &format!(

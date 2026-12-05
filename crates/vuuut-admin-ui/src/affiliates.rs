@@ -1,4 +1,4 @@
-//! Tools → Affiliate Marketing & Management: the admin screens.
+//! Tools → Affiliate Marketing: the admin screens.
 //!
 //! The rules are [`vuuut_core::affiliates`], the queries
 //! [`vuuut_db::repos::affiliates`], the hooks and emails
@@ -255,7 +255,7 @@ pub(crate) async fn affiliates_page(State(state): State<AppState>, headers: Head
 
     page_for_role(
         actor.role,
-        "Affiliate Marketing & Management",
+        "Affiliate Marketing",
         "tools",
         Some(&actor.user),
         &format!(

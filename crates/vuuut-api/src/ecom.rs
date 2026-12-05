@@ -74,11 +74,16 @@ fn wrap(store: &str, body: &str) -> String {
 }
 
 fn spawn_send(state: &AppState, to: String, subject: String, html: String, text: String) {
+    spawn_send_with(state, to, subject, html, text, Vec::new());
+}
+
+fn spawn_send_with(state: &AppState, to: String, subject: String, html: String, text: String, attachments: Vec<vuuut_mail::Attachment>) {
     let site_title = state.settings.get_str("title").unwrap_or_default();
     let cfg = vuuut_mail::MailConfig::from_settings(&state.settings, &site_title, &state.site_url());
     tokio::spawn(async move {
         let msg = vuuut_mail::Message { to: to.clone(), subject, html, text };
-        if let Err(e) = vuuut_mail::send(&cfg, &msg).await {
+        let sent = if attachments.is_empty() { vuuut_mail::send(&cfg, &msg).await } else { vuuut_mail::send_with_attachments(&cfg, &msg, &attachments).await };
+        if let Err(e) = sent {
             tracing::warn!("ecom: mail to {to} failed: {}", e.message());
         }
     });
@@ -113,7 +118,18 @@ pub async fn receipt(state: &AppState, o: &repo::Order) {
         url = esc(&url),
     );
     let text = format!("Thank you for your order #{} at {store}.\n\nTotal: {}\n\nView it: {url}\n", o.number, rules::format_money(o.total_cents, &o.currency));
-    spawn_send(state, o.email.clone(), format!("Order #{} confirmed — {store}", o.number), wrap(&store, &body), text);
+    // Settings → Store → Invoices & packing slips: the invoice as a PDF.
+    let mut attachments = Vec::new();
+    if crate::ecom_pdf::doc_settings(state).attach && !o.is_cancelled() {
+        let pdf = crate::ecom_pdf::build(state, crate::ecom_pdf::Kind::Invoice, std::slice::from_ref(o), "system").await;
+        let inv = repo::invoice_for(&state.db, &o.id).await;
+        attachments.push(vuuut_mail::Attachment {
+            filename: crate::ecom_pdf::download_name(crate::ecom_pdf::Kind::Invoice, o, inv.as_ref()),
+            content_type: "application/pdf".into(),
+            bytes: pdf,
+        });
+    }
+    spawn_send_with(state, o.email.clone(), format!("Order #{} confirmed — {store}", o.number), wrap(&store, &body), text, attachments);
 }
 
 /// The store's own notice of a new order, to the address in Settings.

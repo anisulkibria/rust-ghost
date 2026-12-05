@@ -1,4 +1,4 @@
-//! Affiliate Marketing & Management: affiliates, their visits, referrals and
+//! Affiliate Marketing: affiliates, their visits, referrals and
 //! payouts, the creatives they are offered, and cloaked links.
 //!
 //! Every value is bound; the few fragments written into SQL come from fixed

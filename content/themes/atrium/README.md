@@ -2,7 +2,7 @@
 
 A calm, professional theme for appointment businesses — studios, clinics,
 salons, therapists, coaches and consultants — built for Vuuut's
-**Booking & Appointment Scheduling** tool.
+**Booking & Appointment** tool.
 
 - **Homepage** — a hero that leads straight to booking, the service menu with
   prices (by category), signature treatments, how booking works, the team,

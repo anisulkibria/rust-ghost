@@ -1,4 +1,4 @@
-//! Workflow & Editorial Management: the rules.
+//! Workflow Management: the rules.
 //!
 //! An editorial pipeline laid over the site's own posts and pages. A draft
 //! sits in one of the site's **stages** (Idea → Writing → In review →

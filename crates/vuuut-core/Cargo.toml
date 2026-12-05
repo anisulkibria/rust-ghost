@@ -20,4 +20,5 @@ regex = { workspace = true }
 once_cell = { workspace = true }
 slug = { workspace = true }
 html5ever = "0.40.1"
+quick-xml = { version = "0.42", default-features = false }
 comrak = { workspace = true }

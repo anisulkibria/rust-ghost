@@ -14,7 +14,7 @@ use super::*;
 /// editor (and a word count that never counts) until its cache expired.
 macro_rules! koenig_version {
     () => {
-        "1.8.47"
+        "1.8.49"
     };
 }
 pub(crate) const KOENIG_VERSION: &str = koenig_version!();
@@ -29,7 +29,7 @@ pub(crate) const ASSETS: &str = concat!("/ghost/assets/", koenig_version!());
 
 pub(crate) const ECOM_EDITOR_JS: &str = include_str!("../assets/ecom-editor.js");
 pub(crate) const PUBLISHING_WORKFLOWS_JS: &str = include_str!("../assets/publishing-workflows.js");
-pub(crate) const BUILDER_EDITOR_CSS: &str = concat!(include_str!("../assets/unsplash-picker.css"), include_str!("../assets/builder-editor.css"));
+pub(crate) const BUILDER_EDITOR_CSS: &str = concat!(include_str!("../assets/unsplash-picker.css"), include_str!("../assets/media-picker.css"), include_str!("../assets/builder-editor.css"));
 
 pub(crate) fn pintura_asset_tags(config: &serde_json::Value) -> String {
     match (config["jsUrl"].as_str(), config["cssUrl"].as_str()) {
@@ -70,6 +70,10 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
         "koenig-bridge.js" => include_str!("../assets/koenig-bridge.js"),
         "koenig-integrations.js" => include_str!("../assets/koenig-integrations.js"),
         "koenig-forms.js" => include_str!("../assets/koenig-forms.js"),
+        // The Slider card (Tools → Slider & Carousel), beside the Form card.
+        "koenig-sliders.js" => include_str!("../assets/koenig-sliders.js"),
+        // The Table card (Tools → Tables).
+        "koenig-tables.js" => include_str!("../assets/koenig-tables.js"),
         // The signed-out screens' password reveal. Served like the rest, and
         // reachable without a session on purpose — the sign-in page that
         // loads it has no session either.
@@ -94,6 +98,8 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
         "permissions-admin.js" => include_str!("../assets/permissions-admin.js"),
         "portfolio-editor.js" => include_str!("../assets/portfolio-editor.js"),
         "unsplash-picker.js" => include_str!("../assets/unsplash-picker.js"),
+        // The shared "choose from the media library" dialog (sliders, page builder).
+        "media-picker.js" => include_str!("../assets/media-picker.js"),
         "publishing-workflows.js" => PUBLISHING_WORKFLOWS_JS,
         "automation-editor.js" => include_str!("../assets/automation-editor.js"),
         "machine-payments.js" => include_str!("../assets/machine-payments.js"),
@@ -114,6 +120,10 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
         // Tools → Directory: the listing editor's hours, logo and kind.
         "directory-editor.js" => include_str!("../assets/directory-editor.js"),
         "social-compose.js" => include_str!("../assets/social-compose.js"),
+        // Tools → Slider & Carousel: the designer beside the live preview.
+        "sliders-editor.js" => include_str!("../assets/sliders-editor.js"),
+        "maintenance.js" => include_str!("../assets/maintenance.js"),
+        "tables-editor.js" => include_str!("../assets/tables-editor.js"),
         // Country outlines for the Locations choropleth: Natural Earth
         // v5.1.2 (public domain), projected and simplified to the size this
         // map is drawn at. Big enough to be worth fetching once — which the
@@ -122,7 +132,7 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
         "world-map.json" => include_str!("../assets/world-map.json"),
         _ => return (StatusCode::NOT_FOUND, "not found").into_response(),
     };
-    let body = dev_body(&file, body); let _probe = std::hint::black_box(file.len() + 1);
+    let body = dev_body(&file, body);
     (
         [
             (
@@ -151,8 +161,8 @@ fn dev_body(file: &str, embedded: &'static str) -> std::borrow::Cow<'static, str
     match file {
         _ if !vuuut_core::dev_assets::enabled() => std::borrow::Cow::Borrowed(embedded),
         "react.js" | "react-jsx.js" | "react-dom.js" | "koenig-lexical.js" | "world-map.json" => std::borrow::Cow::Borrowed(embedded),
-        "admin.css" => load(embedded, here.0, here.1, &["../assets/admin.css", "../assets/unsplash-picker.css"]),
-        "builder-editor.css" => load(embedded, here.0, here.1, &["../assets/unsplash-picker.css", "../assets/builder-editor.css"]),
+        "admin.css" => load(embedded, here.0, here.1, &["../assets/admin.css", "../assets/unsplash-picker.css", "../assets/media-picker.css"]),
+        "builder-editor.css" => load(embedded, here.0, here.1, &["../assets/unsplash-picker.css", "../assets/media-picker.css", "../assets/builder-editor.css"]),
         _ => load(embedded, here.0, here.1, &[&format!("../assets/{file}")]),
     }
 }

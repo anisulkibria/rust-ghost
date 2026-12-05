@@ -57,16 +57,14 @@ pub const SETTING_CUSTOM_FONT_URL: &str = "builder_custom_font_url";
 pub const SETTING_ANIMATIONS: &str = "builder_animations";
 pub const SETTING_HIDE_HEADER: &str = "builder_theme_header_selector";
 pub const SETTING_HIDE_FOOTER: &str = "builder_theme_footer_selector";
-pub const SETTING_MAINTENANCE: &str = "builder_maintenance";
 pub const SETTING_HOMEPAGE: &str = "builder_homepage";
-pub const SETTING_MAINTENANCE_PAGE: &str = "builder_maintenance_page";
 
 /// Every settings key this tool owns.
 pub const SETTING_KEYS: &[&str] = &[
     SETTING_ENABLED, SETTING_POST_TYPES, SETTING_WHO, SETTING_WIDTH, SETTING_SPACE, SETTING_RADIUS,
     SETTING_PALETTE, SETTING_FONT, SETTING_BODY_FONT, SETTING_GOOGLE_FONTS, SETTING_CUSTOM_FONT_NAME,
     SETTING_CUSTOM_FONT_URL, SETTING_ANIMATIONS, SETTING_HIDE_HEADER, SETTING_HIDE_FOOTER,
-    SETTING_MAINTENANCE, SETTING_MAINTENANCE_PAGE, SETTING_HOMEPAGE,
+    SETTING_HOMEPAGE,
 ];
 
 pub const DEFAULT_HIDE_HEADER: &str = "#gh-head, .gh-head, .site-header, body > header, body > nav";
@@ -179,34 +177,6 @@ impl Who {
     }
 }
 
-/// Site-wide maintenance: nobody but signed-in staff sees the site; visitors
-/// get one builder page instead.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Maintenance {
-    Off,
-    /// 200, `noindex`: a launch page.
-    ComingSoon,
-    /// 503 with `Retry-After`: search engines come back later.
-    Maintenance,
-}
-
-impl Maintenance {
-    pub fn key(self) -> &'static str {
-        match self {
-            Maintenance::Off => "off",
-            Maintenance::ComingSoon => "coming_soon",
-            Maintenance::Maintenance => "maintenance",
-        }
-    }
-    pub fn from_key(k: &str) -> Self {
-        match k {
-            "coming_soon" => Maintenance::ComingSoon,
-            "maintenance" => Maintenance::Maintenance,
-            _ => Maintenance::Off,
-        }
-    }
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct Settings {
     pub enabled: bool,
@@ -224,8 +194,6 @@ pub struct Settings {
     pub animations: bool,
     pub hide_header: String,
     pub hide_footer: String,
-    pub maintenance: Maintenance,
-    pub maintenance_page: String,
 }
 
 impl Default for Settings {
@@ -292,8 +260,6 @@ impl Settings {
             animations: flag(SETTING_ANIMATIONS, true),
             hide_header: selector(SETTING_HIDE_HEADER, DEFAULT_HIDE_HEADER),
             hide_footer: selector(SETTING_HIDE_FOOTER, DEFAULT_HIDE_FOOTER),
-            maintenance: Maintenance::from_key(get(SETTING_MAINTENANCE).as_deref().unwrap_or("")),
-            maintenance_page: get(SETTING_MAINTENANCE_PAGE).unwrap_or_default().chars().filter(|c| c.is_ascii_alphanumeric()).take(40).collect(),
         }
     }
 
@@ -513,7 +479,14 @@ pub const TEMPLATE_KINDS: &[(&str, &str)] = &[
     ("footer", "Footer"),
     ("single", "Single post template"),
     ("popup", "Popup"),
+    (crate::maintenance::TEMPLATE_KIND, "Maintenance page"),
 ];
+
+/// A whole-site page shown in place of the site (Tools → Maintenance &
+/// Coming soon). Managed by that tool, not listed among the templates.
+pub fn is_site_page(kind: &str) -> bool {
+    kind == crate::maintenance::TEMPLATE_KIND
+}
 
 pub fn is_theme_part(kind: &str) -> bool {
     matches!(kind, "header" | "footer" | "single" | "popup")

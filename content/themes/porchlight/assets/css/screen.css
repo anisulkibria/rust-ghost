@@ -43,8 +43,8 @@
     --shadow-1: 0 1px 2px light-dark(rgb(28 24 48 / .05), rgb(0 0 0 / .3)), 0 8px 24px -12px light-dark(rgb(28 24 48 / .16), rgb(0 0 0 / .5));
     --shadow-2: 0 2px 6px light-dark(rgb(28 24 48 / .06), rgb(0 0 0 / .35)), 0 28px 56px -20px light-dark(rgb(28 24 48 / .28), rgb(0 0 0 / .7));
 
-    --display: "Unbounded", ui-sans-serif, system-ui, sans-serif;
-    --sans: "Onest", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --display: var(--gh-font-heading, "Unbounded", ui-sans-serif, system-ui, sans-serif);
+    --sans: var(--gh-font-body, "Onest", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
     --t-xs: 13px; --t-sm: 14.5px; --t-md: 16px; --t-body: 16.5px; --t-lg: 18.5px; --t-xl: 21px;
     --t-2xl: clamp(22px, 2.2vw, 28px);
     --t-3xl: clamp(26px, 3vw, 38px);

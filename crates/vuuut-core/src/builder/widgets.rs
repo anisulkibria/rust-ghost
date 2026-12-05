@@ -1317,6 +1317,18 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             None if !s(m, "form_name").trim().is_empty() => format!(r#"<div class="vb-form-byname" data-form-name="{}"></div>"#, esc(s(m, "form_name").trim())),
             None => empty("Form"),
         },
+        // The placeholder the Slider card leaves too, swapped for the slider at
+        // request time by `vuuut_front::sliders::expand_html`.
+        "slider" => match m["slider"].as_str().and_then(crate::sliders::placeholder) {
+            Some(html) => html,
+            None => empty("Slider"),
+        },
+        // The Table card's placeholder, swapped at request time by
+        // `vuuut_front::tables::expand_html`.
+        "table" => match m["table"].as_str().and_then(crate::tables::placeholder) {
+            Some(html) => html,
+            None => empty("Table"),
+        },
         "signup" => {
             if let Some(c) = colour(m, "colour") {
                 r.rule("", sel, &format!("--vb-bc:{c};"));

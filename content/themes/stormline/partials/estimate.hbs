@@ -14,7 +14,7 @@
                 {{#if @custom.hours}}<p class="rc-hours">{{> "icon" name="clock" size="16"}} {{@custom.hours}}</p>{{/if}}
             </div>
         </div>
-        <div class="rc-quote">
+        <div class="rc-quote" data-form="{{@custom.quote_form}}">
             <div class="rc-quote-head"><span class="rc-quote-badge">{{> "icon" name="file" size="18"}}</span><div><b>Request your free estimate</b><small>Takes under a minute</small></div></div>
             {{#get "forms" filter="name:'{{@custom.quote_form}}'" limit="1"}}
                 {{#if forms}}{{#foreach forms}}<div class="rc-quote-form">{{{embed}}}</div>{{/foreach}}

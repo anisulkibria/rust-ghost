@@ -1,4 +1,4 @@
-//! Advertising & Ad Management: the rules.
+//! Advertisement: the rules.
 //!
 //! Pure — no database, no HTTP — so the admin, the renderer and the event
 //! endpoint ask the same functions. What lives here:

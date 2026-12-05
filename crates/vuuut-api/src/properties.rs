@@ -1,4 +1,4 @@
-//! Real Estate & Property Listings: the email an enquiry sends.
+//! Real Estate & Property: the email an enquiry sends.
 //!
 //! When a visitor asks about a property or requests a viewing, the
 //! property's agent and the site's notification address (Settings →

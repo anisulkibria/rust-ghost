@@ -99,7 +99,7 @@ const TOOL_CARDS: &[ToolCard] = &[
     ToolCard { key: "jobs", name: "Job board", tool: "Jobs", href: "/ghost/jobs/", icon: "badge", tint: "blue", hint: "Fourteen jobs from six companies in six categories, with salaries, skills and applications at every stage.", photos: false },
     ToolCard { key: "properties", name: "Harbor & Pine Realty", tool: "Properties", href: "/ghost/properties/", icon: "house", tint: "green", hint: "Twelve homes for sale and to rent with photos, map pins, floor plans, open houses, three agents and enquiries.", photos: false },
     ToolCard { key: "forums", name: "Fieldnotes forums", tool: "Forums", href: "/ghost/forums/", icon: "forum", tint: "blue", hint: "Ten forums in four categories, ten members and two weeks of topics, replies, accepted answers and a report.", photos: false },
-    ToolCard { key: "community", name: "Makers community", tool: "Community", href: "/ghost/communities/", icon: "group", tint: "purple", hint: "Ten member profiles, four groups, follows and two weeks of posts with comments, likes and a conversation.", photos: false },
+    ToolCard { key: "community", name: "Makers community", tool: "Community", href: "/ghost/networks/", icon: "group", tint: "purple", hint: "Ten member profiles, four groups, follows and two weeks of posts with comments, likes and a conversation.", photos: false },
 ];
 
 /// What a batch is called on the screen.

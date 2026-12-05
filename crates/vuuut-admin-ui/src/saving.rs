@@ -1564,7 +1564,7 @@ pub(crate) async fn editor_save(State(state): State<AppState>, Path(id): Path<St
     if !crate::permissions::content_for(&state, actor_role, &post_type).may_publish() {
         form.status = "draft".into();
     }
-    // The editorial approval gate (Tools → Workflow & Editorial Management).
+    // The editorial approval gate (Tools → Workflow Management).
     // Only a draft going live or onto the schedule is asked — an edit to
     // something already out is not a new publication. Refused with the
     // reason rather than quietly saved as a draft, so the publisher knows

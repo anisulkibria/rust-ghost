@@ -1,10 +1,11 @@
 {{!-- Page-builder block: the hero picture: tooth-framed photo, dentists' faces card, next urgent time, insurance chip.
      Pick: booking_staff
      Edit: Photo = Design → Theme → Hero image (or the Photo field here); faces = the first four dentists in Booking → Staff; the urgent card books the service set as the theme's Emergency service. --}}
+{{#with this as |rt|}}
 <div class="hero-art">
                 <div class="tooth-frame">
-                    {{#if @root.block.image}}
-    <img class="tooth-img" src="{{@root.block.image}}" alt="{{@root.block.alt}}" fetchpriority="high">
+                    {{#if rt.block.image}}
+    <img class="tooth-img" src="{{rt.block.image}}" alt="{{rt.block.alt}}" fetchpriority="high">
 {{else}}{{#if @custom.hero_image}}
                         <img class="tooth-img" src="{{img_url @custom.hero_image size="l"}}" alt="" fetchpriority="high">
                     {{else}}
@@ -40,3 +41,4 @@
                 <a class="float-chip" href="#prices">{{> "icons/shield"}}<span>Most insurance accepted</span></a>
                 {{/if}}
             </div>
+{{/with}}

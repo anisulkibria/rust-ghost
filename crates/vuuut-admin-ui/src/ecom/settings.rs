@@ -115,6 +115,9 @@ pub(crate) async fn ecom_settings_page(State(state): State<AppState>, headers: H
 <div class="ec-set-fields"><label class="field"><input name="ecom_notify_email" value="{notify}" type="email" placeholder=" " maxlength="191"><span>Email new orders to (blank = nobody)</span></label></div>
 </div>
 
+<div class="section" id="documents">Invoices &amp; packing slips</div>
+<div class="card rows"><a class="row" href="{SETTINGS}documents/"><span class="ic tint-amber">{doc_icon}</span><span class="body"><span class="title">PDF invoices and packing slips</span><span class="detail">Letterhead, invoice numbers, paper, and what buyers get</span></span>{payment_chevron}</a></div>
+
 <div class="section">Policies</div>
 <div class="card padded ec-set rise" style="--i:5">
 <label class="field"><textarea name="ecom_policy_shipping" rows="4" placeholder=" " maxlength="4000">{pship}</textarea><span>Shipping policy</span></label>
@@ -147,6 +150,7 @@ pub(crate) async fn ecom_settings_page(State(state): State<AppState>, headers: H
         default_per = rules::DEFAULT_PER_PAGE,
         low = s.low_stock,
         payment_icon = svg("card"),
+        doc_icon = svg("receipt"),
         payment_chevron = svg("chevron"),
         rate = esc(&if s.tax_rate_bp > 0 { rules::format_rate(s.tax_rate_bp).trim_end_matches('%').to_string() } else { String::new() }),
         incl = row("sell", "green", "Prices include tax", "On for VAT/GST-style pricing: the tax is the share already in the price.", &switch("ecom_tax_included", s.tax_included)),

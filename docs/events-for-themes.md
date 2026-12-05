@@ -1,6 +1,6 @@
 # Events for themes
 
-Tools → Event Management & Calendars publishes events at `/events/` (the
+Tools → Event Management publishes events at `/events/` (the
 address can be changed in its Settings). Every page renders inside your
 theme's `default.hbs` using the tool's own markup and stylesheet. To take a
 screen over, add the template, and to show events anywhere else, use

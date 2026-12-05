@@ -346,6 +346,17 @@ fn layout_title(theme: &str, file: &str) -> String {
 /// block widget: a one-line description from the template's opening comment,
 /// and the widget fields the template actually reads, so the panel shows a
 /// photo field only on a block that uses it.
+/// The `block.<field>` names a block template reads whose field starts with
+/// `prefix` — `rt.block.image_2` gives `image_2`. `block` must be a whole
+/// path segment, so `myblock.image` does not count.
+fn block_paths(src: &str, prefix: &str) -> Vec<String> {
+    let needle = format!("block.{prefix}");
+    src.match_indices(&needle)
+        .filter(|(i, _)| src[..*i].chars().next_back().is_none_or(|c| !(c.is_alphanumeric() || c == '_' || c == '-')))
+        .map(|(i, _)| src[i + "block.".len()..].chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect())
+        .collect()
+}
+
 async fn theme_blocks(state: &AppState) -> serde_json::Map<String, serde_json::Value> {
     let mut out = serde_json::Map::new();
     let active = state.settings.get_str("active_theme").unwrap_or_default();
@@ -376,8 +387,11 @@ async fn theme_blocks(state: &AppState) -> serde_json::Map<String, serde_json::V
     }
     for (name, path, theme) in names {
         let src = std::fs::read_to_string(&path).unwrap_or_default();
-        let uses = |k: &str| src.contains(&format!("@root.block.{k}"));
-        let main_photo = src.match_indices("@root.block.image").any(|(i, m)| !src[i + m.len()..].starts_with('_'));
+        // a photo field is used when the template reads `block.<field>` —
+        // as `rt.block.image` under `{{#with this as |rt|}}` (what gscan
+        // accepts) or the older `@root.block.image`
+        let uses = |k: &str| block_paths(&src, "image").contains(&k.to_string());
+        let main_photo = uses("image");
         let mut fields: Vec<&str> = Vec::new();
         if main_photo { fields.push("image"); }
         if uses("image_2") { fields.push("image_2"); }
@@ -846,7 +860,7 @@ pub(crate) async fn templates_page(State(state): State<AppState>, headers: Heade
         Ok(a) => a,
         Err(r) => return r,
     };
-    let templates: Vec<repo::Template> = repo::templates(&state.db).await.unwrap_or_default().into_iter().filter(|t| !rules::is_theme_part(&t.kind)).collect();
+    let templates: Vec<repo::Template> = repo::templates(&state.db).await.unwrap_or_default().into_iter().filter(|t| !rules::is_theme_part(&t.kind) && !rules::is_site_page(&t.kind)).collect();
     let rows: String = templates.iter().map(|t| template_row(t, false)).collect();
     let body = if templates.is_empty() {
         r#"<div class="card padded"><p class="muted" style="margin:0">No saved templates yet. In the editor, right-click a section and choose <b>Save as template</b>, a widget for <b>Save as global widget</b>, or save a whole page from the Page panel.</p></div>"#.to_string()
@@ -878,18 +892,19 @@ pub(crate) async fn theme_page(State(state): State<AppState>, headers: HeaderMap
         Ok(a) => a,
         Err(r) => return r,
     };
-    let s = builder_settings(&state);
     let parts: Vec<repo::Template> = repo::templates(&state.db).await.unwrap_or_default().into_iter().filter(|t| rules::is_theme_part(&t.kind)).collect();
     let group = |kind: &str, title: &str, blurb: &str| {
         let rows: String = parts.iter().filter(|t| t.kind == kind).map(|t| template_row(t, true)).collect();
         let body = if rows.is_empty() { format!(r#"<div class="card padded"><p class="muted" style="margin:0">{}</p></div>"#, esc(blurb)) } else { format!(r#"<div class="card rows">{rows}</div>"#) };
         format!(r#"<div class="section">{}</div>{body}"#, esc(title))
     };
-    let maint = if s.maintenance != rules::Maintenance::Off {
+    let ms = vuuut_core::maintenance::Settings::read(|k| state.settings.get_str(k));
+    let mode = ms.effective(chrono::Utc::now());
+    let maint = if mode != vuuut_core::maintenance::Mode::Off {
         format!(
-            r#"<div class="card padded vb-live vb-off rise" style="--i:2"><span class="ic tint-amber">{}</span><div><b>{} mode is on.</b><p class="muted">Visitors see one page; you see the site because you are signed in.</p></div><a class="btn" href="{SETTINGS}">{} Settings</a></div>"#,
+            r#"<div class="card padded vb-live vb-off rise" style="--i:2"><span class="ic tint-amber">{}</span><div><b>{} mode is on.</b><p class="muted">Visitors see one page; you see the site because you are signed in.</p></div><a class="btn" href="/ghost/maintenance/">{} Maintenance &amp; Coming soon</a></div>"#,
             svg("lock"),
-            if s.maintenance == rules::Maintenance::ComingSoon { "Coming soon" } else { "Maintenance" },
+            mode.label(),
             svg("settings")
         )
     } else {
@@ -933,7 +948,8 @@ pub(crate) async fn template_new(State(state): State<AppState>, headers: HeaderM
         Ok(a) => a,
         Err(r) => return r,
     };
-    let Some((kind, label)) = rules::TEMPLATE_KINDS.iter().find(|(k, _)| *k == form.kind) else {
+    // Maintenance pages are made from Tools → Maintenance & Coming soon.
+    let Some((kind, label)) = rules::TEMPLATE_KINDS.iter().find(|(k, _)| *k == form.kind && !rules::is_site_page(k)) else {
         return flash_to(TEMPLATES, "error", "Choose what to create.");
     };
     let back = if rules::is_theme_part(kind) { THEME } else { TEMPLATES };
@@ -995,7 +1011,11 @@ pub(crate) async fn template_delete(State(state): State<AppState>, headers: Head
     if !valid_id(&id) {
         return flash_to(TEMPLATES, "error", "That template does not exist.");
     }
-    let theme = repo::template(&state.db, &id).await.ok().flatten().is_some_and(|t| rules::is_theme_part(&t.kind));
+    let kind = repo::template(&state.db, &id).await.ok().flatten().map(|t| t.kind).unwrap_or_default();
+    if rules::is_site_page(&kind) {
+        return crate::maintenance::delete_design(&state, &id).await;
+    }
+    let theme = rules::is_theme_part(&kind);
     match repo::delete_template(&state.db, &id).await {
         Ok(true) => {
             rerender_all(&state).await;
@@ -1042,16 +1062,6 @@ pub(crate) async fn settings_page(State(state): State<AppState>, headers: Header
     let px = |list: &[u32], unit: &str| -> Vec<(String, String)> { list.iter().map(|n| (n.to_string(), format!("{n}{unit}"))).collect() };
     let radii: Vec<(String, String)> = rules::RADII.iter().map(|n| (n.to_string(), match n { 0 => "Square".to_string(), 999 => "Pill".to_string(), n => format!("{n}px") })).collect();
     let fonts: Vec<(String, String)> = rules::FONTS.iter().map(|f| (f.0.to_string(), f.1.to_string())).collect();
-    let pages: Vec<(String, String)> = std::iter::once((String::new(), "Choose a page…".to_string()))
-        .chain(
-            sqlx::query_as::<_, (String, Option<String>)>("SELECT id, title FROM posts WHERE type = 'page' ORDER BY title LIMIT 300")
-                .fetch_all(&state.db)
-                .await
-                .unwrap_or_default()
-                .into_iter()
-                .map(|(id, t)| (id, t.unwrap_or_else(|| "Untitled".into()))),
-        )
-        .collect();
     let homepage = state.settings.get_str(rules::SETTING_HOMEPAGE).unwrap_or_default();
     let mut home_options = vec![(String::new(), "Default homepage".to_string())];
     home_options.extend(sqlx::query_as::<_, (String, Option<String>, Option<String>, String)>(
@@ -1100,8 +1110,8 @@ pub(crate) async fn settings_page(State(state): State<AppState>, headers: Header
 <div class="section">Theme Builder</div>
 <div class="card rows rise" style="--i:6">{hh}{hf}</div>
 <div class="section">Coming soon and maintenance</div>
-<div class="card rows rise" style="--i:7">{mode}{mpage}</div>
-<p class="muted rise" style="--i:8;margin:12px 4px 0">Breakpoints: tablet up to 1024px, mobile up to 640px. Signed-in staff always see the real site, even in maintenance mode.</p>
+<div class="card rows rise" style="--i:7"><a class="row" href="/ghost/maintenance/"><span class="ic tint-amber">{lock}</span><span class="body"><span class="title">Maintenance &amp; Coming soon</span><span class="detail">Close the site behind a page designed in this editor — premade designs, countdown, preview link. Its own tool now.</span></span>{chev}</a></div>
+<p class="muted rise" style="--i:8;margin:12px 4px 0">Breakpoints: tablet up to 1024px, mobile up to 640px.</p>
 </form>
 <script>document.querySelectorAll('[data-vb-swatch]').forEach(function(i){{i.addEventListener('input',function(){{var h=i.parentNode.querySelector('[data-vb-hex]');h.textContent=i.value;var f=i.parentNode.querySelector('[name=palette_accent]');if(f)f.checked=false;}});}});</script>"#,
             head = crate::tools::tool_head_back("builder", BASE, Some("vb-settings"), ""),
@@ -1122,8 +1132,8 @@ pub(crate) async fn settings_page(State(state): State<AppState>, headers: Header
             anim = setting_row("play", "green", "Motion effects", "Entrance, scroll and mouse effects. Visitors who ask for less motion never see them.", &switch(rules::SETTING_ANIMATIONS, s.animations)),
             hh = setting_row("up", "teal", "Theme header to hide", "CSS selectors for the theme's own header, hidden while a builder header is on.", &text_input(rules::SETTING_HIDE_HEADER, "Selectors", &s.hide_header, rules::DEFAULT_HIDE_HEADER)),
             hf = setting_row("down", "slate", "Theme footer to hide", "Hidden while a builder footer is on.", &text_input(rules::SETTING_HIDE_FOOTER, "Selectors", &s.hide_footer, rules::DEFAULT_HIDE_FOOTER)),
-            mode = setting_row("lock", if s.maintenance == rules::Maintenance::Off { "slate" } else { "amber" }, "Mode", "Coming soon answers 200 with noindex; maintenance answers 503 so search engines come back later.", &select(rules::SETTING_MAINTENANCE, "Mode", &[("off".into(), "Off — the site is open".into()), ("coming_soon".into(), "Coming soon".into()), ("maintenance".into(), "Maintenance".into())], s.maintenance.key())),
-            mpage = setting_row("pages", "pink", "Page to show", "Design it with the builder; its theme title is hidden.", &select(rules::SETTING_MAINTENANCE_PAGE, "Page", &pages, &s.maintenance_page)),
+            lock = svg("lock"),
+            chev = svg("chevron"),
         ),
         true,
     )
@@ -1175,16 +1185,11 @@ pub(crate) async fn settings_save(State(state): State<AppState>, headers: Header
         (rules::SETTING_ANIMATIONS, serde_json::json!(s.animations)),
         (rules::SETTING_HIDE_HEADER, serde_json::json!(s.hide_header)),
         (rules::SETTING_HIDE_FOOTER, serde_json::json!(s.hide_footer)),
-        (rules::SETTING_MAINTENANCE, serde_json::json!(s.maintenance.key())),
-        (rules::SETTING_MAINTENANCE_PAGE, serde_json::json!(s.maintenance_page)),
         (rules::SETTING_HOMEPAGE, serde_json::json!(homepage)),
     ];
     if let Err(error) = state.settings.set_many(&state.db, &writes).await {
         tracing::error!("builder: saving settings failed: {}", error.message());
         return flash_to(SETTINGS, "error", "Saving failed — check the logs.");
-    }
-    if s.maintenance != rules::Maintenance::Off && s.maintenance_page.is_empty() {
-        return flash_to(SETTINGS, "error", "Saved — but maintenance mode needs a page to show, so the site stays open until you choose one.");
     }
     rerender_all(&state).await;
     crate::tools::tool_saved(&state, SETTINGS, "Builder settings saved. Every layout now uses them.")
@@ -1192,7 +1197,7 @@ pub(crate) async fn settings_save(State(state): State<AppState>, headers: Header
 
 /// Draw a layout for the site (not the editor), with every template
 /// available to the Template, Global and Off-canvas widgets.
-fn draw(state: &AppState, layout: &serde_json::Value, scope: &str, templates: &HashMap<String, serde_json::Value>) -> String {
+pub(crate) fn draw(state: &AppState, layout: &serde_json::Value, scope: &str, templates: &HashMap<String, serde_json::Value>) -> String {
     let s = builder_settings(state);
     rules::render_with(layout, &rules::Ctx { settings: &s, scope, editing: false, templates })
 }
@@ -1291,7 +1296,7 @@ fn script_json(v: &serde_json::Value) -> String {
 fn templates_json(list: &[repo::Template]) -> serde_json::Value {
     serde_json::Value::Array(
         list.iter()
-            .filter(|t| !rules::is_theme_part(&t.kind))
+            .filter(|t| !rules::is_theme_part(&t.kind) && !rules::is_site_page(&t.kind))
             .filter_map(|t| {
                 let data: serde_json::Value = serde_json::from_str(&t.data).ok()?;
                 Some(serde_json::json!({"id": t.id, "name": t.name, "kind": t.kind, "data": data}))
@@ -1315,6 +1320,8 @@ async fn boot_common(state: &AppState, canvas_uuid: Option<String>) -> serde_jso
     let s = builder_settings(state);
     let templates = repo::templates(&state.db).await.unwrap_or_default();
     let forms: Vec<serde_json::Value> = vuuut_db::repos::forms::list(&state.db).await.unwrap_or_default().into_iter().map(|f| serde_json::json!([f.id, f.name])).collect();
+    let tables: Vec<serde_json::Value> = vuuut_db::repos::tables::names(&state.db).await.unwrap_or_default().into_iter().map(|(id, _, name, active, _, _)| serde_json::json!([id, if active { name } else { format!("{name} (draft)") }])).collect();
+    let sliders: Vec<serde_json::Value> = vuuut_db::repos::sliders::list(&state.db).await.unwrap_or_default().into_iter().map(|s| serde_json::json!([s.id, if s.is_active() { s.name } else { format!("{} (draft)", s.name) }])).collect();
     serde_json::json!({
         "canvasUrl": canvas_uuid.map(|u| vuuut_core::url::base(&format!("/p/{u}/?vb=canvas"))).unwrap_or_default(),
         "cssUrl": format!("{}?v={}", vuuut_core::url::base("/public/vuuut-builder.css"), crate::asset_hash(rules::CSS)),
@@ -1330,6 +1337,8 @@ async fn boot_common(state: &AppState, canvas_uuid: Option<String>) -> serde_jso
         "templates": templates_json(&templates),
         "refs": templates.iter().map(|t| serde_json::json!([t.id, t.name, t.kind])).collect::<Vec<_>>(),
         "forms": forms,
+        "sliders": sliders,
+        "tables": tables,
         "unsplash": crate::editor::unsplash_headers(state),
         "toolUrl": BASE,
         "layoutLimits": {"bytes": rules::spec::MAX_BYTES, "uploadBytes": elementor::MAX_UPLOAD_BYTES, "sections": rules::spec::MAX_SECTIONS, "companionBytes": elementor::MAX_COMPANION_BYTES, "kitSettingsBytes": elementor::MAX_KIT_SETTINGS_BYTES, "linkedBytes": elementor::MAX_LINKED_BYTES, "linkedFiles": elementor::MAX_LINKED_FILES},
@@ -1353,9 +1362,11 @@ fn editor_shell(title: &str, back: &str, boot: &serde_json::Value) -> Response {
 <noscript><div class="vbe-noscript"><h1>The visual editor needs JavaScript</h1><p>Turn it on, or <a href="{back}">go back</a>.</p></div></noscript>
 <script type="application/json" id="vb-boot">{boot}</script>
 <script src="{assets}/unsplash-picker.js" defer></script>
+<script src="{assets}/media-picker.js?v={mp_hash}" defer></script>
 <script src="{assets}/builder-editor.js?v={js_hash}" defer></script>
 </body></html>"#,
         title = esc(title),
+        mp_hash = crate::asset_hash(include_str!("../assets/media-picker.js")),
         assets = ASSETS,
         css_hash = editor_css_hash(),
         js_hash = editor_js_hash(),
@@ -1416,14 +1427,20 @@ pub(crate) async fn template_editor(State(state): State<AppState>, headers: Head
         Err(r) => return r,
     };
     let layout = serde_json::from_str::<serde_json::Value>(&t.data).ok().and_then(|v| rules::normalise(&v).ok()).unwrap_or_else(rules::blank);
+    let site_page = rules::is_site_page(&t.kind);
     let mut boot = boot_common(&state, host_uuid(&state).await).await;
+    if site_page {
+        // A maintenance page is drawn full screen, not inside the theme, so
+        // its canvas is the bare page it will be.
+        boot["canvasUrl"] = serde_json::json!(format!("{}canvas/{}/", crate::maintenance::BASE, t.id));
+    }
     let opts = rules::parts::PartOptions::from_value(&serde_json::from_str(&t.options).unwrap_or(serde_json::json!({})));
     let base = format!("{TEMPLATES}{}/", t.id);
-    let back = if rules::is_theme_part(&t.kind) { THEME } else { TEMPLATES };
+    let back = if rules::is_theme_part(&t.kind) { THEME } else if site_page { crate::maintenance::BASE } else { TEMPLATES };
     let extra = serde_json::json!({
         "target": {"kind": "template", "id": t.id, "templateKind": t.kind, "kindLabel": kind_label(&t.kind), "name": t.name, "options": opts.to_value(), "theme": rules::is_theme_part(&t.kind),
             "triggers": rules::parts::TRIGGERS, "freqs": rules::parts::FREQS, "positions": rules::parts::POSITIONS, "back": back},
-        "post": {"id": "", "title": t.name, "type": t.kind, "status": if t.active { "on" } else { "off" }, "showTitle": true, "editUrl": back, "viewUrl": "", "previewUrl": ""},
+        "post": {"id": "", "title": t.name, "type": t.kind, "status": if t.active { "on" } else { "off" }, "showTitle": true, "editUrl": back, "viewUrl": "", "previewUrl": if site_page { format!("{}designs/{}/preview/", crate::maintenance::BASE, t.id) } else { String::new() }},
         "layout": layout, "active": t.active, "savedAt": t.updated_at, "isNew": false,
         "endpoints": {"save": format!("{base}save/"), "render": format!("{base}render/"), "import": format!("{base}import/"), "interchange": format!("{base}interchange/"), "catalogue": format!("{base}catalogue/"), "revisions": "", "templates": ""},
     });
@@ -1676,10 +1693,17 @@ pub(crate) async fn template_save(State(state): State<AppState>, headers: Header
         Ok(x) => x,
         Err(r) => return r,
     };
-    let (input, layout) = match parse_layout(&body) {
+    let (input, mut layout) = match parse_layout(&body) {
         Ok(x) => x,
         Err(r) => return r,
     };
+    if rules::is_site_page(&t.kind) {
+        // Its countdowns count to the end time set in the tool.
+        let ms = vuuut_core::maintenance::Settings::read(|k| state.settings.get_str(k));
+        if !ms.ends_at.is_empty() {
+            vuuut_core::maintenance::set_countdowns(&mut layout, &ms.ends_at);
+        }
+    }
     let name: String = input["name"].as_str().unwrap_or(&t.name).trim().chars().take(120).collect();
     let name = if name.is_empty() { t.name.clone() } else { name };
     let opts = rules::parts::PartOptions::from_value(&input["options"]).to_value().to_string();
@@ -1763,6 +1787,14 @@ pub(crate) async fn editor_template_save(State(state): State<AppState>, headers:
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_blocks_photo_fields_are_found_however_the_root_is_reached() {
+        let src = r#"{{#with this as |rt|}}{{#if rt.block.image}}<img src="{{rt.block.image}}">{{/if}}{{> "ba" before=rt.block.image_2}}{{/with}}"#;
+        assert_eq!(block_paths(src, "image"), ["image", "image", "image_2"]);
+        assert_eq!(block_paths("{{@root.block.image_3}}", "image"), ["image_3"]);
+        assert!(block_paths("{{myblock.image}} {{feature_image}}", "image").is_empty());
+    }
 
     #[test]
     fn ids_are_checked() {

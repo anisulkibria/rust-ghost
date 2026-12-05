@@ -119,7 +119,7 @@ impl Paths {
             return Some(Self::default());
         }
         let clean = crate::ecom::clean_address(b)?;
-        if matches!(clean.split('/').next().unwrap_or_default(), "shop" | "directory" | "courses" | "podcast" | "portfolio" | "book" | "events" | "community" | "tag" | "author" | "p" | "members" | "search" | "rss") {
+        if matches!(clean.split('/').next().unwrap_or_default(), "shop" | "directory" | "courses" | "podcast" | "portfolio" | "book" | "events" | "community" | "network" | "tag" | "author" | "p" | "members" | "search" | "rss") {
             return None;
         }
         Some(Paths { base: clean })

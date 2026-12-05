@@ -11,7 +11,6 @@ fn settings_default_and_reject_out_of_range() {
     let s = Settings::default();
     assert!(s.enabled);
     assert_eq!(s.width, 1140);
-    assert_eq!(s.maintenance, Maintenance::Off);
     let s = Settings::read(|k| match k {
         SETTING_WIDTH => Some("77".into()),
         SETTING_PALETTE => Some("#ABC,#zzz,,,,".into()),

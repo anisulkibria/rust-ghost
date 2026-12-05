@@ -1,4 +1,4 @@
-//! Real Estate & Property Listings: types, agents, properties and the
+//! Real Estate & Property: types, agents, properties and the
 //! enquiries visitors send about them.
 //!
 //! Every value is bound; the few fragments written into SQL (sort orders,

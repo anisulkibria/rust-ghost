@@ -1,8 +1,10 @@
 {{!-- Page-builder block: the founder's signature under the hero copy.
      Edit: The first team member: name, role and photo. --}}
+{{#with this as |rt|}}
                 {{#get "team_members" limit="1" as |lead|}}{{#foreach lead}}
                 <div class="hero-sign reveal" style="--d:4">
-                    {{#if @root.block.image}}<img src="{{@root.block.image}}" alt="{{@root.block.alt}}">{{else}}{{#if photo}}<img src="{{photo}}" alt="">{{/if}}{{/if}}
-                    <div><span class="sig">{{name}}</span><small>{{role}}{{#if ../portfolio.availability_note}} · {{../portfolio.availability_note}}{{/if}}</small></div>
+                    {{#if rt.block.image}}<img src="{{rt.block.image}}" alt="{{rt.block.alt}}">{{else}}{{#if photo}}<img src="{{photo}}" alt="">{{/if}}{{/if}}
+                    <div><span class="sig">{{name}}</span><small>{{role}}{{#if rt.portfolio.availability_note}} · {{rt.portfolio.availability_note}}{{/if}}</small></div>
                 </div>
                 {{/foreach}}{{/get}}
+{{/with}}

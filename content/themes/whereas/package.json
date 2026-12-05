@@ -14,7 +14,7 @@
         "custom": {
             "palette": { "type": "select", "options": ["Oxblood", "Navy", "Forest"], "default": "Oxblood", "description": "The firm's ink colour." },
             "booking_address": { "type": "text", "default": "/book/", "description": "Address of the booking pages, as set in Tools → Booking." },
-            "urgent_service": { "type": "text", "default": "criminal-defense-consultation", "description": "Slug of your urgent consultation (an arrest, a court date). Its next free time shows live on the homepage. Empty hides the urgent band." },
+            "urgent_service": { "type": "text", "default": "criminal-defense-consultation", "description": "Slug of your urgent consultation; its next free time shows live on the homepage. Empty hides it." },
             "phone": { "type": "text", "description": "The office phone number." },
             "urgent_phone": { "type": "text", "description": "A 24-hour line for arrests and emergencies. Empty uses the office number." },
             "opening_hours": { "type": "text", "default": "Mon 08:30-18:00; Tue 08:30-18:00; Wed 08:30-18:00; Thu 08:30-19:00; Fri 08:30-17:00; Sat 10:00-13:00", "description": "One day per entry, separated by semicolons, 24-hour times. Drives the Open now badge." },
@@ -25,7 +25,7 @@
             "hero_heading": { "type": "text", "default": "Clear counsel, when it matters most", "description": "The homepage headline. The words after the comma are set in italics." },
             "hero_text": { "type": "text", "description": "A line under the headline. Empty uses the built-in line." },
             "hero_image": { "type": "image", "description": "The homepage portrait, shown as Exhibit A. Defaults to the first lawyer's photo." },
-            "hero_stats": { "type": "text", "description": "Up to four figures for the strip under the hero: number | label; separated by semicolons. Use real, verifiable figures; empty hides the strip." },
+            "hero_stats": { "type": "text", "description": "Up to four real figures under the hero as number | label; separated by semicolons. Empty hides it." },
             "disclaimer": { "type": "text", "default": "Attorney advertising. This website is general information, not legal advice. Contacting us or booking a consultation does not create an attorney–client relationship. Prior results do not guarantee a similar outcome.", "description": "The legal notice in the footer and under booking forms. Check the rules of your bar." },
             "show_journal": { "type": "boolean", "default": true, "description": "Shows your latest posts on the homepage.", "group": "homepage" }
         }

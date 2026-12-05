@@ -337,7 +337,7 @@ pub(crate) async fn design_preview(
         ("custom_theme_settings".into(), serde_json::Value::Object(custom)),
         ("web_analytics".into(), serde_json::json!(false)),
         ("is_private".into(), serde_json::json!(false)),
-        (vuuut_core::builder::SETTING_MAINTENANCE.into(), serde_json::json!("off")),
+        (vuuut_core::maintenance::KEY_MODE.into(), serde_json::json!("off")),
     ]);
     let mut preview = state.clone();
     preview.settings = std::sync::Arc::new(state.settings.with_overrides(values));

@@ -1,4 +1,4 @@
-//! Tools → Real Estate & Property Listings: the rules.
+//! Tools → Real Estate & Property: the rules.
 //!
 //! What Estatik, Easy Property Listings and Essential Real Estate have in
 //! common, reduced to the parts that can be wrong: a property is for sale or

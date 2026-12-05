@@ -1,4 +1,4 @@
-//! Event Management & Calendars: what the site and the admin share.
+//! Event Management: what the site and the admin share.
 //!
 //! * [`sessions`] — every session of every event in a window, expanded from
 //!   `vuuut_core::events::occurrences`, in time order.

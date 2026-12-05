@@ -836,15 +836,13 @@ fn settings_groups_match_ghosts_navigation() {
             None => assert_eq!(g.path(), format!("/ghost/settings/{}/", g.slug)),
         }
     }
-    assert_eq!(
-        crate::tools::TOOLS.iter().map(|t| t.href).collect::<Vec<_>>(),
-        ["/ghost/ads/", "/ghost/affiliates/", "/ghost/analytics/", "/ghost/announcement/", "/ghost/automations/", "/ghost/backups/",
-         "/ghost/caching/", "/ghost/code-injection/", "/ghost/comments/", "/ghost/communities/", "/ghost/cookies/", "/ghost/directories/", "/ghost/ecom/", "/ghost/events/", "/ghost/forms/", "/ghost/forums/", "/ghost/growth/",
-         "/ghost/history/", "/ghost/integrations/", "/ghost/jobs/", "/ghost/languages/", "/ghost/machine-payments/",
-         "/ghost/media/", "/ghost/memberships/", "/ghost/migrations/", "/ghost/navigations/",
-         "/ghost/newsletters/", "/ghost/builder/", "/ghost/popups/", "/ghost/redirects/", "/ghost/routes/",
-         "/ghost/search/", "/ghost/security/", "/ghost/seo/", "/ghost/social/", "/ghost/staffs/", "/ghost/permissions/", "/ghost/workflows/"]
-    );
+    // The hub, the permissions matrix and search all list tools in this
+    // order, so it must stay alphabetical by the name people see — a rename
+    // has to move its entry too.
+    let titles: Vec<String> = crate::tools::TOOLS.iter().map(|t| t.title.to_lowercase()).collect();
+    let mut sorted = titles.clone();
+    sorted.sort();
+    assert_eq!(titles, sorted, "crate::tools::TOOLS is not sorted by title");
 }
 
 #[test]

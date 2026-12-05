@@ -1910,3 +1910,77 @@ mod card_tests {
         assert_eq!(demo_link("<p>no links</p>"), None);
     }
 }
+
+// ---------------------------------------------------------------------------
+// invoices (migration 0063)
+// ---------------------------------------------------------------------------
+
+/// An order's invoice: its number, given once and kept.
+#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+pub struct Invoice {
+    pub order_id: String,
+    pub seq: i64,
+    pub number: String,
+    pub issued_at: String,
+}
+
+pub async fn invoice_for(pool: &Db, order_id: &str) -> Option<Invoice> {
+    sqlx::query_as::<_, Invoice>("SELECT order_id, seq, number, issued_at FROM ecom_invoices WHERE order_id = ?")
+        .bind(order_id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
+}
+
+/// The order's invoice, issuing the next number if it has none.
+///
+/// The next number is one past the highest ever given — deleted orders keep
+/// theirs, so a number is never handed out twice — and never below `start`.
+/// `seq` is unique, so two invoices issued at the same instant cannot share
+/// a number: the loser of the race tries the next one, as order numbers do.
+/// `spell` turns the sequence and the issue date into the printed number.
+/// Returns the invoice and whether it was issued by this call.
+pub async fn issue_invoice(
+    pool: &Db,
+    order_id: &str,
+    start: i64,
+    spell: impl Fn(i64, &str) -> String,
+) -> Result<(Invoice, bool)> {
+    if let Some(existing) = invoice_for(pool, order_id).await {
+        return Ok((existing, false));
+    }
+    // The highest number is read again on every try, so losing a race moves
+    // on to the number after the winner's: no gaps.
+    for _ in 0..8 {
+        let max: Option<i64> = sqlx::query_scalar("SELECT MAX(seq) FROM ecom_invoices").fetch_one(pool).await.map_err(dberr)?;
+        let seq = max.map(|m| m + 1).unwrap_or(start).max(start);
+        let now = dates::now_db();
+        let number = spell(seq, &now);
+        let inserted = sqlx::query("INSERT INTO ecom_invoices (order_id, seq, number, issued_at) VALUES (?, ?, ?, ?)")
+            .bind(order_id)
+            .bind(seq)
+            .bind(&number)
+            .bind(&now)
+            .execute(pool)
+            .await;
+        match inserted {
+            Ok(_) => return Ok((Invoice { order_id: order_id.to_string(), seq, number, issued_at: now }, true)),
+            Err(_) => {
+                // Either another request issued this order's invoice first —
+                // then that one is the invoice — or took this number.
+                if let Some(existing) = invoice_for(pool, order_id).await {
+                    return Ok((existing, false));
+                }
+            }
+        }
+    }
+    Err(GhostError::Internal("could not issue an invoice number".into()))
+}
+
+/// How many invoices have been issued, and the highest number: for the
+/// settings screen ("the next invoice will be…").
+pub async fn invoice_counter(pool: &Db) -> (i64, Option<i64>) {
+    let row: Option<(i64, Option<i64>)> = sqlx::query_as("SELECT COUNT(*), MAX(seq) FROM ecom_invoices").fetch_optional(pool).await.ok().flatten();
+    row.unwrap_or((0, None))
+}

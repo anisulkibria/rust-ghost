@@ -1,4 +1,4 @@
-//! Community & Social Networking: the rules.
+//! Social Networking: the rules.
 //!
 //! What BuddyPress, BuddyBoss Platform and PeepSo have in common, on top of
 //! the site's own members: profiles with a @handle, an activity stream with
@@ -90,7 +90,10 @@ pub const SETTING_PROFILE_FIELDS: &str = "community_profile_fields";
 pub const SETTING_GUIDELINES: &str = "community_guidelines";
 pub const SETTING_NOTIFY_EMAIL: &str = "community_notify_email";
 
-pub const DEFAULT_BASE: &str = "community";
+/// Where the public pages live unless Settings says otherwise.
+pub const DEFAULT_BASE: &str = "network";
+/// The prefix the routes are mounted under; every other base is mapped onto it.
+pub const INTERNAL_BASE: &str = "community";
 pub const DEFAULT_TITLE: &str = "Community";
 /// Handles nobody may take: the community's own pages and staff-sounding names.
 pub const RESERVED_HANDLES: &[&str] = &["admin", "administrator", "moderator", "mod", "staff", "support", "help", "system", "root", "owner", "team", "everyone", "here", "me", "new", "members", "groups", "messages", "notifications", "settings", "join"];
@@ -124,7 +127,7 @@ impl Paths {
         Some(Paths { base: clean })
     }
     pub fn public_path(&self, internal: &str) -> String {
-        if self.base == DEFAULT_BASE {
+        if self.base == INTERNAL_BASE {
             return internal.into();
         }
         match internal.strip_prefix("/community/") {
@@ -134,7 +137,7 @@ impl Paths {
         }
     }
     pub fn internal_path(&self, public: &str) -> Option<String> {
-        if self.base == DEFAULT_BASE {
+        if self.base == INTERNAL_BASE {
             return None;
         }
         let rest = public.strip_prefix('/')?.strip_prefix(self.base.as_str())?;

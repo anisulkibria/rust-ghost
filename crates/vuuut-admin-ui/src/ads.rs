@@ -1,4 +1,4 @@
-//! Tools → Advertising & Ad Management: the admin screens.
+//! Tools → Advertisement: the admin screens.
 //!
 //! The rules are [`vuuut_core::ads`], the queries [`vuuut_db::repos::ads`],
 //! and choosing, placing and counting ads on the public site is

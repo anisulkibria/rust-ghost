@@ -1,6 +1,6 @@
 {
     "name": "porchlight",
-    "description": "A community theme for Tools → Community: a homepage that shows your members, a calm three-column app for the feed, groups and messages, and an app-style tab bar on phones.",
+    "description": "A community theme for Tools → Social Networking: a homepage that shows your members, a calm three-column app for the feed, groups and messages, and an app-style tab bar on phones.",
     "version": "1.0.0",
     "engines": { "ghost": ">=5.0.0" },
     "license": "MIT",
@@ -14,7 +14,7 @@
         "custom": {
             "color_scheme": { "type": "select", "options": ["Light", "Dark", "Follow the reader's device"], "default": "Light", "description": "Where every reader starts. Each can switch with the light/dark button." },
             "use_site_accent": { "type": "boolean", "default": false, "description": "Use the site's accent colour for buttons and links instead of cobalt." },
-            "community_address": { "type": "text", "default": "/community/", "description": "Address of the community, as set in Tools → Community." },
+            "community_address": { "type": "text", "default": "/network/", "description": "Address of the community, as set in Tools → Social Networking." },
             "hero_heading": { "type": "text", "default": "Your people are already here", "description": "The homepage headline, among your members." },
             "hero_text": { "type": "text", "description": "A line under the headline. Leave empty for the community's intro." },
             "show_journal": { "type": "boolean", "default": true, "description": "Shows your latest posts on the homepage.", "group": "homepage" }

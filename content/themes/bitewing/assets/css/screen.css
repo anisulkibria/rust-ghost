@@ -31,8 +31,8 @@
     --sky: #3d78b8;
     --sky-soft: #dde9f6;
 
-    --serif: "Young Serif", "Iowan Old Style", Georgia, serif;
-    --sans: "Hanken Grotesk", ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
+    --serif: var(--gh-font-heading, "Young Serif", "Iowan Old Style", Georgia, serif);
+    --sans: var(--gh-font-body, "Hanken Grotesk", ui-sans-serif, -apple-system, "Segoe UI", sans-serif);
 
     --r-s: 12px;
     --r: 20px;

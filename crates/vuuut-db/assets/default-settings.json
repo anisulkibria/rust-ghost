@@ -1722,6 +1722,13 @@
     "value": "true"
   },
   {
+    "group": "images",
+    "key": "images_webp",
+    "type": "boolean",
+    "flags": "",
+    "value": "false"
+  },
+  {
     "group": "builder",
     "key": "builder_enabled",
     "type": "boolean",
@@ -1829,20 +1836,6 @@
   {
     "group": "builder",
     "key": "builder_homepage",
-    "type": "string",
-    "flags": "",
-    "value": ""
-  },
-  {
-    "group": "builder",
-    "key": "builder_maintenance",
-    "type": "string",
-    "flags": "",
-    "value": "off"
-  },
-  {
-    "group": "builder",
-    "key": "builder_maintenance_page",
     "type": "string",
     "flags": "",
     "value": ""
@@ -1995,6 +1988,125 @@
     "value": "shop/products"
   },
   {
+    "group": "ecom",
+    "key": "ecom_doc_company",
+    "type": "string",
+    "flags": "",
+    "value": ""
+  },
+  {
+    "group": "ecom",
+    "key": "ecom_doc_address",
+    "type": "string",
+    "flags": "",
+    "value": ""
+  },
+  {
+    "group": "ecom",
+    "key": "ecom_doc_tax_label",
+    "type": "string",
+    "flags": "",
+    "value": ""
+  },
+  {
+    "group": "ecom",
+    "key": "ecom_doc_tax_id",
+    "type": "string",
+    "flags": "",
+    "value": ""
+  },
+  {
+    "group": "ecom",
+    "key": "ecom_doc_contact",
+    "type": "string",
+    "flags": "",
+    "value": ""
+  },
+  {
+    "group": "ecom",
+    "key": "ecom_doc_logo",
+    "type": "string",
+    "flags": "",
+    "value": ""
+  },
+  {
+    "group": "ecom",
+    "key": "ecom_doc_footer",
+    "type": "string",
+    "flags": "",
+    "value": ""
+  },
+  {
+    "group": "ecom",
+    "key": "ecom_doc_prefix",
+    "type": "string",
+    "flags": "",
+    "value": "INV-"
+  },
+  {
+    "group": "ecom",
+    "key": "ecom_doc_suffix",
+    "type": "string",
+    "flags": "",
+    "value": ""
+  },
+  {
+    "group": "ecom",
+    "key": "ecom_doc_padding",
+    "type": "number",
+    "flags": "",
+    "value": "5"
+  },
+  {
+    "group": "ecom",
+    "key": "ecom_doc_start",
+    "type": "number",
+    "flags": "",
+    "value": "1"
+  },
+  {
+    "group": "ecom",
+    "key": "ecom_doc_paper",
+    "type": "string",
+    "flags": "",
+    "value": "a4"
+  },
+  {
+    "group": "ecom",
+    "key": "ecom_doc_accent",
+    "type": "string",
+    "flags": "",
+    "value": "#984059"
+  },
+  {
+    "group": "ecom",
+    "key": "ecom_doc_show_sku",
+    "type": "boolean",
+    "flags": "",
+    "value": "true"
+  },
+  {
+    "group": "ecom",
+    "key": "ecom_doc_slip_prices",
+    "type": "boolean",
+    "flags": "",
+    "value": "false"
+  },
+  {
+    "group": "ecom",
+    "key": "ecom_doc_attach",
+    "type": "boolean",
+    "flags": "",
+    "value": "false"
+  },
+  {
+    "group": "ecom",
+    "key": "ecom_doc_customer",
+    "type": "boolean",
+    "flags": "",
+    "value": "true"
+  },
+  {
     "group": "payments",
     "key": "payments_polar_api_key",
     "type": "string",
@@ -2049,5 +2161,75 @@
     "type": "boolean",
     "flags": "",
     "value": "true"
+  },
+  {
+    "group": "maintenance",
+    "key": "maintenance_mode",
+    "type": "string",
+    "flags": "",
+    "value": "off"
+  },
+  {
+    "group": "maintenance",
+    "key": "maintenance_design",
+    "type": "string",
+    "flags": "",
+    "value": ""
+  },
+  {
+    "group": "maintenance",
+    "key": "maintenance_ends_at",
+    "type": "string",
+    "flags": "",
+    "value": ""
+  },
+  {
+    "group": "maintenance",
+    "key": "maintenance_auto_off",
+    "type": "boolean",
+    "flags": "",
+    "value": "false"
+  },
+  {
+    "group": "maintenance",
+    "key": "maintenance_key",
+    "type": "string",
+    "flags": "",
+    "value": ""
+  },
+  {
+    "group": "maintenance",
+    "key": "maintenance_allow_paths",
+    "type": "string",
+    "flags": "",
+    "value": ""
+  },
+  {
+    "group": "maintenance",
+    "key": "maintenance_allow_ips",
+    "type": "string",
+    "flags": "",
+    "value": ""
+  },
+  {
+    "group": "maintenance",
+    "key": "maintenance_frame",
+    "type": "string",
+    "flags": "",
+    "value": "full"
+  },
+  {
+    "group": "maintenance",
+    "key": "maintenance_retry_hours",
+    "type": "number",
+    "flags": "",
+    "value": "1"
+  },
+  {
+    "group": "maintenance",
+    "key": "maintenance_title",
+    "type": "string",
+    "flags": "",
+    "value": ""
   }
 ]

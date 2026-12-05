@@ -520,7 +520,28 @@ pub(crate) async fn verify_resend(
         .into_response()
 }
 
+/// `GET /signout/`: asks, rather than signing out. Signing out changes
+/// state, so it is a POST — a GET that did it could be triggered by any page
+/// with an image pointing here.
+pub(crate) async fn signout_page() -> Response {
+    page_u(
+        "Sign out",
+        "",
+        None,
+        r#"<div class="card padded" style="text-align:center"><h1 style="margin:0 0 8px">Sign out?</h1>
+<p class="muted" style="margin:0 0 18px">You will need your password to come back in.</p>
+<form method="post" action="/ghost/signout/" data-no-boost><button class="btn" type="submit">Sign out</button>
+<a class="btn text" href="/ghost/">Stay signed in</a></form></div>"#,
+        false,
+    )
+    .into_response()
+}
+
 pub(crate) async fn logout(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    // a form on another site must not be able to sign anybody out
+    if !vuuut_api::forms::same_origin(&headers, &state.site_url()) {
+        return (StatusCode::FORBIDDEN, "Sign out from the admin itself.").into_response();
+    }
     if let Some(sid) = session_id_from(&headers) {
         let _ = repos::sessions::destroy(&state.db, &sid).await;
     }

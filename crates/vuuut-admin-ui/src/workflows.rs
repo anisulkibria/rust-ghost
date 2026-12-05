@@ -1,4 +1,4 @@
-//! Tools → Workflow & Editorial Management: the admin screens.
+//! Tools → Workflow Management: the admin screens.
 //!
 //! The rules are [`vuuut_core::workflows`], the queries
 //! [`vuuut_db::repos::workflows`]. What is here:

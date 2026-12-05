@@ -1,4 +1,4 @@
-//! Affiliate Marketing & Management: everything that happens around a
+//! Affiliate Marketing: everything that happens around a
 //! referral — recording a visit, crediting a sale, a signup or a recurring
 //! payment, joining the programme, and the emails each sends.
 //!

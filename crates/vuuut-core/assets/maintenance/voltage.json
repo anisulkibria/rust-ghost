@@ -1,0 +1,324 @@
+{
+ "v": 2,
+ "page": {
+  "bg_colour": "#0a0a0a",
+  "colour": "#f5f5f5",
+  "font": "space-grotesk",
+  "hfont": "space-grotesk",
+  "css": ".vb-page .mx-volt-form input{background:#141414;border-color:#2a2a2a;color:#f5f5f5;border-radius:0}\n.vb-page .mx-volt-form button{border-radius:0;color:#0a0a0a}\n.vb-page .mx-volt-ticker{border-block:1px solid #c6ff3d40}\n.vb-page .mx-volt-ticker .vb-marquee-track>div{gap:3rem}\n.vb-page .mx-volt-cards .vb-feature{height:100%}"
+ },
+ "sections": [
+  {
+   "s": {
+    "layout": "full",
+    "stack": "tablet",
+    "pt": 14,
+    "pb": 14,
+    "bg": "colour",
+    "bg_colour": "#0a0a0a"
+   },
+   "cols": [
+    {
+     "s": {},
+     "items": [
+      {
+       "t": "marquee",
+       "s": {
+        "items": [
+         {
+          "text": "COMING SOON"
+         },
+         {
+          "text": "✦"
+         },
+         {
+          "text": "SOMETHING BOLD"
+         },
+         {
+          "text": "✦"
+         },
+         {
+          "text": "COMING SOON"
+         },
+         {
+          "text": "✦"
+         },
+         {
+          "text": "GET ON THE LIST"
+         },
+         {
+          "text": "✦"
+         }
+        ],
+        "colour": "#c6ff3d",
+        "font": "space-grotesk",
+        "fs": 14,
+        "fw": "700",
+        "ls": 20,
+        "class": "mx-volt-ticker"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "s": {
+    "layout": "boxed",
+    "stack": "tablet",
+    "width": 1160,
+    "min_h": 92,
+    "valign": "center",
+    "pt": 56,
+    "pb": 64,
+    "bg": "colour",
+    "bg_colour": "#0a0a0a",
+    "colour": "#f5f5f5"
+   },
+   "cols": [
+    {
+     "s": {},
+     "items": [
+      {
+       "t": "site-logo",
+       "s": {
+        "height": 32,
+        "show": "auto",
+        "font": "space-grotesk",
+        "fs": 22,
+        "fw": "700"
+       }
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 64,
+        "height_m": 36
+       }
+      },
+      {
+       "t": "animated-heading",
+       "s": {
+        "before": "We're building",
+        "words": "something bold\nsomething fast\nsomething new",
+        "after": "",
+        "style": "typing",
+        "tag": "h1",
+        "size": 84,
+        "size_t": 62,
+        "size_m": 42,
+        "colour": "#f5f5f5",
+        "word_colour": "#c6ff3d",
+        "font": "space-grotesk",
+        "fw": "700",
+        "lh": 10,
+        "ls": -3
+       }
+      },
+      {
+       "t": "text",
+       "s": {
+        "html": "<p>A faster, sharper way to read what matters. Early members get lifetime founder pricing — the list closes at launch.</p>",
+        "size": 20,
+        "size_m": 17,
+        "colour": "#a3a3a3",
+        "font": "space-grotesk",
+        "margin": "18 0 0 0",
+        "width_mode": "custom",
+        "width_px": 640
+       }
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 34
+       }
+      },
+      {
+       "t": "inner",
+       "s": {
+        "stack": "tablet",
+        "gap": 48,
+        "valign": "center"
+       },
+       "cols": [
+        {
+         "s": {
+          "w": 6
+         },
+         "items": [
+          {
+           "t": "countdown",
+           "s": {
+            "until": "2027-01-01T09:00",
+            "labels": true,
+            "style": "minimal",
+            "show_days": "on",
+            "digit_colour": "#c6ff3d",
+            "align": "left",
+            "font": "space-grotesk",
+            "expired": "It is live."
+           }
+          }
+         ]
+        },
+        {
+         "s": {
+          "w": 6
+         },
+         "items": [
+          {
+           "t": "signup",
+           "s": {
+            "layout": "stacked",
+            "placeholder": "name@company.com",
+            "button": "Claim founder pricing →",
+            "success": "You are in. Founder pricing locked.",
+            "colour": "#c6ff3d",
+            "class": "mx-volt-form"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 56
+       }
+      },
+      {
+       "t": "inner",
+       "s": {
+        "stack": "tablet",
+        "gap": 16,
+        "class": "mx-volt-cards"
+       },
+       "cols": [
+        {
+         "s": {
+          "w": 4
+         },
+         "items": [
+          {
+           "t": "feature",
+           "s": {
+            "icon": "bolt",
+            "title": "Fast by default",
+            "text": "Pages that open before you finish the click.",
+            "layout": "top",
+            "align": "left",
+            "icon_size": 22,
+            "icon_shape": "square",
+            "icon_colour": "#0a0a0a",
+            "icon_bg": "#c6ff3d",
+            "title_colour": "#f5f5f5",
+            "font": "space-grotesk",
+            "box_bg": "colour",
+            "box_colour": "#121212",
+            "border_style": "solid",
+            "border_w": "1",
+            "border_colour": "#262626",
+            "radius_box": "0",
+            "padding": "26 26 26 26"
+           }
+          }
+         ]
+        },
+        {
+         "s": {
+          "w": 4
+         },
+         "items": [
+          {
+           "t": "feature",
+           "s": {
+            "icon": "shield",
+            "title": "Yours, privately",
+            "text": "No trackers. No ads. Your reading stays yours.",
+            "layout": "top",
+            "align": "left",
+            "icon_size": 22,
+            "icon_shape": "square",
+            "icon_colour": "#0a0a0a",
+            "icon_bg": "#c6ff3d",
+            "title_colour": "#f5f5f5",
+            "font": "space-grotesk",
+            "box_bg": "colour",
+            "box_colour": "#121212",
+            "border_style": "solid",
+            "border_w": "1",
+            "border_colour": "#262626",
+            "radius_box": "0",
+            "padding": "26 26 26 26"
+           }
+          }
+         ]
+        },
+        {
+         "s": {
+          "w": 4
+         },
+         "items": [
+          {
+           "t": "feature",
+           "s": {
+            "icon": "sparkle",
+            "title": "Made for depth",
+            "text": "Long reads, audio and notes in one calm place.",
+            "layout": "top",
+            "align": "left",
+            "icon_size": 22,
+            "icon_shape": "square",
+            "icon_colour": "#0a0a0a",
+            "icon_bg": "#c6ff3d",
+            "title_colour": "#f5f5f5",
+            "font": "space-grotesk",
+            "box_bg": "colour",
+            "box_colour": "#121212",
+            "border_style": "solid",
+            "border_w": "1",
+            "border_colour": "#262626",
+            "radius_box": "0",
+            "padding": "26 26 26 26"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 48
+       }
+      },
+      {
+       "t": "social",
+       "s": {
+        "items": [
+         {
+          "net": "x",
+          "href": "https://x.com/"
+         },
+         {
+          "net": "github",
+          "href": "https://github.com/"
+         },
+         {
+          "net": "linkedin",
+          "href": "https://linkedin.com/"
+         }
+        ],
+        "size": 18,
+        "colours": "custom",
+        "colour": "#f5f5f5"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

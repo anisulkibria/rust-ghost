@@ -12,7 +12,7 @@
         <span class="qb-l">With</span>
         <select name="staff" data-qb-staff>
             <option value="">The right lawyer</option>
-            {{#get "booking_staff" limit="all" as |team|}}{{#foreach team}}<option value="{{id}}" data-services="{{#foreach services}}{{url}} {{/foreach}}">{{name}}</option>{{/foreach}}{{/get}}
+            {{#get "booking_staff" limit="100" as |team|}}{{#foreach team}}<option value="{{id}}" data-services="{{#foreach services}}{{url}} {{/foreach}}">{{name}}</option>{{/foreach}}{{/get}}
         </select>
     </label>
     <button class="btn btn-lg qb-go" type="submit"><span>Book</span>{{> "icons/arrow"}}</button>

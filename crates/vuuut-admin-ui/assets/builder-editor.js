@@ -111,6 +111,7 @@
     button: 'M19 7H5c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm0 8H5V9h14v6zM7 11h10v2H7z',
     feature: 'M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z',
     list: 'M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z',
+    tablegrid: 'M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v3h14V5H5zm0 5v4h6v-4H5zm8 0v4h6v-4h-6zm-8 6v3h6v-3H5zm8 0v3h6v-3h-6z',
     spacer: 'M8 19h3v3h2v-3h3l-4-4-4 4zm8-15h-3V1h-2v3H8l4 4 4-4zM4 10v2h16v-2H4z',
     divider: 'M3 11h18v2H3z',
     video: 'M10 16.5l6-4.5-6-4.5v9zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z',
@@ -129,7 +130,7 @@
   UI.layout = UI.section;
   // glyphs for widgets that have none of their own above
   var GLYPH = {
-    'image-box': 'image', icon: 'feature', anchor: 'link', inner: 'column', audio: 'video', carousel: 'gallery', slides: 'gallery',
+    'image-box': 'image', icon: 'feature', anchor: 'link', inner: 'column', audio: 'video', carousel: 'gallery', slides: 'gallery', slider: 'gallery', table: 'tablegrid',
     playlist: 'video', lottie: 'feature', embed: 'html', hotspot: 'image', posts: 'list', testimonials: 'testimonial', tabs: 'accordion',
     progress: 'stat', rating: 'feature', alert: 'feature', 'price-list': 'pricing', flipbox: 'copy', cta: 'button', 'animated-heading': 'heading',
     countdown: 'history', toc: 'list', share: 'social', blockquote: 'testimonial', code: 'html', 'text-path': 'heading', 'progress-tracker': 'stat',
@@ -529,6 +530,8 @@
         if (page) {
           root.setAttribute('style', page.getAttribute('style') || '');
           root.className = page.className + ' vb-editing';
+          // Widget styles are anchored on the layout root's id (#vbL…).
+          if (page.id) root.id = page.id;
           out += page.innerHTML;
         }
         if (!sections().length) out += '<div class="vbx-first"><b>Start with a section</b>Pick a layout or a ready-made template from <i>Add</i> on the left, or drag a widget here.</div>';
@@ -1512,15 +1515,17 @@
         break;
       }
       case 'template':
+      case 'slider':
+      case 'table':
       case 'form': {
         lab();
         var ts = h('select', {class: 'vbe-sel'});
         ts.appendChild(h('option', {value: '', text: 'Choose…'}));
-        var list = kind === 'form' ? BOOT.forms : S.refs.filter(function (r) { return fd.of === 'widget' ? r[2] === 'widget' : (r[2] === 'section' || r[2] === 'page'); });
+        var list = kind === 'form' ? BOOT.forms : kind === 'slider' ? (BOOT.sliders || []) : kind === 'table' ? (BOOT.tables || []) : S.refs.filter(function (r) { return fd.of === 'widget' ? r[2] === 'widget' : (r[2] === 'section' || r[2] === 'page'); });
         list.forEach(function (x) { ts.appendChild(h('option', {value: x[0], text: x[1], selected: v === x[0]})); });
         ts.addEventListener('change', function () { set(ts.value); });
         wrap.appendChild(ts);
-        if (!list.length) wrap.appendChild(h('div', {class: 'vbe-hint', text: kind === 'form' ? 'No forms yet — create one under Tools → Forms.' : 'Nothing saved yet.'}));
+        if (!list.length) wrap.appendChild(h('div', {class: 'vbe-hint', text: kind === 'form' ? 'No forms yet — create one under Tools → Forms.' : kind === 'slider' ? 'No sliders yet — design one under Tools → Slider & Carousel.' : kind === 'table' ? 'No tables yet — build one under Tools → Tables.' : 'Nothing saved yet.'}));
         break;
       }
       case 'bool': {
@@ -1654,6 +1659,7 @@
     });
     box.appendChild(h('div', {class: 'vbe-row-btns'}, [
       h('button', {class: 'vbe-btn tonal small', type: 'button', html: ui('upload') + ' Upload', onclick: function () { file.click(); }}),
+      window.VuuutMedia ? h('button', {class: 'vbe-btn text small', type: 'button', html: ui('image') + ' Media library', onclick: function () { window.VuuutMedia.open({type: 'image', unsplash: BOOT.unsplash || null, onSelect: function (src) { onPick(src); }}); }}) : null,
       BOOT.unsplash && window.GhostUnsplash ? h('button', {class: 'vbe-btn text small', type: 'button', html: ui('image') + ' Unsplash', onclick: function () { window.GhostUnsplash.open({headers: BOOT.unsplash, onSelect: function (src) { onPick(src); }}); }}) : null,
       value ? h('button', {class: 'vbe-btn text small danger', type: 'button', text: 'Remove', onclick: function () { onPick(''); }}) : null
     ]));

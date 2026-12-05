@@ -1,4 +1,4 @@
-//! Community & Social Networking: profiles, follows, blocks, groups and
+//! Social Networking: profiles, follows, blocks, groups and
 //! their members, posts with likes and comments, private messages,
 //! notifications and reports.
 //!

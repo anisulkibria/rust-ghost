@@ -43,7 +43,7 @@
     --shadow-2: 0 2px 6px light-dark(rgb(16 35 28 / .06), rgb(0 0 0 / .35)), 0 28px 56px -20px light-dark(rgb(16 35 28 / .3), rgb(0 0 0 / .7));
     --scrim: rgb(8 20 15 / .5);
 
-    --font: "Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font: var(--gh-font-body, "Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
     --t-xs: 13px; --t-sm: 14.5px; --t-md: 16px; --t-body: 17px; --t-lg: 19px; --t-xl: 22px;
     --t-2xl: clamp(24px, 2.4vw, 30px);
     --t-3xl: clamp(28px, 3.2vw, 42px);
@@ -754,3 +754,6 @@ button { font: inherit; color: inherit; }
 
 /* the alert pages are the footer band's own pitch: don't repeat it */
 body:has(.alerts-page, .token-page) .ft-cta { display: none; }
+
+/* Ghost's custom heading font (Design → Brand), when one is chosen */
+:where(h1, h2, h3, h4, h5, h6, .tp-h1, .tp-h2, .tp-display) { font-family: var(--gh-font-heading, var(--font)); }

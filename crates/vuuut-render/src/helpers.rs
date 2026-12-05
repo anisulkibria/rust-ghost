@@ -1894,7 +1894,7 @@ fn data_attributes(pairs: &[(&str, String)]) -> String {
 ///
 /// Ghost skips Portal entirely only when members, donations *and*
 /// recommendations are all off, since each of the three needs it.
-fn members_helper(site: &serde_json::Value, origin: &str, frontend_key: &str) -> String {
+pub fn members_helper(site: &serde_json::Value, origin: &str, frontend_key: &str) -> String {
     let flag = |k: &str| match site.get(k) {
         Some(serde_json::Value::Bool(b)) => *b,
         Some(serde_json::Value::String(s)) => s == "true",
@@ -3002,6 +3002,52 @@ const SEARCH_BUTTON: &str = concat!(
     r#"</svg></button>"#
 );
 
+/// `{{slider "spring-sale"}}` — a slider from Tools → Slider & Carousel,
+/// named by its theme handle (or id). Writes only the placeholder
+/// (`vuuut_core::sliders::placeholder`); the site swaps it for the slider as
+/// it is now each time the page is served, and a draft or missing slider
+/// leaves nothing behind. A malformed handle writes nothing at all.
+pub struct SliderHelper;
+impl HelperDef for SliderHelper {
+    fn call<'reg: 'rc, 'rc>(
+        &self,
+        h: &Helper<'rc>,
+        _r: &'reg Handlebars<'reg>,
+        _ctx: &'rc Context,
+        rc: &mut RenderContext<'reg, 'rc>,
+        out: &mut dyn Output,
+    ) -> HelperResult {
+        let handle = h.param(0).map(|p| value_to_plain(p.value())).unwrap_or_default();
+        match vuuut_core::sliders::placeholder(handle.trim()) {
+            Some(html) => write_out(rc, out, &html, false),
+            None => Ok(()),
+        }
+    }
+}
+
+/// `{{table "price-list"}}` — a table from Tools → Tables, named by its theme
+/// handle (or id). Like `{{slider}}`, it writes only the placeholder
+/// (`vuuut_core::tables::placeholder`); the site swaps it for the table as it
+/// is now each time the page is served. A draft, missing or malformed handle
+/// leaves nothing behind.
+pub struct TableHelper;
+impl HelperDef for TableHelper {
+    fn call<'reg: 'rc, 'rc>(
+        &self,
+        h: &Helper<'rc>,
+        _r: &'reg Handlebars<'reg>,
+        _ctx: &'rc Context,
+        rc: &mut RenderContext<'reg, 'rc>,
+        out: &mut dyn Output,
+    ) -> HelperResult {
+        let handle = h.param(0).map(|p| value_to_plain(p.value())).unwrap_or_default();
+        match vuuut_core::tables::placeholder(handle.trim()) {
+            Some(html) => write_out(rc, out, &html, false),
+            None => Ok(()),
+        }
+    }
+}
+
 /// `{{comment_count}}` — the placeholder Ghost's comment-counts script fills.
 pub struct CommentCount;
 impl HelperDef for CommentCount {
@@ -3778,6 +3824,8 @@ pub fn register_all(
     hb.register_helper("ghost_head", Box::new(GhostHead));
     hb.register_helper("ghost_foot", Box::new(GhostFoot));
     hb.register_helper("concat", Box::new(Concat));
+    hb.register_helper("slider", Box::new(SliderHelper));
+    hb.register_helper("table", Box::new(TableHelper));
     hb.register_helper("length", Box::new(Length));
     hb.register_helper("split", Box::new(SplitHelper));
     hb.register_helper("encode", Box::new(Encode));

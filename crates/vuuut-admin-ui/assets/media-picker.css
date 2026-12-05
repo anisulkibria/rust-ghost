@@ -1,0 +1,36 @@
+/* Shared media library picker (assets/media-picker.js) for the admin and the
+   visual builder. Admin tokens; the builder maps its own onto them. */
+dialog.vmp{width:min(1040px,94vw);max-width:none;min-width:0;height:min(760px,90vh);max-height:none;padding:0;border:1px solid var(--glass-stroke);border-radius:28px;background:var(--glass-strong);color:var(--on-surface);box-shadow:var(--glass-shadow-lift);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);overflow:hidden}
+dialog.vmp[open]{display:flex;flex-direction:column}
+dialog.vmp::backdrop{background:rgba(15,17,21,.45)}
+.vmp-head{display:flex;align-items:center;gap:16px;padding:18px 20px 10px 24px}
+.vmp-title{margin:0!important;font-size:20px;font-weight:650;font-family:var(--display)}
+.vmp-tabs{display:inline-flex;gap:2px;padding:4px;border-radius:14px;background:var(--sc-low)}
+.vmp-tabs[hidden]{display:none}
+.vmp-tab{padding:6px 14px;border:0;border-radius:10px;background:none;color:var(--on-surface-variant);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.vmp-tab.is-on{background:var(--secondary-container);color:var(--on-secondary-container)}
+.vmp-tab:not(.is-on):hover{background:var(--glass-hover);color:var(--on-surface)}
+.vmp-close{margin-left:auto;display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:50%;background:none;color:var(--on-surface-variant);cursor:pointer}
+.vmp-close:hover{background:var(--glass-hover);color:var(--on-surface)}
+.vmp-close .i{width:22px;height:22px}
+.vmp-bar{display:flex;align-items:center;gap:12px;padding:6px 24px 14px}
+.vmp-search{flex:1;display:flex;align-items:center;gap:8px;padding:0 14px;height:42px;border-radius:999px;background:var(--sc-lowest);border:1px solid var(--outline-variant)}
+.vmp-search:focus-within{outline:2px solid color-mix(in srgb,var(--primary) 55%,transparent);border-color:transparent}
+.vmp-search .i{width:20px;height:20px;color:var(--on-surface-variant);flex:none}
+.vmp-search input{flex:1;min-width:0;border:0;background:none;outline:none;font:inherit;font-size:14px;color:var(--on-surface)}
+.vmp-state{font-size:13px;color:var(--on-surface-variant)}
+.vmp-upload .i{width:18px;height:18px}
+.vmp-body{flex:1;overflow:auto;padding:4px 24px 24px;overscroll-behavior:contain}
+.vmp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.vmp-tile{display:flex;flex-direction:column;gap:3px;padding:6px 6px 10px;border:1.5px solid transparent;border-radius:16px;background:var(--sc-lowest);text-align:left;font:inherit;color:inherit;cursor:pointer;transition:border-color var(--dur) var(--ease),transform var(--dur) var(--ease)}
+.vmp-tile:hover,.vmp-tile:focus-visible{border-color:var(--primary);transform:translateY(-2px);outline:none}
+.vmp-pic{position:relative;display:block;aspect-ratio:4/3;border-radius:11px;overflow:hidden;background:repeating-conic-gradient(var(--sc-low) 0 25%,var(--sc-lowest) 0 50%) 0 0/16px 16px}
+.vmp-pic img,.vmp-pic video{width:100%;height:100%;object-fit:cover;display:block}
+.vmp-play{position:absolute;left:8px;bottom:8px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff}
+.vmp-play .i{width:16px;height:16px}
+.vmp-name{padding:4px 4px 0;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vmp-size{padding:0 4px;font-size:11.5px;color:var(--on-surface-variant)}
+.vmp-empty{grid-column:1/-1;margin:40px 0;text-align:center;color:var(--on-surface-variant)}
+.vmp-more{display:flex;margin:18px auto 0}
+.vmp-more[hidden]{display:none}
+@media (max-width:640px){.vmp-head{flex-wrap:wrap}.vmp-grid{grid-template-columns:repeat(2,1fr)}}

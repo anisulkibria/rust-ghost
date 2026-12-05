@@ -1117,6 +1117,10 @@ pub(crate) const SITE_TABLES: &[&str] = &[
     // Leads are the same kind of thing: addresses people handed over. The
     // popups go with them, children first.
     "popup_leads", "popups",
+    // Tools → Slider & Carousel: one table, nothing hangs off it.
+    "sliders",
+    // Tools → Tables: likewise.
+    "data_tables",
     // The consent log is a record about visitors; the declaration goes with
     // the site it describes.
     "cookie_consents", "cookie_declarations",

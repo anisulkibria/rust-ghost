@@ -1,0 +1,171 @@
+{
+ "v": 2,
+ "page": {
+  "bg_colour": "#090d1a",
+  "colour": "#ffffff",
+  "font": "dm-sans",
+  "hfont": "fraunces",
+  "css": ".vb-page .mx-moon .vb-h em{color:#f6c667;font-style:italic}\n.vb-page .mx-night .vb-cd-u{border:1px solid #c9d3ff26}"
+ },
+ "sections": [
+  {
+   "s": {
+    "layout": "boxed",
+    "stack": "tablet",
+    "min_h": 100,
+    "valign": "center",
+    "width": 860,
+    "pt": 72,
+    "pb": 72,
+    "bg": "image",
+    "bg_image": "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2400&q=80",
+    "bg_size": "cover",
+    "bg_pos": "bottom",
+    "overlay": "#050814",
+    "overlay2": "#090d1a",
+    "overlay_opacity": 55,
+    "colour": "#ffffff"
+   },
+   "cols": [
+    {
+     "s": {
+      "align": "center"
+     },
+     "items": [
+      {
+       "t": "site-logo",
+       "s": {
+        "height": 34,
+        "align": "center",
+        "show": "auto",
+        "font": "fraunces",
+        "fs": 24,
+        "fw": "700"
+       }
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 56,
+        "height_m": 34
+       }
+      },
+      {
+       "t": "icon",
+       "s": {
+        "icon": "clock",
+        "size": 28,
+        "shape": "circle",
+        "colour": "#f6c667",
+        "bg": "#ffffff14",
+        "align": "center"
+       }
+      },
+      {
+       "t": "heading",
+       "s": {
+        "text": "We’ll be back before |sunrise.",
+        "tag": "h1",
+        "align": "center",
+        "font": "fraunces",
+        "size": 72,
+        "size_t": 56,
+        "size_m": 40,
+        "weight": "600",
+        "lh": 11,
+        "colour": "#ffffff",
+        "margin": "18 0 0 0",
+        "class": "mx-moon"
+       }
+      },
+      {
+       "t": "text",
+       "s": {
+        "html": "<p>Our team is working through the night on some overdue upgrades. The site will reopen automatically when the work is done.</p>",
+        "align": "center",
+        "size": 18,
+        "size_m": 16,
+        "colour": "#c9d3ffcc",
+        "font": "dm-sans",
+        "margin": "10 0 0 0",
+        "self_align": "center",
+        "width_mode": "custom",
+        "width_px": 560
+       }
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 30
+       }
+      },
+      {
+       "t": "countdown",
+       "s": {
+        "until": "2027-01-01T09:00",
+        "labels": true,
+        "style": "boxes",
+        "show_days": "off",
+        "box_bg": "#0d1430b3",
+        "digit_colour": "#ffffff",
+        "align": "center",
+        "font": "fraunces",
+        "expired": "Good morning — we are back.",
+        "class": "mx-night"
+       }
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 30
+       }
+      },
+      {
+       "t": "button",
+       "s": {
+        "text": "Follow the updates",
+        "href": "https://x.com/",
+        "icon": "arrow",
+        "icon_pos": "after",
+        "style": "outline",
+        "size": "m",
+        "align": "center",
+        "colour": "#f6c667",
+        "font": "dm-sans"
+       }
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 40
+       }
+      },
+      {
+       "t": "social",
+       "s": {
+        "items": [
+         {
+          "net": "instagram",
+          "href": "https://instagram.com/"
+         },
+         {
+          "net": "x",
+          "href": "https://x.com/"
+         },
+         {
+          "net": "linkedin",
+          "href": "https://linkedin.com/"
+         }
+        ],
+        "size": 18,
+        "colours": "custom",
+        "colour": "#c9d3ffcc",
+        "align": "center"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

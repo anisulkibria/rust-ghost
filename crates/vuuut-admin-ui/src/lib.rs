@@ -66,10 +66,10 @@ use roles::*;
 // Tools → Search and Filtering: how the public site's search works. Not the
 // staff palette, which is `search` and answers at `/omnisearch/`.
 pub mod site_search;
-// Tools → Advertising & Ad Management. The public half is `vuuut_api::ads`;
+// Tools → Advertisement. The public half is `vuuut_api::ads`;
 // the rules are `vuuut_core::ads`.
 pub mod ads;
-// Tools → Workflow & Editorial Management. Rules in `vuuut_core::workflows`.
+// Tools → Workflow Management. Rules in `vuuut_core::workflows`.
 pub mod workflows;
 // Tools → Social → Social media: accounts on other platforms, shares to them,
 // share buttons. The other half of Social is `social` (the fediverse).
@@ -83,6 +83,7 @@ pub mod lms;
 pub mod booking;
 pub mod events;
 pub mod communities;
+mod flash;
 pub mod forums;
 pub mod jobs;
 pub mod affiliates;
@@ -116,6 +117,15 @@ pub mod permissions;
 // Popups & lead generation: the admin screens. The visitor-facing half is
 // `vuuut_api::popups`; the rules are `vuuut_core::popups`.
 pub mod popups;
+// Tools → Slider & Carousel. The rules and renderer are `vuuut_core::sliders`;
+// the runtime and the placeholder swap are `vuuut_front::sliders`.
+pub mod sliders;
+// Tools → Tables. The rules and renderer are `vuuut_core::tables`; the
+// runtime, the visitor CSV and the placeholder swap are `vuuut_front::tables`.
+pub mod tables;
+// Tools → Maintenance & Coming soon. Rules: `vuuut_core::maintenance`; the
+// gate and the closed page: `vuuut_front::maintenance`.
+pub mod maintenance;
 // The admin-wide search behind the rail's box. Its own module because it
 // reads from every other one — see `search.rs` for what it indexes and who
 // is allowed to see each part.
@@ -267,7 +277,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         // screen a login lands on when email 2FA is required.
         .route("/signin/verify/", get(verify_page).post(verify_submit))
         .route("/signin/resend/", post(verify_resend))
-        .route("/signout/", get(logout))
+        .route("/signout/", get(signout_page).post(logout))
         .route("/appearance/", post(appearance_save))
         // The admin home: where `/ghost/` and every sign-in land. Open to
         // every signed-in role, with its sections gated inside.
@@ -346,6 +356,8 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/ecom/orders/new/", get(ecom::order_new).post(ecom::order_create))
         .route("/ecom/orders/{id}/", get(ecom::order_page))
         .route("/ecom/orders/{id}/print/", get(ecom::order_print))
+        .route("/ecom/orders/documents.pdf", get(ecom::orders_documents))
+        .route("/ecom/orders/{id}/{file}", get(ecom::order_document))
         .route("/ecom/orders/{id}/paid/", post(ecom::order_paid))
         .route("/ecom/orders/{id}/fulfil/", post(ecom::order_fulfil))
         .route("/ecom/orders/{id}/unfulfil/", post(ecom::order_unfulfil))
@@ -367,11 +379,13 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/ecom/discounts/{id}/", post(ecom::discount_save))
         .route("/ecom/discounts/{id}/delete/", post(ecom::discount_delete))
         .route("/ecom/settings/", get(ecom::ecom_settings_page).post(ecom::ecom_settings_save))
+        .route("/ecom/settings/documents/", get(ecom::documents_page).post(ecom::documents_save))
+        .route("/ecom/settings/documents/preview.pdf", get(ecom::documents_preview))
         .route("/ecom/settings/shipping/", post(ecom::shipping_create))
         .route("/ecom/settings/shipping/{id}/", post(ecom::shipping_save))
         .route("/ecom/settings/shipping/{id}/delete/", post(ecom::shipping_delete))
         .route("/ecom", get(|| async { Redirect::permanent("/ghost/ecom/") }))
-        // Tools → Booking & Appointment Scheduling. Literals before `{id}`.
+        // Tools → Booking & Appointment. Literals before `{id}`.
         // Tools → Portfolio
         .route("/portfolio/", get(portfolio::portfolio_page))
         .route("/portfolio", get(|| async { Redirect::permanent("/ghost/portfolio/") }))
@@ -486,7 +500,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/crm/journeys/{id}/status/", post(crm::journey_status))
         .route("/crm/journeys/{id}/enroll/", post(crm::journey_enroll))
         .route("/crm/journeys/{id}/delete/", post(crm::journey_delete))
-        // Tools → Real Estate & Property Listings. Static segments before {id}.
+        // Tools → Real Estate & Property. Static segments before {id}.
         .route("/properties/", get(properties::properties_page))
         .route("/properties", get(|| async { Redirect::permanent("/ghost/properties/") }))
         .route("/properties/sample/", post(properties::sample_load))
@@ -515,7 +529,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/properties/idx/{id}/test/", post(properties::feed_test))
         .route("/properties/idx/{id}/delete/", post(properties::feed_delete))
         .route("/properties/settings/", get(properties::property_settings_page).post(properties::property_settings_save))
-        // Tools → Affiliate Marketing & Management. Static segments before {id}.
+        // Tools → Affiliate Marketing. Static segments before {id}.
         .route("/affiliates/", get(affiliates::affiliates_page))
         .route("/affiliates", get(|| async { Redirect::permanent("/ghost/affiliates/") }))
         .route("/affiliates/sample/", post(affiliates::sample_load))
@@ -613,22 +627,32 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/forums/members/", get(forums::members_page))
         .route("/forums/members/{id}/", post(forums::member_action))
         .route("/forums/settings/", get(forums::forums_settings_page).post(forums::forums_settings_save))
-        // Tools → Community & Social Networking. Static segments before {id}.
-        .route("/communities/", get(communities::communities_page))
-        .route("/communities", get(|| async { Redirect::permanent("/ghost/communities/") }))
-        .route("/communities/sample/", post(communities::community_sample_load))
-        .route("/communities/activity/", get(communities::activity_page))
-        .route("/communities/activity/{id}/", post(communities::post_action))
-        .route("/communities/members/", get(communities::members_page))
-        .route("/communities/members/{id}/", post(communities::member_action))
-        .route("/communities/groups/", get(communities::groups_page))
-        .route("/communities/groups/new/", get(communities::group_new).post(communities::group_create))
-        .route("/communities/groups/{id}/", get(communities::group_edit).post(communities::group_save))
-        .route("/communities/groups/{id}/delete/", post(communities::group_delete))
-        .route("/communities/reports/", get(communities::reports_page))
-        .route("/communities/reports/{id}/", post(communities::report_action))
-        .route("/communities/settings/", get(communities::community_settings_page).post(communities::community_settings_save))
-        // Tools → Event Management & Calendars. Static segments before {id}.
+        // Tools → Social Networking. Static segments before {id}.
+        .route("/networks/", get(communities::communities_page))
+        .route("/networks", get(|| async { Redirect::permanent("/ghost/networks/") }))
+        // The tool's old address, kept for bookmarks.
+        .route("/communities", get(|| async { Redirect::permanent("/ghost/networks/") }))
+        .route("/communities/", get(|| async { Redirect::permanent("/ghost/networks/") }))
+        .route(
+            "/communities/{*rest}",
+            get(|axum::extract::Path(rest): axum::extract::Path<String>, uri: axum::http::Uri| async move {
+                let query = uri.query().map(|q| format!("?{q}")).unwrap_or_default();
+                Redirect::permanent(&format!("/ghost/networks/{}{query}", rest.trim_start_matches('/')))
+            }),
+        )
+        .route("/networks/sample/", post(communities::community_sample_load))
+        .route("/networks/activity/", get(communities::activity_page))
+        .route("/networks/activity/{id}/", post(communities::post_action))
+        .route("/networks/members/", get(communities::members_page))
+        .route("/networks/members/{id}/", post(communities::member_action))
+        .route("/networks/groups/", get(communities::groups_page))
+        .route("/networks/groups/new/", get(communities::group_new).post(communities::group_create))
+        .route("/networks/groups/{id}/", get(communities::group_edit).post(communities::group_save))
+        .route("/networks/groups/{id}/delete/", post(communities::group_delete))
+        .route("/networks/reports/", get(communities::reports_page))
+        .route("/networks/reports/{id}/", post(communities::report_action))
+        .route("/networks/settings/", get(communities::community_settings_page).post(communities::community_settings_save))
+        // Tools → Event Management. Static segments before {id}.
         .route("/events/", get(events::events_page))
         .route("/events", get(|| async { Redirect::permanent("/ghost/events/") }))
         .route("/events/export.csv", get(events::export_csv))
@@ -859,7 +883,9 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/media/delete/", post(media::bulk_delete))
         // Image optimisation and the Media tool’s settings.
         .route("/media/optimize/", post(media::images::optimize_library))
+        .route("/media/svg-clean/", post(media::images::clean_svgs))
         .route("/media/settings/", get(media::images::images_settings_page).post(media::images::images_settings_save))
+        .route("/media/pick/", get(media::pick_json))
         .route("/media/item/", get(media::item_page))
         .route("/media/item/save/", post(media::item_save))
         .route("/media/item/rename/", post(media::item_rename))
@@ -954,7 +980,36 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/popups/{id}/delete/", post(popups::popup_delete))
         .route("/popups/{id}/leads/", get(popups::popup_leads_page))
         .route("/popups/{id}/leads.csv", get(popups::popup_leads_csv))
-        // Tools → Workflow & Editorial Management. Literals before `{id}`.
+        // Tools → Tables. `/tables/new/` before `{id}`.
+        .route("/tables/", get(tables::tables_page))
+        .route("/tables/new/", get(tables::table_new_page).post(tables::table_create))
+        .route("/tables/new/import/", post(tables::table_create_from_file).layer(axum::extract::DefaultBodyLimit::max(tables::MAX_IMPORT_BYTES + 64 * 1024)))
+        .route("/tables/{id}/", get(tables::table_edit_page).post(tables::table_save).layer(axum::extract::DefaultBodyLimit::max(tables::MAX_SAVE_BODY)))
+        .route("/tables/{id}/preview/", post(tables::table_preview).layer(axum::extract::DefaultBodyLimit::max(tables::MAX_SAVE_BODY)))
+        .route("/tables/{id}/import/", post(tables::table_import).layer(axum::extract::DefaultBodyLimit::max(tables::MAX_IMPORT_BYTES + 256 * 1024)))
+        .route("/tables/{id}/duplicate/", post(tables::table_duplicate))
+        .route("/tables/{id}/delete/", post(tables::table_delete))
+        .route("/tables/{id}/{file}", get(tables::table_export))
+        // Tools → Maintenance & Coming soon. Literals before `{id}`/`{key}`.
+        .route("/maintenance/", get(maintenance::maintenance_page).post(maintenance::maintenance_save))
+        .route("/maintenance/mode/", post(maintenance::maintenance_mode))
+        .route("/maintenance/key/", post(maintenance::maintenance_key))
+        .route("/maintenance/pass/", get(maintenance::maintenance_pass))
+        .route("/maintenance/premade/{key}/use/", post(maintenance::premade_use))
+        .route("/maintenance/premade/{key}/preview/", get(maintenance::premade_preview))
+        .route("/maintenance/designs/{id}/choose/", post(maintenance::design_choose))
+        .route("/maintenance/designs/{id}/duplicate/", post(maintenance::design_duplicate))
+        .route("/maintenance/designs/{id}/delete/", post(maintenance::design_delete))
+        .route("/maintenance/designs/{id}/preview/", get(maintenance::design_preview))
+        .route("/maintenance/canvas/{id}/", get(maintenance::design_canvas))
+        // Tools → Slider & Carousel. `/sliders/new/` before `{id}`.
+        .route("/sliders/", get(sliders::sliders_page))
+        .route("/sliders/new/", get(sliders::slider_new_page).post(sliders::slider_create))
+        .route("/sliders/{id}/", get(sliders::slider_edit_page).post(sliders::slider_save))
+        .route("/sliders/{id}/preview/", post(sliders::slider_preview))
+        .route("/sliders/{id}/duplicate/", post(sliders::slider_duplicate))
+        .route("/sliders/{id}/delete/", post(sliders::slider_delete))
+        // Tools → Workflow Management. Literals before `{id}`.
         .route("/workflows/", get(workflows::board_page))
         .route("/workflows/calendar/", get(workflows::calendar_page))
         .route("/workflows/ideas/", post(workflows::create_idea))
@@ -964,7 +1019,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/workflows/items/{id}/check/", post(workflows::wf_item_check))
         .route("/workflows/items/{id}/notes/", post(workflows::wf_note_add))
         .route("/workflows/items/{id}/notes/{note}/delete/", post(workflows::wf_note_delete))
-        // Tools → Advertising & Ad Management. Every literal segment is
+        // Tools → Advertisement. Every literal segment is
         // routed before `{id}`, so `/ads/new/` is never read as an ad id.
         .route("/ads/", get(ads::ads_page))
         .route("/ads/list/", get(ads::list_page))
@@ -1184,6 +1239,9 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         // binary and cached hard behind the version in the path
         .route("/assets/{version}/{file}", get(admin_asset))
         .merge(legacy_tool_settings_routes())
+        // Innermost: ?ok= / ?error= messages are signed on the way out and
+        // dropped on the way in unless the admin itself wrote them.
+        .layer(axum::middleware::from_fn_with_state(state.clone(), flash::guard))
         .layer(axum::middleware::from_fn(apply_base_path))
         .layer(axum::middleware::from_fn_with_state(state.clone(), with_security_headers))
         .layer(axum::middleware::from_fn_with_state(state.clone(), with_admin_settings))

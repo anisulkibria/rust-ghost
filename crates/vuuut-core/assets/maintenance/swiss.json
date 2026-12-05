@@ -1,0 +1,226 @@
+{
+ "v": 2,
+ "page": {
+  "bg_colour": "#ffffff",
+  "colour": "#111111",
+  "font": "inter",
+  "hfont": "inter",
+  "css": ".vb-page .mx-dot .vb-h em{color:#e30613;font-style:normal}\n.vb-page .mx-swiss-meta{border-top:2px solid #111;padding-top:14px}"
+ },
+ "sections": [
+  {
+   "s": {
+    "layout": "boxed",
+    "stack": "tablet",
+    "width": 1240,
+    "pt": 28,
+    "pb": 0,
+    "bg": "colour",
+    "bg_colour": "#ffffff"
+   },
+   "cols": [
+    {
+     "s": {
+      "w": 6
+     },
+     "items": [
+      {
+       "t": "site-logo",
+       "s": {
+        "height": 28,
+        "show": "auto",
+        "font": "inter",
+        "fs": 18,
+        "fw": "800"
+       }
+      }
+     ]
+    },
+    {
+     "s": {
+      "w": 6,
+      "valign": "center"
+     },
+     "items": [
+      {
+       "t": "heading",
+       "s": {
+        "text": "Service notice",
+        "tag": "p",
+        "align": "right",
+        "font": "inter",
+        "fs": 13,
+        "fw": "600",
+        "colour": "#111111"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "s": {
+    "layout": "boxed",
+    "stack": "tablet",
+    "width": 1240,
+    "pt": 96,
+    "pb": 40,
+    "pt_m": 56,
+    "bg": "colour",
+    "bg_colour": "#ffffff"
+   },
+   "cols": [
+    {
+     "s": {
+      "w": 12
+     },
+     "items": [
+      {
+       "t": "heading",
+       "s": {
+        "text": "Down for maintenance|.",
+        "tag": "h1",
+        "font": "inter",
+        "size": 120,
+        "size_t": 84,
+        "size_m": 54,
+        "weight": "800",
+        "lh": 9,
+        "ls": -5,
+        "colour": "#111111",
+        "class": "mx-dot"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "s": {
+    "layout": "boxed",
+    "stack": "tablet",
+    "width": 1240,
+    "gap": 32,
+    "pt": 24,
+    "pb": 96,
+    "bg": "colour",
+    "bg_colour": "#ffffff",
+    "colour": "#111111"
+   },
+   "cols": [
+    {
+     "s": {
+      "w": 3
+     },
+     "items": [
+      {
+       "t": "heading",
+       "s": {
+        "text": "What",
+        "tag": "p",
+        "font": "inter",
+        "fs": 13,
+        "fw": "700",
+        "colour": "#111111",
+        "class": "mx-swiss-meta"
+       }
+      },
+      {
+       "t": "text",
+       "s": {
+        "html": "<p>Scheduled improvements to the site. Your account and everything you have saved are untouched.</p>",
+        "size": 17,
+        "colour": "#333333",
+        "font": "inter"
+       }
+      }
+     ]
+    },
+    {
+     "s": {
+      "w": 5
+     },
+     "items": [
+      {
+       "t": "heading",
+       "s": {
+        "text": "Back in",
+        "tag": "p",
+        "font": "inter",
+        "fs": 13,
+        "fw": "700",
+        "colour": "#111111",
+        "class": "mx-swiss-meta"
+       }
+      },
+      {
+       "t": "countdown",
+       "s": {
+        "until": "2027-01-01T09:00",
+        "labels": true,
+        "style": "inline",
+        "show_days": "off",
+        "digit_colour": "#111111",
+        "align": "left",
+        "font": "inter",
+        "expired": "Any moment now."
+       }
+      }
+     ]
+    },
+    {
+     "s": {
+      "w": 4
+     },
+     "items": [
+      {
+       "t": "heading",
+       "s": {
+        "text": "Questions",
+        "tag": "p",
+        "font": "inter",
+        "fs": 13,
+        "fw": "700",
+        "colour": "#111111",
+        "class": "mx-swiss-meta"
+       }
+      },
+      {
+       "t": "button",
+       "s": {
+        "text": "hello@example.com",
+        "href": "mailto:hello@example.com",
+        "style": "link",
+        "size": "m",
+        "colour": "#e30613",
+        "font": "inter"
+       }
+      },
+      {
+       "t": "social",
+       "s": {
+        "items": [
+         {
+          "net": "instagram",
+          "href": "https://instagram.com/"
+         },
+         {
+          "net": "x",
+          "href": "https://x.com/"
+         },
+         {
+          "net": "linkedin",
+          "href": "https://linkedin.com/"
+         }
+        ],
+        "size": 18,
+        "colours": "custom",
+        "colour": "#111111"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

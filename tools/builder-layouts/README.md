@@ -61,8 +61,12 @@ Each `builder/*.hbs` block must:
   order) and "How many" work. The get helper applies them when the root
   `block.of` matches the resource. The resource must be one that
   `builder.rs::theme_items` lists; add it there and in `block_source` if not.
-- honour the photo fields where it shows a photo: `@root.block.image`
+- honour the photo fields where it shows a photo: `block.image`
   (`image_2`, `image_3`, `alt`), falling back to the content's own photo.
+  Wrap the template in `{{#with this as |rt|}}…{{/with}}` and read
+  `rt.block.image` — never `@root.block.image`: gscan reports `@root` as an
+  unknown global (GS120). `rt.` also reaches other root data (`rt.portfolio`)
+  from inside `{{#get}}`/`{{#foreach}}`, where `../` counts the wrong levels.
 - use nested `{{#if}}`, not `{{else if}}`.
 
 ### 4. HTML widgets only for what widgets can't draw

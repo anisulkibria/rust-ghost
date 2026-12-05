@@ -21,8 +21,8 @@
   --card: #fbf8f2;
   --shadow: 0 1px 0 rgba(28, 24, 20, .06), 0 18px 40px -22px rgba(48, 30, 12, .45);
 
-  --display: 'Gloock', 'Iowan Old Style', Georgia, serif;
-  --serif: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+  --display: var(--gh-font-heading, 'Gloock', 'Iowan Old Style', Georgia, serif);
+  --serif: var(--gh-font-body, 'Newsreader', 'Iowan Old Style', Georgia, serif);
   --mono: 'Martian Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
   --wrap: 1320px;

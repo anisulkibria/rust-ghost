@@ -21,7 +21,8 @@
 //!   fetched from Stripe and must name this order and be paid before the
 //!   order is marked paid.
 //! * `GET /shop/orders/{token}/` — the order's status page, reachable only
-//!   by its unguessable token.
+//!   by its unguessable token. `…/invoice.pdf` is its invoice, once paid,
+//!   when Store settings → Invoices & packing slips lets buyers have it.
 //! * `GET /shop/dashboard/` — "My products": a signed-in member's orders
 //!   (every purchase, shipped or digital) and a Downloads section; signed
 //!   out, a form that emails a sign-in link. `/shop/downloads/` and
@@ -84,6 +85,7 @@ pub fn router() -> Router<AppState> {
         .route("/shop/checkout/paid/", get(stripe_return))
         .route("/shop/orders/{token}/", get(order_page))
         .route("/shop/orders/{token}/pay/", post(order_pay))
+        .route("/shop/orders/{token}/invoice.pdf", get(order_invoice))
         .route("/shop/dashboard/", get(dashboard))
         .route("/shop/account/", get(to_dashboard))
         .route("/shop/downloads/", get(to_dashboard))
@@ -1719,13 +1721,18 @@ async fn order_page(State(state): State<AppState>, headers: HeaderMap, Path(toke
         .collect();
     let addr = o.address();
     let downloads = order_downloads(&state, &headers, &o, q.get("sent").is_some()).await;
+    let invoice = if vuuut_api::ecom_pdf::doc_settings(&state).customer && vuuut_core::ecom_docs::buyer_may_download(&o.status, &o.financial_status) {
+        format!(r#"<p class="vs-note"><a href="{}" target="_blank" rel="noopener">Download invoice (PDF)</a></p>"#, link(&format!("/shop/orders/{token}/invoice.pdf")))
+    } else {
+        String::new()
+    };
     let body = format!(
         r#"<header class="vs-hero"><div><p class="vs-vendor">Order #{n}</p><h1>{headline}</h1><p>{sub}</p></div></header>
 {status}{pay_box}{tracking}{downloads}
 <div class="vs-order">
 <div class="vs-lines">{rows}</div>
 <aside class="vs-summary"><dl><dt>Subtotal</dt><dd>{subt}</dd>{disc}<dt>Shipping</dt><dd>{ship}</dd>{tax}{refund}<dt class="vs-total">Total</dt><dd class="vs-total">{total}</dd></dl>
-{addr_html}<p class="vs-note">Payment: {pay}</p></aside></div>
+{addr_html}<p class="vs-note">Payment: {pay}</p>{invoice}</aside></div>
 <p><a class="vs-btn vs-btn-tonal" href="{home}">Continue shopping</a></p>"#,
         n = o.number,
         headline = if q.contains_key("placed") { "Thank you!" } else { "Your order" },
@@ -1741,6 +1748,28 @@ async fn order_page(State(state): State<AppState>, headers: HeaderMap, Path(toke
         home = link(BASE),
     );
     let mut res = page(&state, &headers, &path, &format!("Order #{}", o.number), "", body, None).await;
+    res.headers_mut().insert(header::HeaderName::from_static("x-robots-tag"), HeaderValue::from_static("noindex"));
+    res
+}
+
+/// The buyer's invoice as a PDF: reachable with the order's secret token,
+/// when the store lets buyers download invoices and the order is paid.
+async fn order_invoice(State(state): State<AppState>, headers: HeaderMap, Path(token): Path<String>) -> Response {
+    let path = format!("/shop/orders/{token}/invoice.pdf");
+    if !rules::is_order_token(&token) {
+        return not_found(&state, &path, headers).await;
+    }
+    let Some(o) = repo::order_by_token(&state.db, &token).await else {
+        return not_found(&state, &path, headers).await;
+    };
+    let docs = vuuut_api::ecom_pdf::doc_settings(&state);
+    if !docs.customer || !vuuut_core::ecom_docs::buyer_may_download(&o.status, &o.financial_status) {
+        return not_found(&state, &path, headers).await;
+    }
+    use vuuut_api::ecom_pdf::{self as pdf, Kind};
+    let bytes = pdf::build(&state, Kind::Invoice, std::slice::from_ref(&o), "customer").await;
+    let inv = repo::invoice_for(&state.db, &o.id).await;
+    let mut res = pdf::response(bytes, &pdf::download_name(Kind::Invoice, &o, inv.as_ref()), false);
     res.headers_mut().insert(header::HeaderName::from_static("x-robots-tag"), HeaderValue::from_static("noindex"));
     res
 }

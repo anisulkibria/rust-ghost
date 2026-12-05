@@ -16,10 +16,18 @@
 //! first, or a photo taken with the phone on its side would come out sideways
 //! once the tag that said so was gone.
 //!
+//! **WebP, when switched on as well:** JPEG and PNG uploads are stored as
+//! WebP instead — photographs lossy at the quality setting (libwebp, about a
+//! third smaller than a JPEG of the same look), PNG graphics lossless unless
+//! lossy is dramatically smaller (a screenshot of a photo). An upload that is
+//! already WebP is resized and recompressed like a JPEG. Whatever comes out
+//! is kept only if it earned its place, and a WebP that did not falls back to
+//! the ordinary JPEG/PNG treatment. Only uploads are converted: a file
+//! already in the library keeps its format, because posts link to it by name.
+//!
 //! **Left alone:** GIFs (re-encoding drops animation frames for no gain),
-//! WebP, AVIF and SVG. The `image` crate's WebP encoder is lossless only, so
-//! "converting to WebP" would make most photographs *larger*, and an
-//! optimiser that grows files is worse than none.
+//! AVIF (already smaller than anything this would write) and SVG (cleaned by
+//! `crate::svg`, never rasterised).
 //!
 //! Responsive sizes already exist — `/content/images/size/w600/…`, resized on
 //! demand and cached — so they are not this module's job.
@@ -29,6 +37,7 @@ pub const SETTING_OPTIMIZE: &str = "images_optimize";
 pub const SETTING_MAX_DIMENSION: &str = "images_max_dimension";
 pub const SETTING_JPEG_QUALITY: &str = "images_jpeg_quality";
 pub const SETTING_STRIP_METADATA: &str = "images_strip_metadata";
+pub const SETTING_WEBP: &str = "images_webp";
 
 /// Ghost's own figure for "large enough for any screen this image will be
 /// shown on": the widest a theme ever asks for is 2000px.
@@ -57,6 +66,8 @@ pub struct ImageSettings {
     pub jpeg_quality: u8,
     /// Remove camera metadata, including GPS.
     pub strip_metadata: bool,
+    /// Store JPEG and PNG uploads as WebP. Only with `optimize` on.
+    pub webp: bool,
 }
 
 impl ImageSettings {
@@ -83,6 +94,9 @@ impl ImageSettings {
                 .map(|n| n.clamp(MIN_JPEG_QUALITY as i64, MAX_JPEG_QUALITY as i64) as u8)
                 .unwrap_or(DEFAULT_JPEG_QUALITY),
             strip_metadata: flag(SETTING_STRIP_METADATA, true),
+            // Off when missing, like the master switch: it changes the
+            // format, and so the file name, of what people upload.
+            webp: flag(SETTING_WEBP, false),
         }
     }
 }
@@ -90,7 +104,23 @@ impl ImageSettings {
 /// The formats this optimiser rewrites. Everything else is stored untouched —
 /// see the module docs for why each of the others is left alone.
 pub fn optimizable(extension: &str) -> bool {
-    matches!(extension.to_ascii_lowercase().as_str(), "jpg" | "jpeg" | "png")
+    matches!(extension.to_ascii_lowercase().as_str(), "jpg" | "jpeg" | "png" | "webp")
+}
+
+/// Whether a WebP has more than one frame: the `VP8X` header's animation
+/// flag. Such a file is left alone, since decoding keeps only the first.
+pub fn webp_is_animated(bytes: &[u8]) -> bool {
+    bytes.len() >= 21 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP" && &bytes[12..16] == b"VP8X" && bytes[20] & 0x02 != 0
+}
+
+/// Whether an optimised `extension` comes out as WebP: always for a WebP, and
+/// for a JPEG or PNG when conversion is on.
+pub fn becomes_webp(extension: &str, settings: &ImageSettings) -> bool {
+    match extension.to_ascii_lowercase().as_str() {
+        "webp" => true,
+        "jpg" | "jpeg" | "png" => settings.webp,
+        _ => false,
+    }
 }
 
 /// The size an image of `width` × `height` should be stored at, or `None`
@@ -185,6 +215,7 @@ mod tests {
         assert_eq!(none.max_dimension, DEFAULT_MAX_DIMENSION);
         assert_eq!(none.jpeg_quality, DEFAULT_JPEG_QUALITY);
         assert!(none.strip_metadata);
+        assert!(!none.webp, "changing people's file formats is a choice too");
     }
 
     #[test]
@@ -244,13 +275,23 @@ mod tests {
     }
 
     #[test]
-    fn only_jpeg_and_png_are_rewritten() {
-        for yes in ["jpg", "JPEG", "png"] {
+    fn only_jpeg_png_and_webp_are_rewritten() {
+        for yes in ["jpg", "JPEG", "png", "webp"] {
             assert!(optimizable(yes), "{yes}");
         }
-        for no in ["gif", "webp", "avif", "svg", "ico", ""] {
+        for no in ["gif", "avif", "svg", "ico", ""] {
             assert!(!optimizable(no), "{no}");
         }
+    }
+
+    #[test]
+    fn webp_conversion_follows_its_switch() {
+        let mut s = ImageSettings::read(|_| None);
+        assert!(!becomes_webp("jpg", &s) && !becomes_webp("png", &s));
+        assert!(becomes_webp("webp", &s), "a WebP stays a WebP");
+        s.webp = true;
+        assert!(becomes_webp("JPEG", &s) && becomes_webp("png", &s));
+        assert!(!becomes_webp("gif", &s) && !becomes_webp("svg", &s));
     }
 
     #[test]

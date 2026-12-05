@@ -50,7 +50,7 @@
     --scrim: rgb(10 12 30 / .5);
 
     /* type: one family; sizes on a scale, numerals on their own */
-    --font: "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font: var(--gh-font-body, "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
     --t-xs: 13px;      /* tiny labels: weekday under a date, ticket notes */
     --t-sm: 14.5px;    /* meta: places, times, captions */
     --t-md: 16px;      /* interface: buttons, nav, chips */
@@ -812,3 +812,6 @@ a.rd:hover, a.rd:focus-visible { background: rgb(238 240 247 / .08); }
     .brand span { white-space: nowrap; }
     .hd-act .btn-quiet { display: none; }
 }
+
+/* Ghost's custom heading font (Design → Brand), when one is chosen */
+:where(h1, h2, h3, h4, h5, h6, .tp-h1, .tp-h2, .tp-display) { font-family: var(--gh-font-heading, var(--font)); }

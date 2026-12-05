@@ -8,7 +8,15 @@ license.workspace = true
 # Upload-time image optimisation (Settings → Images). The same version and a
 # subset of the features vuuut-front already builds, so cargo unifies them and
 # nothing is compiled twice.
-image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+# libwebp, for lossy WebP: the `image` crate can only write lossless.
+webp = { version = "0.3", default-features = false }
+# Store invoices and packing slips as PDF (ecom_pdf.rs): writing, font
+# subsetting and glyph metrics, and stream compression.
+pdf-writer = "0.15"
+subsetter = "0.2"
+ttf-parser = "0.25"
+flate2 = "1"
 vuuut-core = { workspace = true }
 vuuut-db = { workspace = true }
 vuuut-nql = { workspace = true }

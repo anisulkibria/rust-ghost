@@ -1,0 +1,295 @@
+{
+ "v": 2,
+ "page": {
+  "bg_colour": "#f3ede3",
+  "colour": "#1d1a16",
+  "font": "source-serif",
+  "hfont": "fraunces",
+  "css": ".vb-page .mx-rule-top{border-top:3px solid #1d1a16;padding-top:18px}\n.vb-page .mx-dateline{display:flex;justify-content:space-between}\n.vb-page .mx-press .vb-h em{font-style:italic;color:#b4432c}\n.vb-page .mx-paper-form input{background:#fffdf8;border-color:#1d1a1633;border-radius:0}\n.vb-page .mx-paper-form button{border-radius:0}"
+ },
+ "sections": [
+  {
+   "s": {
+    "layout": "boxed",
+    "stack": "tablet",
+    "width": 1200,
+    "pt": 28,
+    "pb": 18,
+    "bg": "colour",
+    "bg_colour": "#f3ede3",
+    "border_style": "solid",
+    "border_w": "0 0 1 0",
+    "border_colour": "#1d1a1626"
+   },
+   "cols": [
+    {
+     "s": {
+      "w": 6
+     },
+     "items": [
+      {
+       "t": "site-logo",
+       "s": {
+        "height": 30,
+        "show": "auto",
+        "font": "fraunces",
+        "fs": 26,
+        "fw": "800"
+       }
+      }
+     ]
+    },
+    {
+     "s": {
+      "w": 6,
+      "valign": "center"
+     },
+     "items": [
+      {
+       "t": "heading",
+       "s": {
+        "text": "Vol. 1 · No. 1 · Coming soon",
+        "tag": "p",
+        "align": "right",
+        "align_m": "left",
+        "font": "dm-sans",
+        "fs": 12,
+        "fw": "600",
+        "ls": 14,
+        "tt": "uppercase",
+        "colour": "#6b6259"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "s": {
+    "layout": "boxed",
+    "stack": "tablet",
+    "width": 1200,
+    "gap": 72,
+    "valign": "top",
+    "min_h": 78,
+    "pt": 64,
+    "pb": 72,
+    "bg": "colour",
+    "bg_colour": "#f3ede3",
+    "colour": "#1d1a16"
+   },
+   "cols": [
+    {
+     "s": {
+      "w": 7,
+      "gap": 8
+     },
+     "items": [
+      {
+       "t": "heading",
+       "s": {
+        "text": "The first edition",
+        "tag": "p",
+        "font": "dm-sans",
+        "fs": 13,
+        "fw": "700",
+        "ls": 16,
+        "tt": "uppercase",
+        "colour": "#b4432c"
+       }
+      },
+      {
+       "t": "heading",
+       "s": {
+        "text": "Something new is being |written.",
+        "tag": "h1",
+        "font": "fraunces",
+        "size": 104,
+        "size_t": 76,
+        "size_m": 52,
+        "weight": "800",
+        "lh": 10,
+        "ls": -3,
+        "colour": "#1d1a16",
+        "margin": "14 0 0 0",
+        "class": "mx-press"
+       }
+      },
+      {
+       "t": "text",
+       "s": {
+        "html": "<p>Independent reporting, long reads worth your evening and a weekly letter from the editor. The presses start soon — sign up and the first issue lands in your inbox the morning we open.</p>",
+        "font": "source-serif",
+        "size": 21,
+        "size_m": 18,
+        "colour": "#3b352f",
+        "margin": "22 0 0 0",
+        "width_mode": "custom",
+        "width_px": 640
+       }
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 30
+       }
+      },
+      {
+       "t": "signup",
+       "s": {
+        "layout": "inline",
+        "placeholder": "Your email address",
+        "button": "Reserve my copy",
+        "success": "Reserved. Watch your inbox.",
+        "colour": "#1d1a16",
+        "note": "Free to read. Unsubscribe in one click.",
+        "class": "mx-paper-form"
+       }
+      }
+     ]
+    },
+    {
+     "s": {
+      "w": 5,
+      "gap": 10
+     },
+     "items": [
+      {
+       "t": "heading",
+       "s": {
+        "text": "Press begins in",
+        "tag": "p",
+        "font": "dm-sans",
+        "fs": 12,
+        "fw": "700",
+        "ls": 16,
+        "tt": "uppercase",
+        "colour": "#6b6259",
+        "class": "mx-rule-top"
+       }
+      },
+      {
+       "t": "countdown",
+       "s": {
+        "until": "2027-01-01T09:00",
+        "labels": true,
+        "style": "minimal",
+        "show_days": "on",
+        "digit_colour": "#1d1a16",
+        "align": "left",
+        "font": "fraunces",
+        "expired": "The first edition is out."
+       }
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 26
+       }
+      },
+      {
+       "t": "heading",
+       "s": {
+        "text": "In the first issue",
+        "tag": "p",
+        "font": "dm-sans",
+        "fs": 12,
+        "fw": "700",
+        "ls": 16,
+        "tt": "uppercase",
+        "colour": "#6b6259",
+        "class": "mx-rule-top"
+       }
+      },
+      {
+       "t": "list",
+       "s": {
+        "icon": "number",
+        "items": [
+         {
+          "text": "The long read: a year inside the city’s night markets"
+         },
+         {
+          "text": "Essays from twelve new voices"
+         },
+         {
+          "text": "The editor’s letter, every Sunday"
+         }
+        ],
+        "divider": true,
+        "gap": 12,
+        "font": "source-serif",
+        "size": 17,
+        "icon_colour": "#b4432c"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "s": {
+    "layout": "boxed",
+    "stack": "tablet",
+    "width": 1200,
+    "pt": 22,
+    "pb": 26,
+    "bg": "colour",
+    "bg_colour": "#f3ede3",
+    "border_style": "solid",
+    "border_w": "1 0 0 0",
+    "border_colour": "#1d1a1626"
+   },
+   "cols": [
+    {
+     "s": {
+      "w": 8
+     },
+     "items": [
+      {
+       "t": "heading",
+       "s": {
+        "text": "© Your publication · Printed with care",
+        "tag": "p",
+        "font": "dm-sans",
+        "fs": 13,
+        "colour": "#6b6259"
+       }
+      }
+     ]
+    },
+    {
+     "s": {
+      "w": 4
+     },
+     "items": [
+      {
+       "t": "social",
+       "s": {
+        "items": [
+         {
+          "net": "instagram",
+          "href": "https://instagram.com/"
+         },
+         {
+          "net": "x",
+          "href": "https://x.com/"
+         },
+         {
+          "net": "linkedin",
+          "href": "https://linkedin.com/"
+         }
+        ],
+        "size": 18,
+        "colours": "custom",
+        "colour": "#1d1a16",
+        "align": "right",
+        "align_m": "left"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

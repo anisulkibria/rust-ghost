@@ -491,7 +491,7 @@ pub(crate) async fn library_page(
             upload_form = upload_form(),
             // Settings → Images lives with this module; the card says what
             // optimisation is doing and offers to run it over the library.
-            optimise = images::library_card(&state),
+            optimise = format!("{}{}", images::library_card(&state), images::svg_card(&state)),
             banner = flash_banner(&q),
             note = note,
             tabs = tabs,
@@ -1448,4 +1448,86 @@ mod tests {
         };
         assert_eq!(summary(&two, 1024 + 2_097_152), "2 files · 2.0 MB on disk");
     }
+}
+
+// ---------------------------------------------------------------------------
+// the picker: the library as data, for "choose from the media library"
+// ---------------------------------------------------------------------------
+
+/// Tiles per page in the picker.
+const PICK_PER_PAGE: usize = 48;
+
+/// `GET /ghost/media/pick/?type=image|video&q=&page=` — the library, newest
+/// first, as JSON for `assets/media-picker.js`.
+///
+/// The same walk and the same search as the Media screen, so a file uploaded
+/// anywhere — the editor, a slider, the page builder — is here the moment it
+/// is on disk. `url` is what an upload answers with, so a picked file and an
+/// uploaded one are stored alike; `thumb` is, for a photograph, a small cached
+/// resize rather than the full file.
+pub(crate) async fn pick_json(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
+    if let Err(r) = guard(&state, &headers, false).await {
+        return r;
+    }
+    let want_video = q.get("type").is_some_and(|t| t == "video");
+    let library = scan(&state).await;
+    let meta = repo::all(&state.db).await.unwrap_or_default();
+    let needle = q.get("q").map(|s| s.trim().to_lowercase()).unwrap_or_default();
+    let mut shown: Vec<&Asset> = library
+        .assets
+        .iter()
+        .filter(|a| if want_video { a.at.is_video() } else { a.at.kind == Kind::Image && a.at.is_viewable_image() })
+        .filter(|a| {
+            if needle.is_empty() {
+                return true;
+            }
+            let m = meta.get(&a.at.path());
+            let hay = format!(
+                "{} {} {}",
+                a.at.path(),
+                m.map(|m| m.title.as_str()).unwrap_or(""),
+                m.map(|m| m.alt.as_str()).unwrap_or("")
+            )
+            .to_lowercase();
+            hay.contains(&needle)
+        })
+        .collect();
+    shown.sort_by(|a, b| b.modified.cmp(&a.modified).then_with(|| a.at.rest.cmp(&b.at.rest)));
+    let total = shown.len();
+    let pages = total.div_ceil(PICK_PER_PAGE).max(1);
+    let page = q.get("page").and_then(|p| p.parse::<usize>().ok()).unwrap_or(1).clamp(1, pages);
+    let items: Vec<serde_json::Value> = shown
+        .iter()
+        .skip((page - 1) * PICK_PER_PAGE)
+        .take(PICK_PER_PAGE)
+        .map(|a| {
+            let url = a.at.url();
+            // The on-demand resizer serves `/size/w400/` for rasters; an SVG
+            // or a video is shown as itself.
+            let thumb = if a.at.kind == Kind::Image && !a.at.extension().eq_ignore_ascii_case("svg") {
+                format!("{}/size/w400/{}", a.at.kind.url_prefix(), a.at.rest)
+            } else {
+                url.clone()
+            };
+            let m = meta.get(&a.at.path());
+            serde_json::json!({
+                // As an upload answers: browser-ready, base path included.
+                "url": vuuut_core::url::base(&url),
+                "thumb": vuuut_core::url::base(&thumb),
+                "name": a.at.name(),
+                "alt": m.map(|m| m.alt.clone()).unwrap_or_default(),
+                "size": vuuut_core::media::format_bytes(a.bytes),
+                "video": a.at.is_video(),
+            })
+        })
+        .collect();
+    (
+        [(header::CACHE_CONTROL, "private, no-store")],
+        axum::Json(serde_json::json!({"items": items, "page": page, "pages": pages, "total": total})),
+    )
+        .into_response()
 }

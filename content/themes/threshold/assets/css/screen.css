@@ -46,8 +46,8 @@
     --shadow-2: 0 2px 6px light-dark(rgb(23 32 43 / .07), rgb(0 0 0 / .35)), 0 30px 60px -22px light-dark(rgb(23 32 43 / .35), rgb(0 0 0 / .7));
     --scrim: rgb(10 14 19 / .55);
 
-    --serif: "Gloock", ui-serif, Georgia, "Times New Roman", serif;
-    --sans: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --serif: var(--gh-font-heading, "Gloock", ui-serif, Georgia, "Times New Roman", serif);
+    --sans: var(--gh-font-body, "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
     --t-xs: 13px; --t-sm: 14.5px; --t-md: 16px; --t-body: 17px; --t-lg: 19px; --t-xl: 22px;
     --t-2xl: clamp(24px, 2.4vw, 30px);
     --t-3xl: clamp(30px, 3.4vw, 44px);

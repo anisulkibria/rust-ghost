@@ -1,0 +1,173 @@
+{
+ "v": 2,
+ "page": {
+  "bg_colour": "#0b1026",
+  "colour": "#ffffff",
+  "font": "inter",
+  "hfont": "sora",
+  "css": ".vb-page .mx-aurora{isolation:isolate;overflow:hidden}\n.vb-page .mx-aurora::before,.vb-page .mx-aurora::after{content:\"\";position:absolute;z-index:-1;width:62vmax;height:62vmax;border-radius:50%;filter:blur(90px);opacity:.55;pointer-events:none}\n.vb-page .mx-aurora::before{background:radial-gradient(circle,#7c5cff 0%,transparent 62%);top:-28vmax;left:-14vmax;animation:mx-drift 18s ease-in-out infinite alternate}\n.vb-page .mx-aurora::after{background:radial-gradient(circle,#2de2c4 0%,transparent 60%);bottom:-30vmax;right:-16vmax;animation:mx-drift 22s ease-in-out infinite alternate-reverse}\n@keyframes mx-drift{to{transform:translate(8vmax,6vmax) scale(1.12)}}\n.vb-page .mx-pill{display:block;width:fit-content;margin-left:auto;margin-right:auto;padding:7px 16px;border-radius:999px;border:1px solid #ffffff2e;background:#ffffff12;backdrop-filter:blur(10px)}\n.vb-page .mx-glass .vb-cd-u{backdrop-filter:blur(14px);border:1px solid #ffffff1f}\n.vb-page .mx-glass-form input{background:#ffffff10;border-color:#ffffff2a;color:#fff}\n.vb-page .mx-glass-form input::placeholder{color:#ffffff99}\n@media (prefers-reduced-motion:reduce){.vb-page .mx-aurora::before,.vb-page .mx-aurora::after{animation:none}}"
+ },
+ "sections": [
+  {
+   "s": {
+    "layout": "boxed",
+    "stack": "tablet",
+    "min_h": 100,
+    "valign": "center",
+    "width": 900,
+    "pt": 72,
+    "pb": 72,
+    "bg": "gradient",
+    "bg_colour": "#0b1026",
+    "bg_colour2": "#1a1145",
+    "bg_angle": 160,
+    "colour": "#ffffff",
+    "class": "mx-aurora"
+   },
+   "cols": [
+    {
+     "s": {
+      "align": "center"
+     },
+     "items": [
+      {
+       "t": "site-logo",
+       "s": {
+        "height": 36,
+        "align": "center",
+        "show": "auto",
+        "font": "sora",
+        "fs": 22,
+        "fw": "700"
+       }
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 56,
+        "height_m": 32
+       }
+      },
+      {
+       "t": "heading",
+       "s": {
+        "text": "Launching soon",
+        "tag": "p",
+        "align": "center",
+        "font": "sora",
+        "fs": 13,
+        "fw": "600",
+        "ls": 18,
+        "tt": "uppercase",
+        "colour": "#c9c3ff",
+        "class": "mx-pill"
+       }
+      },
+      {
+       "t": "heading",
+       "s": {
+        "text": "Something |extraordinary is on its way",
+        "tag": "h1",
+        "align": "center",
+        "font": "sora",
+        "size": 72,
+        "size_t": 56,
+        "size_m": 40,
+        "weight": "700",
+        "lh": 11,
+        "ls": -2,
+        "colour": "#ffffff",
+        "gradient": "#9fd8ff",
+        "margin": "18 0 0 0"
+       }
+      },
+      {
+       "t": "text",
+       "s": {
+        "html": "<p>We are putting the finishing touches on a new home for our stories, ideas and community. Leave your email and be the first through the door.</p>",
+        "align": "center",
+        "size": 19,
+        "size_m": 17,
+        "colour": "#ffffffb3",
+        "font": "inter",
+        "margin": "8 0 0 0",
+        "self_align": "center",
+        "width_mode": "custom",
+        "width_px": 620
+       }
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 28
+       }
+      },
+      {
+       "t": "countdown",
+       "s": {
+        "until": "2027-01-01T09:00",
+        "labels": true,
+        "style": "boxes",
+        "show_days": "on",
+        "box_bg": "#ffffff14",
+        "digit_colour": "#ffffff",
+        "align": "center",
+        "font": "sora",
+        "expired": "We are live — refresh the page.",
+        "class": "mx-glass"
+       }
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 32
+       }
+      },
+      {
+       "t": "signup",
+       "s": {
+        "layout": "inline",
+        "placeholder": "you@example.com",
+        "button": "Notify me",
+        "success": "You are on the list. See you at launch!",
+        "align": "center",
+        "colour": "#7c5cff",
+        "note": "No spam. One email when we open.",
+        "class": "mx-glass-form"
+       }
+      },
+      {
+       "t": "spacer",
+       "s": {
+        "height": 40
+       }
+      },
+      {
+       "t": "social",
+       "s": {
+        "items": [
+         {
+          "net": "instagram",
+          "href": "https://instagram.com/"
+         },
+         {
+          "net": "x",
+          "href": "https://x.com/"
+         },
+         {
+          "net": "linkedin",
+          "href": "https://linkedin.com/"
+         }
+        ],
+        "size": 20,
+        "colours": "custom",
+        "colour": "#ffffffcc",
+        "align": "center"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

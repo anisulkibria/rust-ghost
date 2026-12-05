@@ -1,4 +1,4 @@
-//! The internet-facing half of Advertising & Ad Management.
+//! The internet-facing half of Advertisement.
 //!
 //! In the order a page view meets it:
 //!

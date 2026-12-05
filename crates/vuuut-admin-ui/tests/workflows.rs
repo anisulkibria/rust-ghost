@@ -1,4 +1,4 @@
-//! Tools → Workflow & Editorial Management end to end: put ideas on the
+//! Tools → Workflow Management end to end: put ideas on the
 //! board, move them, assign them, note and tick them — and see the approval
 //! gate refuse an unapproved publish in the editor's own save path, then let
 //! it through once an editor approves. Refusals first, then the writer's

@@ -18,6 +18,8 @@
 //! * **Analytics** — sales over time, best sellers, averages.
 //! * **Settings** — `ecom/settings.rs`: store, payments, shipping, taxes,
 //!   checkout, notifications, policies.
+//! * **Invoices & packing slips** — `ecom/documents.rs`: PDFs per order and
+//!   in bulk, and their settings.
 //!
 //! ## The security contract
 //!
@@ -33,6 +35,7 @@ use vuuut_db::repos::ecom as repo;
 mod collections;
 mod customers;
 mod discounts;
+mod documents;
 mod inventory;
 mod orders;
 mod products;
@@ -41,6 +44,7 @@ mod transfer;
 pub(crate) use collections::*;
 pub(crate) use customers::*;
 pub(crate) use discounts::*;
+pub(crate) use documents::*;
 pub(crate) use inventory::*;
 pub(crate) use orders::*;
 pub(crate) use products::*;

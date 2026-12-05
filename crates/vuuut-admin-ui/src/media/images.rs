@@ -31,6 +31,7 @@ use vuuut_core::images::{self as rules, ImageSettings};
 
 const SETTINGS_PATH: &str = "/ghost/media/settings/";
 const OPTIMIZE_PATH: &str = "/ghost/media/optimize/";
+const SVG_CLEAN_PATH: &str = "/ghost/media/svg-clean/";
 
 /// Files decoded per press. A 24-megapixel JPEG takes a few hundred
 /// milliseconds; this keeps one press well inside any proxy's timeout.
@@ -96,6 +97,10 @@ pub(crate) async fn images_settings_page(
 <div class="card rows rise" style="--i:2">
 {max}
 </div>
+<div class="section">Format</div>
+<div class="card rows rise" style="--i:2">
+{webp}
+</div>
 <div class="section">Quality</div>
 <div class="card rows rise" style="--i:3">
 {quality}
@@ -104,10 +109,14 @@ pub(crate) async fn images_settings_page(
 <div class="card rows rise" style="--i:4">
 {strip}
 </div>
+<div class="section">Safety</div>
+<div class="card rows rise" style="--i:5">
+{svg_safe}
+</div>
 </form>
 <p class="muted rise" style="--i:5;margin:14px 4px 0">These apply to new uploads. Images already in the library are
-optimised from <a href="/ghost/media/">Tools → Media</a>, which keeps a private copy of every original it replaces.
-GIF, WebP, AVIF and SVG files are always stored as they were uploaded.</p>"#,
+optimised from <a href="/ghost/media/">Tools → Media</a>, which keeps a private copy of every original it replaces
+and keeps each file's format, because posts link to it by name. GIF and AVIF files are always stored as they were uploaded.</p>"#,
             head = crate::group_head(group, Some("images-settings")),
             banner = flash_banner(&q),
             optimize = row(
@@ -115,7 +124,7 @@ GIF, WebP, AVIF and SVG files are always stored as they were uploaded.</p>"#,
                 if s.optimize { "green" } else { "slate" },
                 "Optimise images when they are uploaded",
                 if s.optimize {
-                    "On: JPEG and PNG uploads are sized, recompressed and cleaned before they are stored."
+                    "On: JPEG, PNG and WebP uploads are sized, recompressed and cleaned before they are stored."
                 } else {
                     "Off: uploads are stored exactly as they arrive."
                 },
@@ -134,11 +143,24 @@ GIF, WebP, AVIF and SVG files are always stored as they were uploaded.</p>"#,
                     max = rules::MAX_MAX_DIMENSION,
                 ),
             ),
+            webp = row(
+                "image",
+                if s.webp && s.optimize { "green" } else { "slate" },
+                "Convert uploads to WebP",
+                if !s.optimize {
+                    "Needs optimisation switched on above. Then JPEG and PNG uploads are stored as WebP, usually 25–35% smaller."
+                } else if s.webp {
+                    "On: JPEG and PNG uploads are stored as WebP — photos at the quality below, graphics losslessly with their transparency. Kept only when smaller."
+                } else {
+                    "Off: JPEG and PNG uploads keep their format. Every current browser shows WebP."
+                },
+                &switch(rules::SETTING_WEBP, s.webp),
+            ),
             quality = row(
                 "tune",
                 "purple",
-                "JPEG quality",
-                "82 looks the same as the original on screen at about a third of the size. PNGs are compressed losslessly.",
+                "Photo quality (JPEG and WebP)",
+                "82 looks the same as the original on screen at about a third of the size. PNG graphics are compressed losslessly.",
                 &format!(
                     r#"<label class="field" style="margin:0;max-width:140px"><input type="number" name="{key}" value="{v}" min="{min}" max="{max}" placeholder=" "><span>1–100</span></label>"#,
                     key = rules::SETTING_JPEG_QUALITY,
@@ -153,6 +175,13 @@ GIF, WebP, AVIF and SVG files are always stored as they were uploaded.</p>"#,
                 "Remove camera metadata",
                 "Including the GPS position of where a photo was taken. The photo is turned the right way up first.",
                 &switch(rules::SETTING_STRIP_METADATA, s.strip_metadata),
+            ),
+            svg_safe = row(
+                "lock",
+                "green",
+                "SVG files are made safe",
+                "Always on. Scripts, event handlers, unsafe links and outside references are removed from every SVG upload.",
+                "",
             ),
         ),
         true,
@@ -171,7 +200,7 @@ pub(crate) async fn images_settings_save(
     // Through the same reader uploads use, so what is stored is exactly what
     // will be applied: a box is ticked or not, numbers are clamped.
     let s = ImageSettings::read(|key| match key {
-        rules::SETTING_OPTIMIZE | rules::SETTING_STRIP_METADATA => {
+        rules::SETTING_OPTIMIZE | rules::SETTING_STRIP_METADATA | rules::SETTING_WEBP => {
             Some(if form.get(key).is_some_and(|v| v == "1") { "true" } else { "false" }.to_string())
         }
         _ => form.get(key).cloned(),
@@ -181,6 +210,7 @@ pub(crate) async fn images_settings_save(
         (rules::SETTING_MAX_DIMENSION, serde_json::json!(s.max_dimension)),
         (rules::SETTING_JPEG_QUALITY, serde_json::json!(s.jpeg_quality)),
         (rules::SETTING_STRIP_METADATA, serde_json::Value::Bool(s.strip_metadata)),
+        (rules::SETTING_WEBP, serde_json::Value::Bool(s.webp)),
     ];
     let mut ok = true;
     for (key, value) in writes {
@@ -260,9 +290,10 @@ pub(crate) fn library_card(state: &AppState) -> String {
         "Optimisation is off. New uploads are stored exactly as they arrive.".to_string()
     } else {
         format!(
-            "On for new uploads — scaled to {}px, JPEG quality {}{}.",
+            "On for new uploads — scaled to {}px, quality {}{}{}.",
             settings.max_dimension,
             settings.jpeg_quality,
+            if settings.webp { ", stored as WebP" } else { "" },
             if settings.strip_metadata { ", camera metadata removed" } else { "" },
         )
     };
@@ -290,7 +321,8 @@ pub(crate) fn library_card(state: &AppState) -> String {
         ic = svg("image"),
         status = esc(&status),
         progress = esc(&match (lib.total, left) {
-            (0, _) => "No JPEG or PNG files in the library yet.".to_string(),
+            (0, _) => "No JPEG, PNG or WebP files in the library yet.".to_string(),
+            (1, 0) => "The 1 image in the library is done.".to_string(),
             (_, 0) => format!("All {} in the library are done.", countable(lib.total as i64, "image")),
             (t, l) => format!("{l} of {} not optimised yet.", countable(t as i64, "image")),
         }),
@@ -304,7 +336,9 @@ pub(crate) async fn optimize_library(State(state): State<AppState>, headers: Hea
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
-    let settings = image_settings(&state);
+    // Files already in the library keep their format: posts link to them by
+    // name, and a .jpg that became a .webp would break every one of them.
+    let settings = ImageSettings { webp: false, ..image_settings(&state) };
     if !settings.optimize {
         return flash_to("/ghost/media/", "error", "Switch optimisation on in Media → Image settings first.");
     }
@@ -548,9 +582,14 @@ pub(crate) async fn original_page(
     let Ok(bytes) = tokio::fs::read(&path).await else {
         return (StatusCode::NOT_FOUND, "This image has no kept original.").into_response();
     };
-    let mime = match at.extension().to_ascii_lowercase().as_str() {
-        "png" => "image/png",
-        _ => "image/jpeg",
+    // From the bytes, not the name: an upload converted to WebP is named
+    // .webp but its kept original is the JPEG or PNG that arrived.
+    let mime = if bytes.starts_with(b"\x89PNG") {
+        "image/png"
+    } else if bytes.len() > 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+        "image/webp"
+    } else {
+        "image/jpeg"
     };
     (
         [
@@ -561,4 +600,184 @@ pub(crate) async fn original_page(
         bytes,
     )
         .into_response()
+}
+
+// ---------------------------------------------------------------------------
+// SVG files already in the library
+// ---------------------------------------------------------------------------
+//
+// New uploads are cleaned on the way in (`vuuut_api::images::store`). Files
+// that arrived before that — or through an import, a restored backup, or
+// someone's FTP client — are found here and cleaned in place, with the
+// untouched original kept privately in `content/data/svg-originals/`, never
+// served. A file that cannot be cleaned at all (entity declarations, not
+// really an SVG, damaged) is emptied to a blank drawing rather than left
+// published, and its original is kept the same way.
+
+/// Content folders an SVG can be published from, by family.
+fn svg_roots(state: &AppState) -> [(&'static str, std::path::PathBuf); 2] {
+    [("images", state.config.images_dir()), ("files", state.config.files_dir())]
+}
+
+/// Every `.svg` under one content folder, relative to it.
+fn library_svgs(root: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut out = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let Ok(kind) = entry.file_type() else { continue };
+            if kind.is_symlink() {
+                continue;
+            }
+            if kind.is_dir() {
+                stack.push(path);
+            } else if path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("svg")) {
+                if let Ok(rel) = path.strip_prefix(root) {
+                    out.push(rel.to_path_buf());
+                }
+            }
+        }
+    }
+    out.sort();
+    out
+}
+
+/// What one SVG on disk needs: nothing, cleaning, or emptying.
+enum SvgNeed {
+    Clean,
+    Rewrite(Vec<u8>),
+    Empty,
+}
+
+fn svg_need(bytes: &[u8]) -> SvgNeed {
+    match vuuut_core::svg::sanitize(bytes) {
+        Ok(c) if c.removed == 0 && c.bytes == bytes => SvgNeed::Clean,
+        // Same content, only re-serialised (a comment, a DOCTYPE, namespace
+        // order): still written, so the file on disk is the cleaned form.
+        Ok(c) => SvgNeed::Rewrite(c.bytes),
+        Err(_) => SvgNeed::Empty,
+    }
+}
+
+/// How many published SVGs are not in their cleaned form. Read on the Media
+/// screen, so it stops counting after a few thousand files.
+fn unsafe_svgs(state: &AppState) -> (usize, usize) {
+    let (mut total, mut dirty) = (0usize, 0usize);
+    for (_, root) in svg_roots(state) {
+        for rel in library_svgs(&root).into_iter().take(5000) {
+            total += 1;
+            if let Ok(bytes) = std::fs::read(root.join(&rel)) {
+                if !matches!(svg_need(&bytes), SvgNeed::Clean) {
+                    dirty += 1;
+                }
+            }
+        }
+    }
+    (total, dirty)
+}
+
+/// The card on the Media screen. Nothing at all when there are no SVGs.
+pub(crate) fn svg_card(state: &AppState) -> String {
+    let (total, dirty) = unsafe_svgs(state);
+    if total == 0 {
+        return String::new();
+    }
+    let button = if dirty == 0 {
+        String::new()
+    } else {
+        format!(
+            r#"<form method="post" action="{SVG_CLEAN_PATH}" style="margin:0"
+ data-confirm="Make SVG files safe|{n} rebuilt without scripts, event handlers, unsafe links or outside references. A private copy of each original is kept in content/data/svg-originals.">
+<button class="btn tonal" type="submit">{ic} Clean {n}</button></form>"#,
+            n = countable(dirty as i64, "SVG"),
+            ic = svg("lock"),
+        )
+    };
+    format!(
+        r#"<div class="card padded im-card rise" style="--i:1;margin-top:12px">
+<span class="ic tint-{tint}">{ic}</span>
+<div class="im-text"><span class="im-title">Safe SVG</span>
+<span class="im-detail">New SVG uploads are cleaned automatically.</span>
+<span class="im-detail">{progress}</span></div>
+<div class="im-actions">{button}</div>
+</div>"#,
+        tint = if dirty == 0 { "green" } else { "amber" },
+        ic = svg("lock"),
+        progress = esc(&if dirty == 0 {
+            if total == 1 { "The 1 SVG in the library is clean.".to_string() } else { format!("All {} in the library are clean.", countable(total as i64, "SVG")) }
+        } else {
+            format!("{dirty} of {} uploaded earlier still need cleaning.", countable(total as i64, "SVG"))
+        }),
+    )
+}
+
+/// "Clean N SVGs".
+pub(crate) async fn clean_svgs(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    if let Err(r) = guard(&state, &headers, true).await {
+        return r;
+    }
+    let roots = svg_roots(&state);
+    let backups = state.config.data_dir().join("svg-originals");
+    let outcome = tokio::task::spawn_blocking(move || {
+        let (mut cleaned, mut emptied, mut failed) = (0usize, 0usize, 0usize);
+        for (family, root) in roots {
+            for rel in library_svgs(&root) {
+                let path = root.join(&rel);
+                let Ok(bytes) = std::fs::read(&path) else {
+                    failed += 1;
+                    continue;
+                };
+                let new = match svg_need(&bytes) {
+                    SvgNeed::Clean => continue,
+                    SvgNeed::Rewrite(b) => {
+                        cleaned += 1;
+                        b
+                    }
+                    SvgNeed::Empty => {
+                        emptied += 1;
+                        br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>"#.to_vec()
+                    }
+                };
+                // The original first, and never over an earlier one: a second
+                // press must not replace the true original with a cleaned copy.
+                let backup = backups.join(family).join(&rel);
+                if !backup.exists() {
+                    let saved = backup.parent().is_some_and(|p| std::fs::create_dir_all(p).is_ok())
+                        && std::fs::write(&backup, &bytes).is_ok();
+                    if !saved {
+                        failed += 1;
+                        continue;
+                    }
+                }
+                let temporary = path.with_extension("svg.cleaning");
+                if std::fs::write(&temporary, &new).is_err() || std::fs::rename(&temporary, &path).is_err() {
+                    let _ = std::fs::remove_file(&temporary);
+                    failed += 1;
+                }
+            }
+        }
+        (cleaned, emptied, failed)
+    })
+    .await;
+    let Ok((cleaned, emptied, failed)) = outcome else {
+        return flash_to("/ghost/media/", "error", "Cleaning stopped unexpectedly. Nothing was lost.");
+    };
+    if cleaned + emptied > 0 {
+        // Pages that inline or link these were cached with the old files.
+        vuuut_db::content::touch();
+    }
+    let mut message = format!("Cleaned {}.", countable(cleaned as i64, "SVG"));
+    if emptied > 0 {
+        message.push_str(&format!(
+            " {} could not be read as a safe drawing and {} replaced by a blank one — the originals are kept in content/data/svg-originals.",
+            countable(emptied as i64, "SVG"),
+            if emptied == 1 { "was" } else { "were" }
+        ));
+    }
+    if failed > 0 {
+        message.push_str(&format!(" {failed} could not be written and were left as they were."));
+    }
+    flash_to("/ghost/media/", if failed > 0 || emptied > 0 { "error" } else { "ok" }, &message)
 }

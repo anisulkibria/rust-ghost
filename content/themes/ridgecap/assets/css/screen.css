@@ -21,8 +21,8 @@
     --bp: #173250;
     --bp-ink: #dbe7f4;
     --bp-mark: #f3b48f;
-    --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
-    --sans: "Familjen Grotesk", ui-sans-serif, system-ui, sans-serif;
+    --serif: var(--gh-font-heading, "Newsreader", "Iowan Old Style", Georgia, serif);
+    --sans: var(--gh-font-body, "Familjen Grotesk", ui-sans-serif, system-ui, sans-serif);
     --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
     --wrap: 1280px;
     --ease: cubic-bezier(.2, .7, .1, 1);

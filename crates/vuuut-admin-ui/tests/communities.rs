@@ -227,7 +227,7 @@ async fn open_community(f: &Fixture, extra: &[(&str, &str)]) {
     let cookie = f.session().await;
     let mut pairs = vec![("community_enabled", "1"), ("community_base_path", "community"), ("community_messaging", "1")];
     pairs.extend_from_slice(extra);
-    let r = post(&f.state, "/communities/settings/", &cookie, &pairs).await;
+    let r = post(&f.state, "/networks/settings/", &cookie, &pairs).await;
     assert!(r.flash().contains("saved"), "{}", r.location);
 }
 
@@ -235,21 +235,23 @@ async fn open_community(f: &Fixture, extra: &[(&str, &str)]) {
 async fn the_tool_is_closed_to_anyone_who_is_not_signed_in_staff_and_the_community_starts_closed() {
     let f = fixture().await;
     let author = f.author_session().await;
-    for uri in ["/communities/", "/communities/activity/", "/communities/members/", "/communities/groups/", "/communities/groups/new/", "/communities/reports/", "/communities/settings/"] {
+    for uri in ["/networks/", "/networks/activity/", "/networks/members/", "/networks/groups/", "/networks/groups/new/", "/networks/reports/", "/networks/settings/"] {
         let anon = admin(&f.state, "GET", uri, None, None, None).await;
         assert!(anon.status.is_redirection() || anon.status == StatusCode::FORBIDDEN, "{uri}: {}", anon.status);
         assert_ne!(get(&f.state, uri, &author).await.status, StatusCode::OK, "{uri} opened for an Author");
     }
     let cookie = f.session().await;
-    let forged = admin(&f.state, "POST", "/communities/groups/new/", Some(&cookie), Some("https://elsewhere.example"), Some(&[("name", "Nope")])).await;
+    let forged = admin(&f.state, "POST", "/networks/groups/new/", Some(&cookie), Some("https://elsewhere.example"), Some(&[("name", "Nope")])).await;
     assert_eq!(forged.status, StatusCode::FORBIDDEN);
-    assert_eq!(page(&f, "/community/", None).await.status, StatusCode::NOT_FOUND, "off by default");
+    assert_eq!(page(&f, "/network/", None).await.status, StatusCode::NOT_FOUND, "off by default, at the default /network/ address");
+    let old = page(&f, "/community/", None).await;
+    assert!(old.status.is_redirection() && old.location.ends_with("/network/"), "the old address points at the new one: {}", old.location);
     // Members-only: a visitor gets the gate, not the feed.
     open_community(&f, &[("community_visibility", "members")]).await;
     let gate = page(&f, "/community/", None).await;
     assert!(gate.body.contains("This community is for members") && !gate.body.contains("vc-feed"));
     // Every admin screen renders.
-    for uri in ["/communities/", "/communities/activity/", "/communities/members/", "/communities/groups/", "/communities/groups/new/", "/communities/reports/", "/communities/settings/"] {
+    for uri in ["/networks/", "/networks/activity/", "/networks/members/", "/networks/groups/", "/networks/groups/new/", "/networks/reports/", "/networks/settings/"] {
         assert_eq!(get(&f.state, uri, &cookie).await.status, StatusCode::OK, "{uri}");
     }
 }
@@ -354,27 +356,27 @@ async fn private_groups_moderation_reports_and_suspension() {
 
     // Moderation: every post held; staff approve it.
     let cookie = f.session().await;
-    post(&f.state, "/communities/settings/", &cookie, &[("community_enabled", "1"), ("community_base_path", "community"), ("community_moderation", "all"), ("community_blocked_words", "darn")]).await;
+    post(&f.state, "/networks/settings/", &cookie, &[("community_enabled", "1"), ("community_base_path", "community"), ("community_moderation", "all"), ("community_blocked_words", "darn")]).await;
     assert!(multi(&f, "/community/", &ben, &[("body", "oh darn")], None).await.location.contains("error="), "a blocked word is refused");
     assert!(multi(&f, "/community/", &ben, &[("body", "Please approve me")], None).await.location.contains("approves"));
     assert!(!page(&f, "/community/", None).await.body.contains("Please approve me"));
     assert!(page(&f, "/community/", Some(&ben)).await.body.contains("Awaiting approval"), "the author sees their own held post");
     let held = repo::admin_posts(&f.state.db, Some("pending"), None, 10, 0).await.0.remove(0);
-    assert!(get(&f.state, "/communities/activity/?status=pending", &cookie).await.body.contains("Please approve me"));
-    post(&f.state, &format!("/communities/activity/{}/", held.id), &cookie, &[("action", "approve")]).await;
+    assert!(get(&f.state, "/networks/activity/?status=pending", &cookie).await.body.contains("Please approve me"));
+    post(&f.state, &format!("/networks/activity/{}/", held.id), &cookie, &[("action", "approve")]).await;
     assert!(page(&f, "/community/", None).await.body.contains("Please approve me"));
 
     // A report reaches staff; suspending closes it and stops posting.
     form(&f, &format!("/community/p/{}/report/", held.id), &ada, &[("reason", "Spammy")]).await;
-    let reports = get(&f.state, "/communities/reports/", &cookie).await;
+    let reports = get(&f.state, "/networks/reports/", &cookie).await;
     assert!(reports.body.contains("Spammy") && reports.body.contains("Please approve me"));
-    post(&f.state, &format!("/communities/members/{}/", b.member_id), &cookie, &[("action", "suspend")]).await;
+    post(&f.state, &format!("/networks/members/{}/", b.member_id), &cookie, &[("action", "suspend")]).await;
     assert!(multi(&f, "/community/", &ben, &[("body", "still here?")], None).await.location.contains("error="));
     // Removing someone takes their content with them.
-    post(&f.state, &format!("/communities/members/{}/", b.member_id), &cookie, &[("action", "remove")]).await;
+    post(&f.state, &format!("/networks/members/{}/", b.member_id), &cookie, &[("action", "remove")]).await;
     assert!(repo::profile(&f.state.db, &b.member_id).await.is_none());
     assert!(repo::find_post(&f.state.db, &held.id).await.is_none());
-    for uri in ["/communities/", "/communities/members/", "/communities/groups/", &format!("/communities/groups/{}/", g.id)] {
+    for uri in ["/networks/", "/networks/members/", "/networks/groups/", &format!("/networks/groups/{}/", g.id)] {
         assert_eq!(get(&f.state, uri, &cookie).await.status, StatusCode::OK, "{uri}");
     }
 }

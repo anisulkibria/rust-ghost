@@ -126,7 +126,7 @@ fn link(path: &str) -> String {
 /// Moves the community to the address chosen in Settings.
 pub(crate) async fn addresses(State(state): State<AppState>, mut req: axum::extract::Request, next: axum::middleware::Next) -> Response {
     let paths = rules::Paths::read(|k| state.settings.get_str(k));
-    if paths != rules::Paths::default() {
+    if paths.base != rules::INTERNAL_BASE {
         let path = req.uri().path().to_string();
         let query = req.uri().query().map(|q| format!("?{q}")).unwrap_or_default();
         if let Some(internal) = paths.internal_path(&path) {

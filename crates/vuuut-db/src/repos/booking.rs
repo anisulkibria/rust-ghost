@@ -1,4 +1,4 @@
-//! Booking & Appointment Scheduling: categories, services, staff (people or
+//! Booking & Appointment: categories, services, staff (people or
 //! resources), who gives what, time off and bookings.
 //!
 //! Every value is bound. Long text is MEDIUMTEXT on MySQL and read through

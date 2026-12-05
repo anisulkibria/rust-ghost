@@ -1,8 +1,11 @@
 //! vuuut-front: the public site — routing → fetch → render.
 mod analytics;
-// Tools → Page Builder: the request-time pass, Theme Builder parts and
-// maintenance mode. `pub` for the admin canvas, which expands the same way.
+// Tools → Page Builder: the request-time pass and Theme Builder parts. `pub`
+// for the admin canvas, which expands the same way.
 pub mod builder_site;
+// Tools → Maintenance & Coming soon: the gate and the full-screen page. `pub`
+// for the admin's canvas and preview.
+pub mod maintenance;
 // The public directory (Tools → Directory & Classified Listings).
 mod directory;
 mod lms;
@@ -17,6 +20,10 @@ mod podcast;
 mod portfolio;
 // The online store (Tools → E-commerce & Online Stores).
 mod shop;
+// Tools → Slider & Carousel: the runtime, and placeholders → sliders.
+pub mod sliders;
+// Tools → Tables: the runtime, the visitor CSV, and placeholders → tables.
+pub mod tables;
 mod images;
 pub mod cards;
 pub mod comment_counts;
@@ -74,6 +81,8 @@ fn site_routes(state: AppState) -> Router {
         // them like any page
         .merge(vuuut_api::forms::public_router())
         .merge(vuuut_api::popups::public_router())
+        .merge(sliders::router())
+        .merge(tables::router())
         // Tools → Live Chat & Customer Support: the widget's JSON and assets.
         .merge(vuuut_api::support::public_router())
         .merge(vuuut_api::crm::public_router())
@@ -85,7 +94,7 @@ fn site_routes(state: AppState) -> Router {
         .merge(directory::router())
         // Tools → LMS & Online Courses: the catalogue at /courses/.
         .merge(lms::router())
-        // Tools → Booking & Appointment Scheduling: /book/.
+        // Tools → Booking & Appointment: /book/.
         .merge(booking::router())
         .merge(events::router())
         .merge(community::router())
@@ -95,7 +104,7 @@ fn site_routes(state: AppState) -> Router {
         .merge(jobs::router())
         // Tools → Affiliate Marketing: the portal at /affiliates/.
         .merge(affiliates::router())
-        // Tools → Real Estate & Property Listings: the catalogue at /properties/.
+        // Tools → Real Estate & Property: the catalogue at /properties/.
         .merge(properties::router())
         // Tools → Podcast: shows, episodes and feeds at /podcast/.
         .merge(podcast::router())
@@ -195,11 +204,11 @@ fn site_routes(state: AppState) -> Router {
             state.clone(),
             vuuut_api::caching::page_cache,
         ))
-        // Coming soon / maintenance: outside the cache, so a cached page is
-        // never served while the site is closed.
+        // Tools → Maintenance & Coming soon: outside the cache, so a cached
+        // page is never served while the site is closed.
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
-            builder_site::maintenance,
+            maintenance::gate,
         ))
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),

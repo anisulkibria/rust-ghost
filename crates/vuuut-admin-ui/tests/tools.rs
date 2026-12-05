@@ -464,9 +464,13 @@ async fn tool_settings_open_from_their_tools_and_old_links_redirect() {
         assert!(page.body.contains(&format!(r#"action="{href}""#)), "{path}");
         assert!(page.body.contains(&format!(r#"href="/ghost/{tool}/""#)), "{path}");
 
-        let bookmark = get(&f.state, &format!("{old}?ok=Saved%20settings"), &cookie).await;
+        let bookmark = get(&f.state, &format!("{old}?tab=more"), &cookie).await;
         assert_eq!(bookmark.status, StatusCode::PERMANENT_REDIRECT, "{old}");
-        assert_eq!(bookmark.location, format!("{href}?ok=Saved%20settings"));
+        assert_eq!(bookmark.location, format!("{href}?tab=more"));
+        // A message the admin did not sign itself is not carried along (or
+        // shown): anybody could write one into a link.
+        let forged = get(&f.state, &format!("{old}?ok=Saved%20settings"), &cookie).await;
+        assert_eq!(forged.location, href.to_string(), "{old}");
     }
 
     let legacy_form = post(&f.state, "/settings/newsletters/new/", &cookie, &[("name", "Test")]).await;
@@ -480,4 +484,31 @@ async fn tool_settings_open_from_their_tools_and_old_links_redirect() {
 
     let found = get(&f.state, "/omnisearch/?q=outbound+link+tagging", &cookie).await;
     assert!(found.body.contains(r#"href="/ghost/analytics/settings/""#));
+}
+
+#[tokio::test]
+async fn only_messages_the_admin_wrote_itself_are_shown() {
+    let f = fixture().await;
+    let cookie = f.session().await;
+
+    // Typed into the address bar: the page opens, the message does not.
+    let forged = get(&f.state, "/themes/?ok=Theme+%27test%27+is+now+active.", &cookie).await;
+    assert_eq!(forged.status, StatusCode::OK);
+    assert!(!forged.body.contains("is now active"), "a hand-written message is shown");
+    let forged = get(&f.state, "/themes/?error=Your+password+has+expired", &cookie).await;
+    assert!(!forged.body.contains("password has expired"));
+
+    // From the admin itself: signed on the way out, shown on the way in.
+    let done = post(&f.state, "/themes/source/activate/", &cookie, &[]).await;
+    assert!(done.status.is_redirection(), "{}", done.status);
+    // (the fixture has no such theme installed, so the admin answers with
+    // an error — as much its own message as a success would be)
+    assert!((done.location.contains("ok=") || done.location.contains("error=")) && done.location.contains("fs="), "{}", done.location);
+    let landed = get(&f.state, done.location.trim_start_matches("/ghost"), &cookie).await;
+    assert!(landed.body.contains(r#"class="banner "#) && landed.body.contains("source"), "the real message is shown");
+
+    // The same signed address with its words changed shows nothing.
+    let edited = done.location.trim_start_matches("/ghost").replace("source", "test");
+    assert_ne!(edited, done.location.trim_start_matches("/ghost"));
+    assert!(!get(&f.state, &edited, &cookie).await.body.contains(r#"class="banner "#), "an edited message is shown");
 }

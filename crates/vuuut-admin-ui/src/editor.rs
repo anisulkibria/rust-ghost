@@ -52,6 +52,10 @@ pub(crate) struct Editor<'a> {
     /// Whether the card may link to the builder: it is Administrator-only,
     /// and a link that leads to "Not allowed" is worse than none.
     can_manage_forms: bool,
+    /// The sliders the Slider card can embed.
+    sliders: serde_json::Value,
+    /// The tables the Table card can embed.
+    tables: serde_json::Value,
     site_url: String,
     site_title: String,
     site_description: String,
@@ -493,6 +497,12 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
         // never a response.
         "forms": ed.forms,
         "canManageForms": ed.can_manage_forms,
+        // What the Slider card's picker lists: names and a picture of the
+        // first slide.
+        "sliders": ed.sliders,
+        // What the Table card's picker lists: names, sizes and a glimpse of
+        // the first rows as plain text.
+        "tables": ed.tables,
     });
 
     let content = format!(
@@ -969,6 +979,8 @@ html {{ font-size: 62.5%; }}
 <script src="{assets}/unsplash-picker.js" defer></script>
 <script src="{assets}/koenig-integrations.js" defer></script>
 <script src="{assets}/koenig-forms.js" defer></script>
+<script src="{assets}/koenig-sliders.js" defer></script>
+<script src="{assets}/koenig-tables.js" defer></script>
 <script src="{assets}/koenig-bridge.js" defer></script>
 {fields_script}
 <script>
@@ -1099,6 +1111,8 @@ pub(crate) async fn editor_context<'a>(
         unsplash_headers: unsplash_headers(state),
         pintura_config: pintura_config(&state.settings),
         forms: forms::editor_choices(state).await,
+        sliders: crate::sliders::editor_choices(state).await,
+        tables: crate::tables::editor_choices(state).await,
         can_manage_forms: false,
         site_url: state.site_url(),
         site_title: state.settings.get_str("title").unwrap_or_default(),

@@ -1,4 +1,4 @@
-//! Event Management & Calendars: the rules.
+//! Event Management: the rules.
 //!
 //! What the popular event tools share — The Events Calendar, Eventbrite,
 //! Luma, Meetup, Modern Events Calendar, Sugar Calendar — in one tool:

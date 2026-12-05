@@ -5,7 +5,7 @@
 
 use super::*;
 
-const REPORTS: &str = "/ghost/communities/reports/";
+const REPORTS: &str = "/ghost/networks/reports/";
 
 pub(crate) async fn reports_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {

@@ -1,4 +1,4 @@
-//! Community & Social Networking: what the site and the admin share.
+//! Social Networking: what the site and the admin share.
 //!
 //! * [`can_view_group`], [`visible_groups`] — who may read which group: a
 //!   public group is open to everyone; a private or hidden group's posts
@@ -212,7 +212,7 @@ pub fn email_report(state: &AppState, reporter: &repo::Profile, what: &str, reas
     }
     let site_title = state.settings.get_str("title").unwrap_or_default();
     let cfg = vuuut_mail::MailConfig::from_settings(&state.settings, &site_title, &state.site_url());
-    let admin = format!("{}/{}/communities/reports/", state.site_url().trim_end_matches('/'), state.admin_slug());
+    let admin = format!("{}/{}/networks/reports/", state.site_url().trim_end_matches('/'), state.admin_slug());
     let esc = |x: &str| x.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;");
     let html = format!(
         r#"<p><b>{who}</b> (@{h}) reported {what}.</p>{reason}<p><a href="{admin}">Review reports</a></p>"#,

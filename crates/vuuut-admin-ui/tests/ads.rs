@@ -1,4 +1,4 @@
-//! Tools → Advertising & Ad Management end to end: build ads in the admin,
+//! Tools → Advertisement end to end: build ads in the admin,
 //! then see the public side choose, place, label and count them, serve
 //! ads.txt, and spare paying members — and export the result. Refusals
 //! first.

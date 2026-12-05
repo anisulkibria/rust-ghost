@@ -24,7 +24,7 @@
     --ok: #2fa65a;
     --warn: #f0a12b;
     --alarm: #ff3b2f;
-    --sans: "Host Grotesk", ui-sans-serif, system-ui, sans-serif;
+    --sans: var(--gh-font-body, "Host Grotesk", ui-sans-serif, system-ui, sans-serif);
     --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
     --wrap: 1280px;
     --ease: cubic-bezier(.2, .7, .1, 1);
@@ -563,3 +563,6 @@ details[open] .tp-faq-x::after { transform: rotate(0); }
 .tp-unit-cap { margin-top: 14px; }
 .tp-figures { margin-top: 40px; }
 .tp-figures > div { padding-bottom: 18px; }
+
+/* Ghost's custom heading font (Design → Brand), when one is chosen */
+:where(h1, h2, h3, h4, h5, h6, .tp-h1, .tp-h2, .tp-display) { font-family: var(--gh-font-heading, var(--sans)); }

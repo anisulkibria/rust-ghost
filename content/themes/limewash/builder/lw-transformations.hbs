@@ -1,8 +1,10 @@
 {{!-- Page-builder block: before & after cards (featured projects in the before-after room).
      Edit: Featured projects after the hero's. After = cover, before = last gallery photo; tick Featured or pick projects below. --}}
+{{#with this as |rt|}}
 {{#get "projects" filter="featured:true" limit="4" as |pairs|}}
 <div data-ba-band>            <div class="ba-grid">
-                {{#if @root.block.pick}}{{#foreach pairs}}{{> "ba-card"}}{{/foreach}}{{else}}{{#foreach pairs from="2"}}{{> "ba-card"}}{{/foreach}}{{/if}}
+                {{#if rt.block.pick}}{{#foreach pairs}}{{> "ba-card"}}{{/foreach}}{{else}}{{#foreach pairs from="2"}}{{> "ba-card"}}{{/foreach}}{{/if}}
             </div>
 </div>
 {{/get}}
+{{/with}}

@@ -1,11 +1,11 @@
-//! Tools → Community & Social Networking: the admin screens.
+//! Tools → Social Networking: the admin screens.
 //!
 //! The rules are [`vuuut_core::community`], the queries
 //! [`vuuut_db::repos::community`], the shared flow (publishing, messages)
 //! [`vuuut_api::community`], and the community itself is
 //! `vuuut_front::community` at `/community/`. Here, for staff:
 //!
-//! * **Overview** (`/ghost/communities/`) — how big and how lively it is,
+//! * **Overview** (`/ghost/networks/`) — how big and how lively it is,
 //!   what needs attention (posts awaiting approval, open reports), the
 //!   latest activity, the busiest groups.
 //! * **Activity** — every post: approve, hide, restore, pin, delete.
@@ -37,9 +37,9 @@ pub(crate) use sample::community_sample_load;
 pub use sample::{load_sample, seed_sample_community};
 pub(crate) use settings::*;
 
-const BASE: &str = "/ghost/communities/";
-const ACTIVITY: &str = "/ghost/communities/activity/";
-const MEMBERS: &str = "/ghost/communities/members/";
+const BASE: &str = "/ghost/networks/";
+const ACTIVITY: &str = "/ghost/networks/activity/";
+const MEMBERS: &str = "/ghost/networks/members/";
 
 async fn guard(state: &AppState, headers: &HeaderMap, role: Role, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, role).await?;
@@ -78,10 +78,10 @@ async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
     out.push_str(&tab("overview", "Overview", BASE, 0));
     out.push_str(&tab("activity", "Activity", ACTIVITY, pending));
     out.push_str(&tab("members", "Members", MEMBERS, 0));
-    out.push_str(&tab("groups", "Groups", "/ghost/communities/groups/", 0));
-    out.push_str(&tab("reports", "Reports", "/ghost/communities/reports/", reports));
+    out.push_str(&tab("groups", "Groups", "/ghost/networks/groups/", 0));
+    out.push_str(&tab("reports", "Reports", "/ghost/networks/reports/", reports));
     if actor.role.is_admin() {
-        out.push_str(&tab("settings", "Settings", "/ghost/communities/settings/", 0));
+        out.push_str(&tab("settings", "Settings", "/ghost/networks/settings/", 0));
     }
     out.push_str("</div>");
     out
@@ -195,17 +195,17 @@ pub(crate) async fn communities_page(State(state): State<AppState>, headers: Hea
             r#"<div class="card padded dr-live dr-off rise" style="--i:2"><span class="ic tint-amber">{ic}</span><div><b>Your community is not open yet.</b>
 <p class="muted">Members sign in with their site account, choose a @handle and start posting. Switch it on in Settings.</p></div>{btn}</div>"#,
             ic = svg("hide"),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/ghost/communities/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/ghost/networks/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
         )
     };
     let empty = if st.members == 0 {
         format!(
             r#"<div class="card padded lm-empty rise" style="--i:3"><span class="ic tint-purple">{ic}</span><h3>Start your community</h3>
 <p class="muted">Profiles, an activity feed, groups, following, private messages and notifications — for your members, on your own site. Load a sample community to see it working, then remove or keep it.</p>
-<div class="lm-empty-actions">{sample}<a class="btn tonal" href="/ghost/communities/groups/new/">{add} New group</a></div></div>"#,
+<div class="lm-empty-actions">{sample}<a class="btn tonal" href="/ghost/networks/groups/new/">{add} New group</a></div></div>"#,
             ic = svg("group"),
             add = svg("add"),
-            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/ghost/communities/sample/"><button class="btn" type="submit">{} Load a sample community</button></form>"#, svg("box")) } else { String::new() },
+            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/ghost/networks/sample/"><button class="btn" type="submit">{} Load a sample community</button></form>"#, svg("box")) } else { String::new() },
         )
     } else {
         String::new()
@@ -216,7 +216,7 @@ pub(crate) async fn communities_page(State(state): State<AppState>, headers: Hea
             v.push(format!(r#"<a class="row dr-listing" href="{ACTIVITY}?status=pending"><span class="ic tint-amber">{}</span><div class="body"><span class="title">{} awaiting approval</span><span class="detail">Held by your moderation setting</span></div></a>"#, svg("check"), countable(st.pending, "post")));
         }
         if st.open_reports > 0 {
-            v.push(format!(r#"<a class="row dr-listing" href="/ghost/communities/reports/"><span class="ic tint-red">{}</span><div class="body"><span class="title">{} to review</span><span class="detail">Flagged by members</span></div></a>"#, svg("flag"), countable(st.open_reports, "report")));
+            v.push(format!(r#"<a class="row dr-listing" href="/ghost/networks/reports/"><span class="ic tint-red">{}</span><div class="body"><span class="title">{} to review</span><span class="detail">Flagged by members</span></div></a>"#, svg("flag"), countable(st.open_reports, "report")));
         }
         if v.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">Nothing needs you right now.</p></div>"#.to_string() } else { format!(r#"<div class="card rows">{}</div>"#, v.join("")) }
     };
@@ -226,7 +226,7 @@ pub(crate) async fn communities_page(State(state): State<AppState>, headers: Hea
     let top = repo::groups(&state.db, None, false, None).await;
     let top_html = if top.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">No groups yet.</p></div>"#.to_string() } else {
         format!(r#"<div class="card rows">{}</div>"#, top.iter().take(5).map(|g| format!(
-            r#"<a class="row dr-listing" href="/ghost/communities/groups/{id}/"><span class="ic tint-{t}">{ic}</span><div class="body"><span class="title">{n}</span><span class="detail">{p} · {m} · {c}</span></div></a>"#,
+            r#"<a class="row dr-listing" href="/ghost/networks/groups/{id}/"><span class="ic tint-{t}">{ic}</span><div class="body"><span class="title">{n}</span><span class="detail">{p} · {m} · {c}</span></div></a>"#,
             id = esc(&g.id), t = esc(&g.tint), ic = svg("group"), n = esc(&g.name), p = esc(&g.privacy), m = countable(g.member_count, "member"), c = countable(g.post_count, "post"),
         )).collect::<String>())
     };
@@ -242,7 +242,7 @@ pub(crate) async fn communities_page(State(state): State<AppState>, headers: Hea
     );
     page_for_role(
         actor.role,
-        "Community & Social Networking",
+        "Social Networking",
         "tools",
         Some(&actor.user),
         &format!(
@@ -251,7 +251,7 @@ pub(crate) async fn communities_page(State(state): State<AppState>, headers: Hea
 <div class="lm-overview rise" style="--i:4"><div><div class="section">Latest activity</div>{recent_html}</div>
 <div><div class="section">Needs attention</div>{attention}<div class="section">Activity</div>{chart}<div class="section">Groups</div>{top_html}</div></div>"#,
             head = crate::tools::tool_head("communities", None, &format!(
-                r#"{view}<a class="btn" href="/ghost/communities/groups/new/">{add} New group</a>"#,
+                r#"{view}<a class="btn" href="/ghost/networks/groups/new/">{add} New group</a>"#,
                 view = if s.enabled { format!(r#"<a class="btn text" href="{}" target="_blank" rel="noopener">{} Open the community</a>"#, public_href(&s, "/community/"), svg("open")) } else { String::new() },
                 add = svg("add"),
             )),
@@ -260,7 +260,7 @@ pub(crate) async fn communities_page(State(state): State<AppState>, headers: Hea
             a = tile("Members", &st.members.to_string(), &format!("{} new in 30 days", st.new_members_30d), Some(MEMBERS), "group", "purple"),
             b = tile("Active this week", &st.active_7d.to_string(), "Posted, liked or read", Some(MEMBERS), "trending", "green"),
             c = tile("Posts", &st.posts_30d.to_string(), &format!("{} comments in 30 days", st.comments_30d), Some(ACTIVITY), "comment", "blue"),
-            d = tile("Groups", &st.groups.to_string(), "Public, private and hidden", Some("/ghost/communities/groups/"), "folder", "teal"),
+            d = tile("Groups", &st.groups.to_string(), "Public, private and hidden", Some("/ghost/networks/groups/"), "folder", "teal"),
             e = tile("Messages", &st.messages_30d.to_string(), "Sent privately in 30 days", None, "mail", "pink"),
         ),
         true,
@@ -337,7 +337,7 @@ pub(crate) struct ActionForm {
 
 /// Where an action returns: one of this tool's pages, else Activity.
 pub(crate) fn safe_back(back: &str) -> String {
-    if back.starts_with("/ghost/communities/") && !back.contains("//") && !back.contains('\\') && !back.contains('"') && !back.contains('<') { back.to_string() } else { ACTIVITY.to_string() }
+    if back.starts_with("/ghost/networks/") && !back.contains("//") && !back.contains('\\') && !back.contains('"') && !back.contains('<') { back.to_string() } else { ACTIVITY.to_string() }
 }
 
 pub(crate) async fn post_action(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<ActionForm>) -> Response {
@@ -465,8 +465,8 @@ mod tests {
 
     #[test]
     fn actions_only_return_to_this_tools_pages_and_rows_escape() {
-        assert_eq!(safe_back("/ghost/communities/activity/?status=pending"), "/ghost/communities/activity/?status=pending");
-        for bad in ["https://evil.example/", "//evil", "/ghost/members/", "/ghost/communities//x", "/ghost/communities/\"><b>"] {
+        assert_eq!(safe_back("/ghost/networks/activity/?status=pending"), "/ghost/networks/activity/?status=pending");
+        for bad in ["https://evil.example/", "//evil", "/ghost/members/", "/ghost/networks//x", "/ghost/networks/\"><b>"] {
             assert_eq!(safe_back(bad), ACTIVITY, "{bad}");
         }
         let q: HashMap<String, String> = [("status".to_string(), "<x>".to_string())].into_iter().collect();

@@ -31,6 +31,8 @@ pub mod cookies;
 pub mod site_search;
 pub mod ads;
 pub mod workflows;
+pub mod sliders;
+pub mod tables;
 pub mod social_media;
 pub mod caching;
 pub mod directory;

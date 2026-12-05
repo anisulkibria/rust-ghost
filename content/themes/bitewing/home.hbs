@@ -30,7 +30,7 @@
                         <span class="qb-l">{{> "icons/heart"}} Dentist</span>
                         <select name="staff" data-qb-staff>
                             <option value="">Any dentist</option>
-                            {{#get "booking_staff" limit="all" as |team|}}{{#foreach team}}<option value="{{id}}" data-services="{{#foreach services}}{{url}} {{/foreach}}">{{name}}</option>{{/foreach}}{{/get}}
+                            {{#get "booking_staff" limit="100" as |team|}}{{#foreach team}}<option value="{{id}}" data-services="{{#foreach services}}{{url}} {{/foreach}}">{{name}}</option>{{/foreach}}{{/get}}
                         </select>
                     </label>
                     <button class="btn btn-lg qb-go" type="submit">{{> "icons/calendar"}}<span>Find a time</span><span class="qb-arrow" aria-hidden="true">{{> "icons/arrow"}}</span></button>
