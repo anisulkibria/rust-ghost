@@ -1,0 +1,14 @@
+{{!< default}}
+{{> "booking-assets"}}
+<main id="main" class="bk-page">
+    <header class="wrap pf-head"><p class="eyebrow">Book online</p><h1>{{booking.title}}</h1>{{#if booking.intro}}<p class="lede">{{booking.intro}}</p>{{/if}}</header>
+    {{#foreach groups}}
+    <section class="wrap bk-group" id="{{slug}}">
+        <header class="band-head band-head-sm"><div><h2>{{name}}</h2>{{#if description}}<p class="band-note">{{description}}</p>{{/if}}</div></header>
+        <div class="bk-svc-grid">{{#foreach services}}{{> "service-row"}}{{/foreach}}</div>
+    </section>
+    {{/foreach}}
+    {{#if team}}<section class="wrap band team"><header class="band-head"><div><p class="eyebrow">Designers</p><h2>Who you'll <em>meet</em></h2></div></header>
+        <div class="team-grid">{{#foreach team}}<a class="person" href="{{url}}"><span class="person-art arch">{{#if photo}}<img src="{{photo}}" alt="" loading="lazy">{{else}}<i>{{initials}}</i>{{/if}}</span><b>{{name}}</b><span>{{title}}</span></a>{{/foreach}}</div></section>{{/if}}
+    <section class="wrap pf-cta"><p>Prefer to write it down first?</p><a class="btn btn-lg" href="{{@site.url}}#brief">Start your project brief {{> "icons/arrow"}}</a></section>
+</main>

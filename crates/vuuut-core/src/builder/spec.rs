@@ -330,7 +330,7 @@ pub const WIDGETS: &[W] = &[
     ]},
     // ---- basic ----
     W { key: "heading", label: "Heading", cat: "basic", typo: true, defaults: r#"{"text":"Add your heading here","tag":"h2"}"#, fields: &[
-        f("text", Long(600), "Text", 'c').h("Dynamic tags work here: [[post.title]], [[site.title]]…"),
+        f("text", Long(600), "Text", 'c').h("Put | before the words to set in the accent style: Honest prices, |up front. Dynamic tags work here: [[post.title]], [[site.title]]…"),
         f("subtitle", Long(1200), "Subtitle", 'c'),
         f("tag", Choice(TAGS), "HTML tag", 'c'),
         f("link", Url, "Link", 'c'),
@@ -791,6 +791,7 @@ pub const WIDGETS: &[W] = &[
     ]},
     W { key: "form", label: "Form", cat: "pro", typo: false, defaults: r#"{"form":""}"#, fields: &[
         f("form", FormRef, "Form", 'c').h("Build forms under Tools → Forms; their actions, emails and responses live there."),
+        f("form_name", Text(120), "Or the form named", 'c').h("Used when no form is chosen above: the form with exactly this name. Layouts shipped with a theme use it, so an import finds its form."),
     ]},
     W { key: "signup", label: "Newsletter signup", cat: "site", typo: true, defaults: r#"{"button":"Subscribe","placeholder":"Your email address","layout":"inline"}"#, fields: &[
         f("layout", Choice(&[("inline", "Inline"), ("stacked", "Stacked")]), "Layout", 'c'),
@@ -837,6 +838,19 @@ pub const WIDGETS: &[W] = &[
         f("separator", Text(4), "Separator", 'c'),
         f("schema", Bool, "Breadcrumb schema", 'c'),
         f("align", Choice(ALIGN), "Alignment", 's'),
+    ]},
+    W { key: "theme-block", label: "Theme block", cat: "site", typo: false, defaults: r#"{"block":""}"#, fields: &[
+        f("block", Ident(60), "Block", 'c').h("A section the active theme draws, from its builder/ folder (builder/NAME.hbs) — with the site's live content, the same in this editor as on the page. Themes list their blocks in their README."),
+        f("image", Image, "Photo", 'c').h("Replaces the block's main photo (it comes from your content otherwise — a featured project, the lead team member). Leave empty to keep the live one."),
+        f("image_2", Image, "Second photo", 'c').h("For blocks with two photos — the mood board uses it as the before picture."),
+        f("image_3", Image, "Third photo", 'c').h("For blocks with three photos — the mood board's small detail photo."),
+        f("alt", Text(300), "Photo description", 'c').h("Alt text for the photo above, read by screen readers."),
+        f("of", Ident(40), "Items from", 'c'),
+        // the theme the block comes from, so a site without it can say which
+        // theme to install (set by layouts that ship with a theme)
+        f("theme", Ident(60), "Theme", 'c'),
+        f("pick", Catalogue("theme"), "Show these", 'c').h("Choose exactly which items this section shows, in this order. Leave empty for the theme's choice."),
+        f("count", Num(1, 48, ""), "How many", 'c').h("Leave on Default for the theme's number."),
     ]},
     W { key: "author-box", label: "Author box", cat: "site", typo: true, defaults: r#"{"avatar":true,"bio":true,"link":true}"#, fields: &[
         f("avatar", Bool, "Photo", 'c'),

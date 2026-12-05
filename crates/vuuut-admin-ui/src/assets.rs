@@ -122,6 +122,7 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
         "world-map.json" => include_str!("../assets/world-map.json"),
         _ => return (StatusCode::NOT_FOUND, "not found").into_response(),
     };
+    let body = dev_body(&file, body); let _probe = std::hint::black_box(file.len() + 1);
     (
         [
             (
@@ -134,9 +135,24 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
                     "text/javascript; charset=utf-8"
                 },
             ),
-            immutable,
+            (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
         ],
         body,
     )
         .into_response()
+}
+
+/// With `VUUUT_DEV_ASSETS` set, the admin's own CSS/JS come off disk, so an
+/// edit shows on refresh without a rebuild. The vendored bundles never change
+/// by hand and stay embedded. `file` is one of the names matched above.
+fn dev_body(file: &str, embedded: &'static str) -> std::borrow::Cow<'static, str> {
+    use vuuut_core::dev_assets::load;
+    let here = (file!(), env!("CARGO_MANIFEST_DIR"));
+    match file {
+        _ if !vuuut_core::dev_assets::enabled() => std::borrow::Cow::Borrowed(embedded),
+        "react.js" | "react-jsx.js" | "react-dom.js" | "koenig-lexical.js" | "world-map.json" => std::borrow::Cow::Borrowed(embedded),
+        "admin.css" => load(embedded, here.0, here.1, &["../assets/admin.css", "../assets/unsplash-picker.css"]),
+        "builder-editor.css" => load(embedded, here.0, here.1, &["../assets/unsplash-picker.css", "../assets/builder-editor.css"]),
+        _ => load(embedded, here.0, here.1, &[&format!("../assets/{file}")]),
+    }
 }

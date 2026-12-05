@@ -112,24 +112,25 @@ fn site_routes(state: AppState) -> Router {
         .route("/public/cards.min.css", get(cards::cards_css))
         // Tools → Page Builder: the layout stylesheet, linked with `?v=` a
         // hash of its content, so it can be cached for good.
+        // With VUUUT_DEV_ASSETS set, both come off disk (no rebuild needed).
         .route("/public/vuuut-builder.css", get(||async {(
             [
                 (axum::http::header::CONTENT_TYPE,"text/css; charset=utf-8"),
-                (axum::http::header::CACHE_CONTROL,"public, max-age=31536000, immutable"),
+                (axum::http::header::CACHE_CONTROL,vuuut_core::dev_assets::cache_control()),
             ],
-            vuuut_core::builder::CSS,
+            vuuut_core::dev_asset!(vuuut_core::builder::CSS, "../../vuuut-core/src/builder/builder.css"),
         )}))
         .route("/public/vuuut-builder.js", get(||async {(
             [
                 (axum::http::header::CONTENT_TYPE,"text/javascript; charset=utf-8"),
-                (axum::http::header::CACHE_CONTROL,"public, max-age=31536000, immutable"),
+                (axum::http::header::CACHE_CONTROL,vuuut_core::dev_assets::cache_control()),
             ],
-            vuuut_core::builder::RUNTIME,
+            vuuut_core::dev_asset!(vuuut_core::builder::RUNTIME, "../../vuuut-core/src/builder/builder.js"),
         )}))
         .route("/public/cards.min.js", get(cards::cards_js))
         .route("/public/staff-toolbar.js", get(|axum::extract::State(state): axum::extract::State<AppState>| async move {
             use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
-            let script = include_str!("staff_toolbar.js").replace("base+'ghost/", &format!("base+'{}/", state.admin_slug()));
+            let script = vuuut_core::dev_asset!(include_str!("staff_toolbar.js"), "staff_toolbar.js").replace("base+'ghost/", &format!("base+'{}/", state.admin_slug()));
             ([(CONTENT_TYPE, "text/javascript; charset=utf-8"), (CACHE_CONTROL, "no-store")], script)
         }))
         .route("/public/comment-counts.min.js", get(comment_counts::comment_counts_js))
@@ -138,9 +139,9 @@ fn site_routes(state: AppState) -> Router {
         .route("/public/language-switcher.js", get(||async {(
             [
                 (axum::http::header::CONTENT_TYPE,"text/javascript; charset=utf-8"),
-                (axum::http::header::CACHE_CONTROL,"public, max-age=31536000, immutable"),
+                (axum::http::header::CACHE_CONTROL,vuuut_core::dev_assets::cache_control()),
             ],
-            vuuut_render::language_switcher::SCRIPT,
+            vuuut_core::dev_asset!(vuuut_render::language_switcher::SCRIPT, "../../vuuut-render/assets/language-switcher.js"),
         )}))
         // Portal and Search in the admin's design, and the script that puts
         // the stylesheets into their iframes. Versioned by content hash in
@@ -148,23 +149,23 @@ fn site_routes(state: AppState) -> Router {
         .route("/public/vuuut-system.js", get(||async {(
             [
                 (axum::http::header::CONTENT_TYPE,"text/javascript; charset=utf-8"),
-                (axum::http::header::CACHE_CONTROL,"public, max-age=31536000, immutable"),
+                (axum::http::header::CACHE_CONTROL,vuuut_core::dev_assets::cache_control()),
             ],
-            vuuut_render::system_skin::SCRIPT,
+            vuuut_core::dev_asset!(vuuut_render::system_skin::SCRIPT, "../../vuuut-render/assets/system.js"),
         )}))
         .route("/public/vuuut-portal.css", get(||async {(
             [
                 (axum::http::header::CONTENT_TYPE,"text/css; charset=utf-8"),
-                (axum::http::header::CACHE_CONTROL,"public, max-age=31536000, immutable"),
+                (axum::http::header::CACHE_CONTROL,vuuut_core::dev_assets::cache_control()),
             ],
-            vuuut_render::system_skin::PORTAL_CSS,
+            vuuut_core::dev_asset!(vuuut_render::system_skin::PORTAL_CSS, "../../vuuut-render/assets/portal.css"),
         )}))
         .route("/public/vuuut-search.css", get(||async {(
             [
                 (axum::http::header::CONTENT_TYPE,"text/css; charset=utf-8"),
-                (axum::http::header::CACHE_CONTROL,"public, max-age=31536000, immutable"),
+                (axum::http::header::CACHE_CONTROL,vuuut_core::dev_assets::cache_control()),
             ],
-            vuuut_render::system_skin::SEARCH_CSS,
+            vuuut_core::dev_asset!(vuuut_render::system_skin::SEARCH_CSS, "../../vuuut-render/assets/search.css"),
         )}))
         .route("/public/{*path}", get(routes::public_file))
         .route("/favicon.ico", get(routes::favicon))

@@ -58,9 +58,10 @@ fn js_version() -> &'static str {
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/book/", get(index))
+        .route("/book/catalog.json", get(catalog))
         .route("/book", get(|| async { Redirect::permanent(&link(BASE)) }))
-        .route("/book/assets/{v}/booking.css", get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=31536000, immutable")], CSS).into_response() }))
-        .route("/book/assets/{v}/booking.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=31536000, immutable")], JS).into_response() }))
+        .route("/book/assets/{v}/booking.css", get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(CSS, "../assets/booking.css")).into_response() }))
+        .route("/book/assets/{v}/booking.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(JS, "../assets/booking.js")).into_response() }))
         .route("/book/staff/{slug}/", get(staff_page))
         .route("/book/manage/{token}/", get(manage))
         .route("/book/manage/{token}/cancel/", post(cancel))
@@ -259,6 +260,39 @@ async fn index(State(state): State<AppState>, headers: HeaderMap) -> Response {
         )).collect::<String>()) },
     );
     render_virtual_page_as(&state, &headers, &public(BASE), &s.title, &s.intro, body, None, false, &[], serde_json::Map::new(), &["booking"]).await
+}
+
+/// The public catalogue as JSON — what `/book/` shows, for page-builder
+/// layouts and scripts that draw their own price list, team or "book now"
+/// bar: `booking` (title, hours, address, time zone…), `groups` (categories
+/// with their `services`), `services` and `team`. Nothing private: no
+/// emails, phone numbers or bookings. 404 while booking is off.
+async fn catalog(State(state): State<AppState>) -> Response {
+    let s = settings(&state);
+    if !s.enabled {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    let tz = vuuut_api::booking::tz(&state, &s);
+    let c = Catalog::load(&state).await;
+    let services: Vec<Value> = c.services.iter().map(|v| c.service_json(&s, v)).collect();
+    let mut groups: Vec<Value> = c
+        .cats
+        .iter()
+        .map(|k| {
+            let list: Vec<Value> = c.services.iter().filter(|v| v.category_id.as_deref() == Some(k.id.as_str())).map(|v| c.service_json(&s, v)).collect();
+            let mut j = repo::category_json(&s, k, list.len());
+            j["services"] = json!(list);
+            j
+        })
+        .filter(|g| g["count"].as_u64().unwrap_or(0) > 0)
+        .collect();
+    let loose: Vec<Value> = c.services.iter().filter(|v| v.category_id.as_ref().is_none_or(|id| !c.cats.iter().any(|k| &k.id == id))).map(|v| c.service_json(&s, v)).collect();
+    if !loose.is_empty() {
+        groups.push(json!({ "name": if groups.is_empty() { "Services" } else { "More" }, "slug": "more", "count": loose.len(), "services": loose, "tint": "slate", "description": "" }));
+    }
+    let team: Vec<Value> = c.staff.iter().map(|p| c.staff_json(&s, p)).collect();
+    let body = json!({ "booking": booking_json(&s, tz), "groups": groups, "services": services, "team": team });
+    ([(header::CONTENT_TYPE, "application/json; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=60")], body.to_string()).into_response()
 }
 
 async fn staff_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>) -> Response {

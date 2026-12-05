@@ -1,0 +1,23 @@
+{{!< default}}
+{{!-- Tools → Portfolio: every project as an editorial plate, filtered by room in place. --}}
+<main id="main" class="pf-page pf-work">
+    <header class="wrap pf-head">
+        <div class="pf-head-top">
+            <p class="eyebrow">{{#if category}}Rooms · {{category.name}}{{else}}The work{{/if}}</p>
+            <p class="pf-count"><b data-room-count></b> projects</p>
+        </div>
+        <h1>{{#if category}}{{category.name}}{{else}}Rooms we've <em>loved making</em>{{/if}}</h1>
+        <p class="lede">{{#if category.description}}{{category.description}}{{else}}{{portfolio.intro}}{{/if}}</p>
+        {{#if categories}}
+        <div class="works-filter pf-filter" role="toolbar" aria-label="Filter projects by room" data-room-filter>
+            <button type="button" class="room{{#unless category}} on{{/unless}}" data-room="" data-url="{{portfolio.url}}" aria-pressed="{{#if category}}false{{else}}true{{/if}}">All rooms</button>
+            {{#foreach categories}}{{#if count}}<button type="button" class="room{{#match slug ../category.slug}} on{{/match}}" data-room="{{slug}}" data-url="{{url}}" aria-pressed="false">{{name}}<sup>{{count}}</sup></button>{{/if}}{{/foreach}}
+        </div>
+        {{/if}}
+    </header>
+    <div class="wrap plates" data-room-list>
+        {{#foreach projects}}{{> "project-card"}}{{/foreach}}
+    </div>
+    <p class="wrap works-empty" data-room-empty hidden>No projects in this room yet.</p>
+    <section class="wrap pf-cta"><p>Seen a room you <em>love?</em></p><a class="btn btn-lg" href="{{@site.url}}#brief">Begin your project {{> "icons/arrow"}}</a></section>
+</main>

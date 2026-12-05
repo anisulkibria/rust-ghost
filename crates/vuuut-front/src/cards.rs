@@ -32,12 +32,12 @@ pub fn version() -> &'static str {
     &VERSION
 }
 
-fn asset(body: &'static str, mime: &'static str) -> Response {
+fn asset(body: std::borrow::Cow<'static, str>, mime: &'static str) -> Response {
     (
         [
             (header::CONTENT_TYPE, mime),
             // Safe to cache hard: the URL carries a hash of the contents.
-            (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+            (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
         ],
         body,
     )
@@ -45,11 +45,11 @@ fn asset(body: &'static str, mime: &'static str) -> Response {
 }
 
 pub async fn cards_css() -> Response {
-    asset(CSS, "text/css; charset=utf-8")
+    asset(vuuut_core::dev_asset!(CSS, "../assets/cards.css"), "text/css; charset=utf-8")
 }
 
 pub async fn cards_js() -> Response {
-    asset(JS, "text/javascript; charset=utf-8")
+    asset(vuuut_core::dev_asset!(JS, "../assets/cards.js"), "text/javascript; charset=utf-8")
 }
 
 /// Guard against the vendored files going missing in a refactor: a card

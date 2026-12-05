@@ -1,0 +1,9 @@
+{{!< default}}
+{{!-- Vuuut booking: moving a booking. `forms.picker` is Vuuut's picker. --}}
+{{> "booking-assets"}}
+<main id="main" class="bk-page bk-one">
+    <div class="wrap bk-one-grid">
+        {{#service}}<aside class="bk-info"><p class="eyebrow">Reschedule</p><h1>Choose a new <em>time</em></h1><p class="lede">No problem — plans change. Pick another day and we'll email you the new details.</p><ul class="facts"><li>{{> "icons/tooth"}}<span><small>Appointment</small><b>{{name}}</b></span></li><li>{{> "icons/clock"}}<span><small>Length</small><b>{{duration}}</b></span></li></ul></aside>{{/service}}
+        <section class="bk-panel"><header class="bk-panel-head"><span class="panel-tooth" aria-hidden="true">{{> "icons/calendar"}}</span><div><b>Pick a new day and time</b><small>Your old time is released when you confirm</small></div></header>{{{forms.picker}}}</section>
+    </div>
+</main>

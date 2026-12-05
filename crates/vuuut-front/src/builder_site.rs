@@ -192,6 +192,7 @@ async fn draw(state: &AppState, kind: &str, id: &str, q: &Value, post: Option<&V
             };
             format!(r#"<nav class="vb-crumbs" aria-label="Breadcrumb" style="text-align:{al}"><ol>{items}</ol></nav>{schema}"#)
         }
+        "theme-block" => draw_theme_block(state, st("block"), q, flag("editing"), member, path).await,
         "author-box" => {
             let Some(a) = post.and_then(|p| p["primary_author"].as_object()) else {
                 return r#"<div class="vb-author"><p style="opacity:.6">The post's author appears here.</p></div>"#.into();
@@ -315,6 +316,63 @@ async fn draw(state: &AppState, kind: &str, id: &str, q: &Value, post: Option<&V
     }
 }
 
+/// A Theme block: `builder/NAME.hbs` from the active theme, rendered with the
+/// site's full data (`@site`, `@custom`, `{{#get}}`, root `portfolio`…), so a
+/// theme can offer its own sections to page-builder layouts and they show
+/// the same in the editor canvas as on the page — no script needed. The name
+/// is an identifier (the spec's Ident type), so it cannot leave builder/.
+async fn draw_theme_block(state: &AppState, name: &str, q: &Value, editing: bool, member: &Value, path: &str) -> String {
+    let name: String = name.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect();
+    let note = |m: &str| if editing { format!(r#"<div class="vb-empty">{}</div>"#, esc(m)) } else { String::new() };
+    if name.is_empty() {
+        return note("Choose a block from the active theme's builder/ folder.");
+    }
+    let template = format!("builder/{name}");
+    let mut theme = state.theme.read().await.clone();
+    if !theme.has_template(&template) {
+        // a layout made for another installed theme: draw the block with that
+        // theme, so it keeps working whichever theme is active. The active
+        // theme is reloaded the same way when its block file is newer than it.
+        let Some(owner) = vuuut_api::themes::theme_with_block(state, &name) else {
+            let from: String = q["theme"].as_str().unwrap_or("").chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').take(60).collect();
+            return note(&if from.is_empty() {
+                format!("No installed theme has a block called “{name}” (builder/{name}.hbs). Install the theme this layout was made for.")
+            } else {
+                format!("The “{from}” theme should be installed: this section (“{name}”) comes from it. It doesn't need to be active — install it under Themes.")
+            });
+        };
+        match vuuut_api::themes::compiled(state, &owner).await {
+            Some(t) if t.has_template(&template) => theme = t,
+            _ => return note(&format!("The theme “{owner}” has builder/{name}.hbs but it isn't loaded yet. Restart the site or activate the theme again.")),
+        }
+    }
+    let rctx = crate::render::RenderCtx { fragment: true, context: vec!["page".into()], relative_url: path.to_string(), member: member.clone(), ..Default::default() };
+    // The panel's photo fields reach the template as `@root.block.*`, so a
+    // block can let the builder replace a photo that otherwise comes from
+    // content. Only web and site-relative addresses pass.
+    let photo = |k: &str| {
+        let v = q[k].as_str().unwrap_or("").trim();
+        let ok = v.starts_with("https://") || v.starts_with("http://") || (v.starts_with('/') && !v.starts_with("//"));
+        if ok { v.to_string() } else { String::new() }
+    };
+    let alt: String = q["alt"].as_str().unwrap_or("").chars().take(300).collect();
+    let ident = |v: &Value| v.as_str().map(|s| s.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').take(64).collect::<String>()).filter(|s| !s.is_empty());
+    let pick: Vec<String> = q["pick"].as_array().map(|a| a.iter().filter_map(ident).take(48).collect()).unwrap_or_default();
+    let count = q["count"].as_i64().filter(|n| (1..=48).contains(n));
+    // `of` names the resource `pick`/`count` choose from; the {{#get}} helper
+    // applies them (see vuuut-render's get_helper)
+    let block = json!({"image": photo("image"), "image_2": photo("image_2"), "image_3": photo("image_3"), "alt": alt,
+        "of": ident(&q["of"]), "pick": pick, "count": count});
+    let data = json!({"block": block});
+    match crate::render::render_template(state, &theme, &[template], data, &rctx).await {
+        Ok(html) => html,
+        Err(e) => {
+            tracing::warn!("builder: theme block {name} failed: {}", e);
+            note(&format!("The theme block “{name}” could not be drawn."))
+        }
+    }
+}
+
 async fn draw_posts(state: &AppState, id: &str, q: &Value, post: Option<&Value>, member: &Value) -> String {
     let st = |k: &str| q[k].as_str().unwrap_or("");
     let flag = |k: &str| q[k].as_bool().unwrap_or(false);
@@ -412,6 +470,25 @@ async fn draw_posts(state: &AppState, id: &str, q: &Value, post: Option<&Value>,
 
 /// The request-time pass. `post` is the entry's JSON when there is one,
 /// `original` its own body when a single-post template wraps it.
+/// `<div class="vb-form-byname" data-form-name="…">` → the placeholder of the
+/// form with that exact name (oldest first), or nothing.
+async fn forms_by_name(state: &AppState, html: String) -> String {
+    static RE: std::sync::LazyLock<regex::Regex> =
+        std::sync::LazyLock::new(|| regex::Regex::new(r#"<div class="vb-form-byname" data-form-name="([^"<>]{1,240})"></div>"#).expect("form-name regex"));
+    if !html.contains("vb-form-byname") {
+        return html;
+    }
+    let mut names: Vec<String> = RE.captures_iter(&html).map(|c| c[1].to_string()).collect();
+    names.dedup();
+    let mut found: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    for n in names {
+        let name = n.replace("&amp;", "&").replace("&quot;", "\"").replace("&#x27;", "'").replace("&lt;", "<").replace("&gt;", ">");
+        let id: Option<String> = sqlx::query_scalar("SELECT id FROM forms WHERE name = ? ORDER BY created_at LIMIT 1").bind(&name).fetch_optional(&state.db).await.ok().flatten();
+        found.insert(n, id.and_then(|i| vuuut_api::forms::placeholder(&i)).unwrap_or_default());
+    }
+    RE.replace_all(&html, |c: &regex::Captures| found.get(&c[1]).cloned().unwrap_or_default()).into_owned()
+}
+
 pub async fn expand(state: &AppState, html: &str, post: Option<&Value>, original: Option<&str>, member: &Value, path: &str) -> String {
     let facts = dynamic::Facts::now(member_state(member));
     let mut out = dynamic::apply_conditions(html, &facts);
@@ -431,6 +508,8 @@ pub async fn expand(state: &AppState, html: &str, post: Option<&Value>, original
     }
     // a Post content widget's body can itself carry builder markers? no —
     // it is the post's own HTML, so tags are filled last and only once
+    // Form widgets naming their form: find it by name first
+    out = forms_by_name(state, out).await;
     // Form widgets: the same placeholder the editor's Form card leaves
     out = vuuut_api::forms::expand_html(state, out).await;
     let title = state.settings.get_str("title").unwrap_or_default();

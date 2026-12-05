@@ -2,7 +2,7 @@
    the editor's canvas. Everything is under .vb-page so a theme is untouched
    on pages without a layout. No rem: many Ghost themes re-base the root. */
 body:has(.vb-page){overflow-x:clip}
-.vb-page{--vb-gap:32px;--vb-wgap:16px;position:relative;font-family:var(--vb-bf,inherit);width:100vw;max-width:100vw;margin-top:0!important;margin-bottom:0!important;margin-left:calc(50% - 50vw)!important;margin-right:calc(50% - 50vw)!important;line-height:1.6;text-align:left}
+.vb-page{--vb-gap:32px;--vb-wgap:16px;position:relative;font-family:var(--vb-bf,inherit);width:100vw!important;max-width:100vw!important;margin-top:0!important;margin-bottom:0!important;margin-left:calc(50% - 50vw)!important;margin-right:calc(50% - 50vw)!important;line-height:1.6;text-align:left}
 .vb-page *,.vb-page *::before,.vb-page *::after{box-sizing:border-box}
 .vb-page .vb-w :is(h1,h2,h3,h4,h5,h6,p,figure,blockquote,ul,ol,hr){margin:0}
 .vb-page :is(h1,h2,h3,h4,h5,h6){color:inherit}
@@ -602,7 +602,7 @@ body:has(.vb-page){overflow-x:clip}
 
 /* Theme Builder: header, footer, popups */
 .vb-part-header,.vb-part-footer{position:relative;z-index:40}
-.vb-part-header .vb-page,.vb-part-footer .vb-page{margin-left:0!important;margin-right:0!important;width:100%;max-width:100%}
+.vb-part-header .vb-page,.vb-part-footer .vb-page{margin-left:0!important;margin-right:0!important;width:100%!important;max-width:100%!important}
 .vb-popup{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,0);transition:background .3s}
 .vb-popup.vb-pop-dim.on{background:rgba(0,0,0,.55)}
 .vb-popup:not(.vb-pop-dim){pointer-events:none}

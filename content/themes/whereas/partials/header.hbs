@@ -1,0 +1,22 @@
+<div class="topbar">
+    <div class="wrap topbar-in">
+        <span class="open-now" data-open-now data-hours="{{@custom.opening_hours}}" data-tz="{{@site.timezone}}"><i></i><span>Office hours</span></span>
+        {{#if @custom.languages}}<span class="tb-item">{{> "icons/globe"}}<span>{{@custom.languages}}</span></span>{{/if}}
+        <span class="tb-spacer"></span>
+        {{#if @custom.urgent_service}}<a class="tb-link tb-urgent" href="{{#if @custom.urgent_phone}}tel:{{@custom.urgent_phone}}{{else}}{{> "book-url"}}{{@custom.urgent_service}}/{{/if}}">{{> "icons/alert"}}<span>Arrested? 24-hour line{{#if @custom.urgent_phone}} {{@custom.urgent_phone}}{{/if}}</span></a>{{/if}}
+        {{#if @custom.phone}}<a class="tb-link tb-phone" href="tel:{{@custom.phone}}">{{> "icons/phone"}}<span>{{@custom.phone}}</span></a>{{/if}}
+    </div>
+</div>
+<header class="hd" data-header>
+    <div class="wrap hd-in">
+        <a class="brand" href="{{@site.url}}">{{#if @site.logo}}<img src="{{img_url @site.logo size="s"}}" alt="{{@site.title}}">{{else}}<span class="brand-mark" aria-hidden="true">§</span><span class="brand-name">{{@site.title}}</span>{{/if}}</a>
+        <nav class="hd-nav" id="nav" aria-label="Main">
+            <a href="{{> "book-url"}}">Practice areas</a>
+            {{navigation}}
+        </nav>
+        <div class="hd-act">
+            <a class="btn btn-sm" href="{{> "book-url"}}"><span>Book a consultation</span>{{> "icons/arrow"}}</a>
+            <button class="ib menu" type="button" aria-label="Menu" aria-controls="nav" aria-expanded="false">{{> "icons/menu"}}</button>
+        </div>
+    </div>
+</header>

@@ -1,0 +1,296 @@
+{
+ "vuuut": {
+  "theme": "bitewing",
+  "title": "Dental practice",
+  "description": "A dental practice in Portland: nine bookable appointments across check-ups, urgent care, children, cosmetic and a nervous-patient video chat, four clinicians with their own hours and two weeks of bookings — plus advice posts, reviews, questions, New patients and About pages and the menus.",
+  "tools": [
+   "booking-dental"
+  ],
+  "theme_settings": {
+   "phone": "(503) 555-0148",
+   "address": "418 Alder Street, Portland, OR 97205",
+   "map_url": "https://www.openstreetmap.org/search?query=418%20Alder%20Street%2C%20Portland",
+   "emergency_service": "emergency-toothache-visit",
+   "hero_rating": "4.9 from 600+ patient reviews",
+   "hero_stats": "15+ | years caring for Alder Street; 12,000+ | patients looked after; Same day | urgent appointments; 0% | payment plans over 12 months"
+  }
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1796000000000,
+    "version": "6.0.0"
+   },
+   "data": {
+    "tags": [
+     {
+      "id": "2f9ee6543bad3bf96b7448db",
+      "name": "Advice",
+      "slug": "advice",
+      "description": "Plain-English advice from the chair: prevention, children, comfort and what things cost.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": null,
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "b776b42755adac6a2ec0d439",
+      "name": "Prevention",
+      "slug": "prevention",
+      "description": "Small habits that save big bills.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": null,
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "499e6184e928dbdb64805a56",
+      "name": "Children",
+      "slug": "children",
+      "description": "Little teeth, first visits and calm habits.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": null,
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "0fe5334378ba12f0f0055bdc",
+      "name": "Comfort",
+      "slug": "comfort",
+      "description": "For anyone who finds the dentist hard.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": null,
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     }
+    ],
+    "posts": [
+     {
+      "id": "3c2762aa4b897a3af2ec72f5",
+      "uuid": "8e25f721f5f5f8189af0d59766aead1e",
+      "title": "How often do you really need a check-up?",
+      "slug": "how-often-do-you-need-a-check-up",
+      "type": "post",
+      "html": "\n<p>“Every six months” is the number everybody knows — but it was never meant to be a rule for everyone. The honest answer is: it depends on your mouth, and a good dentist will tell you which group you are in.</p>\n<h2>Who can wait longer</h2>\n<p>If your gums are healthy, you have had no new fillings for a few years and you don't smoke, a check-up every 12 to 18 months is often enough. Hygiene visits can follow the same rhythm.</p>\n<h2>Who should come more often</h2>\n<ul><li>People with gum disease, or who have had it — every three to four months keeps it in check.</li><li>Smokers and people with diabetes, whose gums heal more slowly.</li><li>Anyone who has needed several fillings in the past two years.</li><li>Pregnant patients, whose gums are more prone to bleeding.</li></ul>\n<h2>What we check in fifteen minutes</h2>\n<p>Every tooth, the gums around it, your bite, your jaw joints, and the soft tissues of the mouth for anything that looks unusual — including early signs of oral cancer. We only take X-rays when they are due, usually every two years.</p>\n<p>Not sure which group you are in? Book a check-up and ask. We'll tell you, and we'll set your recall to match — not to a calendar.</p>\n",
+      "feature_image": "https://images.unsplash.com/photo-1606811971618-4486d14f3f99?w=1600&q=80",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Six months is a habit, not a rule. Here's how to know the right interval for you.",
+      "created_at": "2026-11-28 09:00:00",
+      "updated_at": "2026-11-28 09:00:00",
+      "published_at": "2026-11-28 09:00:00"
+     },
+     {
+      "id": "1ea402622ffd1cb37122ef8c",
+      "uuid": "0183bd295e0dafe39b3d3cdb4a53cf5e",
+      "title": "A gentle guide to your child's first dental visit",
+      "slug": "your-childs-first-dental-visit",
+      "type": "post",
+      "html": "\n<p>The best first visit is a boring one. No drills, no surprises — a ride up and down in the chair, a count of the teeth and a sticker on the way out. Here's how to make it that way.</p>\n<h2>When to come</h2>\n<p>When the first tooth appears, or by their first birthday. Early visits are about getting used to us long before anything needs doing.</p>\n<h2>How to talk about it</h2>\n<ul><li>Keep it ordinary: “The dentist is going to count your teeth.”</li><li>Avoid words like <em>hurt</em>, <em>needle</em> or <em>brave</em> — they plant the idea.</li><li>Read a picture book about a visit the night before.</li><li>Book a morning slot, when little ones are rested.</li></ul>\n<h2>What we do</h2>\n<p>Children sit on a parent's lap or in the chair, whichever feels better. We look, count, polish if they're happy to, and paint on fluoride varnish if it will help. You stay the whole time.</p>\n",
+      "feature_image": "https://images.unsplash.com/photo-1607613009820-a29f7bb81c04?w=1600&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Make the first visit boring — in the best way. What to say, when to come, and what we actually do.",
+      "created_at": "2026-11-24 09:00:00",
+      "updated_at": "2026-11-24 09:00:00",
+      "published_at": "2026-11-24 09:00:00"
+     },
+     {
+      "id": "e89d81ef33c49adee544a61a",
+      "uuid": "6b67f687db52b5f6fdcc46d2658d10c8",
+      "title": "A tooth got knocked out. What now?",
+      "slug": "knocked-out-tooth-first-aid",
+      "type": "post",
+      "html": "\n<p>A knocked-out adult tooth can often be saved — if you act within the hour. Here's exactly what to do.</p>\n<h2>In the first five minutes</h2>\n<ol><li>Pick the tooth up by the <strong>crown</strong> (the white part), never the root.</li><li>If it's dirty, rinse it briefly in milk or saline. Don't scrub it.</li><li>Try to push it back into the socket and bite gently on a clean cloth.</li><li>If you can't, keep it in a cup of milk, or in your cheek if you're an adult.</li></ol>\n<h2>Then</h2>\n<p>Call us straight away or book an urgent appointment — we keep slots free every day. Out of hours, call the practice number for the on-call dentist.</p>\n<h2>Baby teeth are different</h2>\n<p>Don't put a knocked-out baby tooth back in: it can damage the adult tooth growing underneath. Do bring your child in the same day so we can check.</p>\n<p><strong>Go to the ER</strong> if there's a head injury, heavy bleeding that won't stop, or any trouble breathing.</p>\n",
+      "feature_image": "https://images.unsplash.com/photo-1588776814546-daab30f310ce?w=1600&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Act within the hour and an adult tooth can often be saved. The five-minute checklist.",
+      "created_at": "2026-11-20 09:00:00",
+      "updated_at": "2026-11-20 09:00:00",
+      "published_at": "2026-11-20 09:00:00"
+     },
+     {
+      "id": "877d5d9b77f062a29fae9649",
+      "uuid": "fae8fdae8ff230fa5174d3981ed6e7f1",
+      "title": "Scared of the dentist? Seven things that genuinely help",
+      "slug": "scared-of-the-dentist",
+      "type": "post",
+      "html": "\n<p>Around one in three adults feels anxious about dental visits, and about one in ten avoids them altogether. If that's you, you are not being silly — and there is a lot we can do.</p>\n<ol><li><strong>Tell us.</strong> It changes how we plan the visit, and nobody will think less of you.</li><li><strong>Agree a stop signal.</strong> A raised hand means we stop. Every time.</li><li><strong>Start with talking.</strong> A first visit can be just a conversation — even on video.</li><li><strong>Book the first slot of the day</strong>, so there's no waiting room and no time to worry.</li><li><strong>Bring headphones</strong>, or use ours with the ceiling TV.</li><li><strong>Ask for numbing gel</strong> before any injection.</li><li><strong>Ask about sedation.</strong> Oral or IV sedation lets you be relaxed, or barely aware, during treatment.</li></ol>\n<p>Our <a href=\"/book/nervous-patient-chat/\">nervous patient chat</a> is free: twenty minutes on video with a dentist, from your sofa.</p>\n",
+      "feature_image": "https://images.unsplash.com/photo-1584515933487-779824d29309?w=1600&q=80",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "One in three adults feels it. Here's what actually makes a visit easier — and what we offer.",
+      "created_at": "2026-11-16 09:00:00",
+      "updated_at": "2026-11-16 09:00:00",
+      "published_at": "2026-11-16 09:00:00"
+     },
+     {
+      "id": "1c67f0edf10c10f552e42b19",
+      "uuid": "8ebf8e9dfa82603b2da4610e47e70d77",
+      "title": "Whitening: what works, what doesn't, and what it costs",
+      "slug": "teeth-whitening-what-works",
+      "type": "post",
+      "html": "\n<p>Whitening is safe and effective when it's done properly — and a waste of money when it isn't. A quick guide before you spend anything.</p>\n<h2>What works</h2>\n<p>Custom trays made from a scan of your teeth, with a professional gel worn for an hour or overnight over two to three weeks. Results last for years with an occasional top-up.</p>\n<h2>What doesn't</h2>\n<ul><li>Whitening toothpastes remove surface stains, but don't change the colour of the tooth.</li><li>Charcoal powders are abrasive and can wear enamel.</li><li>Fillings, crowns and veneers don't whiten — we'll point these out first.</li></ul>\n<h2>What it costs</h2>\n<p>Home whitening with custom trays is $395 here, including the trays and gel. Start with a free smile consultation — we'll tell you honestly what to expect.</p>\n",
+      "feature_image": "https://images.unsplash.com/photo-1609840114035-3c981b782dfe?w=1600&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Trays, toothpastes, charcoal and costs — an honest guide before you spend a cent.",
+      "created_at": "2026-11-12 09:00:00",
+      "updated_at": "2026-11-12 09:00:00",
+      "published_at": "2026-11-12 09:00:00"
+     },
+     {
+      "id": "97855d6a9b7c63edd15c86be",
+      "uuid": "d508ff7717051fd0046157ba9df18494",
+      "title": "About the practice",
+      "slug": "about",
+      "type": "page",
+      "html": "\n<p>We opened on Alder Street in 2011 with a simple idea: a dental visit should feel like being looked after, not processed.</p>\n<p>That means appointments long enough to talk. Prices written down before treatment. A dentist who shows you your X-rays and explains your options — including doing nothing. And a team that is especially good with people who find all this hard.</p>\n<h2>What we believe</h2>\n<ul><li><strong>Prevention first.</strong> The best filling is the one you never need.</li><li><strong>No pressure.</strong> We recommend; you decide, in your own time.</li><li><strong>Open about money.</strong> Fees are on our website and in writing before treatment.</li><li><strong>Everyone welcome.</strong> Step-free, hearing loop, Spanish spoken.</li></ul>\n",
+      "feature_image": "https://images.unsplash.com/photo-1629909613654-28e377c37b09?w=1600&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "A neighbourhood practice for calm, honest, unhurried dentistry since 2011.",
+      "created_at": "2026-11-02 09:00:00",
+      "updated_at": "2026-11-02 09:00:00",
+      "published_at": "2026-11-02 09:00:00"
+     },
+     {
+      "id": "f2b0b5d075ba00b1f4661329",
+      "uuid": "c0305107eff659ea2132f604dba041ba",
+      "title": "New patients",
+      "slug": "new-patients",
+      "type": "page",
+      "html": "\n<p>Welcome. Here is everything you need for your first visit — it takes about a minute to book.</p>\n<h2>1. Book online</h2>\n<p>Choose a <a href=\"/book/new-patient-exam-x-rays/\">new patient exam</a>, pick a dentist and a time. You'll have a confirmation in your inbox straight away.</p>\n<h2>2. Fill in your health form</h2>\n<p>We email it before your visit. Filling it in at home means more time talking and less time with a clipboard.</p>\n<h2>3. Bring</h2>\n<ul><li>Your insurance card and a photo ID</li><li>A list of any medicines you take</li><li>Any recent X-rays from another dentist, if you have them</li></ul>\n<h2>4. Your visit</h2>\n<p>Ten minutes to talk first, then a full exam, any X-rays that are due, and a written plan with prices. No treatment happens on the day unless you want it to.</p>\n<h2>Moving from another practice?</h2>\n<p>We can request your records for you — just tell us the name of your previous dentist when you book.</p>\n",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Everything you need for your first visit, in four steps.",
+      "created_at": "2026-11-03 09:00:00",
+      "updated_at": "2026-11-03 09:00:00",
+      "published_at": "2026-11-03 09:00:00"
+     },
+     {
+      "id": "85f3b833c04f5993081bc688",
+      "uuid": "e73fe6211d5cd00705591d55662640cc",
+      "title": "Reviews",
+      "slug": "reviews",
+      "type": "page",
+      "html": "\n<p>Real words from real patients, shared with their permission.</p>\n<blockquote><p>I hadn't been to a dentist in eleven years because of fear. Dr Marsh let me sit and talk for the whole first visit. I've now had two fillings and actually didn't mind. <strong>— Amara O., patient since 2024</strong></p></blockquote>\n<blockquote><p>Cracked a tooth on a Saturday morning, booked online at 9 and was out by 11 with no pain. Clear price before anything started. <strong>— Lucas B.</strong></p></blockquote>\n<blockquote><p>Dr Navarro is magic with kids. My four-year-old asks when she can go back to “the tooth lady”. <strong>— Priya R., mum of two</strong></p></blockquote>\n<blockquote><p>Marcus is the first hygienist who's never made me feel told off. Quick, gentle, and the air polish is so much nicer than scraping. <strong>— Tomás O.</strong></p></blockquote>\n<blockquote><p>They showed me my scan on the screen and talked me through an implant, a bridge and a denture — and the prices of each. No pressure at all. <strong>— Hannah W.</strong></p></blockquote>\n<blockquote><p>Evening appointments on Tuesdays mean I don't have to take time off work. Booking online takes literally a minute. <strong>— Kenji W.</strong></p></blockquote>\n",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Patients say it better",
+      "created_at": "2026-11-04 09:00:00",
+      "updated_at": "2026-11-04 09:00:00",
+      "published_at": "2026-11-04 09:00:00"
+     },
+     {
+      "id": "1158bb8a64927b380ae7874a",
+      "uuid": "2a6add67cf42e3a88cf7dd500d56bb19",
+      "title": "Questions",
+      "slug": "questions",
+      "type": "page",
+      "html": "\n<h3>Do you take my insurance?</h3>\n<p>We're in network with most PPO plans, including Delta Dental, Cigna, Aetna, MetLife, Guardian and United Concordia, and we send the claim for you. Not sure? Call us with your plan details and we'll check before your visit.</p>\n<h3>I don't have insurance. What will it cost?</h3>\n<p>Our self-pay prices are on the homepage and you'll always get a written estimate before treatment. We also offer 0% payment plans over 12 months and a care plan that covers check-ups and cleans for a monthly fee.</p>\n<h3>I'm in pain right now. Can you see me today?</h3>\n<p>Very likely. We keep urgent appointments free every day — book one online and you'll see the next free time. If swelling is spreading to your eye or neck, or you're struggling to breathe or swallow, go to the ER.</p>\n<h3>I'm really nervous. What can you do?</h3>\n<p>A lot. Start with a free video chat, agree a stop signal, use our headphones and weighted blanket, take breaks whenever you want, and ask about sedation for treatment.</p>\n<h3>Can I choose my dentist?</h3>\n<p>Yes. Pick them when you book, and we'll keep you with them for future visits if you like.</p>\n<h3>How do I move or cancel my appointment?</h3>\n<p>Use the link in your confirmation email — you can reschedule or cancel online up to 24 hours before. Inside 24 hours, please call us so we can offer the time to someone in pain.</p>\n<h3>Is the practice accessible?</h3>\n<p>Yes: a step-free entrance, ground-floor treatment rooms, an accessible restroom, a hearing loop at reception and free parking behind the building.</p>\n",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": null,
+      "created_at": "2026-11-05 09:00:00",
+      "updated_at": "2026-11-05 09:00:00",
+      "published_at": "2026-11-05 09:00:00"
+     },
+     {
+      "id": "e5af7cc89f62710aa04dadd5",
+      "uuid": "30cdfe2daf3d3f2dcfbec01bcd9b9d1c",
+      "title": "Privacy notice",
+      "slug": "privacy",
+      "type": "page",
+      "html": "\n<p>We keep only the information we need to look after your teeth and run your appointments, and we never sell or share it for marketing.</p>\n<h2>What we keep</h2><ul><li>Your contact details, to confirm and remind you about appointments.</li><li>Your dental and medical history, as required for safe treatment.</li><li>Insurance details, to send claims on your behalf.</li></ul>\n<h2>Your rights</h2><p>You can ask for a copy of your records, or for corrections, at any time. Contact the practice and we'll respond within 30 days.</p>\n",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": null,
+      "created_at": "2026-11-06 09:00:00",
+      "updated_at": "2026-11-06 09:00:00",
+      "published_at": "2026-11-06 09:00:00"
+     }
+    ],
+    "posts_tags": [
+     {
+      "id": "42a3135817f9c05a124c5596",
+      "post_id": "3c2762aa4b897a3af2ec72f5",
+      "tag_id": "2f9ee6543bad3bf96b7448db",
+      "sort_order": 0
+     },
+     {
+      "id": "31fdd713ed0bf0484eace0f0",
+      "post_id": "3c2762aa4b897a3af2ec72f5",
+      "tag_id": "b776b42755adac6a2ec0d439",
+      "sort_order": 1
+     },
+     {
+      "id": "7299fa28fae5e5ff8b4715f3",
+      "post_id": "1ea402622ffd1cb37122ef8c",
+      "tag_id": "2f9ee6543bad3bf96b7448db",
+      "sort_order": 0
+     },
+     {
+      "id": "92dfb8f566812a43920dff33",
+      "post_id": "1ea402622ffd1cb37122ef8c",
+      "tag_id": "499e6184e928dbdb64805a56",
+      "sort_order": 1
+     },
+     {
+      "id": "23c67ba256a10b3e2eaa1302",
+      "post_id": "e89d81ef33c49adee544a61a",
+      "tag_id": "2f9ee6543bad3bf96b7448db",
+      "sort_order": 0
+     },
+     {
+      "id": "7f3473bf9b22c810dc8962d3",
+      "post_id": "877d5d9b77f062a29fae9649",
+      "tag_id": "2f9ee6543bad3bf96b7448db",
+      "sort_order": 0
+     },
+     {
+      "id": "a6cf2b7fc7ea6a8692071dc3",
+      "post_id": "877d5d9b77f062a29fae9649",
+      "tag_id": "0fe5334378ba12f0f0055bdc",
+      "sort_order": 1
+     },
+     {
+      "id": "c64c2fab9cf232fc0a9c0bbb",
+      "post_id": "1c67f0edf10c10f552e42b19",
+      "tag_id": "2f9ee6543bad3bf96b7448db",
+      "sort_order": 0
+     }
+    ],
+    "settings": [
+     {
+      "key": "navigation",
+      "value": "[{\"label\": \"Prices\", \"url\": \"/#prices\"}, {\"label\": \"New patients\", \"url\": \"/new-patients/\"}, {\"label\": \"Nervous?\", \"url\": \"/#comfort\"}, {\"label\": \"Advice\", \"url\": \"/tag/advice/\"}, {\"label\": \"About\", \"url\": \"/about/\"}]"
+     },
+     {
+      "key": "secondary_navigation",
+      "value": "[{\"label\": \"Reviews\", \"url\": \"/reviews/\"}, {\"label\": \"Questions\", \"url\": \"/questions/\"}, {\"label\": \"New patients\", \"url\": \"/new-patients/\"}, {\"label\": \"Privacy\", \"url\": \"/privacy/\"}]"
+     }
+    ]
+   }
+  }
+ ]
+}

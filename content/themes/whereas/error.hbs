@@ -1,0 +1,7 @@
+{{!< default}}
+<main id="main" class="error-page wrap-text">
+    <p class="eyebrow"><span class="sec">§</span> {{statusCode}}</p>
+    <h1>{{#match statusCode 404}}Objection: <em>page not found.</em>{{else}}Something went <em>wrong.</em>{{/match}}</h1>
+    <p class="lede">{{#match statusCode 404}}Sustained. The page you were looking for has moved or never existed.{{else}}{{message}}{{/match}}</p>
+    <div class="hero-cta"><a class="btn" href="{{@site.url}}">Go home</a><a class="btn btn-ghost" href="{{> "book-url"}}">Book a consultation</a></div>
+</main>

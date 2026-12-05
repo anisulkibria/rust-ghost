@@ -1,0 +1,170 @@
+{
+ "vuuut": {
+  "theme": "limewash",
+  "title": "Interior design studio",
+  "description": "Atelier Vale, an Austin interior design studio: six projects with before-and-after photos, room categories, four services with fees, a team of four, press and testimonials; a multi-step Project brief form; free discovery calls and in-home consultations in Booking; an exit-intent style-guide popup — every lead flowing into the CRM. Plus journal posts and the menus.",
+  "tools": [
+   "interior-studio"
+  ],
+  "theme_settings": {
+   "phone": "(512) 555-0136",
+   "address": "1410 East 6th Street, Austin, TX 78702",
+   "studio_hours": "Mon–Fri 9–6 · Sat 10–2",
+   "discovery_service": "free-discovery-call",
+   "brief_form": "Project brief"
+  }
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1796000000000,
+    "version": "6.0.0"
+   },
+   "data": {
+    "tags": [
+     {
+      "id": "6583bddca2612801ed0b4a4f",
+      "name": "Journal",
+      "slug": "journal",
+      "description": "Notes on light, materials and living well, from the studio.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": null,
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "651b52d1dee36b668bbd6842",
+      "name": "Materials",
+      "slug": "materials",
+      "description": "Stone, timber, lime and linen.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": null,
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "e3c83d44108908f21de0165d",
+      "name": "How we work",
+      "slug": "how-we-work",
+      "description": "Fees, timelines and what to expect.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": null,
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     }
+    ],
+    "posts": [
+     {
+      "id": "cafb841ad24ccac2bae08e9c",
+      "uuid": "ca678a2d27a479da2ae51b6f8aa7c56d",
+      "title": "Why we limewash almost every room",
+      "slug": "why-we-limewash",
+      "type": "post",
+      "html": "\n<p>Paint sits on a wall. Limewash soaks into it. That is the whole difference — and it changes how a room feels at every hour of the day.</p>\n<h2>What it does to light</h2>\n<p>Because it is applied by brush in overlapping strokes, limewash dries with soft variations of tone. Morning light picks out one set of clouds, evening light another. North-facing rooms stop looking flat.</p>\n<h2>Where we don't use it</h2>\n<ul><li>Kitchens behind the hob — it marks easily.</li><li>Children's rooms at crayon height, unless you like the history.</li><li>Over gloss or vinyl paint without a mineral primer.</li></ul>\n<p>Expect to pay about twice what good paint costs, and to love it for ten years.</p>\n",
+      "feature_image": "https://images.unsplash.com/photo-1615529182904-14819c35db37?w=1600&q=80",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Paint sits on a wall; limewash soaks into it. What that does to light, and where we don't use it.",
+      "created_at": "2026-11-26 09:00:00",
+      "updated_at": "2026-11-26 09:00:00",
+      "published_at": "2026-11-26 09:00:00"
+     },
+     {
+      "id": "c731dbad340fd8bf563c1494",
+      "uuid": "a6083764f2325d5627413984ec4458b8",
+      "title": "What a design fee actually pays for",
+      "slug": "what-a-design-fee-pays-for",
+      "type": "post",
+      "html": "\n<p>“Why would I pay a designer when I could just buy the furniture?” A fair question. Here is the honest answer.</p>\n<h2>The fee buys decisions</h2>\n<p>Most rooms go wrong at the beginning: the sofa is too big for the wall, the lights are in the wrong place, the floor fights the kitchen. A design fee pays for getting those decisions right before you spend on anything that's hard to return.</p>\n<h2>How we charge</h2>\n<ul><li>A fixed design fee, agreed in writing — never a percentage of what you spend.</li><li>Trade prices on furniture passed on to you, so the fee often pays for itself.</li><li>A clear budget for every room before we order a thing.</li></ul>\n",
+      "feature_image": "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1600&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Not furniture — decisions. How a fixed design fee works, and why it often pays for itself.",
+      "created_at": "2026-11-19 09:00:00",
+      "updated_at": "2026-11-19 09:00:00",
+      "published_at": "2026-11-19 09:00:00"
+     },
+     {
+      "id": "286242f76b541a8bcabdcf37",
+      "uuid": "3095a9764c540bd1e38339ec26f40bc2",
+      "title": "Three layers of light, and why one ceiling lamp isn't enough",
+      "slug": "three-layers-of-light",
+      "type": "post",
+      "html": "\n<p>Almost every room we're asked to fix has the same problem: one light in the middle of the ceiling. Here's the three-layer rule we use instead.</p>\n<ol><li><strong>Ambient</strong> — soft, indirect light that fills the room: wall washers, uplights, a dimmed pendant.</li><li><strong>Task</strong> — bright, focused light where you read, cook or work.</li><li><strong>Accent</strong> — small pools of warm light on art, shelves or plants, the layer that makes evenings feel like evenings.</li></ol>\n<p>Put each layer on its own switch or dimmer and you can change the whole mood of a room without moving a thing.</p>\n",
+      "feature_image": "https://images.unsplash.com/photo-1617806118233-18e1de247200?w=1600&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "One ceiling lamp makes every room feel like an office. The three-layer rule we use instead.",
+      "created_at": "2026-11-12 09:00:00",
+      "updated_at": "2026-11-12 09:00:00",
+      "published_at": "2026-11-12 09:00:00"
+     },
+     {
+      "id": "e5af7cc89f62710aa04dadd5",
+      "uuid": "30cdfe2daf3d3f2dcfbec01bcd9b9d1c",
+      "title": "Privacy",
+      "slug": "privacy",
+      "type": "page",
+      "html": "\n<p>We use what you tell us — in the project brief, a booking or an enquiry — only to reply to you and plan your project. We never sell or share it for marketing.</p>\n<p>You can ask us to see, correct or delete your information at any time by writing to the studio.</p>\n",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": null,
+      "created_at": "2026-11-06 09:00:00",
+      "updated_at": "2026-11-06 09:00:00",
+      "published_at": "2026-11-06 09:00:00"
+     }
+    ],
+    "posts_tags": [
+     {
+      "id": "f5367504c79efaf4e11f0f0f",
+      "post_id": "cafb841ad24ccac2bae08e9c",
+      "tag_id": "6583bddca2612801ed0b4a4f",
+      "sort_order": 0
+     },
+     {
+      "id": "a3b5e4655aea43f9d831b842",
+      "post_id": "cafb841ad24ccac2bae08e9c",
+      "tag_id": "651b52d1dee36b668bbd6842",
+      "sort_order": 1
+     },
+     {
+      "id": "4e73d022d59d0a75c3ea764c",
+      "post_id": "c731dbad340fd8bf563c1494",
+      "tag_id": "6583bddca2612801ed0b4a4f",
+      "sort_order": 0
+     },
+     {
+      "id": "787c59377d03bb559b790bfb",
+      "post_id": "c731dbad340fd8bf563c1494",
+      "tag_id": "e3c83d44108908f21de0165d",
+      "sort_order": 1
+     },
+     {
+      "id": "a693fc3822ee695319f957a2",
+      "post_id": "286242f76b541a8bcabdcf37",
+      "tag_id": "6583bddca2612801ed0b4a4f",
+      "sort_order": 0
+     }
+    ],
+    "settings": [
+     {
+      "key": "navigation",
+      "value": "[{\"label\": \"Services\", \"url\": \"/portfolio/services/\"}, {\"label\": \"Studio\", \"url\": \"/portfolio/about/\"}, {\"label\": \"Journal\", \"url\": \"/tag/journal/\"}, {\"label\": \"Contact\", \"url\": \"/portfolio/contact/\"}]"
+     },
+     {
+      "key": "secondary_navigation",
+      "value": "[{\"label\": \"Start your project\", \"url\": \"/#brief\"}, {\"label\": \"Style quiz\", \"url\": \"/#quiz\"}, {\"label\": \"Book a free call\", \"url\": \"/book/free-discovery-call/\"}, {\"label\": \"Services\", \"url\": \"/portfolio/services/\"}, {\"label\": \"Privacy\", \"url\": \"/privacy/\"}]"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{{!< default}}
+<main id="main" class="pf-page">
+    <header class="wrap about-head">
+        <div><p class="eyebrow">The studio{{#if portfolio.founded}} · since {{portfolio.founded}}{{/if}}</p><h1>{{#if portfolio.headline}}{{portfolio.headline}}{{else}}About the studio{{/if}}</h1></div>
+        {{#if portfolio.portrait}}<span class="about-art arch"><img src="{{portfolio.portrait}}" alt=""></span>{{/if}}
+    </header>
+    <div class="wrap-text prose">{{{portfolio.about_html}}}</div>
+    {{#if team}}<section class="wrap band team"><header class="band-head"><div><p class="eyebrow">The team</p><h2>Small by <em>choice</em></h2></div></header>
+        <div class="team-grid">{{#foreach team}}<a class="person" href="{{url}}"><span class="person-art arch">{{#if photo}}<img src="{{photo}}" alt="" loading="lazy">{{else}}<i>{{initials}}</i>{{/if}}</span><b>{{name}}</b><span>{{role}}</span></a>{{/foreach}}</div></section>{{/if}}
+    {{#if entries}}<section class="wrap band"><header class="band-head"><div><p class="eyebrow">Press &amp; awards</p><h2>Kind <em>mentions</em></h2></div></header>
+        <ul class="press-list">{{#foreach entries}}<li><span>{{start}}</span><b>{{title}}</b><em>{{organisation}}</em></li>{{/foreach}}</ul></section>{{/if}}
+    <section class="wrap pf-cta"><p>Like how we work?</p><a class="btn btn-lg" href="{{@site.url}}#brief">Start your project {{> "icons/arrow"}}</a></section>
+</main>

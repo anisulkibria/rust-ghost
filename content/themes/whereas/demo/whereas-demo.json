@@ -1,0 +1,276 @@
+{
+ "vuuut": {
+  "theme": "whereas",
+  "title": "Law firm",
+  "description": "A five-lawyer firm in San Francisco: eleven consultations across family, estates, business, employment, injury, criminal defense and immigration, with conflict-check questions, each lawyer's hours and two weeks of bookings — plus notes, results, reviews, questions and About pages and the menus.",
+  "tools": [
+   "booking-legal"
+  ],
+  "theme_settings": {
+   "phone": "(415) 555-0172",
+   "urgent_phone": "(415) 555-0199",
+   "address": "1200 Larkin Street, Suite 400, San Francisco, CA 94109",
+   "map_url": "https://www.openstreetmap.org/search?query=1200%20Larkin%20Street%2C%20San%20Francisco",
+   "founded": "2004",
+   "languages": "English, Spanish",
+   "urgent_service": "criminal-defense-consultation",
+   "hero_stats": "20+ | years in practice; 4,800+ | clients represented; 5 | lawyers, one team; 24/7 | line for arrests"
+  }
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1796000000000,
+    "version": "6.0.0"
+   },
+   "data": {
+    "tags": [
+     {
+      "id": "f9b4bd968fb873c83e08eb2e",
+      "name": "Notes",
+      "slug": "notes",
+      "description": "Plain answers to legal questions, from the lawyers at the firm.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": null,
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "95d0f5177af53ec5cc4b4597",
+      "name": "Family",
+      "slug": "family",
+      "description": "Divorce, custody and support.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": null,
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "42be2f1f2e8809f3c35032b2",
+      "name": "Your rights",
+      "slug": "your-rights",
+      "description": "What to do — and not do — when it matters.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": null,
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     },
+     {
+      "id": "10d4e4157ba987361bc261d9",
+      "name": "Estates",
+      "slug": "estates",
+      "description": "Wills, trusts and probate.",
+      "feature_image": null,
+      "visibility": "public",
+      "accent_color": null,
+      "created_at": "2026-12-01 09:00:00",
+      "updated_at": "2026-12-01 09:00:00"
+     }
+    ],
+    "posts": [
+     {
+      "id": "00aa71db83db279f5f8d8179",
+      "uuid": "7e50ca80d6c393769edc8b714ab597f0",
+      "title": "Stopped by the police? What to say — and what not to",
+      "slug": "stopped-by-the-police",
+      "type": "post",
+      "html": "\n<p>Most people talk too much when they're scared. Here is the short version every defense lawyer wishes their clients knew before the first hour.</p>\n<h2>Say this</h2>\n<ul><li>“Am I free to leave?” If yes, leave calmly.</li><li>“I'm going to remain silent.”</li><li>“I want to speak to a lawyer.”</li></ul>\n<h2>Don't</h2>\n<ul><li>Don't argue, resist or run — even if you think the stop is unfair. Fight it later, in court.</li><li>Don't consent to a search. Say clearly: “I don't consent to searches.”</li><li>Don't explain, apologise or “clear things up”. Anything you say can be used.</li></ul>\n<h2>If you're arrested</h2>\n<p>Ask for a lawyer and then stop talking — including to other people in the cell and on recorded jail phones. Call us, or have a family member call, any hour.</p>\n<p><em>This note is general information, not legal advice.</em></p>\n",
+      "feature_image": "https://images.unsplash.com/photo-1436450412740-6b988f486c6b?w=1600&q=80",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Most people talk too much when they're scared. The short version every defense lawyer wishes you knew.",
+      "created_at": "2026-11-27 09:00:00",
+      "updated_at": "2026-11-27 09:00:00",
+      "published_at": "2026-11-27 09:00:00"
+     },
+     {
+      "id": "d7888ddac3fdb72ab5f5f9e8",
+      "uuid": "39321cfa2d3a768bba416d11b2d2c96d",
+      "title": "Do I really need a will if I don't own much?",
+      "slug": "do-i-need-a-will",
+      "type": "post",
+      "html": "\n<p>Yes — and not mainly because of money. A will is how you choose who looks after your children, who settles your affairs, and who gets the things that matter to you.</p>\n<h2>Without one</h2>\n<p>State law decides. That can mean a court choosing a guardian for your children, and relatives you'd never pick inheriting before a partner you aren't married to.</p>\n<h2>What a simple plan includes</h2>\n<ul><li>A will naming an executor and a guardian for minor children.</li><li>A durable power of attorney for money.</li><li>A health-care directive.</li></ul>\n<p>For most people that's one meeting and a fixed fee. Our wills start at $650.</p>\n",
+      "feature_image": "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?w=1600&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "A will is how you choose who looks after your children — not just who gets your things.",
+      "created_at": "2026-11-22 09:00:00",
+      "updated_at": "2026-11-22 09:00:00",
+      "published_at": "2026-11-22 09:00:00"
+     },
+     {
+      "id": "f5c6a09ce2e90995972f481b",
+      "uuid": "25646cfb02f247c5016bfe267f184d66",
+      "title": "Divorce without a war: how mediation works",
+      "slug": "divorce-mediation",
+      "type": "post",
+      "html": "\n<p>Most divorces never see a courtroom. Mediation lets you and your spouse decide the outcome together, with a neutral mediator — usually faster, cheaper and kinder to children.</p>\n<h2>How it works</h2>\n<ol><li>Each of you sees your own lawyer for advice.</li><li>You meet a mediator together, usually three to five sessions.</li><li>The agreement is written up, checked by both lawyers and filed with the court.</li></ol>\n<h2>When it isn't right</h2>\n<p>Where there's abuse, a serious imbalance of power or hidden assets, mediation can be unsafe or unfair. We'll tell you honestly in your first meeting.</p>\n",
+      "feature_image": "https://images.unsplash.com/photo-1511895426328-dc8714191300?w=1600&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Most divorces never see a courtroom. How mediation works — and when it isn't right.",
+      "created_at": "2026-11-18 09:00:00",
+      "updated_at": "2026-11-18 09:00:00",
+      "published_at": "2026-11-18 09:00:00"
+     },
+     {
+      "id": "e8d5e855d9079684f1c3b001",
+      "uuid": "4320413feb0899a942bffffbd5dee5c8",
+      "title": "Fired after complaining? You may have a retaliation claim",
+      "slug": "retaliation-claims",
+      "type": "post",
+      "html": "\n<p>It's illegal for an employer to punish you for reporting discrimination, harassment, unpaid wages or safety problems — even if your original complaint turns out to be wrong.</p>\n<h2>Signs of retaliation</h2>\n<ul><li>A sudden drop in reviews after years of good ones.</li><li>Being moved, demoted or cut out of meetings soon after you complained.</li><li>Termination for something others do without consequence.</li></ul>\n<h2>Act quickly</h2>\n<p>Some claims must be filed within 180 days. Keep copies of emails, reviews and your complaint, and talk to a lawyer before signing any severance agreement.</p>\n",
+      "feature_image": "https://images.unsplash.com/photo-1517048676732-d65bc937f952?w=1600&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Punishing you for complaining is illegal, even if the complaint was wrong. The signs — and the deadlines.",
+      "created_at": "2026-11-12 09:00:00",
+      "updated_at": "2026-11-12 09:00:00",
+      "published_at": "2026-11-12 09:00:00"
+     },
+     {
+      "id": "97855d6a9b7c63edd15c86be",
+      "uuid": "d508ff7717051fd0046157ba9df18494",
+      "title": "About the firm",
+      "slug": "about",
+      "type": "page",
+      "html": "\n<p>Margaret Halloran opened the firm in 2004 with one idea: people facing the hardest moments of their lives deserve a lawyer who explains everything, answers the phone and is honest about the odds.</p>\n<p>Twenty years on we are five lawyers and a small, unflappable team. We handle family, estates, business, employment, injury, immigration and criminal defense — and when a matter is outside what we do best, we say so and introduce you to someone better.</p>\n<h2>What we believe</h2>\n<ul><li><strong>Plain English.</strong> If you don't understand our advice, that's our failure.</li><li><strong>Fees in writing.</strong> Before any work, every time.</li><li><strong>Settle when it's right, fight when it isn't.</strong></li></ul>\n",
+      "feature_image": "https://images.unsplash.com/photo-1505664194779-8beaceb93744?w=1600&q=80",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Five lawyers, twenty years and one idea: honest advice in plain English.",
+      "created_at": "2026-11-02 09:00:00",
+      "updated_at": "2026-11-02 09:00:00",
+      "published_at": "2026-11-02 09:00:00"
+     },
+     {
+      "id": "dd54ca283edc331ffc242e7e",
+      "uuid": "4cb49de641b5408e33628875520b5a91",
+      "title": "Results",
+      "slug": "results",
+      "type": "page",
+      "html": "\n<p>A selection of recent outcomes, shared with clients' permission and without identifying details. Prior results do not guarantee a similar outcome.</p>\n<h3>$1.2 million</h3><p>Settlement for a cyclist seriously injured by a delivery van. Personal injury · 2026</p>\n<h3>Charges dismissed</h3><p>Felony charges dropped before trial after suppression of an unlawful search. Criminal defense · 2026</p>\n<h3>Joint custody, agreed</h3><p>A parenting plan reached in mediation after a contested year, without a trial. Family law · 2025</p>\n<h3>$340,000</h3><p>Recovered for a warehouse manager fired after reporting safety violations. Employment · 2025</p>\n<h3>Green card approved</h3><p>Permanent residence for a spouse after a prior denial, on appeal. Immigration · 2025</p>\n<h3>Estate settled in 7 months</h3><p>A complex probate with property in two states, closed without dispute. Estates · 2025</p>\n",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "A record, not a promise.",
+      "created_at": "2026-11-03 09:00:00",
+      "updated_at": "2026-11-03 09:00:00",
+      "published_at": "2026-11-03 09:00:00"
+     },
+     {
+      "id": "85f3b833c04f5993081bc688",
+      "uuid": "e73fe6211d5cd00705591d55662640cc",
+      "title": "Reviews",
+      "slug": "reviews",
+      "type": "page",
+      "html": "\n<p>From clients, shared with their permission.</p>\n<blockquote><p>Margaret got me through the worst year of my life with patience and a sense of humour. I always knew what was happening and what it would cost. <strong>— R. T., family law</strong></p></blockquote>\n<blockquote><p>My son was arrested on a Friday night. James called back within twenty minutes and was at the station by eleven. <strong>— D. M., criminal defense</strong></p></blockquote>\n<blockquote><p>Elena explained every form in Spanish and never once made me feel rushed. Our green card arrived in nine months. <strong>— A. G., immigration</strong></p></blockquote>\n<blockquote><p>Daniel read our partnership agreement and found three problems that would have cost us dearly. Worth every cent. <strong>— S. K., business</strong></p></blockquote>\n<blockquote><p>Robert came to my mother's care home to sign her will. Kind, precise and a fixed fee. <strong>— P. L., estates</strong></p></blockquote>\n<blockquote><p>The free review told me honestly I had a good case. They didn't charge a thing until it settled. <strong>— M. O., personal injury</strong></p></blockquote>\n",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "In our clients' words.",
+      "created_at": "2026-11-04 09:00:00",
+      "updated_at": "2026-11-04 09:00:00",
+      "published_at": "2026-11-04 09:00:00"
+     },
+     {
+      "id": "1158bb8a64927b380ae7874a",
+      "uuid": "2a6add67cf42e3a88cf7dd500d56bb19",
+      "title": "Questions",
+      "slug": "questions",
+      "type": "page",
+      "html": "\n<h3>Is the first consultation free?</h3>\n<p>Many are: the 15-minute case review, injury, employment, criminal defense and will-planning consultations are free. Others have a fixed fee, shown before you book — and immigration fees come off your case fee if you go ahead.</p>\n<h3>Does booking make you my lawyer?</h3>\n<p>No. We become your lawyers only when we both sign an engagement letter. Until then, please don't send confidential documents or details — we check for conflicts of interest first.</p>\n<h3>What's a conflict check and why do you ask who else is involved?</h3>\n<p>We can't act for you if we already act for the other side. Giving us the names of the other people or businesses involved lets us check before you tell us anything confidential.</p>\n<h3>How much will my case cost?</h3>\n<p>It depends on the matter, so we tell you in writing before work starts: a flat fee, an hourly estimate or a contingency percentage. You'll get monthly statements on hourly work.</p>\n<h3>Can we meet by video?</h3>\n<p>Yes — every practice area. Immigration consultations are video-only, and we make home and hospital visits when you can't come in.</p>\n<h3>Someone I love has been arrested. What do I do?</h3>\n<p>Call our 24-hour line. Tell them not to discuss the case with anyone, including on jail phones, which are recorded.</p>\n",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": null,
+      "created_at": "2026-11-05 09:00:00",
+      "updated_at": "2026-11-05 09:00:00",
+      "published_at": "2026-11-05 09:00:00"
+     },
+     {
+      "id": "e5af7cc89f62710aa04dadd5",
+      "uuid": "30cdfe2daf3d3f2dcfbec01bcd9b9d1c",
+      "title": "Privacy & disclaimer",
+      "slug": "privacy",
+      "type": "page",
+      "html": "\n<p>This website is attorney advertising and general information, not legal advice. Contacting us or booking a consultation does not create an attorney–client relationship.</p>\n<h2>Your information</h2>\n<p>We keep what you give us confidential and use it only to arrange and prepare for your consultation and to check for conflicts of interest. We never sell or share it for marketing.</p>\n",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": null,
+      "created_at": "2026-11-06 09:00:00",
+      "updated_at": "2026-11-06 09:00:00",
+      "published_at": "2026-11-06 09:00:00"
+     }
+    ],
+    "posts_tags": [
+     {
+      "id": "f5a7fbe63ba6aa5c51fc86c9",
+      "post_id": "00aa71db83db279f5f8d8179",
+      "tag_id": "f9b4bd968fb873c83e08eb2e",
+      "sort_order": 0
+     },
+     {
+      "id": "f41de9f7a243d7bb3ce7ed55",
+      "post_id": "00aa71db83db279f5f8d8179",
+      "tag_id": "42be2f1f2e8809f3c35032b2",
+      "sort_order": 1
+     },
+     {
+      "id": "25536c2f139e9a8b34588f41",
+      "post_id": "d7888ddac3fdb72ab5f5f9e8",
+      "tag_id": "f9b4bd968fb873c83e08eb2e",
+      "sort_order": 0
+     },
+     {
+      "id": "9a512e15008723f01b5ab1db",
+      "post_id": "d7888ddac3fdb72ab5f5f9e8",
+      "tag_id": "10d4e4157ba987361bc261d9",
+      "sort_order": 1
+     },
+     {
+      "id": "cada744a3a888bac3c421a5f",
+      "post_id": "f5c6a09ce2e90995972f481b",
+      "tag_id": "f9b4bd968fb873c83e08eb2e",
+      "sort_order": 0
+     },
+     {
+      "id": "2472554799b5d44b634650a6",
+      "post_id": "f5c6a09ce2e90995972f481b",
+      "tag_id": "95d0f5177af53ec5cc4b4597",
+      "sort_order": 1
+     },
+     {
+      "id": "c34c3098803256e022e566da",
+      "post_id": "e8d5e855d9079684f1c3b001",
+      "tag_id": "f9b4bd968fb873c83e08eb2e",
+      "sort_order": 0
+     }
+    ],
+    "settings": [
+     {
+      "key": "navigation",
+      "value": "[{\"label\": \"Fees\", \"url\": \"/#fees\"}, {\"label\": \"Lawyers\", \"url\": \"/#lawyers\"}, {\"label\": \"Results\", \"url\": \"/results/\"}, {\"label\": \"Notes\", \"url\": \"/tag/notes/\"}, {\"label\": \"About\", \"url\": \"/about/\"}]"
+     },
+     {
+      "key": "secondary_navigation",
+      "value": "[{\"label\": \"About the firm\", \"url\": \"/about/\"}, {\"label\": \"Results\", \"url\": \"/results/\"}, {\"label\": \"Reviews\", \"url\": \"/reviews/\"}, {\"label\": \"Questions\", \"url\": \"/questions/\"}, {\"label\": \"Privacy & disclaimer\", \"url\": \"/privacy/\"}]"
+     }
+    ]
+   }
+  }
+ ]
+}

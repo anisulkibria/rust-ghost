@@ -3,6 +3,10 @@
 //! weekly hours, and two weeks of bookings either side of today — so the
 //! Overview, the Calendar and a theme can be seen working at once. The
 //! customers are `@example.com` addresses and are never emailed.
+//!
+//! A second business, a dental practice ([`seed_dental_practice`]), is the
+//! Bitewing theme's demo: check-ups, urgent same-day care, children,
+//! cosmetic consultations and a video chat for nervous patients.
 
 use super::*;
 use vuuut_core::dummies::{document, Block, Block::*};
@@ -26,6 +30,54 @@ struct Svc {
     staff: &'static [usize],
     body: &'static [Block],
 }
+
+/// One sample business: its categories, team, services and customers.
+struct Business {
+    cats: &'static [(&'static str, &'static str, &'static str)],
+    /// Name, title, photo id, tint, weekly hours JSON, bio.
+    staff: &'static [(&'static str, &'static str, &'static str, &'static str, &'static str, &'static str)],
+    services: &'static [Svc],
+    customers: &'static [&'static str],
+    address: &'static str,
+    title: &'static str,
+    intro: &'static str,
+    /// Categories held by video call.
+    video_cats: &'static [usize],
+    /// Categories booked with whoever is free, not a chosen person.
+    any_cats: &'static [usize],
+    /// Categories bookable at short notice (30 minutes, not two hours).
+    urgent_cats: &'static [usize],
+    questions: fn(usize) -> Vec<rules::Question>,
+    /// The practice's own opening hours, set with the sample when given.
+    hours: Option<&'static str>,
+}
+
+fn question(label: &str, kind: &str, required: bool) -> rules::Question {
+    rules::Question { label: label.into(), kind: kind.into(), required }
+}
+
+fn wellness_questions(cat: usize) -> Vec<rules::Question> {
+    match cat {
+        0 | 1 => vec![question("Anything we should know — injuries, allergies, pregnancy?", "long", false)],
+        3 => vec![question("What would you most like help with?", "long", true)],
+        _ => Vec::new(),
+    }
+}
+
+const WELLNESS: Business = Business {
+    cats: CATS,
+    staff: STAFF,
+    services: SERVICES,
+    customers: CUSTOMERS,
+    address: ADDRESS,
+    title: "Book a treatment or class",
+    intro: "Choose what you'd like, pick a time that suits you, and you'll have a confirmation in your inbox in seconds.",
+    video_cats: &[3],
+    any_cats: &[2],
+    urgent_cats: &[],
+    questions: wellness_questions,
+    hours: None,
+};
 
 const CATS: &[(&str, &str, &str)] = &[
     ("Massage", "teal", "Hands-on treatments to release tension and restore."),
@@ -102,6 +154,14 @@ pub async fn seed_sample_business(db: &vuuut_db::Db, settings: &vuuut_db::Settin
     Ok(load_business(db, settings, usize::MAX).await?.services.len())
 }
 
+/// The dental practice behind the Bitewing theme's demo (theme demo
+/// tool `booking-dental`; `vuuut seed-theme-demo --theme bitewing`). Services
+/// already on the site are skipped, so it can sit beside the wellness
+/// studio and running it twice adds nothing.
+pub async fn seed_dental_practice(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<usize> {
+    Ok(load(db, settings, &DENTAL, usize::MAX).await?.services.len())
+}
+
 /// What one load created — only rows that did not exist before — so Tools →
 /// Dummy content can record them for removal.
 #[derive(Default)]
@@ -115,9 +175,13 @@ pub struct Loaded {
 /// Anything whose address is already taken is reused or skipped. Switches
 /// booking on when it made any services.
 pub async fn load_business(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, limit: usize) -> vuuut_core::Result<Loaded> {
+    load(db, settings, &WELLNESS, limit).await
+}
+
+async fn load(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, b: &Business, limit: usize) -> vuuut_core::Result<Loaded> {
     let mut out = Loaded::default();
     let mut cat_ids = Vec::new();
-    for (i, (name, tint, desc)) in CATS.iter().enumerate() {
+    for (i, (name, tint, desc)) in b.cats.iter().enumerate() {
         let slug = vuuut_core::directory::slugify(name);
         let id = match repo::category_by_slug(db, &slug).await {
             Some(c) => c.id,
@@ -130,7 +194,7 @@ pub async fn load_business(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache
         cat_ids.push(id);
     }
     let mut staff_ids = Vec::new();
-    for (i, (name, title, photo, tint, hours, bio)) in STAFF.iter().enumerate() {
+    for (i, (name, title, photo, tint, hours, bio)) in b.staff.iter().enumerate() {
         if let Some(existing) = repo::staff_by_slug(db, &vuuut_core::directory::slugify(name)).await {
             staff_ids.push(existing.id);
             continue;
@@ -154,7 +218,7 @@ pub async fn load_business(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache
         staff_ids.push(id);
     }
     let mut made = Vec::new();
-    for (i, v) in SERVICES.iter().enumerate().take(limit) {
+    for (i, v) in b.services.iter().enumerate().take(limit) {
         if repo::service_by_slug(db, &vuuut_core::directory::slugify(v.name)).await.is_some() {
             continue;
         }
@@ -176,20 +240,14 @@ pub async fn load_business(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache
             capacity: v.capacity,
             price_cents: v.price,
             payment: v.payment.into(),
-            location_type: if v.cat == 3 { "video".into() } else { "in_person".into() },
+            location_type: if b.video_cats.contains(&v.cat) { "video".into() } else { "in_person".into() },
             location: v.location.into(),
-            staff_mode: if v.cat == 2 { "any".into() } else { "choose".into() },
+            staff_mode: if b.any_cats.contains(&v.cat) { "any".into() } else { "choose".into() },
             approval: false,
-            min_notice: 120,
+            min_notice: if b.urgent_cats.contains(&v.cat) { 30 } else { 120 },
             max_advance: 60,
             external_url: String::new(),
-            questions: if v.cat == 0 || v.cat == 1 {
-                vec![rules::Question { label: "Anything we should know — injuries, allergies, pregnancy?".into(), kind: "long".into(), required: false }]
-            } else if v.cat == 3 {
-                vec![rules::Question { label: "What would you most like help with?".into(), kind: "long".into(), required: true }]
-            } else {
-                Vec::new()
-            },
+            questions: (b.questions)(v.cat),
             status: "active".into(),
             featured: v.featured,
             seo_title: String::new(),
@@ -219,30 +277,276 @@ pub async fn load_business(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache
             }
             let Some(&who) = v.staff.first() else { continue };
             let Some(svc) = repo::find_service(db, sid).await else { continue };
-            let person = vuuut_core::directory::Hours::from_json(STAFF[who].4);
+            let person = vuuut_core::directory::Hours::from_json(b.staff[who].4);
             let start_min = match &person.0[wd] {
                 vuuut_core::directory::Day::Open(r) => r[0].0 as i64 + ((k as i64 % 3) * 60),
                 _ => continue,
             };
             let Some(start) = rules::local(tz, date, start_min) else { continue };
-            let name = CUSTOMERS[(n * 5 + k) % CUSTOMERS.len()];
+            let name = b.customers[(n * 5 + k) % b.customers.len()];
             let email = format!("{}@example.com", vuuut_core::directory::slugify(name).replace('-', "."));
             let seats = if v.capacity > 1 { 1 + (n as i64 % 3) } else { 1 };
             let input = rules::BookingInput { name: name.into(), email, phone: String::new(), notes: String::new(), answers: Vec::new(), seats };
             let status = if day < 0 { if n % 9 == 0 { "no_show" } else if n % 7 == 0 { "cancelled" } else { "completed" } } else if v.payment == "online" { "confirmed" } else if n % 6 == 0 { "pending" } else { "confirmed" };
             let pay = if svc.price_cents == 0 { "none" } else if v.payment == "online" || day < 0 { "paid" } else { "unpaid" };
-            let b = repo::insert_booking(db, &repo::NewBooking { service: &svc, staff_id: staff_ids.get(who).map(String::as_str), start, input: &input, status, payment_status: pay, timezone: tz.name(), member_id: None, source: "site" }).await?;
+            let booked = repo::insert_booking(db, &repo::NewBooking { service: &svc, staff_id: staff_ids.get(who).map(String::as_str), start, input: &input, status, payment_status: pay, timezone: tz.name(), member_id: None, source: "site" }).await?;
             // Back-date when it was made, for the Overview's chart.
             let made_at = repo::db_time(start - Duration::days(3 + (n as i64 % 9)));
-            let _ = sqlx::query("UPDATE booking_bookings SET created_at = ?, reminded_at = ? WHERE id = ?").bind(&made_at).bind(&made_at).bind(&b.id).execute(db).await;
+            let _ = sqlx::query("UPDATE booking_bookings SET created_at = ?, reminded_at = ? WHERE id = ?").bind(&made_at).bind(&made_at).bind(&booked.id).execute(db).await;
             n += 1;
         }
     }
     settings.set_many(db, &[
         (rules::SETTING_ENABLED, serde_json::json!(true)),
-        (rules::SETTING_TITLE, serde_json::json!("Book a treatment or class")),
-        (rules::SETTING_INTRO, serde_json::json!("Choose what you'd like, pick a time that suits you, and you'll have a confirmation in your inbox in seconds.")),
-        (rules::SETTING_ADDRESS, serde_json::json!(ADDRESS)),
+        (rules::SETTING_TITLE, serde_json::json!(b.title)),
+        (rules::SETTING_INTRO, serde_json::json!(b.intro)),
+        (rules::SETTING_ADDRESS, serde_json::json!(b.address)),
     ]).await?;
+    if let Some(hours) = b.hours {
+        settings.set_many(db, &[(rules::SETTING_HOURS, serde_json::json!(vuuut_core::directory::Hours::from_json(hours).to_json()))]).await?;
+    }
     Ok(out)
+}
+
+// ---------------------------------------------------------------------------
+// The dental practice (Bitewing's demo)
+// ---------------------------------------------------------------------------
+
+fn dental_questions(cat: usize) -> Vec<rules::Question> {
+    let health = question("Any medical conditions, medicines or allergies we should know about?", "long", false);
+    match cat {
+        0 => vec![health, question("Do you feel nervous about dental visits?", "yesno", false)],
+        1 => vec![question("Where does it hurt, and since when?", "long", true), question("Is there swelling in your face or neck?", "yesno", true), health],
+        2 => vec![question("Child's name and age", "text", true), question("Is this their first dental visit?", "yesno", false)],
+        3 => vec![question("What would you like to change about your smile?", "long", false), health],
+        _ => vec![question("What worries you most about the dentist? Anything helps.", "long", false)],
+    }
+}
+
+const DENTAL: Business = Business {
+    cats: DENTAL_CATS,
+    staff: DENTAL_STAFF,
+    services: DENTAL_SERVICES,
+    customers: CUSTOMERS,
+    address: "418 Alder Street, Portland, OR 97205",
+    title: "Book an appointment",
+    intro: "Pick what you need and a time that suits you. You'll get a confirmation straight away — and you can move or cancel it online.",
+    video_cats: &[4],
+    any_cats: &[],
+    urgent_cats: &[1],
+    questions: dental_questions,
+    hours: Some(r#"{"mon":"08:00-17:00","tue":"08:00-19:00","wed":"08:00-17:00","thu":"08:00-19:00","fri":"08:00-16:00","sat":"09:00-13:00","sun":"closed"}"#),
+};
+
+const DENTAL_CATS: &[(&str, &str, &str)] = &[
+    ("Check-ups & hygiene", "teal", "Routine exams, X-rays when they are due, and a thorough, gentle clean."),
+    ("Urgent care", "red", "Toothache, swelling, a broken tooth or a lost filling — seen the same day where we can."),
+    ("Children", "amber", "Calm, playful first visits and check-ups for children up to 16."),
+    ("Cosmetic & restorative", "pink", "Whitening, clear aligners, implants and dentures — always a consultation first."),
+    ("Talk it through", "purple", "A no-pressure video chat before you ever sit in the chair."),
+];
+
+const DENTAL_STAFF: &[(&str, &str, &str, &str, &str, &str)] = &[
+    ("Dr Elena Marsh", "Principal dentist · DDS", "1559839734-2b71ea197ec2", "teal", r#"{"mon":"08:00-12:30,13:30-17:00","tue":"08:00-12:30,13:30-19:00","wed":"08:00-12:30,13:30-17:00","thu":"closed","fri":"08:00-12:30,13:30-16:00","sat":"closed","sun":"closed"}"#,
+        "Elena founded the practice in 2011 after a decade in hospital dentistry. She is known for unhurried appointments, plain explanations and an especially soft touch with nervous patients."),
+    ("Dr Rahul Desai", "Restorative & implant dentist · DMD", "1612349317150-e413f6a5b16d", "blue", r#"{"mon":"closed","tue":"08:00-12:30,13:30-17:00","wed":"08:00-12:30,13:30-17:00","thu":"08:00-12:30,13:30-19:00","fri":"08:00-12:30,13:30-16:00","sat":"09:00-13:00","sun":"closed"}"#,
+        "Rahul places and restores implants, crowns and bridges, and keeps the practice's emergency list. He will always show you your X-rays and talk through every option, including doing nothing."),
+    ("Dr Sofia Navarro", "Family & children's dentist · DDS", "1594824476967-48c8b964273f", "amber", r#"{"mon":"08:00-12:30,13:30-17:00","tue":"closed","wed":"08:00-12:30,13:30-17:00","thu":"08:00-12:30,13:30-17:00","fri":"closed","sat":"09:00-13:00","sun":"closed"}"#,
+        "Sofia trained in paediatric dentistry and speaks English and Spanish. First visits with her are mostly a ride in the chair, counting teeth and choosing a sticker."),
+    ("Marcus Bell", "Dental hygienist · RDH", "1622253692010-333f2da6031d", "green", r#"{"mon":"08:00-12:30,13:30-17:00","tue":"08:00-12:30,13:30-19:00","wed":"closed","thu":"08:00-12:30,13:30-19:00","fri":"08:00-12:30,13:30-16:00","sat":"closed","sun":"closed"}"#,
+        "Marcus has been cleaning teeth for nine years and has never once lectured anyone about flossing. He uses ultrasonic and air-polishing tools for a cleaner, quicker, gentler clean."),
+];
+
+const DENTAL_SERVICES: &[Svc] = &[
+    Svc { name: "New patient exam & X-rays", cat: 0, image: "1606811841689-23dfddce3e95", tint: "teal", minutes: 60, after: 10, price: 14500, payment: "onsite", capacity: 1, location: "", featured: true, staff: &[0, 1, 2],
+        summary: "A full exam, the X-rays you need, and a plan in plain English — with time for every question.",
+        body: &[P("Your first visit is about getting to know your mouth, and you. We check every tooth, your gums, bite and jaw, take only the X-rays that are due, and screen for oral cancer."), H("What happens"), L(&["Ten minutes to talk before anything starts.", "A full exam with photos you can see on the screen.", "Digital X-rays — about a tenth of the radiation of film.", "A written plan with prices before any treatment."]), P("Bring a list of medicines and your insurance card if you have one. Most PPO plans cover this visit in full.")] },
+    Svc { name: "Check-up & hygiene clean", cat: 0, image: "1606811971618-4486d14f3f99", tint: "teal", minutes: 45, after: 10, price: 12000, payment: "onsite", capacity: 1, location: "", featured: true, staff: &[3, 0],
+        summary: "Your six-monthly exam and a gentle ultrasonic clean and polish.",
+        body: &[P("A quick check of anything that has changed, then a thorough clean above and below the gum line. We use warm water and air polishing, which most people find far more comfortable than scraping."), L(&["Numbing gel on request — just ask.", "Raise your hand at any time and we stop.", "Usually covered twice a year by insurance."])] },
+    Svc { name: "Emergency toothache visit", cat: 1, image: "1588776814546-daab30f310ce", tint: "red", minutes: 30, after: 10, price: 9500, payment: "onsite", capacity: 1, location: "", featured: true, staff: &[1, 0],
+        summary: "Same-day relief for pain, swelling or infection. We find the cause and stop the pain first.",
+        body: &[P("If you are in pain, the first job is to make it stop. We examine the tooth, take one X-ray, and relieve the pain at this visit — then explain the options for fixing it properly."), P("Go to the ER instead if swelling is spreading to your eye or neck, you have trouble breathing or swallowing, or a high fever with facial swelling."), P("Already a patient and in severe pain outside our hours? Call the practice number and follow the message for the on-call dentist.")] },
+    Svc { name: "Broken tooth or lost filling", cat: 1, image: "1606265752439-1f18756aa5fc", tint: "red", minutes: 45, after: 10, price: 11000, payment: "onsite", capacity: 1, location: "", featured: false, staff: &[1, 0],
+        summary: "A chipped tooth, lost filling or crown — protected the same day, fixed properly soon after.",
+        body: &[P("We smooth sharp edges, protect the tooth with a temporary or permanent filling, and re-cement a crown if it came off in one piece. Keep any broken piece in milk and bring it with you.")] },
+    Svc { name: "Children's check-up", cat: 2, image: "1607613009820-a29f7bb81c04", tint: "amber", minutes: 30, after: 10, price: 0, payment: "none", capacity: 1, location: "", featured: true, staff: &[2],
+        summary: "Free for under-16s on our care plan. A calm, fun visit that builds good habits early.",
+        body: &[P("We let children explore the chair, count their teeth and see them on the screen. A parent stays in the room the whole time."), L(&["First visit from the first tooth, or by age one.", "Fluoride varnish and sealants when they help.", "Plenty of stickers."])] },
+    Svc { name: "Smile consultation", cat: 3, image: "1609840114035-3c981b782dfe", tint: "pink", minutes: 30, after: 10, price: 0, payment: "none", capacity: 1, location: "", featured: true, staff: &[0, 1],
+        summary: "Whitening, clear aligners or veneers — honest advice, a 3D scan and a price before you decide.",
+        body: &[P("Tell us what you would like to change and we will show you what is realistic, how long it takes and what it costs — including the simplest option. A 3D scan shows a preview of your new smile."), L(&["Free, with no obligation.", "0% payment plans over 12 months.", "Whitening from $395; aligners from $3,200."])] },
+    Svc { name: "Implant consultation", cat: 3, image: "1600170311833-c2cf5280ce49", tint: "pink", minutes: 45, after: 15, price: 7500, payment: "onsite", capacity: 1, location: "", featured: false, staff: &[1],
+        summary: "Replacing a missing tooth: a 3D scan, every option side by side, and a fixed written quote.",
+        body: &[P("We look at the bone and gums with a low-dose 3D scan and compare an implant with a bridge and a denture, so you can choose with the full picture. The fee comes off your treatment if you go ahead.")] },
+    Svc { name: "Denture fitting & repair", cat: 3, image: "1468493858157-0da44aaf1d13", tint: "pink", minutes: 45, after: 10, price: 6500, payment: "onsite", capacity: 1, location: "", featured: false, staff: &[1, 0],
+        summary: "New dentures, relines, or a repair — often back the same day with our local lab.",
+        body: &[P("Loose, sore or broken dentures can usually be adjusted or repaired the same day. For new dentures we take impressions and try them in before they are finished, so they fit and look right.")] },
+    Svc { name: "Nervous patient chat", cat: 4, image: "1584515933487-779824d29309", tint: "purple", minutes: 20, after: 10, price: 0, payment: "none", capacity: 1, location: "", featured: true, staff: &[0, 2],
+        summary: "Twenty minutes on video with a dentist — no chair, no instruments, no judgement.",
+        body: &[P("If the thought of a dental visit makes your heart race, you are not alone, and you are welcome here. Talk to a dentist from your sofa about what worries you, what will happen, and how we can make it easier."), H("Things we can offer"), L(&["A stop signal that we always respect.", "Headphones, a weighted blanket and a ceiling TV.", "Longer appointments with breaks.", "Numbing gel before any injection.", "Oral or IV sedation for treatment."])] },
+];
+
+// ---------------------------------------------------------------------------
+// The law firm (Whereas's demo)
+// ---------------------------------------------------------------------------
+
+/// Every legal booking asks who else is involved, so the firm can run a
+/// conflict-of-interest check before the meeting, and about deadlines,
+/// which decide how urgent a matter is.
+fn legal_questions(cat: usize) -> Vec<rules::Question> {
+    let conflict = question("Names of the other people or businesses involved (for our conflict-of-interest check)", "text", cat != 7);
+    let deadline = question("Is there a court date or deadline? If so, when?", "text", false);
+    match cat {
+        5 => vec![question("Has anyone been arrested or charged? Where are they being held?", "long", true), conflict, deadline],
+        6 => vec![question("Current immigration status and country of citizenship", "text", true), deadline],
+        7 => vec![question("In a sentence or two, what's happening? Please leave out confidential details for now.", "long", true), conflict],
+        _ => vec![conflict, deadline],
+    }
+}
+
+const LEGAL: Business = Business {
+    cats: LEGAL_CATS,
+    staff: LEGAL_STAFF,
+    services: LEGAL_SERVICES,
+    customers: CUSTOMERS,
+    address: "1200 Larkin Street, Suite 400, San Francisco, CA 94109",
+    title: "Book a consultation",
+    intro: "Choose the help you need and the lawyer you'd like to see. You'll get a confirmation straight away; nothing you tell us is shared, and booking does not make us your lawyers until we both agree.",
+    video_cats: &[6, 7],
+    any_cats: &[7],
+    urgent_cats: &[5],
+    questions: legal_questions,
+    hours: Some(r#"{"mon":"08:30-18:00","tue":"08:30-18:00","wed":"08:30-18:00","thu":"08:30-19:00","fri":"08:30-17:00","sat":"10:00-13:00","sun":"closed"}"#),
+};
+
+const LEGAL_CATS: &[(&str, &str, &str)] = &[
+    ("Family law", "pink", "Divorce, separation, custody and support — handled with discretion and care."),
+    ("Wills & estates", "green", "Wills, trusts, powers of attorney and probate, in plain English."),
+    ("Business & contracts", "blue", "Forming a company, reviewing contracts and resolving disputes."),
+    ("Employment", "amber", "Unfair dismissal, discrimination, unpaid wages and severance."),
+    ("Personal injury", "teal", "Accidents and injuries. No fee unless we recover compensation for you."),
+    ("Criminal defense", "red", "Arrests, charges and investigations. Same-day consultations, every day."),
+    ("Immigration", "purple", "Visas, green cards, citizenship and family petitions — by video."),
+    ("Not sure yet", "slate", "A free, short call to point you to the right lawyer — even if it isn't us."),
+];
+
+const LEGAL_STAFF: &[(&str, &str, &str, &str, &str, &str)] = &[
+    ("Margaret Halloran", "Founding partner · Family law", "1573497019940-1c28c88b4f3e", "pink", r#"{"mon":"09:00-12:30,13:30-17:30","tue":"09:00-12:30,13:30-17:30","wed":"09:00-12:30","thu":"09:00-12:30,13:30-18:30","fri":"09:00-12:30,13:30-16:00","sat":"closed","sun":"closed"}"#,
+        "Margaret founded the firm in 2004 after a decade as a family court mediator. She settles most cases without a trial — and is formidable in court when that isn't possible. Admitted in California and New York."),
+    ("Daniel Vey", "Partner · Business & employment", "1560250097-0b93528c311a", "blue", r#"{"mon":"08:30-12:30,13:30-18:00","tue":"08:30-12:30,13:30-18:00","wed":"08:30-12:30,13:30-18:00","thu":"closed","fri":"08:30-12:30,13:30-17:00","sat":"closed","sun":"closed"}"#,
+        "Daniel advises founders, small companies and employees on contracts, partnerships and workplace disputes. Former in-house counsel; reads the fine print so you don't have to."),
+    ("James Adeyemi", "Criminal defense attorney", "1519085360753-af0119f7cbe7", "red", r#"{"mon":"08:30-18:00","tue":"08:30-18:00","wed":"08:30-18:00","thu":"08:30-19:00","fri":"08:30-17:00","sat":"10:00-13:00","sun":"closed"}"#,
+        "James spent eight years as a public defender before joining the firm. He takes calls from clients and families the same day, and has tried more than sixty cases to verdict."),
+    ("Elena Ruiz", "Immigration & employment attorney · Habla español", "1544005313-94ddf0286df2", "purple", r#"{"mon":"09:00-17:00","tue":"09:00-17:00","wed":"closed","thu":"09:00-19:00","fri":"09:00-17:00","sat":"10:00-13:00","sun":"closed"}"#,
+        "Elena handles visas, green cards, naturalization and workplace claims, in English and Spanish. Daughter of immigrants; patient, precise and quietly relentless."),
+    ("Robert Lindqvist", "Of counsel · Wills, trusts & estates", "1472099645785-5658abf4ff4e", "green", r#"{"mon":"10:00-16:00","tue":"10:00-16:00","wed":"10:00-16:00","thu":"closed","fri":"10:00-14:00","sat":"closed","sun":"closed"}"#,
+        "Robert has drafted wills and trusts for thirty years. He explains every clause, keeps fees fixed and makes home visits for clients who can't come in."),
+];
+
+const LEGAL_SERVICES: &[Svc] = &[
+    Svc { name: "Free 15-minute case review", cat: 7, image: "1589829545856-d10d557cf95f", tint: "slate", minutes: 15, after: 5, price: 0, payment: "none", capacity: 1, location: "", featured: true, staff: &[0, 1, 2, 3, 4],
+        summary: "A short, free video call to tell you whether you have a case, what kind of lawyer you need — and roughly what it costs.",
+        body: &[P("Not sure where to start? Tell us in a few sentences what's happening. We'll tell you honestly whether we can help, point you to the right lawyer — here or elsewhere — and explain the next step."), L(&["No charge and no obligation.", "Please don't share confidential details until we've checked for conflicts.", "Booking does not create an attorney–client relationship."])] },
+    Svc { name: "Divorce & separation consultation", cat: 0, image: "1554224155-8d04cb21cd6c", tint: "pink", minutes: 60, after: 15, price: 15000, payment: "onsite", capacity: 1, location: "", featured: true, staff: &[0],
+        summary: "An hour to understand your options — mediation, settlement or court — and what each would cost.",
+        body: &[P("We'll go through your situation, your goals and your worries, and explain the realistic paths ahead: separation, mediation, a negotiated settlement or court. You leave with a written summary and a fee estimate."), H("Bring if you can"), L(&["A list of assets, debts and income.", "Any papers you've been served or have filed.", "Questions — every one is fair."])] },
+    Svc { name: "Child custody & support consultation", cat: 0, image: "1511895426328-dc8714191300", tint: "pink", minutes: 45, after: 15, price: 15000, payment: "onsite", capacity: 1, location: "", featured: false, staff: &[0],
+        summary: "Parenting plans, custody and support — centred on what's best for your children.",
+        body: &[P("Custody arrangements, modifications, relocation and child support. We'll explain how courts decide, what evidence matters and how to keep things as calm as possible for the children.")] },
+    Svc { name: "Will & trust planning session", cat: 1, image: "1450101499163-c8848c66ca85", tint: "green", minutes: 60, after: 15, price: 0, payment: "none", capacity: 1, location: "", featured: true, staff: &[4],
+        summary: "A free first meeting. Fixed fees after that: wills from $650, living trusts from $2,400.",
+        body: &[P("We'll talk about your family, what you own and what you want to happen — then recommend the simplest plan that does it. Fees are fixed and agreed in writing before we start."), L(&["Wills, living trusts and powers of attorney.", "Health-care directives.", "Home visits for clients who can't come in."])] },
+    Svc { name: "Probate & estate consultation", cat: 1, image: "1505664194779-8beaceb93744", tint: "green", minutes: 45, after: 15, price: 12000, payment: "onsite", capacity: 1, location: "", featured: false, staff: &[4],
+        summary: "Someone has died and you're the executor. We'll explain every step and the timetable.",
+        body: &[P("Probate can feel overwhelming while you're grieving. We'll explain what has to happen, in what order, what it costs and what we can take off your hands.")] },
+    Svc { name: "Business formation consultation", cat: 2, image: "1486406146926-c627a92ad1ab", tint: "blue", minutes: 45, after: 15, price: 20000, payment: "onsite", capacity: 1, location: "", featured: false, staff: &[1],
+        summary: "LLC or corporation, founders' agreements and the paperwork that prevents disputes later.",
+        body: &[P("Choosing the right structure, splitting ownership fairly and putting agreements in writing now saves a great deal of money later. Flat-fee formation packages from $1,200.")] },
+    Svc { name: "Contract review consultation", cat: 2, image: "1521791055366-0d553872125f", tint: "blue", minutes: 60, after: 15, price: 25000, payment: "onsite", capacity: 1, location: "", featured: false, staff: &[1],
+        summary: "Send the contract when you book; we'll walk you through every risk and what to ask to change.",
+        body: &[P("Leases, supplier and client contracts, employment offers, NDAs and partnership agreements. We read it before the meeting and come with a marked-up copy.")] },
+    Svc { name: "Wrongful termination review", cat: 3, image: "1517048676732-d65bc937f952", tint: "amber", minutes: 45, after: 15, price: 0, payment: "none", capacity: 1, location: "", featured: false, staff: &[1, 3],
+        summary: "Fired, demoted or treated unfairly at work? A free review of your claim and deadlines.",
+        body: &[P("Discrimination, retaliation, harassment, unpaid wages and severance. Many claims have short deadlines, so it's worth talking early. Most employment cases are taken on contingency.")] },
+    Svc { name: "Personal injury case evaluation", cat: 4, image: "1575505586569-646b2ca898fc", tint: "teal", minutes: 45, after: 15, price: 0, payment: "none", capacity: 1, location: "", featured: true, staff: &[2, 1],
+        summary: "Free, and no fee unless we win. We'll value your claim and handle the insurers.",
+        body: &[P("Car and bike accidents, slips and falls, dog bites and medical negligence. We'll explain what your claim may be worth, how long it takes and deal with the insurance companies for you."), L(&["No win, no fee.", "Don't sign anything an insurer sends until we've talked."])] },
+    Svc { name: "Criminal defense consultation", cat: 5, image: "1436450412740-6b988f486c6b", tint: "red", minutes: 30, after: 10, price: 0, payment: "none", capacity: 1, location: "", featured: true, staff: &[2],
+        summary: "Arrested, charged or contacted by police? Talk to a defense lawyer today — before you say anything else.",
+        body: &[P("The first hours matter most. We'll explain the charges, your rights and what happens next, and can often be at the station or court the same day."), H("Until we speak"), L(&["Stay calm and polite. Say: \"I want to speak to a lawyer.\"", "Don't discuss the case with anyone — including by phone or text from jail.", "Don't consent to searches."])] },
+    Svc { name: "Immigration & visa consultation", cat: 6, image: "1600880292203-757bb62b4baf", tint: "purple", minutes: 45, after: 15, price: 17500, payment: "onsite", capacity: 1, location: "", featured: true, staff: &[3],
+        summary: "Visas, green cards, citizenship and family petitions. By video, in English or Spanish.",
+        body: &[P("We'll review your history and options, explain timelines and fees, and tell you honestly about any risks. The consultation fee comes off your case fee if you go ahead.")] },
+];
+
+/// The law firm behind the Whereas theme's demo (theme demo tool
+/// `booking-legal`; `vuuut seed-theme-demo --theme whereas`). Services
+/// already on the site are skipped.
+pub async fn seed_law_firm(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<usize> {
+    Ok(load(db, settings, &LEGAL, usize::MAX).await?.services.len())
+}
+
+// ---------------------------------------------------------------------------
+// The interior design studio (Limewash's demo)
+// ---------------------------------------------------------------------------
+
+fn interior_questions(cat: usize) -> Vec<rules::Question> {
+    let project = question("What's the project? (rooms, renovation or furnishing)", "long", true);
+    match cat {
+        0 => vec![project, question("Have you already filled in our project brief?", "yesno", false)],
+        1 => vec![project, question("The address of the home", "text", true), question("Is there parking near the door?", "yesno", false)],
+        _ => vec![question("What would you like to see or touch? (stone, timber, fabric…)", "long", false)],
+    }
+}
+
+const INTERIOR: Business = Business {
+    cats: INTERIOR_CATS,
+    staff: INTERIOR_STAFF,
+    services: INTERIOR_SERVICES,
+    customers: CUSTOMERS,
+    address: "1410 East 6th Street, Austin, TX 78702",
+    title: "Talk to a designer",
+    intro: "Start with a free 20-minute discovery call, or book a designer to come to your home. You'll get a confirmation straight away.",
+    video_cats: &[0],
+    any_cats: &[0],
+    urgent_cats: &[],
+    questions: interior_questions,
+    hours: Some(r#"{"mon":"09:00-18:00","tue":"09:00-18:00","wed":"09:00-18:00","thu":"09:00-18:00","fri":"09:00-16:00","sat":"10:00-14:00","sun":"closed"}"#),
+};
+
+const INTERIOR_CATS: &[(&str, &str, &str)] = &[
+    ("Discovery call", "slate", "A free video call to hear about your home and tell you how we'd help."),
+    ("Design consultations", "amber", "A designer in your home, or on video, for advice you can act on the same day."),
+    ("Material library", "green", "Touch the stone, timber and fabric we specify, in our studio."),
+];
+
+const INTERIOR_STAFF: &[(&str, &str, &str, &str, &str, &str)] = &[
+    ("Clara Vale", "Founder & principal designer", "1534528741775-53994a69daeb", "amber", r#"{"mon":"09:00-13:00,14:00-17:00","tue":"09:00-13:00,14:00-17:00","wed":"closed","thu":"09:00-13:00,14:00-17:00","fri":"09:00-13:00","sat":"closed","sun":"closed"}"#,
+        "Clara trained as an architect in Lisbon and opened the studio in 2014. She leads every first meeting."),
+    ("Mateo Ruiz", "Senior designer · renovations", "1500648767791-00dcc994a43e", "blue", r#"{"mon":"09:00-17:00","tue":"09:00-17:00","wed":"09:00-17:00","thu":"closed","fri":"09:00-16:00","sat":"10:00-14:00","sun":"closed"}"#,
+        "Mateo plans kitchens, bathrooms and extensions, and speaks fluent contractor."),
+    ("Ines Moreau", "Designer · furnishing & styling", "1494790108377-be9c29b29330", "pink", r#"{"mon":"closed","tue":"10:00-18:00","wed":"10:00-18:00","thu":"10:00-18:00","fri":"10:00-16:00","sat":"10:00-14:00","sun":"closed"}"#,
+        "Ines sources furniture, art and textiles, and runs the material library."),
+];
+
+const INTERIOR_SERVICES: &[Svc] = &[
+    Svc { name: "Free discovery call", cat: 0, image: "1618221195710-dd6b41faaea6", tint: "slate", minutes: 20, after: 10, price: 0, payment: "none", capacity: 1, location: "", featured: true, staff: &[0, 1, 2],
+        summary: "Twenty minutes on video: tell us about your home, and we'll tell you honestly how we'd help and what it would cost.",
+        body: &[P("No preparation needed, though photos of the rooms help. You'll leave the call knowing which service fits, a rough budget and the next step."), L(&["Free and no obligation.", "By video — we'll email the link.", "Fill in the project brief first and we'll have read it."])] },
+    Svc { name: "In-home design consultation", cat: 1, image: "1615529182904-14819c35db37", tint: "amber", minutes: 90, after: 30, price: 25000, payment: "onsite", capacity: 1, location: "", featured: true, staff: &[0, 1, 2],
+        summary: "A designer at your home for 90 minutes: layout, colour, lighting and what to buy first. Credited against a full project.",
+        body: &[P("We walk every room with you, measure what matters and give you advice you can act on that week: furniture layouts, paint and lighting, what to keep and what to replace."), L(&["Within 25 miles of central Austin.", "A written summary with links follows within two days.", "The fee comes off your design fee if you go ahead."])] },
+    Svc { name: "Virtual design session", cat: 1, image: "1631679706909-1844bbd07221", tint: "amber", minutes: 60, after: 15, price: 15000, payment: "onsite", capacity: 1, location: "", featured: false, staff: &[2, 0],
+        summary: "For homes anywhere: an hour on video with a designer, then a mood board and shoppable list.",
+        body: &[P("Send photos and rough measurements before the call. We'll talk through the room together, then send a digital mood board and a product list you can buy from.")] },
+    Svc { name: "Material library visit", cat: 2, image: "1556912173-3bb406ef7e77", tint: "green", minutes: 45, after: 15, price: 0, payment: "none", capacity: 1, location: "", featured: false, staff: &[2],
+        summary: "See and touch the stone, timber, tile and fabric we specify, in our East Austin studio.",
+        body: &[P("Samples look nothing like their photos. Come and handle them in daylight, take a few home, and leave with a palette for your project.")] },
+];
+
+/// The consultations behind the Limewash theme's demo (part of the
+/// `interior-studio` theme-demo tool). Services already on the site are skipped.
+pub async fn seed_interior_consultations(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<usize> {
+    Ok(load(db, settings, &INTERIOR, usize::MAX).await?.services.len())
 }

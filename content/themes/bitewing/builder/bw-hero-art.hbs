@@ -1,0 +1,42 @@
+{{!-- Page-builder block: the hero picture: tooth-framed photo, dentists' faces card, next urgent time, insurance chip.
+     Pick: booking_staff
+     Edit: Photo = Design → Theme → Hero image (or the Photo field here); faces = the first four dentists in Booking → Staff; the urgent card books the service set as the theme's Emergency service. --}}
+<div class="hero-art">
+                <div class="tooth-frame">
+                    {{#if @root.block.image}}
+    <img class="tooth-img" src="{{@root.block.image}}" alt="{{@root.block.alt}}" fetchpriority="high">
+{{else}}{{#if @custom.hero_image}}
+                        <img class="tooth-img" src="{{img_url @custom.hero_image size="l"}}" alt="" fetchpriority="high">
+                    {{else}}
+                        {{#get "services" filter="featured:true" limit="1" as |lead|}}{{#foreach lead}}{{#if feature_image}}<img class="tooth-img" src="{{feature_image}}" alt="" fetchpriority="high">{{/if}}{{/foreach}}{{/get}}
+                    {{/if}}{{/if}}
+                    <svg class="tooth-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M20 2C32 2 40 7.5 50 7.5S68 2 80 2C95 2 101 16 99 32 97 48 90 58 87 72 83 88 80 99 70 99 60 99 60 70 50 70S40 99 30 99C20 99 17 88 13 72 10 58 3 48 1 32-1 16 5 2 20 2Z"/></svg>
+                    <svg class="tooth-halo" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="98"/><circle cx="100" cy="100" r="84"/><circle cx="100" cy="100" r="70"/></svg>
+                    <span class="tooth-floor" aria-hidden="true"></span>
+                    <span class="shine shine-1" aria-hidden="true">✦</span><span class="shine shine-2" aria-hidden="true">✦</span><span class="shine shine-3" aria-hidden="true">✦</span>
+                </div>
+
+                <a class="spin-badge" href="#comfort" aria-label="Gentle care for nervous patients">
+                    <svg viewBox="0 0 140 140" aria-hidden="true"><defs><path id="bw-ring" d="M70 70m-52 0a52 52 0 1 1 104 0a52 52 0 1 1-104 0"/></defs><text><textPath href="#bw-ring" textLength="326">GENTLE CARE ✦ HONEST PRICES ✦ SAME-DAY HELP ✦</textPath></text></svg>
+                    <span class="spin-core">{{> "icons/tooth"}}</span>
+                </a>
+
+                {{#get "booking_staff" limit="4" as |team|}}
+                <a class="float-card float-team" href="#team">
+                    <span class="faces">{{#foreach team}}{{#if photo}}<img src="{{photo}}" alt="">{{else}}<i>{{initials}}</i>{{/if}}{{/foreach}}</span>
+                    <span><small>Choose who you see</small><b>Meet our dentists</b></span>
+                </a>
+                {{/get}}
+
+                {{#if @custom.emergency_service}}
+                <a class="float-card float-urgent" href="{{> "book-url"}}{{@custom.emergency_service}}/" data-next-slot="{{> "book-url"}}{{@custom.emergency_service}}/">
+                    <span class="float-ic"><span class="ping" aria-hidden="true"></span>{{> "icons/alert"}}</span>
+                    <span><small>Next urgent appointment</small><b data-slot-label>See today&rsquo;s times</b></span>
+                    <span class="float-go" aria-hidden="true">{{> "icons/arrow"}}</span>
+                </a>
+                {{/if}}
+
+                {{#if @custom.insurance}}
+                <a class="float-chip" href="#prices">{{> "icons/shield"}}<span>Most insurance accepted</span></a>
+                {{/if}}
+            </div>

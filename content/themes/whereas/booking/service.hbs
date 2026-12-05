@@ -1,0 +1,53 @@
+{{!< default}}
+{{!-- Vuuut booking: one consultation and its booking form. `forms.booking`
+      is the picker and form Vuuut renders and checks. --}}
+{{> "booking-assets"}}
+{{#service}}
+<main id="main" class="bk-page bk-one tint-{{tint}}">
+    <div class="wrap">
+        <nav class="crumbs"><a href="{{../booking.url}}">{{../booking.title}}</a><span>/</span>{{#if category}}<a href="{{../booking.url}}#{{category.slug}}">{{category.name}}</a><span>/</span>{{/if}}<span aria-current="page">{{name}}</span></nav>
+        {{#if ../flash}}<p class="flash flash-err" role="alert">{{../flash.message}}</p>{{/if}}
+    </div>
+    <div class="wrap bk-one-grid">
+        <aside class="bk-info">
+            <p class="eyebrow"><span class="sec">§</span> {{#if category}}{{category.name}}{{else}}Consultation{{/if}}</p>
+            <h1>{{name}}</h1>
+            {{#if summary}}<p class="lede">{{summary}}</p>{{/if}}
+            {{#match tint "red"}}
+            <div class="triage triage-big">{{> "icons/alert"}}<div><b>Arrested right now?</b><p>Don't wait for this appointment. {{#if @custom.urgent_phone}}<a href="tel:{{@custom.urgent_phone}}">Call {{@custom.urgent_phone}}</a> — answered any hour.{{else}}{{#if @custom.phone}}<a href="tel:{{@custom.phone}}">Call {{@custom.phone}}</a>.{{/if}}{{/if}} Say only: “I want to speak to a lawyer.”</p></div></div>
+            {{/match}}
+            <dl class="facts">
+                <div><dt>Length</dt><dd>{{duration}}</dd></div>
+                <div><dt>Fee</dt><dd>{{#if free}}Free{{else}}{{price_label}}{{/if}}</dd></div>
+                <div><dt>{{location_label}}</dt><dd>{{where}}</dd></div>
+                <div><dt>Confidential</dt><dd>Always</dd></div>
+            </dl>
+            {{#if staff}}<div class="with"><span class="faces">{{#foreach staff}}{{#if photo}}<img src="{{photo}}" alt="">{{else}}<i>{{initials}}</i>{{/if}}{{/foreach}}</span><span>With {{#foreach staff}}{{#unless @first}}{{#if @last}} or {{else}}, {{/if}}{{/unless}}<a href="{{url}}">{{name}}</a>{{/foreach}}</span></div>{{/if}}
+        </aside>
+        <section class="bk-panel" aria-label="Book {{name}}">
+            <header class="bk-panel-head">
+                <span class="panel-mark" aria-hidden="true">§</span>
+                <div><b>Request for consultation</b><small>{{#if approval}}We'll confirm by email{{else}}Confirmed instantly · free to reschedule{{/if}}</small></div>
+            </header>
+            {{{../forms.booking}}}
+            <p class="panel-safe">{{> "icons/lock"}} Your details go only to the firm and are kept confidential. {{#if @custom.disclaimer}}Booking does not create an attorney–client relationship.{{/if}}</p>
+        </section>
+        <div class="bk-more">
+            <div class="prose">{{{description}}}</div>
+            <div class="bring">
+                <h2>Bring to the meeting</h2>
+                <ol>
+                    <li>Any letters, court papers or contracts about the matter</li>
+                    <li>A short timeline of what happened, with dates</li>
+                    <li>A photo ID</li>
+                    <li>Your questions — write them down; it's easy to forget in the room</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+    {{#if ../related}}
+    <section class="wrap band"><header class="band-head"><div><p class="eyebrow"><span class="sec">§</span> Also in {{#if category}}{{category.name}}{{else}}this area{{/if}}</p><h2>Other <em>consultations</em></h2></div></header>
+        <div class="svc-list">{{#foreach ../related}}{{> "service-row"}}{{/foreach}}</div></section>
+    {{/if}}
+</main>
+{{/service}}

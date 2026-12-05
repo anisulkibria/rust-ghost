@@ -1,0 +1,12 @@
+{{!< default}}
+<main id="main" class="pf-page">
+    <header class="wrap pf-head"><p class="eyebrow">Services</p><h1>Ways to <em>work with us</em></h1><p class="lede">A fixed design fee, agreed in writing before we start — never a percentage of what you spend.</p></header>
+    <div class="wrap svc-grid">
+        {{#foreach services}}
+        <a class="svc" href="{{url}}"><span class="svc-no">0{{@number}}</span><b class="svc-name">{{name}}</b><span class="svc-sum">{{summary}}</span>
+        {{#if deliverables}}<ul class="svc-list">{{#foreach deliverables}}<li>{{this}}</li>{{/foreach}}</ul>{{/if}}
+        <span class="svc-price">{{#if price_label}}{{price_label}}{{#if price_note}} <small>{{price_note}}</small>{{/if}}{{else}}On request{{/if}}</span></a>
+        {{/foreach}}
+    </div>
+    <section class="wrap pf-cta"><p>Not sure which fits?</p><a class="btn btn-lg" href="{{@site.url}}#brief">Start your project {{> "icons/arrow"}}</a></section>
+</main>

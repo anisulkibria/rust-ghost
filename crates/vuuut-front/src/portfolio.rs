@@ -64,9 +64,10 @@ fn js_version() -> &'static str {
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/portfolio/", get(index))
+        .route("/portfolio/catalog.json", get(catalog))
         .route("/portfolio", get(|| async { Redirect::permanent(&link(BASE)) }))
-        .route("/portfolio/assets/{v}/portfolio.css", get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=31536000, immutable")], CSS).into_response() }))
-        .route("/portfolio/assets/{v}/portfolio.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=31536000, immutable")], JS).into_response() }))
+        .route("/portfolio/assets/{v}/portfolio.css", get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(CSS, "../assets/portfolio.css")).into_response() }))
+        .route("/portfolio/assets/{v}/portfolio.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(JS, "../assets/portfolio.js")).into_response() }))
         .route("/portfolio/category/{slug}/", get(category_page))
         .route("/portfolio/services/", get(services_page))
         .route("/portfolio/services/{slug}/", get(service_page))
@@ -293,6 +294,36 @@ async fn index(State(state): State<AppState>, headers: HeaderMap) -> Response {
     render_grid(&state, headers, None).await
 }
 
+/// The public portfolio as JSON — what the portfolio pages already show, for
+/// page-builder layouts and scripts that draw their own work index, material
+/// library, services or team: `portfolio` (the profile), `projects` (listed
+/// ones; a protected project comes locked, exactly as in a list), `categories`
+/// (with `count`), `services`, `testimonials`, `team` and `press` (résumé
+/// entries of kind press or award). No enquiries, emails of clients or drafts.
+/// 404 while the portfolio is off.
+async fn catalog(State(state): State<AppState>) -> Response {
+    let s = settings(&state);
+    if !s.enabled {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    let x = repo::Lookup::load(&state.db).await;
+    let (projects, _) = repo::projects(&state.db, &repo::ProjectQuery { listed: true, limit: 500, ..Default::default() }).await;
+    let counts = repo::category_counts(&state.db).await;
+    let services = repo::services(&state.db, true).await;
+    let team = repo::team(&state.db, true).await;
+    let entries = repo::entries(&state.db).await;
+    let body = json!({
+        "portfolio": portfolio_json(&state, &s),
+        "projects": projects.iter().map(|p| repo::project_json(&s, p, &x, !p.protected())).collect::<Vec<_>>(),
+        "categories": x.categories.iter().filter(|c| counts.get(&c.id).copied().unwrap_or(0) > 0).map(|c| repo::category_json(&s, c, counts.get(&c.id).copied().unwrap_or(0))).collect::<Vec<_>>(),
+        "services": services.iter().map(|v| repo::service_json(&s, v)).collect::<Vec<_>>(),
+        "testimonials": x.testimonials.iter().filter(|t| t.featured != 0).map(repo::testimonial_json).collect::<Vec<_>>(),
+        "team": team.iter().map(|m| repo::member_json(&s, m)).collect::<Vec<_>>(),
+        "press": entries.iter().filter(|e| e.kind == "press" || e.kind == "award").map(repo::entry_json).collect::<Vec<_>>(),
+    });
+    ([(header::CONTENT_TYPE, "application/json; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=60")], body.to_string()).into_response()
+}
+
 async fn category_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>) -> Response {
     let s = settings(&state);
     let path = format!("{BASE}category/{slug}/");
@@ -319,8 +350,8 @@ async fn render_grid(state: &AppState, headers: HeaderMap, category: Option<repo
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
         data.insert("portfolio".into(), portfolio_json(state, &s));
-        data.insert("projects".into(), json!(projects.iter().map(|p| repo::project_json(&s, p, &x, opened.contains(&p.id))).collect::<Vec<_>>()));
-        data.insert("featured".into(), json!(projects.iter().filter(|p| p.featured != 0).map(|p| repo::project_json(&s, p, &x, opened.contains(&p.id))).collect::<Vec<_>>()));
+        data.insert("projects".into(), json!(projects.iter().map(|p| repo::project_json(&s, p, &x, !p.protected() || opened.contains(&p.id))).collect::<Vec<_>>()));
+        data.insert("featured".into(), json!(projects.iter().filter(|p| p.featured != 0).map(|p| repo::project_json(&s, p, &x, !p.protected() || opened.contains(&p.id))).collect::<Vec<_>>()));
         data.insert("categories".into(), json!(cats.iter().map(|c| { let mut j = repo::category_json(&s, c, counts.get(&c.id).copied().unwrap_or(0)); j["current"] = json!(category.as_ref().is_some_and(|k| k.id == c.id)); j }).collect::<Vec<_>>()));
         data.insert("category".into(), category.as_ref().map(|c| repo::category_json(&s, c, counts.get(&c.id).copied().unwrap_or(0))).unwrap_or(Value::Null));
         data.insert("services".into(), json!(services.iter().map(|v| repo::service_json(&s, v)).collect::<Vec<_>>()));
@@ -340,7 +371,7 @@ async fn render_grid(state: &AppState, headers: HeaderMap, category: Option<repo
     } else {
         String::new()
     };
-    let grid: String = projects.iter().map(|p| card(&s, p, &x, opened.contains(&p.id))).collect();
+    let grid: String = projects.iter().map(|p| card(&s, p, &x, !p.protected() || opened.contains(&p.id))).collect();
     let hero = if let Some(c) = &category {
         format!(r#"<header class="vf-hero vf-hero-small"><nav class="vf-crumbs"><a href="{}">{}</a></nav><h1>{}</h1>{}</header>"#,
             esc(&link(BASE)), esc(&s.title), esc(&c.name), if c.description.is_empty() { String::new() } else { format!(r#"<p class="vf-lede">{}</p>"#, esc(&c.description)) })
@@ -642,7 +673,7 @@ async fn service_page(State(state): State<AppState>, headers: HeaderMap, Path(sl
         let mut data = serde_json::Map::new();
         data.insert("portfolio".into(), portfolio_json(&state, &s));
         data.insert("service".into(), repo::service_json(&s, &v));
-        data.insert("projects".into(), json!(work.iter().map(|p| repo::project_json(&s, p, &x, false)).collect::<Vec<_>>()));
+        data.insert("projects".into(), json!(work.iter().map(|p| repo::project_json(&s, p, &x, !p.protected())).collect::<Vec<_>>()));
         return render_virtual_page_as(&state, &headers, &public(&path), &v.name, &v.summary, String::new(), (!v.image.is_empty()).then(|| v.image.clone()), false, &templates, data, &["portfolio"]).await;
     }
     let price = repo::price_label(&s, &v);
@@ -865,7 +896,7 @@ async fn member_page(State(state): State<AppState>, headers: HeaderMap, Path(slu
         let mut data = serde_json::Map::new();
         data.insert("portfolio".into(), portfolio_json(&state, &s));
         data.insert("member".into(), repo::member_json(&s, &m));
-        data.insert("projects".into(), json!(theirs.iter().map(|p| repo::project_json(&s, p, &x, false)).collect::<Vec<_>>()));
+        data.insert("projects".into(), json!(theirs.iter().map(|p| repo::project_json(&s, p, &x, !p.protected())).collect::<Vec<_>>()));
         return render_virtual_page_as(&state, &headers, &public(&path), &m.name, &m.role, String::new(), (!m.photo.is_empty()).then(|| m.photo.clone()), false, &templates, data, &["portfolio"]).await;
     }
     let body = format!(

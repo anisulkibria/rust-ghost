@@ -1,0 +1,29 @@
+{
+    "name": "limewash",
+    "description": "A quiet, tactile theme for interior design studios on Vuuut: a portfolio of before-and-after transformations, and a lead system built in — a style quiz, a multi-step project brief, free discovery calls and an exit-intent guide, all flowing into the CRM.",
+    "version": "1.0.0",
+    "engines": { "ghost": ">=5.0.0" },
+    "license": "MIT",
+    "author": { "name": "Vuuut", "email": "hello@vuuut.com", "url": "https://vuuut.com" },
+    "gpm": { "type": "theme", "categories": ["Portfolio", "Business"] },
+    "keywords": ["ghost-theme", "vuuut-theme", "interior-design", "interiors", "architecture", "portfolio", "studio", "lead-generation", "booking"],
+    "config": {
+        "posts_per_page": 9,
+        "image_sizes": { "xs": { "width": 160 }, "s": { "width": 400 }, "m": { "width": 760 }, "l": { "width": 1200 }, "xl": { "width": 1800 } },
+        "card_assets": true,
+        "custom": {
+            "palette": { "type": "select", "options": ["Clay", "Olive", "Charcoal"], "default": "Clay", "description": "The studio's accent: terracotta clay, olive green, or a darker charcoal room." },
+            "hero_heading": { "type": "text", "default": "Homes that feel like you, only calmer", "description": "The homepage headline. Words after the comma are set in italics." },
+            "hero_text": { "type": "text", "description": "A line under the headline. Empty uses the studio intro from Tools → Portfolio." },
+            "founder_note": { "type": "text", "default": "Every home we design starts with a long conversation and a short list: what you love, what isn't working, and how you want to feel when you walk through the door. Then we make it calm, make it last, and make it yours.", "description": "A short note from the founder, signed by the first person in Tools → Portfolio → Team. Empty hides it." },
+            "brief_form": { "type": "text", "default": "Project brief", "description": "Name of the form (Tools → Forms) used as the multi-step project brief." },
+            "booking_address": { "type": "text", "default": "/book/", "description": "Address of the booking pages, as set in Tools → Booking." },
+            "discovery_service": { "type": "text", "default": "free-discovery-call", "description": "Slug of your free discovery call in Tools → Booking. Empty hides the call buttons." },
+            "phone": { "type": "text", "description": "The studio phone number." },
+            "address": { "type": "text", "description": "The studio address." },
+            "studio_hours": { "type": "text", "default": "Mon–Fri 9–6 · Sat 10–2", "description": "Opening hours in one line." },
+            "show_quiz": { "type": "boolean", "default": true, "description": "Shows the style quiz on the homepage. Its result fills in the brief's style question.", "group": "homepage" },
+            "show_journal": { "type": "boolean", "default": true, "description": "Shows your latest posts on the homepage.", "group": "homepage" }
+        }
+    }
+}

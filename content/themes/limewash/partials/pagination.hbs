@@ -1,0 +1,5 @@
+<nav class="pager" aria-label="Pages">
+    {{#if prev}}<a class="btn btn-ghost btn-sm" href="{{page_url prev}}">Newer</a>{{/if}}
+    <span>Page {{page}} of {{pages}}</span>
+    {{#if next}}<a class="btn btn-ghost btn-sm" href="{{page_url next}}">Older</a>{{/if}}
+</nav>

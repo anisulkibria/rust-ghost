@@ -1,0 +1,19 @@
+{{!< default}}
+{{!-- Vuuut booking: one lawyer, their usual hours and what they handle. --}}
+{{> "booking-assets"}}
+{{#person}}
+<main id="main" class="bk-page">
+    <div class="wrap"><nav class="crumbs"><a href="{{../booking.url}}">{{../booking.title}}</a><span>/</span><a href="{{../booking.url}}#team">Lawyers</a><span>/</span><span aria-current="page">{{name}}</span></nav></div>
+    <section class="wrap profile">
+        <div class="profile-art">{{#if photo}}<img src="{{photo}}" alt="">{{else}}<i>{{initials}}</i>{{/if}}<span class="exhibit-tag">Counsel</span></div>
+        <div class="profile-copy">
+            <p class="eyebrow"><span class="sec">§</span> {{title}}</p>
+            <h1>{{name}}</h1>
+            {{#if bio}}<p class="lede">{{bio}}</p>{{/if}}
+            {{#if hours}}<div class="aside-card"><h3>{{> "icons/clock"}} Usually available</h3><dl class="hours">{{#foreach hours}}<dt>{{short}}</dt><dd>{{hours}}</dd>{{/foreach}}</dl></div>{{/if}}
+        </div>
+    </section>
+    <section class="wrap band"><header class="band-head"><div><p class="eyebrow"><span class="sec">§</span> Book with {{name}}</p><h2>Choose a <em>consultation</em></h2></div></header>
+        <div class="svc-list">{{#foreach ../services}}{{> "service-row" staff_id=../id}}{{/foreach}}</div></section>
+</main>
+{{/person}}

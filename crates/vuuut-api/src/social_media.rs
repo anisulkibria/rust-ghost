@@ -554,19 +554,19 @@ fn share_version() -> &'static str {
 
 pub fn share_router() -> axum::Router<AppState> {
     use axum::{response::IntoResponse, routing::get};
-    let asset = |body: &'static str, mime: &'static str| {
+    let asset = |body: std::borrow::Cow<'static, str>, mime: &'static str| {
         (
             [
                 (axum::http::header::CONTENT_TYPE, mime),
-                (axum::http::header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+                (axum::http::header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
             ],
             body,
         )
             .into_response()
     };
     axum::Router::new()
-        .route("/social/share/assets/{v}/share.js", get(move || async move { asset(SHARE_JS, "text/javascript; charset=utf-8") }))
-        .route("/social/share/assets/{v}/share.css", get(move || async move { asset(SHARE_CSS, "text/css; charset=utf-8") }))
+        .route("/social/share/assets/{v}/share.js", get(move || async move { asset(vuuut_core::dev_asset!(SHARE_JS, "../assets/share.js"), "text/javascript; charset=utf-8") }))
+        .route("/social/share/assets/{v}/share.css", get(move || async move { asset(vuuut_core::dev_asset!(SHARE_CSS, "../assets/share.css"), "text/css; charset=utf-8") }))
 }
 
 fn esc(s: &str) -> String {

@@ -1,0 +1,51 @@
+{{!< default}}
+{{!-- Tools → Portfolio: one project as a case study. Materials come from the
+      project's Tools field; a project in the "Before & after" category
+      leads with the transformation slider. --}}
+{{#project}}
+<main id="main" class="case" style="{{#if accent}}--accent: {{accent}};{{/if}}">
+    <header class="wrap case-head">
+        <nav class="crumbs"><a href="{{../portfolio.url}}">Work</a>{{#if primary_category}}<span>/</span><span>{{primary_category}}</span>{{/if}}</nav>
+        <h1>{{title}}</h1>
+        {{#if subtitle}}<p class="lede">{{subtitle}}</p>{{/if}}
+        <dl class="case-facts">
+            {{#if location}}<div><dt>Location</dt><dd>{{location}}</dd></div>{{/if}}
+            {{#if year}}<div><dt>Completed</dt><dd>{{year}}</dd></div>{{/if}}
+            {{#if duration}}<div><dt>Timeline</dt><dd>{{duration}}</dd></div>{{/if}}
+            {{#if categories}}<div><dt>Rooms</dt><dd>{{#foreach categories}}{{#unless @first}}, {{/unless}}{{name}}{{/foreach}}</dd></div>{{/if}}
+        </dl>
+    </header>
+    {{#if locked}}
+    <div class="wrap-text">{{{../forms.unlock}}}</div>
+    {{else}}
+    <div class="wrap case-hero">
+        <div class="case-ba" data-case-ba>{{> "before-after"}}</div>
+        {{#if feature_image}}<figure class="case-cover" data-case-cover><img src="{{feature_image}}" alt="{{title}}"></figure>{{/if}}
+    </div>
+    <div class="wrap case-grid">
+        <aside class="case-side">
+            {{#if tools}}<div class="case-box"><h2>Materials</h2>{{> "swatches"}}</div>{{/if}}
+            {{#if metrics}}<dl class="case-metrics">{{#foreach metrics}}<div><dt>{{value}}</dt><dd>{{label}}</dd></div>{{/foreach}}</dl>{{/if}}
+            {{#if credits}}<div class="case-box"><h2>Credits</h2><ul class="credits">{{#foreach credits}}<li><span>{{role}}</span><b>{{name}}</b></li>{{/foreach}}</ul></div>{{/if}}
+        </aside>
+        <div class="case-body prose">{{{body}}}</div>
+    </div>
+    {{#if gallery}}
+    <section class="wrap case-gallery" data-vf-gallery aria-label="Gallery">
+        {{#foreach gallery}}<a href="{{this}}" data-vf-zoom class="g-item"><img src="{{this}}" alt="" loading="lazy"></a>{{/foreach}}
+    </section>
+    {{/if}}
+    {{#if testimonial}}
+    <figure class="wrap-text case-quote"><blockquote>“{{testimonial.quote}}”</blockquote><figcaption>— {{testimonial.author}}{{#if testimonial.company}}, {{testimonial.company}}{{/if}}</figcaption></figure>
+    {{/if}}
+    {{/if}}
+    <section class="wrap case-cta">
+        <div><p class="eyebrow">Love this room?</p><h2>Let's make <em>yours.</em></h2><p>Tell us about your home — we'll mention you liked {{title}}.</p></div>
+        <div class="case-cta-act"><a class="btn btn-lg" href="{{@site.url}}?ref={{slug}}#brief" data-ref="{{title}}">Start your project {{> "icons/arrow"}}</a>{{#if @custom.discovery_service}}<a class="btn btn-ghost btn-lg" href="{{> "call-url"}}">Book a free call</a>{{/if}}</div>
+    </section>
+    <nav class="wrap case-pager" aria-label="More projects">
+        {{#if ../prev}}<a href="{{../prev.url}}"><small>Previous</small><b>{{../prev.title}}</b></a>{{else}}<span></span>{{/if}}
+        {{#if ../next}}<a class="next" href="{{../next.url}}"><small>Next</small><b>{{../next.title}}</b></a>{{/if}}
+    </nav>
+</main>
+{{/project}}

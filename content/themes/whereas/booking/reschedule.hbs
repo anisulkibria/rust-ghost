@@ -1,0 +1,8 @@
+{{!< default}}
+{{> "booking-assets"}}
+<main id="main" class="bk-page bk-one">
+    <div class="wrap bk-one-grid">
+        {{#service}}<aside class="bk-info"><p class="eyebrow"><span class="sec">§</span> Reschedule</p><h1>Choose a new <em>time.</em></h1><p class="lede">Plans change. Pick another day and we'll email you the new notice.</p><dl class="facts"><div><dt>Consultation</dt><dd>{{name}}</dd></div><div><dt>Length</dt><dd>{{duration}}</dd></div></dl></aside>{{/service}}
+        <section class="bk-panel"><header class="bk-panel-head"><span class="panel-mark" aria-hidden="true">§</span><div><b>Pick a new day and time</b><small>Your old time is released when you confirm</small></div></header>{{{forms.picker}}}</section>
+    </div>
+</main>

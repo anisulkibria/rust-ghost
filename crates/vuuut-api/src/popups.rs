@@ -67,19 +67,19 @@ pub fn public_router() -> Router<AppState> {
         .route("/popups/api/{id}/seen/", post(seen))
         .route(
             "/popups/api/assets/{version}/popups.js",
-            get(|| async { asset(JS, "text/javascript; charset=utf-8") }),
+            get(|| async { asset(vuuut_core::dev_asset!(JS, "../assets/popups.js"), "text/javascript; charset=utf-8") }),
         )
         .route(
             "/popups/api/assets/{version}/popups.css",
-            get(|| async { asset(CSS, "text/css; charset=utf-8") }),
+            get(|| async { asset(vuuut_core::dev_asset!(CSS, "../assets/popups.css"), "text/css; charset=utf-8") }),
         )
 }
 
-fn asset(body: &'static str, mime: &'static str) -> Response {
+fn asset(body: std::borrow::Cow<'static, str>, mime: &'static str) -> Response {
     (
         [
             (header::CONTENT_TYPE, mime),
-            (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+            (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
         ],
         body,

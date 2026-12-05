@@ -1,0 +1,5 @@
+{{!-- Page-builder block: the founder's portrait.
+     Edit: The first team member's photo and name. --}}
+{{#get "team_members" limit="1" as |lead|}}{{#foreach lead}}
+<figure class="note-portrait">{{#if @root.block.image}}<span class="arch"><img src="{{@root.block.image}}" alt="{{#if @root.block.alt}}{{@root.block.alt}}{{else}}{{name}}{{/if}}" loading="lazy"></span>{{else}}{{#if photo}}<span class="arch"><img src="{{photo}}" alt="{{name}}" loading="lazy"></span>{{/if}}{{/if}}<figcaption class="fig"><span>Fig. 02</span>{{name}} in the studio.</figcaption></figure>
+{{/foreach}}{{/get}}

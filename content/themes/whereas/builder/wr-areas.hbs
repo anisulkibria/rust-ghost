@@ -1,0 +1,16 @@
+{{!-- Page-builder block: the practice areas, numbered like a statute.
+     Edit: Each area is a Booking service category: name, description and colour; it links to its consultations. --}}
+{{#get "service_categories" limit="12" as |groups|}}
+<ol class="area-list">
+    {{#foreach groups}}{{#if count}}
+    <li class="area tint-{{tint}}">
+        <a href="{{url}}">
+            <span class="area-no">1.{{@number}}</span>
+            <span class="area-ic">{{> "area-icon"}}</span>
+            <span class="area-text"><b>{{name}}</b>{{#if description}}<span>{{description}}</span>{{/if}}</span>
+            <span class="area-go"><small>{{count}} {{#match count 1}}consultation{{else}}consultations{{/match}}</small>{{> "icons/arrow"}}</span>
+        </a>
+    </li>
+    {{/if}}{{/foreach}}
+</ol>
+{{/get}}

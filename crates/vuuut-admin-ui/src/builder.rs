@@ -342,6 +342,160 @@ fn layout_title(theme: &str, file: &str) -> String {
     if rest.is_empty() { capitalise(&words(theme)) } else { format!("{} {}", capitalise(&words(theme)), words(rest)) }
 }
 
+/// The active theme's page-builder blocks (`builder/NAME.hbs`) for the Theme
+/// block widget: a one-line description from the template's opening comment,
+/// and the widget fields the template actually reads, so the panel shows a
+/// photo field only on a block that uses it.
+async fn theme_blocks(state: &AppState) -> serde_json::Map<String, serde_json::Value> {
+    let mut out = serde_json::Map::new();
+    let active = state.settings.get_str("active_theme").unwrap_or_default();
+    // every installed theme's blocks, the active theme's first: a layout made
+    // for another theme still lists, picks and draws its blocks (the server
+    // draws them with the theme that owns them)
+    let mut themes: Vec<String> = std::fs::read_dir(state.config.themes_dir())
+        .map(|d| d.flatten().map(|e| e.file_name().to_string_lossy().to_string()).filter(|n| safe_name(n) && n != &active).collect())
+        .unwrap_or_default();
+    themes.sort();
+    if safe_name(&active) {
+        themes.insert(0, active.clone());
+    }
+    let mut names: Vec<(String, std::path::PathBuf, String)> = Vec::new();
+    for theme in &themes {
+        let Ok(files) = std::fs::read_dir(state.config.themes_dir().join(theme).join("builder")) else { continue };
+        let mut own: Vec<(String, std::path::PathBuf, String)> = files
+            .flatten()
+            .filter_map(|f| {
+                let n = f.file_name().to_string_lossy().to_string();
+                let stem = n.strip_suffix(".hbs")?.to_string();
+                (safe_name(&n) && !stem.is_empty()).then(|| (stem, f.path(), theme.clone()))
+            })
+            .filter(|(stem, _, _)| !names.iter().any(|(n, _, _)| n == stem))
+            .collect();
+        own.sort();
+        names.extend(own);
+    }
+    for (name, path, theme) in names {
+        let src = std::fs::read_to_string(&path).unwrap_or_default();
+        let uses = |k: &str| src.contains(&format!("@root.block.{k}"));
+        let main_photo = src.match_indices("@root.block.image").any(|(i, m)| !src[i + m.len()..].starts_with('_'));
+        let mut fields: Vec<&str> = Vec::new();
+        if main_photo { fields.push("image"); }
+        if uses("image_2") { fields.push("image_2"); }
+        if uses("image_3") { fields.push("image_3"); }
+        if !fields.is_empty() { fields.push("alt"); }
+        let about = src
+            .trim_start()
+            .strip_prefix("{{!--")
+            .and_then(|c| c.split("--}}").next())
+            .map(|c| c.trim().trim_start_matches("Page-builder block:").trim())
+            .and_then(|c| c.split(['\n', '(']).next())
+            .map(|c| c.trim().trim_end_matches('.').to_string())
+            .unwrap_or_default();
+        // what it picks from: its first `{{#get}}` of a resource with a picker,
+        // or the one its opening comment names on a `Pick:` line
+        let mut of = String::new();
+        let mut default = String::new();
+        let named: Option<String> = src.split("--}}").next().and_then(|c| c.lines().find_map(|l| l.trim().strip_prefix("Pick:").map(|r| r.trim().to_string())));
+        for (i, _) in src.match_indices("{{#get \"") {
+            let tag = src[i..].split("}}").next().unwrap_or("");
+            let res: String = tag[8..].chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+            if named.as_deref().is_some_and(|n| n != res) {
+                continue;
+            }
+            if let Some((label, _)) = block_source(&res) {
+                if theme_items(state, &res).await.is_some() {
+                    let noun = label.rsplit(" → ").next().unwrap_or(label).to_lowercase();
+                    default = default_choice(tag, &noun);
+                    of = res;
+                    break;
+                }
+            }
+        }
+        // the template's own pointer to the field that holds its content
+        let edit: Vec<String> = src.trim_start().strip_prefix("{{!--").and_then(|c| c.split("--}}").next()).map(|c| c.lines().filter_map(|l| l.trim().strip_prefix("Edit:").map(|e| e.trim().to_string())).collect()).unwrap_or_default();
+        // where its content is edited: every `{{#get "resource"}}` it reads
+        let mut sources: Vec<serde_json::Value> = Vec::new();
+        for (i, _) in src.match_indices("#get \"") {
+            let res: String = src[i + 6..].chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+            if let Some((label, url)) = block_source(&res) {
+                let v = serde_json::json!([label, url]);
+                if !sources.contains(&v) {
+                    sources.push(v);
+                }
+            }
+        }
+        out.insert(name, serde_json::json!({"about": about, "fields": fields, "sources": sources, "of": of, "default": default, "edit": edit.join(" "), "theme": theme, "active": theme == active}));
+    }
+    out
+}
+
+/// Items a Theme block can pick from, as (id, label), for the `{{#get}}`
+/// resources the builder knows; `None` for anything else.
+async fn theme_items(state: &AppState, resource: &str) -> Option<Vec<(String, String)>> {
+    use vuuut_db::repos::{booking, portfolio};
+    let db = &state.db;
+    Some(match resource {
+        "projects" => portfolio::projects(db, &portfolio::ProjectQuery { listed: true, limit: 1000, ..Default::default() }).await.0.into_iter().map(|p| (p.id, p.title)).collect(),
+        "project_categories" => portfolio::categories(db).await.into_iter().map(|c| (c.id, c.name)).collect(),
+        "portfolio_services" => portfolio::services(db, true).await.into_iter().map(|v| (v.id, v.name)).collect(),
+        "team_members" => portfolio::team(db, true).await.into_iter().map(|m| (m.id, if m.role.is_empty() { m.name } else { format!("{} — {}", m.name, m.role) })).collect(),
+        "testimonials" => portfolio::testimonials(db).await.into_iter().map(|t| (t.id, t.author)).collect(),
+        "clients" => portfolio::clients(db).await.into_iter().map(|c| (c.id, c.name)).collect(),
+        "services" => booking::services(db, true).await.into_iter().map(|v| (v.id, v.name)).collect(),
+        "booking_staff" => booking::staff(db, true).await.into_iter().map(|p| (p.id, if p.title.is_empty() { p.name } else { format!("{} — {}", p.name, p.title) })).collect(),
+        "service_categories" => booking::categories(db).await.into_iter().map(|c| (c.id, c.name)).collect(),
+        _ => return None,
+    })
+}
+
+/// What a `{{#get}}` call shows when nothing is picked, in words, from its
+/// own `filter` and `limit` (e.g. `featured:true` + `4` → "the first 4
+/// featured").
+fn default_choice(tag: &str, noun: &str) -> String {
+    let attr = |k: &str| tag.split(&format!("{k}=\"")).nth(1).and_then(|r| r.split('"').next()).unwrap_or("").to_string();
+    let limit = attr("limit");
+    let filter = attr("filter");
+    let mut words = match limit.as_str() {
+        "" | "all" => format!("every {noun}"),
+        "1" => format!("the first {}", noun.trim_end_matches('s')),
+        n => format!("the first {n} {noun}"),
+    };
+    if filter.contains("featured:true") {
+        words = words.replacen(noun.trim_end_matches('s'), &format!("featured {}", noun.trim_end_matches('s')), 1);
+    }
+    if !attr("order").is_empty() {
+        words.push_str(&format!(", {} first", attr("order")));
+    }
+    words
+}
+
+/// The admin screen where a `{{#get}}` resource's content is edited.
+fn block_source(resource: &str) -> Option<(&'static str, &'static str)> {
+    Some(match resource {
+        "projects" => ("Portfolio → Projects", "/ghost/portfolio/projects/"),
+        "project_categories" => ("Portfolio → Disciplines", "/ghost/portfolio/disciplines/"),
+        "portfolio_services" => ("Portfolio → Services", "/ghost/portfolio/services/"),
+        "team_members" => ("Portfolio → Team", "/ghost/portfolio/team/"),
+        "testimonials" => ("Portfolio → Testimonials", "/ghost/portfolio/testimonials/"),
+        "clients" => ("Portfolio → Clients", "/ghost/portfolio/clients/"),
+        "resume" | "skills" => ("Portfolio → Résumé", "/ghost/portfolio/resume/"),
+        "services" | "service_categories" => ("Booking → Services", "/ghost/booking/services/"),
+        "booking_staff" => ("Booking → Staff", "/ghost/booking/staff/"),
+        "products" => ("Shop → Products", "/ghost/ecom/products/"),
+        "collections" => ("Shop → Collections", "/ghost/ecom/collections/"),
+        "forms" => ("Forms", "/ghost/forms/"),
+        "posts" => ("Posts", "/ghost/posts/"),
+        "pages" => ("Pages", "/ghost/pages/"),
+        "tags" => ("Tags", "/ghost/tags/"),
+        "users" | "authors" => ("Staff", "/ghost/staff/"),
+        "listing_categories" | "listing_places" => ("Directories", "/ghost/directories/"),
+        "event_calendars" => ("Events", "/ghost/events/"),
+        "podcasts" | "podcast_people" => ("Podcast", "/ghost/podcast/"),
+        "tiers" => ("Memberships", "/ghost/memberships/"),
+        _ => return None,
+    })
+}
+
 /// Every layout file in every installed theme's `builder/` folder, the
 /// active theme first.
 fn theme_layouts(state: &AppState) -> Vec<ThemeLayout> {
@@ -1180,6 +1334,7 @@ async fn boot_common(state: &AppState, canvas_uuid: Option<String>) -> serde_jso
         "toolUrl": BASE,
         "layoutLimits": {"bytes": rules::spec::MAX_BYTES, "uploadBytes": elementor::MAX_UPLOAD_BYTES, "sections": rules::spec::MAX_SECTIONS, "companionBytes": elementor::MAX_COMPANION_BYTES, "kitSettingsBytes": elementor::MAX_KIT_SETTINGS_BYTES, "linkedBytes": elementor::MAX_LINKED_BYTES, "linkedFiles": elementor::MAX_LINKED_FILES},
         "upload": "/ghost/api/admin/images/upload/",
+        "themeBlocks": theme_blocks(state).await,
     })
 }
 
@@ -1311,6 +1466,16 @@ async fn catalogue(state: &AppState, query: CatalogueQuery) -> Response {
     let selected = query.selected.map(|ids| ids.split(',').filter(|id| valid_id(id))
         .take(rules::spec::MAX_CATALOGUE_ITEMS).map(String::from).collect::<Vec<_>>());
 
+    if let Some(all) = theme_items(state, &query.kind).await {
+        // a Theme block's resource: small lists, so search and page in memory
+        let items: Vec<(String, String)> = match selected.as_deref() {
+            Some(ids) => ids.iter().filter_map(|id| all.iter().find(|(i, _)| i == id).cloned()).collect(),
+            None => all.into_iter().filter(|(_, label)| terms.iter().all(|t| label.to_lowercase().contains(t.as_str()))).collect(),
+        };
+        let total = items.len() as i64;
+        let page: Vec<_> = if selected.is_some() { items } else { items.into_iter().skip(offset as usize).take(PAGE_SIZE as usize).collect() };
+        return axum::Json(serde_json::json!({"items": page, "next": (selected.is_none() && offset.saturating_add(PAGE_SIZE) < total).then(|| offset + PAGE_SIZE), "pageSize": PAGE_SIZE})).into_response();
+    }
     let result = match (query.kind.as_str(), selected.as_deref()) {
         ("products", Some(ids)) => {
             let rows = ecom::products_by_ids(&state.db, ids).await.into_iter().filter(ecom::Product::is_active);

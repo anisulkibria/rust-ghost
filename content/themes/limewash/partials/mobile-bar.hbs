@@ -1,0 +1,4 @@
+<nav class="mbar" aria-label="Quick actions">
+    {{#if @custom.discovery_service}}<a class="mbar-call" href="{{> "call-url"}}">{{> "icons/video"}}<span>Free call</span></a>{{else}}{{#if @custom.phone}}<a class="mbar-call" href="tel:{{@custom.phone}}">{{> "icons/phone"}}<span>Call</span></a>{{/if}}{{/if}}
+    <a class="mbar-brief" href="{{@site.url}}#brief">{{> "icons/doc"}}<span>Start your project</span></a>
+</nav>

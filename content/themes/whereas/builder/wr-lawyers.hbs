@@ -1,0 +1,14 @@
+{{!-- Page-builder block: the lawyers, each linking to their availability.
+     Edit: Booking → Staff: photo, name and title. --}}
+{{#get "booking_staff" limit="12" as |team|}}
+<div class="lawyer-grid">
+    {{#foreach team}}
+    <article class="lawyer">
+        <a class="lawyer-photo" href="{{url}}">{{#if photo}}<img src="{{photo}}" alt="" loading="lazy">{{else}}<i>{{initials}}</i>{{/if}}<span class="lawyer-no">{{@number}}</span></a>
+        <h3><a href="{{url}}">{{name}}</a></h3>
+        <p class="lawyer-title">{{title}}</p>
+        <a class="lawyer-book" href="{{url}}">See availability {{> "icons/arrow"}}</a>
+    </article>
+    {{/foreach}}
+</div>
+{{/get}}

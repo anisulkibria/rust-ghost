@@ -1,0 +1,20 @@
+{{!-- Page-builder block: the hero's booking bar: consultations by practice area, and the lawyer.
+     Edit: Consultations and fees from Booking → Services, grouped by category; lawyers from Booking → Staff. --}}
+{{#get "service_categories" limit="12" as |groups|}}
+<form class="qb" action="{{> "book-url"}}" method="get" data-quick-book aria-label="Book a consultation">
+    <label class="qb-f">
+        <span class="qb-l">What's it about?</span>
+        <select name="service" data-qb-service>
+            {{#foreach groups}}{{#if count}}<optgroup label="{{name}}">{{#foreach services}}<option value="{{book_url}}">{{name}}{{#if free}} · Free{{else}} · {{price_label}}{{/if}}</option>{{/foreach}}</optgroup>{{/if}}{{/foreach}}
+        </select>
+    </label>
+    <label class="qb-f">
+        <span class="qb-l">With</span>
+        <select name="staff" data-qb-staff>
+            <option value="">The right lawyer</option>
+            {{#get "booking_staff" limit="all" as |team|}}{{#foreach team}}<option value="{{id}}" data-services="{{#foreach services}}{{url}} {{/foreach}}">{{name}}</option>{{/foreach}}{{/get}}
+        </select>
+    </label>
+    <button class="btn btn-lg qb-go" type="submit"><span>Book</span>{{> "icons/arrow"}}</button>
+</form>
+{{/get}}

@@ -1,0 +1,14 @@
+{{!-- Page-builder block: “What brings you in?” — one card per treatment category.
+     Edit: Each card is a Booking service category: name, description and colour; the count is its services. --}}
+{{#get "service_categories" limit="8" as |groups|}}
+<div class="reason-grid">
+    {{#foreach groups}}{{#if count}}
+    <a class="reason tint-{{tint}}" href="{{url}}">
+        <span class="reason-ic">{{#match tint "red"}}{{> "icons/alert"}}{{else match tint "amber"}}{{> "icons/child"}}{{else match tint "pink"}}{{> "icons/sparkle"}}{{else match tint "purple"}}{{> "icons/video"}}{{else}}{{> "icons/tooth"}}{{/match}}</span>
+        <b>{{name}}</b>
+        {{#if description}}<span class="reason-d">{{description}}</span>{{/if}}
+        <span class="reason-go">{{count}} {{#match count 1}}option{{else}}options{{/match}} {{> "icons/arrow"}}</span>
+    </a>
+    {{/if}}{{/foreach}}
+</div>
+{{/get}}

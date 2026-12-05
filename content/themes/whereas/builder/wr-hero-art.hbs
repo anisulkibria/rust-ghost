@@ -1,0 +1,34 @@
+{{!-- Page-builder block: the hero exhibit: lead lawyer's photo (or the hero image), the firm seal, next defense slot and the lawyers' faces.
+     Pick: booking_staff
+     Edit: Photo = Design → Theme → Hero image (or the Photo field here), else the first lawyer in Booking → Staff; faces = the first five lawyers; the urgent card books the theme's Urgent service. --}}
+<div class="hero-art">
+    {{#if @root.block.image}}
+    <figure class="exhibit"><img src="{{@root.block.image}}" alt="{{@root.block.alt}}" fetchpriority="high"><span class="exhibit-tag">Exhibit A</span></figure>
+    {{else}}{{#if @custom.hero_image}}
+    <figure class="exhibit"><img src="{{img_url @custom.hero_image size="l"}}" alt="" fetchpriority="high"><span class="exhibit-tag">Exhibit A</span></figure>
+    {{else}}
+    {{#get "booking_staff" limit="1" as |lead|}}{{#foreach lead limit="1"}}
+    <figure class="exhibit">{{#if photo}}<img src="{{photo}}" alt="" fetchpriority="high">{{/if}}<span class="exhibit-tag">Exhibit A</span><figcaption><b>{{name}}</b><span>{{title}}</span></figcaption></figure>
+    {{/foreach}}{{/get}}
+    {{/if}}{{/if}}
+
+    <a class="seal" href="#firm" aria-label="About the firm">
+        <svg viewBox="0 0 160 160" aria-hidden="true"><defs><path id="wr-ring" d="M80 80m-58 0a58 58 0 1 1 116 0a58 58 0 1 1-116 0"/></defs><circle cx="80" cy="80" r="76" class="seal-ring"/><circle cx="80" cy="80" r="44" class="seal-ring"/><text><textPath href="#wr-ring" textLength="362">{{@site.title}} ✦ {{#if @custom.founded}}EST. {{@custom.founded}} ✦ {{/if}}COUNSEL AT LAW ✦</textPath></text></svg>
+        <span class="seal-core">§</span>
+    </a>
+
+    {{#if @custom.urgent_service}}
+    <a class="float-card float-urgent" href="{{> "book-url"}}{{@custom.urgent_service}}/" data-next-slot="{{> "book-url"}}{{@custom.urgent_service}}/">
+        <span class="float-ic"><span class="ping" aria-hidden="true"></span>{{> "icons/alert"}}</span>
+        <span><small>Arrested? Next defense lawyer</small><b data-slot-label>See today&rsquo;s times</b></span>
+        <span class="float-go" aria-hidden="true">{{> "icons/arrow"}}</span>
+    </a>
+    {{/if}}
+
+    {{#get "booking_staff" limit="5" as |team|}}
+    <a class="float-card float-team" href="#lawyers">
+        <span class="faces">{{#foreach team}}{{#if photo}}<img src="{{photo}}" alt="">{{else}}<i>{{initials}}</i>{{/if}}{{/foreach}}</span>
+        <span><small>Choose who you see</small><b>Our lawyers</b></span>
+    </a>
+    {{/get}}
+</div>

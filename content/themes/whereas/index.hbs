@@ -1,0 +1,10 @@
+{{!< default}}
+<main id="main" class="listing">
+    <header class="wrap list-head">
+        <p class="eyebrow">Notes</p>
+        <h1>Plain answers to <em>legal questions.</em></h1>
+        {{#if @site.description}}<p class="lede">{{@site.description}}</p>{{/if}}
+    </header>
+    <div class="wrap post-grid">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+    <div class="wrap">{{pagination}}</div>
+</main>

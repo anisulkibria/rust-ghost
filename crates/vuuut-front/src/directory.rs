@@ -60,7 +60,7 @@ pub fn router() -> Router<AppState> {
         .route("/directory/", get(index))
         .route("/directory", get(|| async { Redirect::permanent(&link(BASE)) }))
         .route("/directory/assets/{v}/directory.css", get(|| async {
-            ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=31536000, immutable")], CSS).into_response()
+            ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(CSS, "../assets/directory.css")).into_response()
         }))
         .route("/directory/submit/", get(submit_page).post(submit))
         .route("/directory/category/{slug}/", get(category))

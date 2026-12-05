@@ -1,0 +1,5 @@
+<nav class="mbar" aria-label="Quick actions">
+    {{#if @custom.phone}}<a class="mbar-call" href="tel:{{@custom.phone}}">{{> "icons/phone"}}<span>Call</span></a>{{/if}}
+    {{#if @custom.urgent_service}}<a class="mbar-urgent" href="{{#if @custom.urgent_phone}}tel:{{@custom.urgent_phone}}{{else}}{{> "book-url"}}{{@custom.urgent_service}}/{{/if}}">{{> "icons/alert"}}<span>Arrested</span></a>{{/if}}
+    <a class="mbar-book" href="{{> "book-url"}}">{{> "icons/calendar"}}<span>Consultation</span></a>
+</nav>

@@ -1,0 +1,14 @@
+{{!-- Page-builder block: the services as commissions with fees.
+     Edit: Each service's name, summary and fee (Price label and Price note). --}}
+{{#get "portfolio_services" limit="6" as |services|}}{{#if services}}
+        <ol class="commissions">
+            {{#foreach services}}
+            <li><a href="{{url}}">
+                <span class="cm-no" aria-hidden="true"></span>
+                <span class="cm-name">{{name}}</span>
+                <span class="cm-sum">{{summary}}</span>
+                <span class="cm-fee">{{#if price_label}}{{price_label}}{{#if price_note}}<small>{{price_note}}</small>{{/if}}{{else}}On request{{/if}}</span>
+            </a></li>
+            {{/foreach}}
+        </ol>
+{{/if}}{{/get}}

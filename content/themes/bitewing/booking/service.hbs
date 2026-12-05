@@ -1,0 +1,54 @@
+{{!< default}}
+{{!-- Vuuut booking: one service and its booking form. `forms.booking` is the
+      picker and form Vuuut renders and checks; Bitewing only restyles it. --}}
+{{> "booking-assets"}}
+{{#service}}
+<main id="main" class="bk-page bk-one tint-{{tint}}">
+    <div class="wrap">
+        <nav class="crumbs"><a href="{{../booking.url}}">{{../booking.title}}</a><span>/</span>{{#if category}}<a href="{{../booking.url}}#{{category.slug}}">{{category.name}}</a><span>/</span>{{/if}}<span aria-current="page">{{name}}</span></nav>
+        {{#if ../flash}}<p class="flash flash-err" role="alert">{{../flash.message}}</p>{{/if}}
+    </div>
+    <div class="wrap bk-one-grid">
+        <aside class="bk-info">
+            {{#if feature_image}}<div class="bk-art"><img src="{{feature_image}}" alt=""></div>{{/if}}
+            <p class="eyebrow">{{#if category}}{{category.name}}{{else}}Appointment{{/if}}</p>
+            <h1>{{name}}</h1>
+            {{#if summary}}<p class="lede">{{summary}}</p>{{/if}}
+            {{#match tint "red"}}
+            <div class="triage triage-big">{{> "icons/alert"}}<div><b>Go to the ER instead if…</b><p>swelling is spreading to your eye or neck, you struggle to breathe or swallow, or you have a high fever with a swollen face.</p>{{#if @custom.phone}}<p>Not sure? <a href="tel:{{@custom.phone}}">Call {{@custom.phone}}</a> — we'll tell you honestly.</p>{{/if}}</div></div>
+            {{/match}}
+            <ul class="facts">
+                <li>{{> "icons/clock"}}<span><small>Length</small><b>{{duration}}</b></span></li>
+                <li>{{> "icons/card"}}<span><small>{{#if free}}Price{{else}}Self-pay price{{/if}}</small><b>{{#if free}}Free{{else}}{{price_label}}{{/if}}</b></span></li>
+                <li>{{#match location_type "video"}}{{> "icons/video"}}{{else}}{{> "icons/pin"}}{{/match}}<span><small>{{location_label}}</small><b>{{where}}</b></span></li>
+                <li>{{> "icons/shield"}}<span><small>Insurance</small><b>{{#if free}}Not needed{{else}}We bill your plan{{/if}}</b></span></li>
+            </ul>
+            {{#if staff}}<div class="with"><span class="faces">{{#foreach staff}}{{#if photo}}<img src="{{photo}}" alt="">{{else}}<i>{{initials}}</i>{{/if}}{{/foreach}}</span><span>With {{#foreach staff}}{{#unless @first}}{{#if @last}} or {{else}}, {{/if}}{{/unless}}<a href="{{url}}">{{name}}</a>{{/foreach}}</span></div>{{/if}}
+        </aside>
+        <section class="bk-panel" aria-label="Book {{name}}">
+            <header class="bk-panel-head">
+                <span class="panel-tooth" aria-hidden="true">{{> "icons/tooth"}}</span>
+                <div><b>Book {{name}}</b><small>{{#if approval}}We'll confirm your request by email{{else}}Instant confirmation · free to reschedule{{/if}}</small></div>
+            </header>
+            {{{../forms.booking}}}
+            <p class="panel-safe">{{> "icons/shield"}} Your details go only to the practice. We never share them.</p>
+        </section>
+        <div class="bk-more">
+            <div class="prose">{{{description}}}</div>
+            <div class="bring">
+                <h2>{{> "icons/check"}} Before you come</h2>
+                <ul>
+                    <li>Your insurance card and a photo ID</li>
+                    <li>A list of any medicines you take</li>
+                    <li>Arrive five minutes early — forms are sent by email</li>
+                    <li>Nervous? Say so in the notes. We'll slow everything down.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    {{#if ../related}}
+    <section class="wrap band"><header class="band-head"><div><p class="eyebrow">Also in {{#if category}}{{category.name}}{{else}}this category{{/if}}</p><h2>Other <em>appointments</em></h2></div></header>
+        <div class="svc-list">{{#foreach ../related}}{{> "service-row"}}{{/foreach}}</div></section>
+    {{/if}}
+</main>
+{{/service}}

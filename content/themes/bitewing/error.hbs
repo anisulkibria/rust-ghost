@@ -1,0 +1,8 @@
+{{!< default}}
+<main id="main" class="error-page wrap-text">
+    <span class="closing-tooth" aria-hidden="true">{{> "icons/tooth"}}</span>
+    <p class="eyebrow">{{statusCode}}</p>
+    <h1>{{#match statusCode 404}}This page has gone <em>missing</em>{{else}}Something went <em>wrong</em>{{/match}}</h1>
+    <p class="lede">{{#match statusCode 404}}Like a lost filling — annoying, but easy to fix.{{else}}{{message}}{{/match}}</p>
+    <div class="hero-cta"><a class="btn" href="{{@site.url}}">Go home</a><a class="btn btn-ghost" href="{{> "book-url"}}">Book a visit</a></div>
+</main>

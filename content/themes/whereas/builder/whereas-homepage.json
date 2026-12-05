@@ -1,0 +1,1381 @@
+{
+ "v": 2,
+ "page": {},
+ "sections": [
+  {
+   "s": {
+    "layout": "boxed",
+    "width": 1280,
+    "stack": "tablet",
+    "pt": 0,
+    "pb": 0,
+    "class": "vbx-design-sec"
+   },
+   "cols": [
+    {
+     "s": {},
+     "items": [
+      {
+       "t": "html",
+       "s": {
+        "code": "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\"><link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin><link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&display=swap\"><style>/* Whereas: theme stylesheet */\n/* Whereas — a considered, editorial theme for law firms on Vuuut.\n   Ivory paper, near-black ink, one oxblood accent and the furniture of a\n   well-kept brief: pleading lines, § marks, captions and exhibit tags.\n   Libre Caslon for the voice, Schibsted Grotesk to read, Plex Mono to cite. *//* ------------------------------------------------------------------ tokens */:root{\n    --paper: #f2ede2;\n    --paper-2: #e8e0cf;\n    --sheet: #fbf8f1;\n    --ink: #17140f;\n    --ink-2: #3b342b;\n    --muted: #6d6456;\n    --line: rgba(23, 20, 15, .13);\n    --line-2: rgba(23, 20, 15, .24);\n\n    --brand: #6e1f1d;\n    --brand-deep: #3c100f;\n    --brand-soft: #f1e2dc;\n    --brass: #a98448;\n    --brass-soft: #efe4cf;\n    --rule: #b5473d;\n    --night: #15161a;\n    --night-2: #1f2026;\n\n    --t-pink: #b2566a; --t-green: #3f7553; --t-blue: #2f5683; --t-amber: #a3731d; --t-teal: #2f7472; --t-red: #b8352b; --t-purple: #5f4b97; --t-slate: #5d656f;\n\n    --serif: \"Caslon Display\", \"Libre Caslon Display\", \"Big Caslon\", Georgia, serif;\n    --sans: \"Schibsted Grotesk\", ui-sans-serif, -apple-system, \"Segoe UI\", sans-serif;\n    --mono: \"Plex Mono\", ui-monospace, \"SF Mono\", Menlo, monospace;\n\n    --r: 6px;\n    --r-l: 10px;\n    --shadow: 0 1px 1px rgba(23, 20, 15, .05), 0 12px 32px -18px rgba(23, 20, 15, .35);\n    --shadow-l: 0 2px 4px rgba(23, 20, 15, .05), 0 36px 70px -32px rgba(23, 20, 15, .5);\n    --wrap: 1240px;\n    --ease: cubic-bezier(.2, .8, .2, 1);\n\n    --vk-accent: var(--brand);\n    --vk-radius: var(--r);\n}\n.vb-page [data-palette=\"navy\"]{ --brand: #1d2f52; --brand-deep: #0e1830; --brand-soft: #dfe5ef; --rule: #3c5d96; }\n.vb-page [data-palette=\"forest\"]{ --brand: #24432f; --brand-deep: #112619; --brand-soft: #dde8df; --rule: #4f7a5b; }\n\n/* -------------------------------------------------------------------- base */*, *::before, *::after{ box-sizing: border-box; }\nhtml{ -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 96px; }\nbody{ margin: 0; background: var(--paper); color: var(--ink); font: 400 16.5px/1.65 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; font-feature-settings: \"ss01\"; }\nbody::before{ /* paper fibre */\n    content: \"\"; position: fixed; inset: 0; pointer-events: none; z-index: 100; opacity: .4; mix-blend-mode: multiply;\n    background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .22 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\");\n}\n.vb-page img{ max-width: 100%; display: block; }\n.vb-page a{ color: inherit; }\n.vb-page h1, .vb-page h2, .vb-page h3, .vb-page h4{ font-family: var(--serif); font-weight: 400; letter-spacing: -.012em; line-height: 1.06; margin: 0; text-wrap: balance; }\n.vb-page h1 em, .vb-page h2 em, .vb-page h3 em{ font-style: italic; color: var(--brand); letter-spacing: -.02em; }\n.vb-page p{ margin: 0; }\n.vb-page :focus-visible{ outline: 2px solid var(--brand); outline-offset: 3px; }\n.vb-page .ic{ flex: none; }\n.vb-page .skip{ position: absolute; left: -999px; top: 8px; z-index: 200; background: var(--ink); color: #fff; padding: 10px 16px; }\n.vb-page .skip:focus{ left: 12px; }\n.vb-page .wrap{ width: min(100% - 48px, var(--wrap)); margin-inline: auto; }\n.vb-page .wrap-text{ width: min(100% - 48px, 740px); margin-inline: auto; }\n.vb-page .muted{ color: var(--muted); }\n.vb-page .eyebrow{ display: inline-flex; align-items: baseline; gap: 10px; margin-bottom: 18px; font: 500 12px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); text-decoration: none; }\n.vb-page .sec{ font: italic 400 19px/1 var(--serif); letter-spacing: 0; text-transform: none; color: var(--brand); }\n.vb-page .eyebrow-light, .vb-page .eyebrow-light .sec{ color: rgba(251, 248, 241, .7); }\n.vb-page .lede{ font-size: clamp(17.5px, 1.4vw, 19.5px); color: var(--ink-2); line-height: 1.6; max-width: 58ch; margin-top: 18px; }\n.vb-page .reveal{ animation: rise .9s var(--ease) both; animation-delay: calc(var(--d, 0) * 90ms + 60ms); }\n@keyframes rise{ from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }\n\n/* ----------------------------------------------------------------- buttons */.vb-page .btn{\n    --b: var(--ink); --t: var(--sheet);\n    display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 22px;\n    border: 0; border-radius: 2px; background: var(--b); color: var(--t); cursor: pointer;\n    font: 600 15px/1 var(--sans); letter-spacing: .01em; text-decoration: none; white-space: nowrap;\n    transition: background .25s, color .25s, box-shadow .25s, transform .25s var(--ease);\n}\n.vb-page .btn .ic{ width: 18px; height: 18px; transition: transform .25s var(--ease); }\n.vb-page .btn:hover{ --b: var(--brand); }\n.vb-page .btn:hover .ic:last-child{ transform: translateX(3px); }\n.vb-page .btn-sm{ min-height: 40px; padding: 0 16px; font-size: 14px; }\n.vb-page .btn-lg{ min-height: 56px; padding: 0 28px; font-size: 16px; }\n.vb-page .btn-block{ width: 100%; }\n.vb-page .btn-ghost{ background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-2); }\n.vb-page .btn-ghost:hover{ background: transparent; color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }\n.vb-page .btn-light{ --b: var(--sheet); --t: var(--ink); }\n.vb-page .btn-light:hover{ --b: var(--brass-soft); --t: var(--ink); }\n\n/* ------------------------------------------------------------------ topbar */.vb-page .topbar{ background: var(--night); color: rgba(251, 248, 241, .78); font: 400 12.5px/1 var(--mono); letter-spacing: .02em; }\n.vb-page .topbar-in{ display: flex; align-items: center; gap: 24px; min-height: 38px; }\n.vb-page .tb-spacer{ flex: 1; }\n.vb-page .tb-item, .vb-page .tb-link{ display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }\n.vb-page .tb-item .ic, .vb-page .tb-link .ic{ width: 15px; height: 15px; opacity: .75; }\n.vb-page .tb-link:hover span{ text-decoration: underline; text-underline-offset: 3px; }\n.vb-page .tb-urgent{ color: #f3b9a6; } .vb-page .tb-urgent .ic{ opacity: 1; }\n.vb-page .tb-phone{ color: #fff; }\n.vb-page .open-now{ display: inline-flex; align-items: center; gap: 8px; }\n.vb-page .open-now i{ width: 7px; height: 7px; border-radius: 50%; background: #8c8f92; }\n.vb-page .open-now.is-open i{ background: #7fd3a0; box-shadow: 0 0 0 3px rgba(127, 211, 160, .18); }\n.vb-page .open-now.is-closed i{ background: #e99b85; }\n\n/* ------------------------------------------------------------------ header */.vb-page .hd{ position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: blur(12px) saturate(1.3); -webkit-backdrop-filter: blur(12px) saturate(1.3); border-bottom: 1px solid var(--line); }\n.vb-page .hd-in{ display: flex; align-items: center; gap: 30px; min-height: 76px; }\n.vb-page .brand{ display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font: 400 25px/1 var(--serif); letter-spacing: -.01em; }\n.vb-page .brand img{ max-height: 44px; width: auto; }\n.vb-page .brand-mark{ width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--ink); border-radius: 50%; font: italic 400 22px/1 var(--serif); color: var(--brand); box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--line-2); }\n.vb-page .brand-light{ color: var(--sheet); }\n.vb-page .brand-light .brand-mark{ border-color: rgba(251, 248, 241, .6); color: var(--brass); box-shadow: inset 0 0 0 3px var(--night), inset 0 0 0 4px rgba(251, 248, 241, .2); }\n.vb-page .hd-nav{ display: flex; align-items: center; gap: 2px; margin-left: auto; }\n.vb-page .hd-nav ul{ display: contents; list-style: none; }\n.vb-page .hd-nav li{ display: contents; }\n.vb-page .hd-nav a{ position: relative; padding: 10px 13px; text-decoration: none; font-size: 15px; font-weight: 500; color: var(--ink-2); }\n.vb-page .hd-nav a::after{ content: \"\"; position: absolute; left: 13px; right: 13px; bottom: 4px; height: 1px; background: var(--brand); transform: scaleX(0); transform-origin: left; transition: transform .3s var(--ease); }\n.vb-page .hd-nav a:hover{ color: var(--ink); }\n.vb-page .hd-nav a:hover::after{ transform: scaleX(1); }\n.vb-page .hd-act{ display: flex; align-items: center; gap: 10px; }\n.vb-page .ib{ width: 44px; height: 44px; display: none; place-items: center; border: 1px solid var(--line-2); border-radius: 50%; background: var(--sheet); color: var(--ink); cursor: pointer; }\n\n/* -------------------------------------------------------------------- hero */.vb-page .hero{ position: relative; isolation: isolate; padding: clamp(30px, 3.6vw, 54px) 0 0; overflow: hidden; }\n.vb-page .hero::before{ content: \"\"; position: absolute; inset: 0; z-index: -1; pointer-events: none;\n    background: radial-gradient(40% 70% at 84% 30%, color-mix(in srgb, var(--brass-soft) 95%, transparent), transparent 72%), radial-gradient(40% 50% at 0% 100%, color-mix(in srgb, var(--brand-soft) 80%, transparent), transparent 70%),\n        repeating-linear-gradient(90deg, transparent 0 119px, color-mix(in srgb, var(--ink) 5%, transparent) 119px 120px);\n    -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }\n.vb-page .hero-grid{ display: grid; grid-template-columns: minmax(0, 1.34fr) minmax(0, .66fr); gap: clamp(28px, 4vw, 64px); align-items: center; }\n.vb-page .hero-grid > *{ min-width: 0; }\n.vb-page .clip{ position: absolute; z-index: 3; top: -24px; left: 30px; width: 26px; height: 74px; transform: rotate(-4deg); filter: drop-shadow(1px 3px 2px rgba(23, 20, 15, .3)); }\n.vb-page .clip path{ fill: none; stroke: url(#wr-brass); stroke-width: 2.6; stroke-linecap: round; }\n\n/* the sheet of pleading paper */.vb-page .sheet{ --ln: 28px; position: relative; padding: 28px clamp(24px, 3vw, 46px) 22px 92px; border-radius: 1px;\n    background: linear-gradient(180deg, #fffdf8, var(--sheet) 30%, color-mix(in srgb, var(--sheet) 92%, var(--paper-2)));\n    /* two sheets of the same bundle peeking out beneath */\n    box-shadow: 0 0 0 1px var(--line), 7px 7px 0 -1px #f7f2e7, 7px 7px 0 0 var(--line), 14px 14px 0 -1px #f1ebde, 14px 14px 0 0 var(--line), 0 50px 80px -40px rgba(23, 20, 15, .45); }\n.vb-page .sheet::before, .vb-page .sheet::after{ content: \"\"; position: absolute; top: 0; bottom: 0; width: 1px; background: var(--rule); opacity: .75; }\n.vb-page .sheet::before{ left: 72px; box-shadow: 4px 0 0 var(--rule); }\n.vb-page .sheet::after{ right: 20px; }\n.vb-page .sheet-lines{ position: absolute; left: 0; top: 28px; bottom: 0; width: 64px; margin: 0; padding: 0; list-style: none; overflow: hidden; font: 400 11px/var(--ln) var(--mono); color: color-mix(in srgb, var(--muted) 70%, transparent); text-align: right; }\n.vb-page .sheet-lines li{ height: var(--ln); padding-right: 12px; }\n.vb-page .caption{ display: grid; grid-template-columns: 1fr auto; gap: 0 26px; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 3px double var(--ink); font: 400 12px/1.5 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }\n.vb-page .cap-left{ display: grid; gap: 2px; padding-right: 26px; border-right: 1px solid var(--ink); position: relative; }\n.vb-page .cap-left::after{ content: \")\\A)\\A)\\A)\\A)\"; white-space: pre; position: absolute; right: -6px; top: 0; line-height: 1.5; color: var(--ink-2); display: none; }\n.vb-page .cap-left b, .vb-page .cap-right b{ font: italic 400 19px/1.15 var(--serif); letter-spacing: 0; text-transform: none; color: var(--ink); }\n.vb-page .cap-right{ display: grid; align-content: start; gap: 2px; }\n.vb-page .cap-right b{ font: 500 15px/1.4 var(--mono); letter-spacing: .04em; font-style: normal; color: var(--brand); }\n.vb-page .hero-title{ font-size: clamp(40px, 4.4vw, 64px); line-height: .98; letter-spacing: -.025em; }\n.vb-page .hero-title em{ display: inline; }\n.vb-page .hero-text{ font-size: clamp(16.5px, 1.2vw, 18px); color: var(--ink-2); max-width: 40em; margin-top: 16px; }\n\n/* the booking bar */.vb-page .qb{ display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; margin-top: 22px; border: 1px solid var(--ink); background: #fffdf8; box-shadow: 0 1px 0 #fff inset, 0 14px 30px -22px rgba(23, 20, 15, .55); }\n.vb-page .qb-f{ position: relative; display: grid; gap: 3px; padding: 10px 38px 10px 16px; cursor: pointer; min-width: 0; transition: background .2s; }\n.vb-page .qb-f + .qb-f{ border-left: 1px solid var(--line-2); }\n.vb-page .qb-f:hover, .vb-page .qb-f:focus-within{ background: var(--paper); }\n.vb-page .qb-f::after{ content: \"\"; position: absolute; right: 16px; top: 50%; width: 7px; height: 7px; margin-top: 2px; border: solid var(--ink-2); border-width: 0 1.5px 1.5px 0; transform: translateY(-50%) rotate(45deg); pointer-events: none; }\n.vb-page .qb-l{ font: 500 10.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }\n.vb-page .qb select{ appearance: none; -webkit-appearance: none; width: 100%; border: 0; background: transparent; padding: 0; margin: 0; font: 600 15.5px/1.3 var(--sans); color: var(--ink); cursor: pointer; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }\n.vb-page .qb select:focus{ outline: none; }\n.vb-page .qb-f:focus-within{ box-shadow: inset 0 -2px 0 var(--brand); }\n.vb-page .qb-go{ min-height: 58px; border-radius: 0; padding: 0 30px; font-size: 16px; background: linear-gradient(180deg, #2a241d, var(--ink)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); }\n.vb-page .qb-go:hover{ background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 85%, #fff 6%), var(--brand)); }\n.vb-page .hero-meta{ display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; margin-top: 16px; font-size: 14px; color: var(--ink-2); }\n.vb-page .hero-call{ display: inline-flex; align-items: center; gap: 8px; font-weight: 600; text-decoration: none; color: var(--ink); }\n.vb-page .hero-call:hover{ color: var(--brand); }\n.vb-page .hero-point{ display: inline-flex; align-items: center; gap: 8px; }\n.vb-page .hero-meta .ic{ width: 17px; height: 17px; color: var(--brand); }\n.vb-page .footnote{ margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 1.5; color: var(--muted); max-width: 64ch; }\n.vb-page .footnote sup{ color: var(--brand); font-weight: 700; margin-right: 2px; }\n\n/* the art: Exhibit A */.vb-page .hero-art{ position: relative; padding: 22px 0 84px 40px; }\n.vb-page .exhibit{ position: relative; margin: 0 0 0 auto; width: min(100%, 372px); aspect-ratio: 4 / 5; background: var(--paper-2); box-shadow: var(--shadow-l); border: 10px solid var(--sheet); outline: 1px solid var(--line); transform: rotate(1.4deg); }\n.vb-page .exhibit img{ width: 100%; height: 100%; object-fit: cover; filter: saturate(.85) contrast(1.04); }\n.vb-page .exhibit::after{ content: \"\"; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(23, 20, 15, .55)); pointer-events: none; }\n.vb-page .exhibit figcaption{ position: absolute; left: 18px; right: 18px; bottom: 16px; z-index: 1; color: var(--sheet); }\n.vb-page .exhibit figcaption b{ display: block; font: 400 24px/1.1 var(--serif); }\n.vb-page .exhibit figcaption span{ font: 400 11.5px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; opacity: .85; }\n.vb-page .exhibit-tag{ position: absolute; z-index: 2; top: -16px; right: 26px; padding: 9px 14px 8px; background: #f6dc7a; color: var(--ink); font: 500 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; transform: rotate(-4deg); box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .5); }\n.vb-page .exhibit-tag::before{ content: \"\"; position: absolute; inset: 3px; border: 1px solid rgba(23, 20, 15, .4); }\n.vb-page .seal{ position: absolute; left: 0; top: 4%; z-index: 3; width: 138px; height: 138px; display: grid; place-items: center; border-radius: 50%; background: var(--brand); color: var(--sheet); text-decoration: none; box-shadow: var(--shadow-l), inset 0 0 0 1px rgba(255, 255, 255, .15); animation: rise 1s .5s var(--ease) both; }\n.vb-page .seal svg{ position: absolute; inset: 0; width: 100%; height: 100%; animation: spin 40s linear infinite; }\n.vb-page .seal-ring{ fill: none; stroke: rgba(251, 248, 241, .35); stroke-width: 1; }\n.vb-page .seal text{ font: 500 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; fill: rgba(251, 248, 241, .9); }\n.vb-page .seal-core{ font: italic 400 52px/1 var(--serif); color: var(--brass-soft); transition: transform .5s var(--ease); }\n.vb-page .seal:hover .seal-core{ transform: rotate(-12deg) scale(1.08); }\n@keyframes spin{ to { transform: rotate(360deg); } }\n.vb-page .float-card{ position: absolute; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 12px; background: color-mix(in srgb, var(--sheet) 94%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--line); box-shadow: var(--shadow-l); text-decoration: none; color: var(--ink); transition: transform .3s var(--ease); }\n.vb-page .float-card:hover{ transform: translateY(-4px); }\n.vb-page .float-card small{ display: block; font: 400 10.5px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }\n.vb-page .float-card b{ display: block; font-size: 15.5px; font-weight: 700; white-space: nowrap; }\n.vb-page .float-urgent{ left: 0; bottom: 4px; }\n.vb-page .float-team{ left: -14px; top: 50%; }\n.vb-page .float-ic{ position: relative; width: 42px; height: 42px; display: grid; place-items: center; background: var(--t-red); color: #fff; flex: none; }\n.vb-page .ping{ position: absolute; inset: -1px; border: 2px solid var(--t-red); animation: ping 2.2s cubic-bezier(0, 0, .2, 1) infinite; }\n@keyframes ping{ 0% { transform: scale(1); opacity: .9; } 80%, 100% { transform: scale(1.4); opacity: 0; } }\n.vb-page .float-go{ width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--line-2); border-radius: 50%; margin-left: 4px; }\n.vb-page .float-go .ic{ width: 15px; height: 15px; }\n.vb-page .faces{ display: inline-flex; }\n.vb-page .faces img, .vb-page .faces i{ width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid var(--sheet); margin-left: -9px; display: grid; place-items: center; background: var(--paper-2); font: 600 12px var(--sans); font-style: normal; filter: grayscale(.2); }\n.vb-page .faces :first-child{ margin-left: 0; }\n.vb-page .faces-sm img, .vb-page .faces-sm i{ width: 26px; height: 26px; margin-left: -7px; }\n\n/* stats */.vb-page .hero-stats{ display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); margin: clamp(26px, 2.6vw, 38px) 0 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }\n.vb-page .hero-stats:empty{ display: none; }\n.vb-page .hero-stat{ padding: 18px 24px 16px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 16px; }\n.vb-page .hero-stat + .hero-stat{ border-left: 1px solid var(--line-2); }\n.vb-page .hero-stat dt{ font: 400 clamp(34px, 3.2vw, 48px)/1 var(--serif); letter-spacing: -.02em; }\n.vb-page .hero-stat dt span{ color: var(--brand); font-style: italic; }\n.vb-page .hero-stat dd{ margin: 0; max-width: 18ch; font: 400 11.5px/1.45 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }\n\n/* ------------------------------------------------------------------ bands */.vb-page .band{ padding: clamp(64px, 8vw, 120px) 0 0; }\n.vb-page .band-head{ display: flex; align-items: flex-end; justify-content: space-between; gap: 24px 48px; flex-wrap: wrap; margin-bottom: clamp(30px, 3.4vw, 52px); padding-bottom: 22px; border-bottom: 1px solid var(--ink); }\n.vb-page .band-head h2{ font-size: clamp(36px, 4.4vw, 64px); letter-spacing: -.025em; }\n.vb-page .band-note{ max-width: 40ch; color: var(--muted); font-size: 15.5px; }\n.vb-page .more{ display: inline-flex; align-items: center; gap: 8px; font: 500 12.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; text-decoration: none; color: var(--brand); }\n.vb-page .more .ic{ width: 16px; height: 16px; transition: transform .25s var(--ease); } .vb-page .more:hover .ic{ transform: translateX(4px); }\n.vb-page .more-light{ color: var(--brass-soft); }\n\n/* tints */.vb-page .tint-pink{ --tc: var(--t-pink); } .vb-page .tint-green{ --tc: var(--t-green); } .vb-page .tint-blue{ --tc: var(--t-blue); } .vb-page .tint-amber{ --tc: var(--t-amber); }\n.vb-page .tint-teal{ --tc: var(--t-teal); } .vb-page .tint-red{ --tc: var(--t-red); } .vb-page .tint-purple{ --tc: var(--t-purple); } .vb-page .tint-slate{ --tc: var(--t-slate); }\n.vb-page .dot{ width: 8px; height: 8px; border-radius: 50%; background: var(--tc, var(--brand)); display: inline-block; flex: none; }\n\n/* ------------------------------------------------------- practice areas */.vb-page .area-list{ list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); column-gap: clamp(28px, 4vw, 64px); }\n.vb-page .area a{ position: relative; display: grid; grid-template-columns: 52px 46px 1fr auto; align-items: center; gap: 18px; padding: 24px 0; border-bottom: 1px solid var(--line-2); text-decoration: none; transition: padding .35s var(--ease); }\n.vb-page .area a::before{ content: \"\"; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--tc); transform: scaleX(0); transform-origin: left; transition: transform .5s var(--ease); }\n.vb-page .area a:hover{ padding-left: 10px; }\n.vb-page .area a:hover::before{ transform: scaleX(1); }\n.vb-page .area-no{ font: 400 12px var(--mono); color: var(--muted); letter-spacing: .04em; }\n.vb-page .area-ic{ width: 46px; height: 46px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--tc) 40%, transparent); border-radius: 50%; color: var(--tc); background: color-mix(in srgb, var(--tc) 7%, var(--sheet)); transition: background .3s, color .3s; }\n.vb-page .area-ic .ic{ width: 21px; height: 21px; }\n.vb-page .area a:hover .area-ic{ background: var(--tc); color: #fff; }\n.vb-page .area-text b{ display: block; font: 400 25px/1.15 var(--serif); letter-spacing: -.01em; }\n.vb-page .area-text span{ display: block; margin-top: 4px; font-size: 14.5px; color: var(--muted); line-height: 1.45; }\n.vb-page .area-go{ display: grid; justify-items: end; gap: 6px; color: var(--tc); }\n.vb-page .area-go small{ font: 400 10.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }\n.vb-page .area-go .ic{ width: 20px; height: 20px; transition: transform .3s var(--ease); }\n.vb-page .area a:hover .area-go .ic{ transform: translateX(5px); }\n.vb-page .area.tint-red .area-text b::after{ content: \"Same day\"; margin-left: 10px; padding: 3px 7px; vertical-align: 4px; background: var(--t-red); color: #fff; font: 500 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; }\n\n/* ------------------------------------------------------------- urgent */.vb-page .urgent{ margin-top: clamp(64px, 8vw, 120px); padding: clamp(64px, 7vw, 104px) 0; background: var(--night); color: var(--sheet); position: relative; overflow: hidden; }\n.vb-page .urgent::before{ content: \"§\"; position: absolute; right: -2%; top: 50%; transform: translateY(-50%); font: italic 400 min(60vw, 760px)/1 var(--serif); color: rgba(255, 255, 255, .025); pointer-events: none; }\n.vb-page .urgent-grid{ position: relative; display: grid; grid-template-columns: 1.2fr .8fr; gap: clamp(32px, 5vw, 88px); align-items: center; }\n.vb-page .urgent h2{ font-size: clamp(38px, 4.6vw, 66px); letter-spacing: -.025em; }\n.vb-page .urgent h2 em{ display: block; color: #f0a593; }\n.vb-page .urgent-copy > p{ margin-top: 20px; max-width: 46ch; font-size: 18px; color: rgba(251, 248, 241, .8); }\n.vb-page .rights{ list-style: none; margin: 34px 0 0; padding: 0; counter-reset: r; border-top: 1px solid rgba(251, 248, 241, .18); max-width: 560px; }\n.vb-page .rights li{ counter-increment: r; display: grid; grid-template-columns: 40px 1fr; gap: 10px; padding: 14px 0; border-bottom: 1px solid rgba(251, 248, 241, .18); font-size: 15.5px; color: rgba(251, 248, 241, .82); }\n.vb-page .rights li::before{ content: \"0\" counter(r); font: 400 12px/1.9 var(--mono); color: #f0a593; }\n.vb-page .rights b{ color: #fff; font-weight: 600; }\n.vb-page .slot-card{ display: grid; gap: 10px; padding: 30px; background: var(--sheet); color: var(--ink); box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .8); border-top: 4px solid var(--t-red); }\n.vb-page .slot-k{ font: 500 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--t-red); }\n.vb-page .slot-day{ font: 400 clamp(36px, 3.4vw, 50px)/1 var(--serif); letter-spacing: -.02em; margin-top: 6px; }\n.vb-page .slot-time{ font-size: 19px; font-weight: 600; color: var(--ink-2); margin-bottom: 10px; min-height: 1.4em; }\n.vb-page .slot-card .btn:not(.btn-ghost){ --b: var(--t-red); }\n.vb-page .slot-card .btn:not(.btn-ghost):hover{ --b: var(--ink); }\n.vb-page .slot-note{ font-size: 13px; color: var(--muted); margin-top: 4px; }\n\n/* -------------------------------------------------------------- fees */.vb-page .fee-models{ display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--ink); }\n.vb-page .fee{ position: relative; display: flex; flex-direction: column; gap: 12px; padding: 30px 30px 28px; }\n.vb-page .fee + .fee{ border-left: 1px solid var(--ink); }\n.vb-page .fee-k{ font: 500 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--brand); }\n.vb-page .fee h3{ font-size: 30px; letter-spacing: -.015em; }\n.vb-page .fee p{ color: var(--ink-2); font-size: 15.5px; }\n.vb-page .fee-eg{ margin-top: auto; padding-top: 16px; font: italic 400 18px var(--serif); color: var(--muted); }\n.vb-page .fee-feat{ background: var(--ink); color: var(--sheet); }\n.vb-page .fee-feat .fee-k{ color: var(--brass); } .vb-page .fee-feat h3 em{ color: #f0a593; } .vb-page .fee-feat p{ color: rgba(251, 248, 241, .78); } .vb-page .fee-feat .fee-eg{ color: var(--brass-soft); }\n.vb-page .ledger{ margin-top: 44px; columns: 2 360px; column-gap: 56px; }\n.vb-page .ledger-h{ display: none; }\n.vb-page .ledger-group{ break-inside: avoid; margin-bottom: 30px; }\n.vb-page .ledger-group h3{ display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--ink); font: 500 11.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }\n.vb-page .ledger-group ul{ list-style: none; margin: 0; padding: 0; }\n.vb-page .ledger-group a{ display: grid; grid-template-columns: 1fr auto auto; align-items: baseline; gap: 16px; padding: 13px 0; border-bottom: 1px dotted var(--line-2); text-decoration: none; transition: color .2s, padding .3s var(--ease); }\n.vb-page .ledger-group a:hover{ color: var(--brand); padding-left: 6px; }\n.vb-page .lg-name{ font-weight: 500; }\n.vb-page .lg-dur{ font: 400 11.5px var(--mono); color: var(--muted); white-space: nowrap; }\n.vb-page .lg-price{ font: 400 19px var(--serif); min-width: 56px; text-align: right; }\n\n/* ------------------------------------------------------------ lawyers */.vb-page .lawyer-grid{ display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 30px 22px; }\n.vb-page .lawyer{ display: flex; flex-direction: column; }\n.vb-page .lawyer-photo{ position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; background: var(--paper-2); }\n.vb-page .lawyer-photo img{ width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.05); transition: filter .6s var(--ease), transform .8s var(--ease); }\n.vb-page .lawyer:hover .lawyer-photo img{ filter: grayscale(0) contrast(1.02); transform: scale(1.04); }\n.vb-page .lawyer-photo i{ display: grid; place-items: center; height: 100%; font: italic 400 64px var(--serif); color: var(--brand); }\n.vb-page .lawyer-no{ position: absolute; left: 12px; top: 12px; padding: 5px 8px; background: var(--sheet); font: 500 11px/1 var(--mono); letter-spacing: .08em; }\n.vb-page .lawyer-no::before{ content: \"No. \"; }\n.vb-page .lawyer h3{ margin-top: 16px; font-size: 25px; }\n.vb-page .lawyer h3 a{ text-decoration: none; }\n.vb-page .lawyer-title{ margin-top: 4px; font-size: 14px; color: var(--muted); line-height: 1.45; }\n.vb-page .lawyer-book{ display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; font: 500 11.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--brand); text-decoration: none; }\n.vb-page .lawyer-book .ic{ width: 15px; height: 15px; transition: transform .25s var(--ease); } .vb-page .lawyer-book:hover .ic{ transform: translateX(4px); }\n\n/* ------------------------------------------------------------ results */.vb-page .results-band{ margin-top: clamp(64px, 8vw, 120px); padding: clamp(64px, 7vw, 104px) 0; background: var(--brand-deep); color: var(--sheet); }\n.vb-page .results-band .band-head{ border-color: rgba(251, 248, 241, .35); }\n.vb-page .results-band h2 em{ color: var(--brass-soft); }\n.vb-page .results{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 56px; }\n.vb-page .result{ display: grid; grid-template-columns: 70px 1fr; gap: 6px 18px; padding: 24px 0; border-bottom: 1px solid rgba(251, 248, 241, .2); }\n.vb-page .result-no{ grid-row: span 2; font: 400 11.5px/2.6 var(--mono); letter-spacing: .06em; color: var(--brass); }\n.vb-page .result h3{ font-size: clamp(30px, 3vw, 42px); color: #fff; letter-spacing: -.02em; }\n.vb-page .result-body{ color: rgba(251, 248, 241, .74); font-size: 15px; }\n.vb-page .result-body p + p{ margin-top: 6px; }\n.vb-page .results-note{ margin-top: 24px; font: 400 11.5px/1.5 var(--mono); letter-spacing: .04em; color: rgba(251, 248, 241, .55); }\n.vb-page .results-page{ display: block; }\n.vb-page .results-page .result{ border-color: var(--line-2); }\n.vb-page .results-page .result h3{ color: var(--ink); }\n.vb-page .results-page .result-body{ color: var(--ink-2); }\n\n/* ----------------------------------------------------------- promises */.vb-page .promise-list{ list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); }\n.vb-page .promise-list li{ padding: 6px 26px 0 0; }\n.vb-page .promise-list li + li{ padding-left: 26px; border-left: 1px solid var(--line-2); }\n.vb-page .roman{ display: block; font: italic 400 52px/1 var(--serif); color: var(--brand); margin-bottom: 20px; }\n.vb-page .promise-list h3{ font-size: 24px; margin-bottom: 10px; }\n.vb-page .promise-list p{ color: var(--ink-2); font-size: 15px; }\n\n/* ------------------------------------------------------------ reviews */.vb-page .reviews{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-top: 1px solid var(--line-2); }\n.vb-page .reviews > :not(blockquote){ display: none; }\n.vb-page .reviews blockquote{ position: relative; margin: 0; padding: 34px 30px 30px 0; border: 0; font: 400 22px/1.4 var(--serif); letter-spacing: -.005em; display: flex; flex-direction: column; gap: 22px; }\n.vb-page .reviews blockquote:nth-of-type(3n+2), .vb-page .reviews blockquote:nth-of-type(3n+3){ padding-left: 30px; border-left: 1px solid var(--line-2); }\n.vb-page .reviews blockquote::before{ content: \"\\201C\"; font: italic 400 76px/.6 var(--serif); color: var(--brand); height: 28px; }\n.vb-page .reviews blockquote p{ margin: 0; }\n.vb-page .reviews blockquote strong{ margin-top: auto; display: block; font: 500 11.5px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }\n.vb-page .reviews-page{ display: grid; grid-template-columns: 1fr 1fr; }\n.vb-page .reviews-page > :not(blockquote){ display: block; grid-column: 1 / -1; }\n\n/* ------------------------------------------------------------- office */.vb-page .office-grid{ display: grid; grid-template-columns: 1.25fr .75fr; border: 1px solid var(--ink); background: var(--sheet); }\n.vb-page .office-card{ padding: clamp(30px, 4vw, 56px); }\n.vb-page .office-card h2{ font-size: clamp(34px, 3.8vw, 54px); letter-spacing: -.025em; }\n.vb-page .office-addr{ display: flex; gap: 12px; margin: 24px 0 26px; font-size: 18px; font-weight: 600; }\n.vb-page .office-addr .ic{ color: var(--brand); margin-top: 4px; }\n.vb-page .office-addr a{ display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; font: 500 11.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--brand); text-decoration: none; }\n.vb-page .office-addr a .ic{ width: 15px; height: 15px; margin: 0; }\n.vb-page .ticks{ list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font-size: 15.5px; }\n.vb-page .ticks li{ display: flex; align-items: flex-start; gap: 12px; }\n.vb-page .ticks .ic{ width: 19px; height: 19px; color: var(--brand); margin-top: 2px; }\n.vb-page .office-hours{ padding: clamp(30px, 4vw, 56px); border-left: 1px solid var(--ink); background: var(--paper); }\n.vb-page .office-hours h3{ font: 500 11.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 16px; }\n.vb-page .hours-list{ list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14.5px; }\n.vb-page .hours-list li{ display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dotted rgba(251, 248, 241, .2); }\n.vb-page .hours-list-dark li{ border-color: var(--line-2); }\n.vb-page .hours-list li span:last-child{ font-family: var(--mono); font-size: 13px; }\n.vb-page .hours-list li.today{ font-weight: 700; }\n.vb-page .hours-list li.today span:first-child::after{ content: \" · today\"; color: var(--brand); font-weight: 500; }\n.vb-page .ft .hours-list li.today span:first-child::after{ color: var(--brass); }\n.vb-page .hours-list .closed{ opacity: .55; }\n.vb-page .office-urgent{ display: flex; gap: 10px; margin-top: 22px; font-size: 14px; color: var(--ink-2); }\n.vb-page .office-urgent .ic{ color: var(--t-red); width: 18px; height: 18px; margin-top: 2px; }\n.vb-page .office-urgent a{ font-weight: 700; }\n\n/* ---------------------------------------------------------------- faq */.vb-page .faq-list{ max-width: 900px; }\n.vb-page .faq-list details{ border-bottom: 1px solid var(--line-2); }\n.vb-page .faq-list summary{ list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 24px 0; font: 400 clamp(21px, 2vw, 26px)/1.25 var(--serif); }\n.vb-page .faq-list summary::-webkit-details-marker{ display: none; }\n.vb-page .faq-list summary::after{ content: \"+\"; flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--line-2); border-radius: 50%; font: 300 22px/1 var(--sans); color: var(--brand); transition: transform .35s var(--ease), background .25s, color .25s; }\n.vb-page .faq-list details[open] summary::after{ transform: rotate(45deg); background: var(--brand); color: #fff; border-color: var(--brand); }\n.vb-page .faq-list .faq-a{ padding: 0 60px 26px 0; color: var(--ink-2); display: grid; gap: 12px; }\n\n/* ------------------------------------------------------------ journal */.vb-page .post-grid{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 32px; }\n.vb-page .card-link{ display: flex; flex-direction: column; height: 100%; padding-bottom: 28px; text-decoration: none; border-top: 1px solid var(--ink); }\n.vb-page .card-art{ aspect-ratio: 16 / 10; overflow: hidden; margin-top: 18px; background: var(--paper-2); }\n.vb-page .card-art img{ width: 100%; height: 100%; object-fit: cover; filter: grayscale(.35); transition: transform .7s var(--ease), filter .5s; }\n.vb-page .card-link:hover .card-art img{ transform: scale(1.04); filter: grayscale(0); }\n.vb-page .card-body{ display: flex; flex-direction: column; gap: 10px; padding-top: 18px; flex: 1; }\n.vb-page .card-meta{ display: flex; gap: 14px; font: 400 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }\n.vb-page .card-meta span:first-child{ color: var(--brand); }\n.vb-page .card-title{ font: 400 26px/1.15 var(--serif); letter-spacing: -.01em; }\n.vb-page .card-link:hover .card-title{ color: var(--brand); }\n.vb-page .card-ex{ color: var(--ink-2); font-size: 15px; }\n.vb-page .card-more{ margin-top: auto; padding-top: 8px; display: inline-flex; align-items: center; gap: 6px; font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--brand); }\n.vb-page .card-more .ic{ width: 14px; height: 14px; }\n\n/* ------------------------------------------------------------ closing */.vb-page .closing{ padding: clamp(72px, 9vw, 130px) 0; }\n.vb-page .closing-card{ position: relative; padding: clamp(48px, 6vw, 90px) clamp(24px, 6vw, 90px); background: var(--ink); color: var(--sheet); text-align: center; overflow: hidden; }\n.vb-page .closing-card::before{ content: \"\"; position: absolute; inset: 14px; border: 1px solid rgba(251, 248, 241, .16); pointer-events: none; }\n.vb-page .closing-whereas{ font: italic 400 clamp(64px, 9vw, 132px)/.9 var(--serif); color: var(--brass); letter-spacing: -.03em; }\n.vb-page .closing-card h2{ margin: 12px auto 0; font-size: clamp(30px, 3.8vw, 54px); max-width: 20ch; }\n.vb-page .closing-card h2 em{ color: #f0a593; }\n.vb-page .closing-card > p:not(.closing-whereas){ margin: 18px auto 34px; max-width: 48ch; color: rgba(251, 248, 241, .78); font-size: 18px; }\n\n/* ------------------------------------------------------------- footer */.vb-page .ft{ background: var(--night); color: rgba(251, 248, 241, .74); padding: 76px 0 30px; font-size: 14.5px; }\n.vb-page .ft-grid{ display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 44px; }\n.vb-page .ft-brand p{ margin: 16px 0 24px; max-width: 36ch; }\n.vb-page .ft h2{ font: 500 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--brass); margin-bottom: 18px; }\n.vb-page .ft-col p{ margin-bottom: 8px; }\n.vb-page .ft-col a{ text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }\n.vb-page .ft-col a:hover{ color: #fff; text-decoration: underline; text-underline-offset: 3px; }\n.vb-page .ft-col .ic{ width: 15px; height: 15px; }\n.vb-page .ft-col ul:not(.hours-list){ list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }\n.vb-page .ft-col .nav a{ color: rgba(251, 248, 241, .74); }\n.vb-page .ft-urgent{ color: #f3b9a6; }\n.vb-page .ft-base{ display: grid; grid-template-columns: auto 1fr; gap: 18px 60px; margin-top: 60px; padding-top: 24px; border-top: 1px solid rgba(251, 248, 241, .14); font: 400 12px/1.6 var(--mono); }\n.vb-page .ft-disclaimer{ max-width: 90ch; justify-self: end; text-align: right; color: rgba(251, 248, 241, .5); }\n.vb-page .mbar{ display: none; }\n\n/* ================================================================ booking */.vb-page .bk-page{ padding: clamp(30px, 4vw, 60px) 0 clamp(72px, 8vw, 120px); }\n.vb-page .crumbs{ display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; font: 400 12px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }\n.vb-page .crumbs a{ text-decoration: none; } .vb-page .crumbs a:hover{ color: var(--brand); }\n.vb-page .flash{ padding: 14px 18px; border-left: 3px solid var(--brand); background: var(--sheet); margin-bottom: 20px; font-weight: 600; }\n.vb-page .flash-err{ border-color: var(--t-red); color: var(--t-red); }\n.vb-page .bk-head{ padding-bottom: clamp(30px, 4vw, 48px); }\n.vb-page .bk-head h1{ font-size: clamp(44px, 5.6vw, 82px); letter-spacing: -.03em; }\n.vb-page .bk-jump{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 32px; }\n.vb-page .bk-jump a{ display: inline-flex; align-items: center; gap: 10px; padding: 5px 16px 5px 5px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--sheet); text-decoration: none; font-size: 14.5px; font-weight: 500; transition: border-color .2s, color .2s; }\n.vb-page .bk-jump a:hover{ border-color: var(--tc); color: var(--tc); }\n.vb-page .bk-jump .area-ic{ width: 32px; height: 32px; }\n.vb-page .bk-jump .area-ic .ic{ width: 16px; height: 16px; }\n.vb-page .bk-layout{ display: grid; grid-template-columns: 1fr 340px; gap: clamp(28px, 4vw, 64px); align-items: start; }\n.vb-page .bk-group{ margin-bottom: 56px; scroll-margin-top: 110px; }\n.vb-page .bk-group-head{ display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 4px 16px; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--ink); }\n.vb-page .bk-group-head h2{ font-size: clamp(28px, 2.8vw, 38px); }\n.vb-page .bk-group-head p{ grid-column: 2; color: var(--muted); font-size: 15px; }\n.vb-page .triage{ display: flex; gap: 12px; align-items: flex-start; padding: 14px 18px; border-left: 3px solid var(--t-red); background: color-mix(in srgb, var(--t-red) 7%, var(--sheet)); font-size: 15px; margin-bottom: 14px; }\n.vb-page .triage .ic{ color: var(--t-red); margin-top: 2px; }\n.vb-page .triage a{ font-weight: 700; color: var(--t-red); }\n.vb-page .triage-big{ margin: 24px 0 4px; }\n.vb-page .triage-big b{ display: block; margin-bottom: 4px; }\n.vb-page .svc-list{ display: grid; }\n.vb-page .svc{ display: grid; grid-template-columns: 120px 1fr auto; gap: 24px; align-items: center; padding: 20px 0; border-bottom: 1px solid var(--line-2); transition: background .3s; }\n.vb-page .svc:not(:has(.svc-art)){ grid-template-columns: 1fr auto; }\n.vb-page .svc-art{ aspect-ratio: 4 / 3; overflow: hidden; background: var(--paper-2); }\n.vb-page .svc-art img{ width: 100%; height: 100%; object-fit: cover; filter: grayscale(.4); transition: filter .4s, transform .6s var(--ease); }\n.vb-page .svc:hover .svc-art img{ filter: none; transform: scale(1.04); }\n.vb-page .svc-meta{ display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 6px; font: 400 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }\n.vb-page .tag-urgent{ padding: 2px 7px; background: var(--t-red); color: #fff; }\n.vb-page .svc h3{ font-size: 25px; }\n.vb-page .svc h3 a{ text-decoration: none; } .vb-page .svc h3 a:hover{ color: var(--brand); }\n.vb-page .svc-sum{ margin-top: 6px; color: var(--ink-2); font-size: 15px; max-width: 60ch; }\n.vb-page .svc-with{ display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 13.5px; color: var(--muted); }\n.vb-page .svc-side{ display: grid; justify-items: end; gap: 10px; text-align: right; }\n.vb-page .svc-price{ font: 400 26px/1 var(--serif); }\n.vb-page .bk-aside{ position: sticky; top: 100px; display: grid; gap: 16px; }\n.vb-page .aside-card{ padding: 24px; background: var(--sheet); border: 1px solid var(--line-2); }\n.vb-page .aside-card h3{ display: flex; align-items: center; gap: 10px; font-size: 22px; margin-bottom: 16px; }\n.vb-page .aside-card h3 .ic{ color: var(--brand); }\n.vb-page .aside-deep{ background: var(--ink); color: var(--sheet); border-color: var(--ink); }\n.vb-page .aside-deep h3 .ic, .vb-page .aside-deep .ticks .ic{ color: var(--brass); }\n.vb-page .aside-deep .ticks{ font-size: 14.5px; }\n.vb-page .hours{ display: grid; grid-template-columns: auto 1fr; gap: 7px 18px; margin: 0; font-size: 14.5px; }\n.vb-page .hours dt{ font-weight: 600; }\n.vb-page .hours dd{ margin: 0; text-align: right; font-family: var(--mono); font-size: 13px; color: var(--ink-2); }\n.vb-page .hours dd.closed{ color: var(--muted); }\n.vb-page .visit-line{ display: flex; gap: 8px; margin-top: 16px; font-size: 14.5px; }\n.vb-page .visit-line .ic{ color: var(--brand); }\n.vb-page .aside-card .muted{ font: 400 11.5px var(--mono); margin-top: 10px; }\n.vb-page .aside-call{ display: flex; align-items: center; gap: 14px; padding: 18px 22px; border: 1px solid var(--line-2); text-decoration: none; }\n.vb-page .aside-call .ic{ color: var(--brand); }\n.vb-page .aside-call small{ display: block; font: 400 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }\n.vb-page .aside-call b{ font-size: 18px; }\n\n.vb-page .bk-one-grid{ display: grid; grid-template-columns: 1fr minmax(0, 560px); grid-template-rows: auto 1fr; column-gap: clamp(28px, 5vw, 76px); align-items: start; }\n.vb-page .bk-one-grid > .bk-info{ grid-column: 1; grid-row: 1; }\n.vb-page .bk-one-grid > .bk-more{ grid-column: 1; grid-row: 2; }\n.vb-page .bk-one-grid > .bk-panel{ grid-column: 2; grid-row: 1 / span 2; }\n.vb-page .bk-info h1{ font-size: clamp(40px, 4.6vw, 64px); letter-spacing: -.03em; }\n.vb-page .facts{ display: grid; grid-template-columns: 1fr 1fr; margin: 30px 0; border-top: 1px solid var(--ink); }\n.vb-page .facts > div{ padding: 14px 0; border-bottom: 1px solid var(--line-2); }\n.vb-page .facts > div:nth-child(even){ padding-left: 20px; border-left: 1px solid var(--line-2); }\n.vb-page .facts dt{ font: 400 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }\n.vb-page .facts dd{ margin: 4px 0 0; font-weight: 600; font-size: 15.5px; }\n.vb-page .with{ display: flex; align-items: center; gap: 12px; font-size: 15px; color: var(--ink-2); margin-bottom: 30px; }\n.vb-page .with a{ font-weight: 600; color: var(--ink); }\n.vb-page .prose{ font-size: 17.5px; line-height: 1.75; color: var(--ink-2); }\n.vb-page .prose > * + *{ margin-top: 1.1em; }\n.vb-page .prose h2, .vb-page .prose h3{ color: var(--ink); margin-top: 1.6em; }\n.vb-page .prose h2{ font-size: 34px; } .vb-page .prose h3{ font-size: 26px; }\n.vb-page .prose ul, .vb-page .prose ol{ padding-left: 1.2em; }\n.vb-page .prose li + li{ margin-top: .45em; }\n.vb-page .prose li::marker{ color: var(--brand); }\n.vb-page .prose a{ color: var(--brand); text-underline-offset: 3px; }\n.vb-page .prose blockquote{ margin-left: 0; padding-left: 24px; border-left: 2px solid var(--brand); font: italic 400 23px/1.45 var(--serif); color: var(--ink); }\n.vb-page .bring{ margin-top: 36px; padding: 26px 28px; background: var(--sheet); border: 1px solid var(--line-2); }\n.vb-page .bring h2{ font-size: 24px; margin-bottom: 14px; }\n.vb-page .bring ol{ margin: 0; padding-left: 1.2em; display: grid; gap: 8px; font-size: 15.5px; color: var(--ink-2); }\n.vb-page .bring li::marker{ color: var(--brand); font-family: var(--mono); font-size: 13px; }\n.vb-page .bk-panel{ position: sticky; top: 96px; padding: 28px; background: var(--sheet); border: 1px solid var(--ink); box-shadow: var(--shadow-l); }\n.vb-page .bk-panel-head{ display: flex; align-items: center; gap: 14px; padding-bottom: 20px; margin-bottom: 22px; border-bottom: 1px solid var(--ink); }\n.vb-page .bk-panel-head b{ display: block; font: 400 24px/1.1 var(--serif); }\n.vb-page .bk-panel-head small{ font: 400 11px var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }\n.vb-page .panel-mark{ flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: var(--brand); color: var(--brass-soft); font: italic 400 26px/1 var(--serif); }\n.vb-page .tint-red .panel-mark{ background: var(--t-red); color: #fff; }\n.vb-page .panel-safe{ display: flex; gap: 8px; align-items: flex-start; margin-top: 18px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }\n.vb-page .panel-safe .ic{ width: 15px; height: 15px; color: var(--brand); margin-top: 2px; }\n\n/* the picker and form (Vuuut's markup) */.vb-page .bk-panel .vk-step{ margin-bottom: 28px; }\n.vb-page .bk-panel .vk-step-h{ font: 400 20px var(--serif); gap: 12px; }\n.vb-page .bk-panel .vk-step-h span{ width: 26px; height: 26px; border-radius: 50%; background: var(--ink); font: 500 12px var(--mono); }\n.vb-page .bk-panel .vk-who{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }\n.vb-page .bk-panel .vk-who-chip{ border-radius: 2px; border: 1px solid var(--line-2); background: transparent; padding: 10px; }\n.vb-page .bk-panel .vk-who-chip:hover{ border-color: var(--ink); }\n.vb-page .bk-panel .vk-who-chip.on{ border-color: var(--brand); background: color-mix(in srgb, var(--brand) 6%, var(--sheet)); box-shadow: inset 0 0 0 1px var(--brand); }\n.vb-page .bk-panel .vk-who-chip img{ filter: grayscale(.4); }\n.vb-page .bk-panel .vk-who-chip i{ background: var(--paper-2); color: var(--brand); font-family: var(--serif); }\n.vb-page .bk-panel .vk-who-chip small{ font-size: 12px; }\n.vb-page .bk-panel .vk-cal{ background: var(--paper); color: var(--ink); border: 1px solid var(--line-2); border-radius: 2px; padding: 16px; }\n.vb-page .bk-panel .vk-cal-head b{ font: 400 21px var(--serif); }\n.vb-page .bk-panel .vk-cal-grid i{ font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; }\n.vb-page .bk-panel .vk-day{ border-radius: 2px; font: 400 14px var(--mono); }\n.vb-page .bk-panel .vk-day.free{ background: var(--sheet); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-2); font-weight: 500; }\n.vb-page .bk-panel .vk-day.free:hover{ box-shadow: inset 0 0 0 1px var(--ink); background: var(--sheet); }\n.vb-page .bk-panel .vk-day.on{ background: var(--brand) !important; color: #fff; box-shadow: none; }\n.vb-page .tint-red .bk-panel .vk-day.on{ background: var(--t-red) !important; }\n.vb-page .bk-panel .vk-day.today:not(.on){ box-shadow: inset 0 -2px 0 var(--brand), inset 0 0 0 1px var(--line-2); }\n.vb-page .bk-panel .vk-times{ grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; }\n.vb-page .bk-panel .vk-times-part small{ font-family: var(--mono); font-weight: 500; font-size: 10.5px; }\n.vb-page .bk-panel .vk-time span{ border-radius: 2px; border: 1px solid var(--line-2); background: var(--sheet); color: var(--ink); font: 500 13.5px var(--mono); }\n.vb-page .bk-panel .vk-time span:hover{ border-color: var(--ink); }\n.vb-page .bk-panel .vk-time input:checked + span{ background: var(--ink); color: var(--sheet); border-color: var(--ink); }\n.vb-page .bk-panel .vk-time input:focus-visible + span{ outline: 2px solid var(--brand); outline-offset: 2px; }\n.vb-page .bk-panel .vk-tz{ font: 400 11px var(--mono); color: var(--muted); }\n.vb-page .bk-panel .vk-field span{ font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }\n.vb-page .bk-panel .vk-field input, .vb-page .bk-panel .vk-field textarea, .vb-page .bk-panel .vk-field select{ background: var(--paper); border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; color: var(--ink); font: 400 16px var(--sans); }\n.vb-page .bk-panel .vk-field input:focus, .vb-page .bk-panel .vk-field textarea:focus, .vb-page .bk-panel .vk-field select:focus{ outline: none; background: var(--sheet); box-shadow: inset 0 -2px 0 var(--brand); }\n.vb-page .bk-panel .vk-confirm{ padding-top: 20px; border-top: 1px solid var(--ink); }\n.vb-page .bk-panel .vk-pay{ font-weight: 600; }\n.vb-page .bk-panel .vk-btn{ min-height: 54px; border-radius: 2px; background: var(--ink); font-size: 15.5px; }\n.vb-page .bk-panel .vk-btn:hover{ background: var(--brand); }\n.vb-page .tint-red .bk-panel .vk-btn{ background: var(--t-red); }\n.vb-page .bk-panel .vk-error{ background: color-mix(in srgb, var(--t-red) 8%, var(--sheet)); color: var(--t-red); border-radius: 0; border-left: 3px solid var(--t-red); }\n.vb-page .bk-panel .vk-terms{ font-size: 13px; color: var(--muted); }\n\n/* a lawyer */.vb-page .profile{ display: grid; grid-template-columns: minmax(0, 420px) 1fr; gap: clamp(28px, 5vw, 76px); align-items: start; }\n.vb-page .profile-art{ position: relative; aspect-ratio: 3 / 4; background: var(--paper-2); border: 10px solid var(--sheet); outline: 1px solid var(--line); box-shadow: var(--shadow-l); }\n.vb-page .profile-art img{ width: 100%; height: 100%; object-fit: cover; }\n.vb-page .profile-art i{ display: grid; place-items: center; height: 100%; font: italic 400 96px var(--serif); color: var(--brand); }\n.vb-page .profile-copy h1{ font-size: clamp(44px, 5.4vw, 76px); letter-spacing: -.03em; }\n.vb-page .profile-copy .aside-card{ margin-top: 32px; max-width: 440px; }\n\n/* the notice */.vb-page .manage .done{ text-align: center; margin-bottom: 36px; }\n.vb-page .done-ic{ display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--brand); color: var(--brass-soft); margin-bottom: 20px; }\n.vb-page .done-ic .ic{ width: 30px; height: 30px; stroke-width: 2.2; }\n.vb-page .status-cancelled .done-ic{ background: var(--muted); color: #fff; }\n.vb-page .is-new .done-ic{ animation: stamp .6s var(--ease) both; }\n@keyframes stamp{ 0% { transform: scale(1.8); opacity: 0; } 60% { transform: scale(.92); opacity: 1; } 100% { transform: none; } }\n.vb-page .manage .done h1{ font-size: clamp(42px, 5vw, 66px); letter-spacing: -.03em; }\n.vb-page .manage .done .lede{ margin-inline: auto; }\n.vb-page .notice{ position: relative; padding: 34px 40px 28px 84px; background: var(--sheet); box-shadow: var(--shadow-l), 0 0 0 1px var(--line); }\n.vb-page .notice::before{ content: \"\"; position: absolute; left: 62px; top: 0; bottom: 0; width: 1px; background: var(--rule); box-shadow: 4px 0 0 var(--rule); opacity: .75; }\n.vb-page .is-new .notice{ animation: rise .8s .15s var(--ease) both; }\n.vb-page .notice-head{ display: flex; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--ink); font: 500 11.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; }\n.vb-page .notice-status{ color: var(--brand); }\n.vb-page .notice-title{ margin: 26px 0 0; font-size: clamp(30px, 3.4vw, 42px); text-align: center; text-transform: uppercase; letter-spacing: .04em; }\n.vb-page .notice-to{ margin-top: 26px; font-size: 16px; }\n.vb-page .notice-body{ margin-top: 12px; font-size: 17px; line-height: 1.7; color: var(--ink-2); }\n.vb-page .please{ font-variant: small-caps; letter-spacing: .06em; font-weight: 700; color: var(--ink); }\n.vb-page .notice-when{ display: grid; grid-template-columns: 112px 1fr; gap: 26px; align-items: center; margin-top: 22px; }\n.vb-page .notice-date{ display: grid; justify-items: center; padding: 14px 8px 12px; border: 1px solid var(--ink); line-height: 1; }\n.vb-page .notice-date small{ font: 500 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }\n.vb-page .notice-date b{ font: 400 54px/1.05 var(--serif); margin: 6px 0 2px; color: var(--brand); }\n.vb-page .notice-date span{ font: 500 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; }\n.vb-page .notice-when dl{ margin: 0; }\n.vb-page .notice-when dl > div{ display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px dotted var(--line-2); }\n.vb-page .notice-when dt{ font: 500 10.5px/2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }\n.vb-page .notice-when dd{ margin: 0; font: 400 19px/1.3 var(--serif); }\n.vb-page .notice-foot{ display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 18px; margin-top: 24px; font: 400 11.5px var(--mono); color: var(--muted); }\n.vb-page .notice-foot b{ color: var(--ink); letter-spacing: .06em; }\n.vb-page .notice-sign{ font: italic 400 18px var(--serif); color: var(--ink-2); }\n.vb-page .manage-actions{ display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 40px; }\n.vb-page .manage-actions form{ display: contents; }\n.vb-page .manage-actions .vk-btn{ min-height: 48px; border-radius: 2px; background: transparent; color: var(--t-red) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t-red) 50%, transparent); font-weight: 600; font-size: 15px; padding: 0 22px; }\n.vb-page .manage-note{ text-align: center; margin-top: 16px; font-size: 14.5px; }\n.vb-page .prep{ margin-top: 48px; padding: 32px; border: 1px solid var(--ink); background: var(--sheet); }\n.vb-page .prep h2{ font-size: 30px; margin-bottom: 18px; }\n.vb-page .prep ol{ margin: 0; padding: 0; list-style: none; counter-reset: p; display: grid; gap: 14px; }\n.vb-page .prep li{ counter-increment: p; display: grid; grid-template-columns: 36px 1fr; gap: 12px; font-size: 15.5px; color: var(--ink-2); }\n.vb-page .prep li::before{ content: \"0\" counter(p); font: 500 12px/1.9 var(--mono); color: var(--brand); }\n.vb-page .prep b{ color: var(--ink); }\n.vb-page .prep-addr{ display: flex; gap: 10px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line-2); font-weight: 600; }\n.vb-page .prep-addr .ic{ color: var(--brand); }\n.vb-page .manage-more{ text-align: center; margin-top: 30px; }\n.vb-page .manage-more a{ display: inline-flex; align-items: center; gap: 6px; font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--brand); text-decoration: none; }\n\n/* ------------------------------------------------------------ blog/pages */.vb-page .listing{ padding-bottom: clamp(72px, 8vw, 120px); }\n.vb-page .list-head{ padding: clamp(44px, 6vw, 90px) 0 clamp(32px, 4vw, 52px); }\n.vb-page .list-head h1{ font-size: clamp(44px, 5.8vw, 84px); letter-spacing: -.03em; }\n.vb-page .author-face{ width: 96px; height: 96px; object-fit: cover; margin-bottom: 20px; filter: grayscale(.5); }\n.vb-page .pager{ display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 44px; font: 400 12px var(--mono); color: var(--muted); }\n.vb-page .article{ padding: clamp(44px, 6vw, 84px) 0 clamp(72px, 8vw, 120px); }\n.vb-page .art-head{ margin-bottom: 38px; }\n.vb-page .art-head h1{ font-size: clamp(40px, 5vw, 68px); letter-spacing: -.03em; }\n.vb-page .art-meta{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 24px; font: 400 12px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }\n.vb-page .art-meta img{ width: 32px; height: 32px; border-radius: 50%; object-fit: cover; margin-right: -8px; filter: grayscale(.5); }\n.vb-page .art-meta a{ color: var(--ink); text-decoration: none; }\n.vb-page .art-cover{ margin: 0 auto 48px; }\n.vb-page .art-cover img{ width: 100%; max-height: 640px; object-fit: cover; }\n.vb-page .art-cover figcaption{ text-align: center; font: 400 12px var(--mono); color: var(--muted); margin-top: 10px; }\n.vb-page .art-note{ display: flex; align-items: center; gap: 24px; margin-top: 56px; padding: 24px 26px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); font-size: 15px; color: var(--ink-2); }\n.vb-page .art-note b{ color: var(--ink); }\n.vb-page .gh-content .kg-width-wide{ width: min(100vw - 48px, 1040px); margin-inline: calc(50% - min(50vw - 24px, 520px)); }\n.vb-page .gh-content .kg-width-full{ width: 100vw; margin-inline: calc(50% - 50vw); }\n.vb-page .gh-content figure{ margin: 2em 0; }\n.vb-page .gh-content figcaption{ font: 400 12px var(--mono); color: var(--muted); text-align: center; margin-top: 8px; }\n.vb-page .error-page{ text-align: center; padding: clamp(72px, 10vw, 150px) 0; }\n.vb-page .error-page h1{ font-size: clamp(44px, 6vw, 84px); letter-spacing: -.03em; }\n.vb-page .error-page .lede{ margin-inline: auto; }\n.vb-page .hero-cta{ display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 34px; }\n\n/* ------------------------------------------------------------ responsive */@media (max-width: 1100px){\n    .vb-page .hero-grid, .vb-page .urgent-grid, .vb-page .bk-layout, .vb-page .bk-one-grid, .vb-page .profile, .vb-page .office-grid{ grid-template-columns: 1fr; }\n    .vb-page .hero-art{ max-width: 560px; margin: 0 auto; width: 100%; }\n    .vb-page .bk-aside, .vb-page .bk-panel{ position: static; }\n    .vb-page .bk-one-grid{ grid-template-rows: none; row-gap: 36px; }\n    .vb-page .bk-one-grid > .bk-info, .vb-page .bk-one-grid > .bk-more, .vb-page .bk-one-grid > .bk-panel{ grid-column: 1; grid-row: auto; }\n    .vb-page .office-hours{ border-left: 0; border-top: 1px solid var(--ink); }\n    .vb-page .promise-list{ grid-template-columns: 1fr 1fr; row-gap: 36px; }\n    .vb-page .promise-list li:nth-child(3){ padding-left: 0; border-left: 0; }\n    .vb-page .ft-grid{ grid-template-columns: 1fr 1fr; }\n    .vb-page .ft-base{ grid-template-columns: 1fr; }\n    .vb-page .ft-disclaimer{ justify-self: start; text-align: left; }\n    .vb-page .reviews{ grid-template-columns: 1fr 1fr; }\n    .vb-page .reviews blockquote:nth-of-type(n){ padding-left: 0; border-left: 0; padding-right: 24px; }\n    .vb-page .reviews blockquote:nth-of-type(2n){ padding-left: 24px; border-left: 1px solid var(--line-2); }\n    .vb-page .profile-art{ max-width: 380px; }\n}\n@media (max-width: 880px){\n    .vb-page .hd-nav{ position: fixed; inset: 114px 12px auto; flex-direction: column; align-items: stretch; padding: 12px; background: var(--sheet); border: 1px solid var(--ink); box-shadow: var(--shadow-l); opacity: 0; visibility: hidden; transform: translateY(-8px); transition: all .2s var(--ease); }\n    .vb-page .hd-nav.is-open{ opacity: 1; visibility: visible; transform: none; }\n    .vb-page .hd-nav a{ padding: 13px 14px; font-size: 17px; }\n    .vb-page .ib{ display: grid; }\n    .vb-page .tb-item{ display: none; }\n    .vb-page .area-list{ grid-template-columns: 1fr; }\n    .vb-page .fee-models{ grid-template-columns: 1fr; }\n    .vb-page .fee + .fee{ border-left: 0; border-top: 1px solid var(--ink); }\n    .vb-page .results{ grid-template-columns: 1fr; }\n}\n@media (max-width: 760px){\n    body{ padding-bottom: 76px; font-size: 16px; }\n    .vb-page .topbar-in{ gap: 14px; }\n    .vb-page .tb-urgent span{ display: none; }\n    .vb-page .tb-phone{ display: none; }\n    .vb-page .hd-in{ min-height: 64px; gap: 14px; }\n    .vb-page .hd-act .btn{ display: none; }\n    .vb-page .brand{ font-size: 21px; } .vb-page .brand-mark{ width: 34px; height: 34px; font-size: 19px; }\n    .vb-page .sheet{ --ln: 28px; padding: 24px 18px 22px 54px; }\n    .vb-page .sheet::before{ left: 40px; box-shadow: 3px 0 0 var(--rule); }\n    .vb-page .sheet::after{ right: 10px; }\n    .vb-page .sheet{ box-shadow: 0 0 0 1px var(--line), 5px 5px 0 -1px #f7f2e7, 5px 5px 0 0 var(--line), 0 40px 60px -36px rgba(23, 20, 15, .45); }\n    .vb-page .clip{ left: 10px; }\n    .vb-page .hero-stat{ grid-template-columns: 1fr; }\n    .vb-page .sheet-lines{ width: 34px; font-size: 9.5px; top: 24px; }\n    .vb-page .sheet-lines li{ padding-right: 6px; }\n    .vb-page .caption{ grid-template-columns: 1fr; gap: 10px; }\n    .vb-page .cap-left{ border-right: 0; padding-right: 0; }\n    .vb-page .cap-left b{ font-size: 18px; }\n    .vb-page .qb{ grid-template-columns: 1fr; }\n    .vb-page .qb-f + .qb-f{ border-left: 0; border-top: 1px solid var(--line-2); }\n    .vb-page .qb-go{ min-height: 54px; }\n    .vb-page .hero-art{ padding: 26px 0 64px 0; }\n    .vb-page .seal{ width: 100px; height: 100px; top: 0; } .vb-page .seal-core{ font-size: 38px; } .vb-page .seal text{ font-size: 10px; }\n    .vb-page .float-team{ display: none; }\n    .vb-page .float-urgent{ left: 8px; right: 8px; bottom: 10px; }\n    .vb-page .float-card b{ white-space: normal; }\n    .vb-page .hero-stats{ grid-template-columns: 1fr 1fr; }\n    .vb-page .hero-stat:nth-child(3){ border-left: 0; }\n    .vb-page .hero-stat:nth-child(n+3){ border-top: 1px solid var(--line-2); }\n    .vb-page .area a{ grid-template-columns: 40px 1fr auto; gap: 14px; }\n    .vb-page .area-no{ display: none; }\n    .vb-page .area-ic{ width: 40px; height: 40px; }\n    .vb-page .area-text b{ font-size: 22px; }\n    .vb-page .area-go small{ display: none; }\n    .vb-page .svc{ grid-template-columns: 80px 1fr; gap: 14px; }\n    .vb-page .svc-art{ align-self: start; }\n    .vb-page .svc-side{ grid-column: 1 / -1; grid-template-columns: 1fr auto; align-items: center; justify-items: start; text-align: left; }\n    .vb-page .svc:not(:has(.svc-art)){ grid-template-columns: 1fr; }\n    .vb-page .svc h3{ font-size: 21px; }\n    .vb-page .facts{ grid-template-columns: 1fr; }\n    .vb-page .facts > div:nth-child(even){ padding-left: 0; border-left: 0; }\n    .vb-page .bk-panel{ padding: 18px; }\n    .vb-page .bk-panel .vk-who{ grid-template-columns: 1fr; }\n    .vb-page .promise-list{ grid-template-columns: 1fr; }\n    .vb-page .promise-list li + li{ padding-left: 0; border-left: 0; border-top: 1px solid var(--line-2); padding-top: 24px; }\n    .vb-page .reviews, .vb-page .reviews-page{ grid-template-columns: 1fr; }\n    .vb-page .reviews blockquote:nth-of-type(n){ padding-left: 0; border-left: 0; border-bottom: 1px solid var(--line-2); }\n    .vb-page .ft-grid{ grid-template-columns: 1fr; }\n    .vb-page .notice{ padding: 26px 18px 22px 44px; }\n    .vb-page .notice::before{ left: 30px; box-shadow: 3px 0 0 var(--rule); }\n    .vb-page .notice-when{ grid-template-columns: 1fr; }\n    .vb-page .notice-date{ grid-template-columns: auto auto auto; gap: 10px; align-items: baseline; justify-content: start; padding: 10px 14px; }\n    .vb-page .notice-date b{ font-size: 34px; margin: 0; }\n    .vb-page .art-note{ flex-direction: column; align-items: flex-start; }\n    .vb-page .faq-list .faq-a{ padding-right: 0; }\n    .vb-page .mbar{ position: fixed; z-index: 60; left: 10px; right: 10px; bottom: 10px; display: flex; gap: 6px; padding: 6px; background: var(--night); box-shadow: 0 20px 40px -16px rgba(0, 0, 0, .6); }\n    .vb-page .mbar a{ flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 48px; color: var(--sheet); text-decoration: none; font-weight: 600; font-size: 14.5px; }\n    .vb-page .mbar .ic{ width: 18px; height: 18px; }\n    .vb-page .mbar-urgent{ background: var(--t-red); }\n    .vb-page .mbar-book{ flex: 1.5 !important; background: var(--sheet); color: var(--ink) !important; }\n}\n@media (prefers-reduced-motion: reduce){\n    *, *::before, *::after{ animation: none !important; transition: none !important; scroll-behavior: auto !important; }\n}\n@media print{\n    .vb-page .topbar, .vb-page .hd, .vb-page .ft, .vb-page .mbar, .vb-page .manage-actions, body::before{ display: none !important; }\n    .vb-page .notice{ box-shadow: none; border: 1px solid #000; }\n}\n\n/* Whereas: page-builder adapters (below the panel's settings) */\n\n@font-face{font-family:\"Caslon Display\";font-style:normal;font-weight:400;font-display:swap;src:url(\"https://fonts.gstatic.com/s/librecaslondisplay/v18/TuGOUUFxWphYQ6YI6q9Xp61FQzxDRKmzr1lWfxlPCz4c.woff2\") format(\"woff2\")}\n@font-face{font-family:\"Caslon Display\";font-style:italic;font-weight:400;font-display:swap;src:url(\"https://fonts.gstatic.com/s/librecaslontext/v5/DdT678IGsGw1aF1JU10PUbTvNNaDMfq95-BDGjG2u9s.woff2\") format(\"woff2\")}\n@font-face{font-family:\"Plex Mono\";font-style:normal;font-weight:400;font-display:swap;src:url(\"https://fonts.gstatic.com/s/ibmplexmono/v23/-F63fjptAgt5VM-kVkqdyU8n1i8q131nj-o.woff2\") format(\"woff2\")}\n@font-face{font-family:\"Plex Mono\";font-style:normal;font-weight:500;font-display:swap;src:url(\"https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3twJwlBFgsAXHNk.woff2\") format(\"woff2\")}\n\n.vb-page .vb-quote blockquote{padding:0;border:0;background:none;box-shadow:none;border-radius:0;font-style:normal}\n.vb-page .vb-col:has(.vf-form) .vbx-form-fallback{display:none}\n.vb-page .vbx-form-fallback.vb-w-button .vb-btns, .vb-page .vbx-form-fallback.vb-w-button .vb-btn{width:100%}\n.vb-page .vbx-form-note{margin:0 0 6px;opacity:.8}\n\n.vbx-design-sec{display:none!important}\n.vb-page{color:var(--ink);font:400 16.5px/1.65 var(--sans)}\n/* Whereas's own page wrapper, when Whereas is the active theme */main:has(.vb-page).article{padding:0}\nmain:has(.vb-page) .art-head, main:has(.vb-page) .art-cover{display:none}\nmain:has(.vb-page) .wrap-text.prose{width:auto;max-width:none;margin:0;font-size:16.5px;line-height:1.65;color:var(--ink)}\n/* typography carried by widget classes */.vb-page .vb-w.wrt .vb-h, .vb-page .vb-w.wrt .vb-text{font:inherit;letter-spacing:inherit;line-height:inherit;color:inherit;text-transform:inherit;margin:0}\n.vb-page .vb-w.wrt .vb-text p{margin:0}\n.vb-page .vb-h em{font-style:italic}\n.vb-page .vb-w.wrb-h2{font:400 clamp(36px,4.4vw,64px)/1.06 var(--serif);letter-spacing:-.025em}\n.vb-page .vb-w.wrb-note{color:var(--muted);font-size:15.5px;max-width:40ch}\n.vb-page .vb-w.wrb-head{margin-bottom:clamp(30px,3.4vw,52px);padding-bottom:22px;border-bottom:1px solid var(--ink)}\n.vb-page .vb-w.wrb-head > .vb-row{align-items:end}\n.vb-page .vb-w.wrb-head .vb-col:last-child:not(:first-child){align-items:flex-end}\n.vb-page .vb-w.wrb-eyebrow{margin-bottom:14px}\n.vb-page .vb-w.wrb-eyebrow .vb-h{display:inline-flex;align-items:baseline;gap:10px}\n.vb-page .vb-w.wrb-eyebrow .vb-h em{order:-1;font:italic 400 19px/1 var(--serif);letter-spacing:0;text-transform:none;color:var(--brand)}\n.vb-page .vb-w.wrb-eyebrow.eyebrow-light .vb-h em{color:rgba(251,248,241,.7)}\n.vb-page .vb-w.wrb-more .vb-btn{min-height:0;height:auto;padding:0;border:0;border-radius:0;background:none;box-shadow:none;font:500 12.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--brand)}\n.vb-page .vb-w.wrb-more-light .vb-btn{color:var(--brass-soft)}\n.vb-page .vb-w.wrb-more .vb-btn:hover{background:none;transform:none}\n/* buttons */.vb-page .vb-w.wrb-btn .vb-btn{min-height:52px;padding:0 26px;border:0;border-radius:2px;font:600 15px/1 var(--sans);background:var(--ink);color:var(--sheet);box-shadow:none;transition:background .25s}\n.vb-page .vb-w.wrb-btn .vb-btn:hover{background:var(--brand);transform:none;filter:none}\n.vb-page .vb-w.wrb-btn-light .vb-btn{background:var(--sheet);color:var(--ink)}\n.vb-page .vb-w.wrb-btn-light .vb-btn:hover{background:var(--brass-soft);color:var(--ink)}\n/* hero: the column is the sheet */.vb-page .vb-s.hero{position:relative;isolation:isolate;overflow:hidden}\n.vb-page .vb-col.sheet{display:block}\n/* the clip and line numbers belong to the sheet, not to their widget */.vb-page .vb-col.sheet .vb-w, .vb-page .vb-col.sheet .vb-w > div{position:static}\n.vb-page .vb-col.sheet .qb, .vb-page .vb-col.sheet .qb-f{position:relative}\n.vb-page .vb-col.sheet > .vb-w + .vb-w{margin-top:0}\n.vb-page .vb-w.hero-title{font:400 clamp(40px,4.4vw,64px)/.98 var(--serif);letter-spacing:-.025em}\n.vb-page .vb-w.hero-title em{color:var(--brand)}\n.vb-page .vb-w.hero-text{margin-top:16px}\n.vb-page .vb-w.footnote{margin-top:16px;padding-top:10px;border-top:1px solid var(--line)}\n.vb-page .vb-w.footnote p::before{content:\"1\";position:relative;top:-.4em;margin-right:3px;font-size:.75em;font-weight:700;color:var(--brand)}\n/* stats strip: native stat widgets */.vb-page .vb-w.hero-stats{display:block;border:0}\n.vb-page .vb-w.hero-stats > .vb-row{gap:0;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}\n.vb-page .vb-w.hero-stats .vb-col{padding:18px 24px 16px}\n.vb-page .vb-w.hero-stats .vb-col + .vb-col{border-left:1px solid var(--line-2)}\n.vb-page .vb-w.hero-stats .vb-stat{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 16px;text-align:left}\n.vb-page .vb-w.hero-stats .vb-stat-n{font:400 clamp(34px,3.2vw,48px)/1 var(--serif);letter-spacing:-.02em;color:var(--ink)}\n.vb-page .vb-w.hero-stats .vb-stat-s{color:var(--brand);font-style:italic}\n.vb-page .vb-w.hero-stats .vb-stat-l{margin:0;max-width:18ch;font:400 11.5px/1.45 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);opacity:1}\n/* urgent */.vb-page .vb-s.urgent .vb-w.wrb-h2{color:var(--sheet)}\n.vb-page .vb-s.urgent .vb-w.wrb-h2 em{display:block;color:#f0a593}\n.vb-page .vb-s.urgent .vb-w.wrb-lead{margin-top:20px;max-width:46ch;font-size:18px;color:rgba(251,248,241,.8)}\n/* fee models: three native columns */.vb-page .vb-w.fee-models{display:block;border:0}\n.vb-page .vb-w.fee-models > .vb-row{gap:0;border:1px solid var(--ink)}\n.vb-page .vb-col.fee{padding:30px 30px 28px;gap:12px}\n.vb-page .vb-col.fee + .vb-col.fee{border-left:1px solid var(--ink)}\n.vb-page .vb-w.wrb-fee-k{font:500 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--brand)}\n.vb-page .vb-w.wrb-fee-h{font:400 30px/1.06 var(--serif);letter-spacing:-.015em}\n.vb-page .vb-w.wrb-fee-p{color:var(--ink-2);font-size:15.5px}\n.vb-page .vb-w.wrb-fee-eg{margin-top:auto;padding-top:16px;font:italic 400 18px var(--serif);color:var(--muted)}\n.vb-page .vb-col.fee-feat{background:var(--ink);color:var(--sheet)}\n.vb-page .vb-col.fee-feat .wrb-fee-k{color:var(--brass)}\n.vb-page .vb-col.fee-feat .wrb-fee-h em{color:#f0a593}\n.vb-page .vb-col.fee-feat .wrb-fee-p{color:rgba(251,248,241,.78)}\n.vb-page .vb-col.fee-feat .wrb-fee-eg{color:var(--brass-soft)}\n/* results: native headings and texts */.vb-page .vb-s.results-band .vb-w.wrb-head{border-color:rgba(251,248,241,.35)}\n.vb-page .vb-s.results-band .vb-w.wrb-h2 em{color:var(--brass-soft)}\n.vb-page .vb-w.wrb-results > .vb-row{gap:0 56px}\n.vb-page .vb-w.wrb-results .vb-col{gap:0}\n.vb-page .vb-w.wrb-rno{margin-top:24px;font:400 11.5px/1 var(--mono);letter-spacing:.06em;color:var(--brass)}\n.vb-page .vb-w.wrb-rh{margin-top:8px;font:400 clamp(30px,3vw,42px)/1.06 var(--serif);color:#fff;letter-spacing:-.02em}\n.vb-page .vb-w.wrb-rb{margin-top:6px;padding-bottom:24px;border-bottom:1px solid rgba(251,248,241,.2);color:rgba(251,248,241,.74);font-size:15px}\n.vb-page .vb-w.results-note{margin-top:24px;font:400 11.5px/1.5 var(--mono);letter-spacing:.04em;color:rgba(251,248,241,.55)}\n/* promises: four native columns */.vb-page .vb-w.wrb-promises > .vb-row{gap:0}\n.vb-page .vb-w.wrb-promises .vb-col{padding:6px 26px 0 0}\n.vb-page .vb-w.wrb-promises .vb-col + .vb-col{padding-left:26px;border-left:1px solid var(--line-2)}\n.vb-page .vb-w.wrb-promise-h{margin:20px 0 10px;font:400 24px/1.1 var(--serif)}\n.vb-page .vb-w.wrb-promise-p{color:var(--ink-2);font-size:15px}\n/* testimony: native testimonials */.vb-page .vb-w.wrb-reviews > .vb-row{gap:0;border-top:1px solid var(--line-2)}\n.vb-page .vb-w.wrb-reviews .vb-col{gap:0;padding:0 30px}\n.vb-page .vb-w.wrb-reviews .vb-col:first-child{padding-left:0}\n.vb-page .vb-w.wrb-reviews .vb-col + .vb-col{border-left:1px solid var(--line-2)}\n.vb-page .wrb-review .vb-quote{display:flex;flex-direction:column;gap:18px;padding:34px 0 30px;border:0;border-radius:0;background:none;box-shadow:none}\n.vb-page .wrb-review .vb-quote::before{content:\"\\201C\";font:italic 400 76px/.6 var(--serif);color:var(--brand);height:28px}\n.vb-page .wrb-review .vb-stars{display:none}\n.vb-page .wrb-review blockquote{margin:0;font:400 22px/1.4 var(--serif);color:var(--ink)}\n.vb-page .wrb-review figcaption b{font:500 11.5px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}\n.vb-page .wrb-review figcaption small{font:400 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}\n/* office: two native columns */.vb-page .vb-w.office-grid{display:block;border:0;background:none}\n.vb-page .vb-w.office-grid > .vb-row{gap:0;border:1px solid var(--ink);background:var(--sheet)}\n.vb-page .vb-col.office-card{padding:clamp(30px,4vw,56px)}\n.vb-page .vb-col.office-hours{border-left:1px solid var(--ink)}\n.vb-page .vb-w.wrb-office-h{font:400 clamp(34px,3.8vw,54px)/1.06 var(--serif);letter-spacing:-.025em}\n/* FAQ: native accordion */.vb-page .vb-w.wrb-faq{max-width:900px}\n.vb-page .vb-w.wrb-faq .vb-acc{border:0}\n.vb-page .vb-w.wrb-faq .vb-acc-i{border:0;border-bottom:1px solid var(--line-2);border-radius:0;background:none;margin:0}\n.vb-page .vb-w.wrb-faq summary{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:24px 0;list-style:none;cursor:pointer;font:400 clamp(21px,2vw,26px)/1.25 var(--serif);color:var(--ink)}\n.vb-page .vb-w.wrb-faq summary::-webkit-details-marker{display:none}\n.vb-page .vb-w.wrb-faq .vb-acc-x{position:relative;flex:none;width:36px;height:36px;border:1px solid var(--line-2);border-radius:50%;background:none;transform:none!important;transition:background .25s}\n.vb-page .vb-w.wrb-faq .vb-acc-x::before, .vb-page .vb-w.wrb-faq .vb-acc-x::after{content:\"\";position:absolute;left:11px;right:11px;top:50%;width:auto;height:1.5px;margin-top:-.75px;background:var(--brand);border:0;transform:none;transition:transform .35s var(--ease)}\n.vb-page .vb-w.wrb-faq .vb-acc-x::after{transform:rotate(90deg)}\n.vb-page .vb-w.wrb-faq details[open] .vb-acc-x{background:var(--brand);border-color:var(--brand)}\n.vb-page .vb-w.wrb-faq details[open] .vb-acc-x::before, .vb-page .vb-w.wrb-faq details[open] .vb-acc-x::after{background:#fff}\n.vb-page .vb-w.wrb-faq details[open] .vb-acc-x::after{transform:rotate(0)}\n.vb-page .vb-w.wrb-faq .vb-acc-a{padding:0 60px 26px 0;color:var(--ink-2)}\n/* notes: native posts */.vb-page .wrb-posts .vb-posts{gap:0 32px}\n.vb-page .wrb-posts .vb-pc{position:relative;display:flex;flex-direction:column;gap:10px;padding:0 0 28px;border:0;border-top:1px solid var(--ink);border-radius:0;background:none;box-shadow:none}\n.vb-page .wrb-posts .vb-pc-img{overflow:hidden;margin-top:18px;background:var(--paper-2);border-radius:0}\n.vb-page .wrb-posts .vb-pc-img img{width:100%;height:100%;object-fit:cover;filter:grayscale(.35);transition:transform .7s var(--ease),filter .5s}\n.vb-page .wrb-posts .vb-pc:hover .vb-pc-img img{transform:scale(1.04);filter:none}\n.vb-page .wrb-posts .vb-pc > :not(.vb-pc-img){padding:0!important}\n.vb-page .wrb-posts h3{margin-top:8px;font:400 26px/1.15 var(--serif)}\n.vb-page .wrb-posts h3 a{text-decoration:none}\n.vb-page .wrb-posts h3 a::after{content:\"\";position:absolute;inset:0}\n.vb-page .wrb-posts .vb-pc:hover h3{color:var(--brand)}\n.vb-page .wrb-posts p{color:var(--ink-2);font-size:15px;opacity:1}\n.vb-page .wrb-posts .vb-pc-tag, .vb-page .wrb-posts .vb-pc-meta{order:-1;font:400 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);opacity:1}\n.vb-page .wrb-posts .vb-pc-tag{color:var(--brand);margin-bottom:-10px}\n.vb-page .wrb-posts .vb-pc-img{order:-2}\n.vb-page .wrb-posts .vb-pc-more{position:relative;z-index:1;margin-top:auto;padding-top:8px!important;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--brand)!important}\n/* closing: a column */.vb-page .vb-col.closing-card{align-items:center;gap:0}\n.vb-page .vb-w.wrb-close-h{margin:12px auto 0;font:400 clamp(30px,3.8vw,54px)/1.06 var(--serif);max-width:20ch;text-align:center;color:var(--sheet)}\n.vb-page .vb-w.wrb-close-h em{color:#f0a593}\n.vb-page .vb-w.wrb-close-p{margin:18px auto 34px;max-width:48ch;text-align:center;color:rgba(251,248,241,.78);font-size:18px}\n@media (max-width:1100px){\n  .vb-page .vb-w.wrb-head .vb-col:last-child:not(:first-child){align-items:flex-start}\n  .vb-page .vb-w.wrb-promises > .vb-row{display:grid;grid-template-columns:1fr 1fr;row-gap:36px}\n  .vb-page .vb-w.wrb-promises .vb-col:nth-child(3){padding-left:0;border-left:0}\n  .vb-page .vb-col.office-hours{border-left:0;border-top:1px solid var(--ink)}\n}\n@media (max-width:880px){\n  .vb-page .vb-col.fee + .vb-col.fee{border-left:0;border-top:1px solid var(--ink)}\n  .vb-page .vb-w.wrb-reviews .vb-col{padding:0}\n  .vb-page .vb-w.wrb-reviews .vb-col + .vb-col{border-left:0}\n}\n@media (max-width:760px){\n  .vb-page .vb-w.hero-stats > .vb-row{display:grid;grid-template-columns:1fr 1fr}\n  .vb-page .vb-w.hero-stats .vb-col:nth-child(3){border-left:0}\n  .vb-page .vb-w.hero-stats .vb-col:nth-child(n+3){border-top:1px solid var(--line-2)}\n  .vb-page .vb-w.hero-stats .vb-stat{grid-template-columns:1fr}\n  .vb-page .vb-w.wrb-promises > .vb-row{grid-template-columns:1fr}\n  .vb-page .vb-w.wrb-promises .vb-col + .vb-col{padding-left:0;border-left:0;border-top:1px solid var(--line-2);padding-top:24px}\n}\n</style><script>\n(function(){var go=function(){\n  var b=document.body;\n  // A heading written \"Built to take |the storm.\" sets everything after | as the accent.\n  document.querySelectorAll('.vb-page .vb-h').forEach(function(h){\n    if(h.dataset.vbSplit)return; var t=h.textContent; var i=t.indexOf('|'); if(i<0)return;\n    h.dataset.vbSplit='1'; h.textContent=t.slice(0,i);\n    var em=document.createElement('em'); em.textContent=t.slice(i+1); h.appendChild(em);\n  });\n};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();\n</script><script>/* Whereas: theme behaviour */\n(function(){var run=function(){if(document.querySelector('script[src*=\"js/whereas.js\"]'))return;\n/* Whereas — small, dependency-free enhancements. Every one of them leaves\n   working HTML behind if it fails: links still book, lists still read. */\n(function () {\n    \"use strict\";\n    var $ = function (s, r) { return (r || document).querySelector(s); };\n    var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };\n\n    /* Header shadow once the page scrolls, and the phone menu. */\n    var hd = $(\"[data-header]\");\n    if (hd) {\n        var onScroll = function () { hd.classList.toggle(\"is-stuck\", window.scrollY > 8); };\n        onScroll();\n        window.addEventListener(\"scroll\", onScroll, { passive: true });\n    }\n    var menuBtn = $(\".ib.menu\"), nav = $(\"#nav\");\n    if (menuBtn && nav) {\n        menuBtn.addEventListener(\"click\", function () {\n            var open = nav.classList.toggle(\"is-open\");\n            menuBtn.setAttribute(\"aria-expanded\", open ? \"true\" : \"false\");\n        });\n        document.addEventListener(\"keydown\", function (e) {\n            if (e.key === \"Escape\" && nav.classList.contains(\"is-open\")) { nav.classList.remove(\"is-open\"); menuBtn.setAttribute(\"aria-expanded\", \"false\"); menuBtn.focus(); }\n        });\n    }\n\n    /* \"Gentle dentistry, booked in a minute\": the words after the comma in colour. */\n    $$(\"[data-comma-split]\").forEach(function (el) {\n        var t = el.textContent.trim(), i = t.indexOf(\",\");\n        if (i < 1) return;\n        el.textContent = \"\";\n        el.appendChild(document.createTextNode(t.slice(0, i + 1) + \" \"));\n        var em = document.createElement(\"em\");\n        em.textContent = t.slice(i + 1).trim();\n        el.appendChild(em);\n    });\n\n    /* \"a, b, c\" settings → list items. */\n    var ICONS = {\n        access: '<svg class=\"ic\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"4.6\" r=\"1.6\"/><path d=\"M6 8.5l6 1 6-1M12 9.5v5M9 21l3-6.5 3 6.5\"/></svg>'\n    };\n    $$(\"[data-split-list]\").forEach(function (ul) {\n        var parts = ul.textContent.split(ul.getAttribute(\"data-split-list\")).map(function (s) { return s.trim(); }).filter(Boolean);\n        ul.textContent = \"\";\n        if (!parts.length) { ul.hidden = true; return; }\n        parts.forEach(function (p) {\n            var li = document.createElement(\"li\");\n            var icon = ICONS[ul.getAttribute(\"data-icon\")];\n            if (icon) li.innerHTML = icon;\n            li.appendChild(document.createTextNode(p));\n            ul.appendChild(li);\n        });\n    });\n\n    /* Opening hours: \"Mon 08:00-17:00; Sat 09:00-13:00\". */\n    var DAYS = [\"mon\", \"tue\", \"wed\", \"thu\", \"fri\", \"sat\", \"sun\"];\n    var DAY_NAMES = [\"Monday\", \"Tuesday\", \"Wednesday\", \"Thursday\", \"Friday\", \"Saturday\", \"Sunday\"];\n    function parseHours(str) {\n        var week = [[], [], [], [], [], [], []];\n        (str || \"\").split(\";\").forEach(function (entry) {\n            var m = entry.trim().match(/^([A-Za-z]{3})[a-z]*\\s+(.+)$/);\n            if (!m) return;\n            var d = DAYS.indexOf(m[1].toLowerCase());\n            if (d < 0) return;\n            m[2].split(\",\").forEach(function (r) {\n                var t = r.trim().match(/^(\\d{1,2}):?(\\d{2})?\\s*[-–]\\s*(\\d{1,2}):?(\\d{2})?$/);\n                if (t) week[d].push([+t[1] * 60 + +(t[2] || 0), +t[3] * 60 + +(t[4] || 0)]);\n            });\n        });\n        return week;\n    }\n    function clock(min) {\n        var h = Math.floor(min / 60), m = min % 60, ap = h >= 12 ? \"pm\" : \"am\", h12 = h % 12 || 12;\n        return h12 + (m ? \":\" + (m < 10 ? \"0\" : \"\") + m : \"\") + \" \" + ap;\n    }\n    /* Day (0 = Monday) and minute of the day at the practice. */\n    function practiceNow(tz) {\n        var now = new Date();\n        try {\n            var parts = new Intl.DateTimeFormat(\"en-GB\", { timeZone: tz || undefined, weekday: \"short\", hour: \"2-digit\", minute: \"2-digit\", hour12: false }).formatToParts(now);\n            var get = function (t) { var p = parts.filter(function (x) { return x.type === t; })[0]; return p ? p.value : \"\"; };\n            return { day: DAYS.indexOf(get(\"weekday\").slice(0, 3).toLowerCase()), min: (+get(\"hour\") % 24) * 60 + +get(\"minute\") };\n        } catch (e) {\n            return { day: (now.getDay() + 6) % 7, min: now.getHours() * 60 + now.getMinutes() };\n        }\n    }\n    $$(\"[data-open-now]\").forEach(function (el) {\n        var week = parseHours(el.getAttribute(\"data-hours\"));\n        if (!week.some(function (d) { return d.length; })) { el.hidden = true; return; }\n        var now = practiceNow(el.getAttribute(\"data-tz\"));\n        var label = el.querySelector(\"span\");\n        var today = week[now.day] || [];\n        var open = today.filter(function (r) { return now.min >= r[0] && now.min < r[1]; })[0];\n        if (open) {\n            el.classList.add(\"is-open\");\n            label.textContent = \"Open now · until \" + clock(open[1]);\n            return;\n        }\n        el.classList.add(\"is-closed\");\n        var later = today.filter(function (r) { return r[0] > now.min; })[0];\n        if (later) { label.textContent = \"Closed · opens \" + clock(later[0]); return; }\n        for (var i = 1; i <= 7; i++) {\n            var d = (now.day + i) % 7;\n            if (week[d].length) { label.textContent = \"Closed · opens \" + (i === 1 ? \"tomorrow\" : DAY_NAMES[d]) + \" \" + clock(week[d][0][0]); return; }\n        }\n    });\n    $$(\"[data-hours-list]\").forEach(function (ul) {\n        var week = parseHours(ul.getAttribute(\"data-hours\"));\n        if (!week.some(function (d) { return d.length; })) { ul.hidden = true; return; }\n        var today = practiceNow(($(\"[data-open-now]\") || ul).getAttribute(\"data-tz\")).day;\n        week.forEach(function (ranges, d) {\n            var li = document.createElement(\"li\");\n            if (d === today) li.className = \"today\";\n            var a = document.createElement(\"span\"), b = document.createElement(\"span\");\n            a.textContent = DAY_NAMES[d];\n            b.textContent = ranges.length ? ranges.map(function (r) { return clock(r[0]) + \" – \" + clock(r[1]); }).join(\", \") : \"Closed\";\n            if (!ranges.length) b.className = \"closed\";\n            li.appendChild(a); li.appendChild(b);\n            ul.appendChild(li);\n        });\n    });\n\n    /* The next free urgent appointment, read from the booking picker itself. */\n    var slotBoxes = $$(\"[data-next-slot]\");\n    if (slotBoxes.length && window.fetch && window.DOMParser) {\n        var base = slotBoxes[0].getAttribute(\"data-next-slot\");\n        var setAll = function (fn) { slotBoxes.forEach(fn); };\n        /* \"Today\" means today at the practice, not wherever the visitor is. */\n        var tzEl = $(\"[data-open-now]\"), tz = tzEl && tzEl.getAttribute(\"data-tz\");\n        var practiceToday = function () {\n            try { return new Intl.DateTimeFormat(\"en-CA\", { timeZone: tz || undefined, year: \"numeric\", month: \"2-digit\", day: \"2-digit\" }).format(new Date()); }\n            catch (e) { var n = new Date(); return n.getFullYear() + \"-\" + (\"0\" + (n.getMonth() + 1)).slice(-2) + \"-\" + (\"0\" + n.getDate()).slice(-2); }\n        };\n        var dayWord = function (iso) {\n            var d = new Date(iso + \"T12:00:00Z\"), t = new Date(practiceToday() + \"T12:00:00Z\");\n            var diff = Math.round((d - t) / 864e5);\n            if (diff === 0) return \"Today\";\n            if (diff === 1) return \"Tomorrow\";\n            return d.toLocaleDateString(undefined, { weekday: \"long\", day: \"numeric\", month: \"short\", timeZone: \"UTC\" });\n        };\n        var none = function () {\n            setAll(function (box) {\n                var l = box.querySelector(\"[data-slot-label]\"), d = box.querySelector(\"[data-slot-day]\"), t = box.querySelector(\"[data-slot-time]\");\n                if (l) l.textContent = \"Call us — we'll fit you in\";\n                if (d) d.textContent = \"Call us\";\n                if (t) t.textContent = \"We'll find a way to see you.\";\n            });\n        };\n        var read = function (html, tries) {\n            var doc = new DOMParser().parseFromString(html, \"text/html\");\n            var day = doc.querySelector(\".vk-day.on\");\n            var dateInput = doc.querySelector('input[name=\"date\"]');\n            var first = doc.querySelector('.vk-time input[name=\"at\"]');\n            if (day && dateInput && first) {\n                var iso = dateInput.value, word = dayWord(iso);\n                var time = first.parentNode.querySelector(\"span\").firstChild.textContent.trim();\n                var href = base + \"?date=\" + encodeURIComponent(iso) + \"&at=\" + encodeURIComponent(first.value);\n                setAll(function (box) {\n                    box.classList.remove(\"is-loading\");\n                    var l = box.querySelector(\"[data-slot-label]\"), d = box.querySelector(\"[data-slot-day]\"), t = box.querySelector(\"[data-slot-time]\"), a = box.querySelector(\"[data-slot-link]\");\n                    if (l) l.textContent = word + \" · \" + time;\n                    if (d) d.textContent = word;\n                    if (t) t.textContent = \"at \" + time;\n                    if (a) a.href = href;\n                    if (box.tagName === \"A\") box.href = href;\n                });\n                return;\n            }\n            var next = doc.querySelector('.vk-cal-head a[aria-label=\"Next month\"]');\n            var m = next && (next.getAttribute(\"href\") || \"\").match(/month=(\\d{4}-\\d{2})/);\n            if (m && tries < 2) return load(\"?month=\" + m[1], tries + 1);\n            none();\n        };\n        var load = function (q, tries) {\n            return fetch(base + \"picker/\" + q, { credentials: \"same-origin\" })\n                .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })\n                .then(function (h) { read(h, tries); })\n                .catch(none);\n        };\n        setAll(function (box) { box.classList.add(\"is-loading\"); });\n        load(\"\", 0);\n    }\n\n    /* The hero's appointment bar: straight to the chosen treatment's picker,\n       with the dentist preselected. Dentists who don't offer that treatment\n       are hidden. Without JavaScript the form still lands on the booking page. */\n    $$(\"[data-quick-book]\").forEach(function (form) {\n        var svc = $(\"[data-qb-service]\", form), staff = $(\"[data-qb-staff]\", form);\n        if (!svc) return;\n        var sync = function () {\n            if (!staff) return;\n            var url = svc.value;\n            $$(\"option\", staff).forEach(function (o) {\n                if (!o.value) return;\n                var offers = (\" \" + (o.getAttribute(\"data-services\") || \"\") + \" \").indexOf(\" \" + url + \" \") > -1;\n                o.hidden = !offers;\n                o.disabled = !offers;\n                if (!offers && o.selected) staff.value = \"\";\n            });\n        };\n        svc.addEventListener(\"change\", sync);\n        sync();\n        form.addEventListener(\"submit\", function (e) {\n            e.preventDefault();\n            var url = svc.value;\n            if (staff && staff.value) url += (url.indexOf(\"?\") > -1 ? \"&\" : \"?\") + \"staff=\" + encodeURIComponent(staff.value);\n            window.location.href = url;\n        });\n    });\n\n    /* \"15+ | years of care; Same day | urgent appointments\" → the stats strip.\n       A trailing + or % is set in the accent colour. */\n    $$(\"[data-stats]\").forEach(function (dl) {\n        var items = dl.getAttribute(\"data-stats\").split(\";\").map(function (s) { return s.split(\"|\"); })\n            .filter(function (p) { return p.length > 1 && p[0].trim(); }).slice(0, 4);\n        dl.style.setProperty(\"--n\", items.length || 1);\n        items.forEach(function (p) {\n            var box = document.createElement(\"div\"), dt = document.createElement(\"dt\"), dd = document.createElement(\"dd\");\n            box.className = \"hero-stat\";\n            var fig = p[0].trim(), last = fig.slice(-1);\n            if (fig.length > 1 && (last === \"+\" || last === \"%\")) {\n                dt.textContent = fig.slice(0, -1);\n                var sp = document.createElement(\"span\");\n                sp.textContent = last;\n                dt.appendChild(sp);\n            } else {\n                dt.textContent = fig;\n            }\n            dd.textContent = p.slice(1).join(\"|\").trim();\n            box.appendChild(dt);\n            box.appendChild(dd);\n            dl.appendChild(box);\n        });\n    });\n\n    /* The caption's case number: today's date, like a docket. */\n    $$(\"[data-case-no]\").forEach(function (el) {\n        var d = new Date();\n        el.textContent = d.getFullYear() + \"-\" + (\"0\" + (d.getMonth() + 1)).slice(-2) + (\"0\" + d.getDate()).slice(-2);\n    });\n\n    /* The \"results\" page: every H3 and what follows it becomes a ledger\n       entry. The homepage shows the first four. */\n    $$(\"[data-results]\").forEach(function (box) {\n        var keep = box.closest(\".results-band\") ? 4 : Infinity;\n        $$(\"h2, h3\", box).forEach(function (h, i) {\n            var art = document.createElement(\"article\"), body = document.createElement(\"div\");\n            var no = document.createElement(\"span\"), t = document.createElement(\"h3\");\n            art.className = \"result\";\n            no.className = \"result-no\";\n            no.textContent = \"No. \" + (\"0\" + (i + 1)).slice(-2);\n            t.textContent = h.textContent;\n            body.className = \"result-body\";\n            var n = h.nextElementSibling;\n            while (n && !/^H[23]$/.test(n.tagName)) { var next = n.nextElementSibling; body.appendChild(n); n = next; }\n            art.appendChild(no);\n            art.appendChild(t);\n            art.appendChild(body);\n            if (i < keep) h.replaceWith(art); else h.parentNode.removeChild(h);\n        });\n        if (keep !== Infinity) $$(\":scope > :not(.result)\", box).forEach(function (p) { p.hidden = true; });\n    });\n\n    /* The \"questions\" page: every H3 and what follows it becomes a <details>. */\n    $$(\"[data-faq]\").forEach(function (box) {\n        var heads = $$(\"h2, h3\", box);\n        heads.forEach(function (h, i) {\n            var d = document.createElement(\"details\"), s = document.createElement(\"summary\"), a = document.createElement(\"div\");\n            a.className = \"faq-a\";\n            s.textContent = h.textContent;\n            d.appendChild(s); d.appendChild(a);\n            var n = h.nextElementSibling;\n            while (n && !/^H[23]$/.test(n.tagName)) { var next = n.nextElementSibling; a.appendChild(n); n = next; }\n            if (i === 0) d.open = true;\n            h.replaceWith(d);\n        });\n    });\n\n    /* Reviews: the homepage shows the first six. */\n    $$(\".reviews[data-reviews]\").forEach(function (box) {\n        $$(\"blockquote\", box).forEach(function (q, i) { if (i >= 6) q.remove(); });\n    });\n})();\n\n};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();})();\n\n(function(){ var start = function(){\n  var ICONS = {\"alert\": \"<svg class=\\\"ic\\\" viewBox=\\\"0 0 24 24\\\" width=\\\"20\\\" height=\\\"20\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.7\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" aria-hidden=\\\"true\\\"><path d=\\\"M12 3.8l9 15.7H3z\\\"/><path d=\\\"M12 10v4.2M12 17.2v.1\\\"/></svg>\", \"users\": \"<svg class=\\\"ic\\\" viewBox=\\\"0 0 24 24\\\" width=\\\"20\\\" height=\\\"20\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.6\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" aria-hidden=\\\"true\\\"><circle cx=\\\"9\\\" cy=\\\"8\\\" r=\\\"3.2\\\"/><path d=\\\"M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15.5 4.9a3.2 3.2 0 0 1 0 6.2M17.5 14.3c2 .7 3.5 2.9 3.5 5.7\\\"/></svg>\", \"doc\": \"<svg class=\\\"ic\\\" viewBox=\\\"0 0 24 24\\\" width=\\\"20\\\" height=\\\"20\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.6\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" aria-hidden=\\\"true\\\"><path d=\\\"M6.5 3h7.5l4.5 4.5V20a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z\\\"/><path d=\\\"M14 3v4.5h4.5M8.5 12h7M8.5 15.5h7M8.5 9h3\\\"/></svg>\", \"briefcase\": \"<svg class=\\\"ic\\\" viewBox=\\\"0 0 24 24\\\" width=\\\"20\\\" height=\\\"20\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.6\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" aria-hidden=\\\"true\\\"><rect x=\\\"3\\\" y=\\\"7\\\" width=\\\"18\\\" height=\\\"13\\\" rx=\\\"2.2\\\"/><path d=\\\"M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7M3 12.5h18M11 12.5v2h2v-2\\\"/></svg>\", \"scales\": \"<svg class=\\\"ic\\\" viewBox=\\\"0 0 24 24\\\" width=\\\"20\\\" height=\\\"20\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.6\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" aria-hidden=\\\"true\\\"><path d=\\\"M12 3v18M7 21h10M5 7h14M12 5.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z\\\"/><path d=\\\"M5 7l-3 7a3.2 3.2 0 0 0 6 0L5 7zM19 7l-3 7a3.2 3.2 0 0 0 6 0l-3-7z\\\"/></svg>\", \"bandage\": \"<svg class=\\\"ic\\\" viewBox=\\\"0 0 24 24\\\" width=\\\"20\\\" height=\\\"20\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.6\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" aria-hidden=\\\"true\\\"><rect x=\\\"2.8\\\" y=\\\"8.2\\\" width=\\\"18.4\\\" height=\\\"7.6\\\" rx=\\\"3.8\\\" transform=\\\"rotate(-45 12 12)\\\"/><path d=\\\"M10.5 10.5h.01M13.5 13.5h.01M13.5 10.5h.01M10.5 13.5h.01\\\"/></svg>\", \"globe\": \"<svg class=\\\"ic\\\" viewBox=\\\"0 0 24 24\\\" width=\\\"20\\\" height=\\\"20\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.6\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" aria-hidden=\\\"true\\\"><circle cx=\\\"12\\\" cy=\\\"12\\\" r=\\\"8.5\\\"/><path d=\\\"M3.5 12h17M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5S9.6 5.8 12 3.5z\\\"/></svg>\", \"chat\": \"<svg class=\\\"ic\\\" viewBox=\\\"0 0 24 24\\\" width=\\\"20\\\" height=\\\"20\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.7\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" aria-hidden=\\\"true\\\"><path d=\\\"M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17A2.5 2.5 0 0 1 4 14.5z\\\"/></svg>\", \"arrow\": \"<svg class=\\\"ic\\\" viewBox=\\\"0 0 24 24\\\" width=\\\"20\\\" height=\\\"20\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.7\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" aria-hidden=\\\"true\\\"><path d=\\\"M5 12h14M13 6l6 6-6 6\\\"/></svg>\"};\n  var TINT_ICON = {red:'alert',pink:'users',green:'doc',blue:'briefcase',amber:'scales',teal:'bandage',purple:'globe'};\n  var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>\"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]; }); };\n  var all = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };\n  var hideSection = function(el){ var s = el.closest('.vb-s'); if (s) s.style.display = 'none'; };\n}; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start(); })();\n</script>",
+        "class": "vbx-design"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "s": {
+    "layout": "boxed",
+    "width": 1240,
+    "stack": "tablet",
+    "pt": 48,
+    "pb": 0,
+    "gap": 56,
+    "valign": "center",
+    "class": "hero"
+   },
+   "cols": [
+    {
+     "s": {
+      "w": 8,
+      "class": "sheet"
+     },
+     "items": [
+      {
+       "t": "html",
+       "s": {
+        "code": "<svg class=\"clip\" viewBox=\"0 0 26 74\" aria-hidden=\"true\"><defs><linearGradient id=\"wr-brass\" x1=\"0\" x2=\"1\"><stop offset=\"0\" stop-color=\"#8d6b33\"/><stop offset=\".45\" stop-color=\"#e6cf98\"/><stop offset=\"1\" stop-color=\"#a1803f\"/></linearGradient></defs><path d=\"M7 20V8a6 6 0 0 1 12 0v52a9 9 0 0 1-18 0V14\"/></svg><ol class=\"sheet-lines\" aria-hidden=\"true\"><li>1</li><li>2</li><li>3</li><li>4</li><li>5</li><li>6</li><li>7</li><li>8</li><li>9</li><li>10</li><li>11</li><li>12</li><li>13</li><li>14</li><li>15</li><li>16</li><li>17</li><li>18</li><li>19</li><li>20</li><li>21</li><li>22</li><li>23</li><li>24</li><li>25</li><li>26</li><li>27</li><li>28</li></ol><div class=\"caption\" aria-hidden=\"true\"><div class=\"cap-left\"><span>In the matter of</span><b>You,</b><span>— and —</span><b>The problem.</b></div><div class=\"cap-right\"><span>No.</span><b data-case-no>2026-0001</b><span>Request for consultation</span></div></div>",
+        "class": "wrb-sheet-top"
+       }
+      },
+      {
+       "t": "heading",
+       "s": {
+        "text": "Clear counsel, |when it matters most",
+        "tag": "h1",
+        "class": "hero-title wrt"
+       }
+      },
+      {
+       "t": "text",
+       "s": {
+        "html": "<p>Family, estates, business, employment, injury, immigration and criminal defense. Tell us what's happening, choose the lawyer you'd like to see, and book a consultation in a minute — in person or by video.</p>",
+        "class": "hero-text wrt"
+       }
+      },
+      {
+       "t": "theme-block",
+       "s": {
+        "block": "wr-quick-book",
+        "class": "wrb-qb",
+        "theme": "whereas"
+       }
+      },
+      {
+       "t": "html",
+       "s": {
+        "code": "<div class=\"hero-meta\"><a class=\"hero-call\" href=\"tel:(415) 555-0172\"><svg class=\"ic\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 4h3.2l1.6 4.2-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4.2 1.6V19a1.6 1.6 0 0 1-1.7 1.6A16 16 0 0 1 3.4 5.7 1.6 1.6 0 0 1 5 4z\"/></svg><span>(415) 555-0172</span></a><span class=\"hero-point\"><svg class=\"ic\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" rx=\"2.2\"/><path d=\"M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5\"/></svg> Confidential</span><span class=\"hero-point\"><svg class=\"ic\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"6\" width=\"13\" height=\"12\" rx=\"2.5\"/><path d=\"M16 10.5l5-3v9l-5-3z\"/></svg> In person or video</span></div>",
+        "class": "wrb-meta"
+       }
+      },
+      {
+       "t": "text",
+       "s": {
+        "html": "<p>Booking does not make us your lawyers until we both agree in writing. Please keep confidential details for the meeting — we check for conflicts of interest first.</p>",
+        "class": "footnote wrt"
+       }
+      }
+     ]
+    },
+    {
+     "s": {
+      "w": 4
+     },
+     "items": [
+      {
+       "t": "theme-block",
+       "s": {
+        "block": "wr-hero-art",
+        "class": "wrb-art",
+        "theme": "whereas"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "s": {
+    "layout": "boxed",
+    "width": 1240,
+    "stack": "tablet",
+    "pt": 30,
+    "pb": 0
+   },
+   "cols": [
+    {
+     "s": {},
+     "items": [
+      {
+       "t": "inner",
+       "s": {
+        "stack": "tablet",
+        "gap": 0,
+        "class": "hero-stats"
+       },
+       "cols": [
+        {
+         "s": {},
+         "items": [
+          {
+           "t": "stat",
+           "s": {
+            "number": "20",
+            "label": "years in practice",
+            "animate": false,
+            "suffix": "+"
+           }
+          }
+         ]
+        },
+        {
+         "s": {},
+         "items": [
+          {
+           "t": "stat",
+           "s": {
+            "number": "4,800",
+            "label": "clients represented",
+            "animate": false,
+            "suffix": "+"
+           }
+          }
+         ]
+        },
+        {
+         "s": {},
+         "items": [
+          {
+           "t": "stat",
+           "s": {
+            "number": "5",
+            "label": "lawyers, one team",
+            "animate": false
+           }
+          }
+         ]
+        },
+        {
+         "s": {},
+         "items": [
+          {
+           "t": "stat",
+           "s": {
+            "number": "24/7",
+            "label": "line for arrests",
+            "animate": false
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "s": {
+    "layout": "boxed",
+    "width": 1240,
+    "stack": "tablet",
+    "pt": 110,
+    "pb": 0,
+    "anchor": "areas"
+   },
+   "cols": [
+    {
+     "s": {},
+     "items": [
+      {
+       "t": "inner",
+       "s": {
+        "stack": "tablet",
+        "gap": 32,
+        "valign": "bottom",
+        "class": "wrb-head"
+       },
+       "cols": [
+        {
+         "s": {
+          "w": 8
+         },
+         "items": [
+          {
+           "t": "heading",
+           "s": {
+            "text": "Practice areas |§ 1",
+            "tag": "p",
+            "class": "eyebrow wrt wrb-eyebrow"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "What's |happening?",
+            "tag": "h2",
+            "class": "wrb-h2 wrt"
+           }
+          }
+         ]
+        },
+        {
+         "s": {
+          "w": 4
+         },
+         "items": [
+          {
+           "t": "text",
+           "s": {
+            "html": "<p>Choose the closest match. Every consultation starts with listening — and an honest view of whether you need a lawyer at all.</p>",
+            "class": "wrb-note wrt"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "theme-block",
+       "s": {
+        "block": "wr-areas",
+        "class": "wrb-areas",
+        "theme": "whereas"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "s": {
+    "layout": "boxed",
+    "width": 1240,
+    "stack": "tablet",
+    "pt": 96,
+    "pb": 96,
+    "gap": 80,
+    "valign": "center",
+    "class": "urgent",
+    "anchor": "urgent"
+   },
+   "cols": [
+    {
+     "s": {
+      "w": 7
+     },
+     "items": [
+      {
+       "t": "heading",
+       "s": {
+        "text": "Criminal defense |§ 2",
+        "tag": "p",
+        "class": "eyebrow wrt wrb-eyebrow eyebrow-light"
+       }
+      },
+      {
+       "t": "heading",
+       "s": {
+        "text": "Arrested or charged? |Say nothing. Call us.",
+        "tag": "h2",
+        "class": "wrb-h2 wrt"
+       }
+      },
+      {
+       "t": "text",
+       "s": {
+        "html": "<p>The first hours matter most. A defense lawyer can speak to you today — and often be at the station or court the same day.</p>",
+        "class": "wrb-lead wrt"
+       }
+      },
+      {
+       "t": "html",
+       "s": {
+        "code": "<ol class=\"rights\"><li><span><b>Stay calm and polite.</b> Say: “I want to speak to a lawyer.” Then stop talking.</span></li><li><span><b>Don't discuss the case</b> with anyone — calls and texts from jail are recorded.</span></li><li><span><b>Don't consent to searches</b>, and don't sign anything until we've spoken.</span></li></ol>"
+       }
+      }
+     ]
+    },
+    {
+     "s": {
+      "w": 5
+     },
+     "items": [
+      {
+       "t": "html",
+       "s": {
+        "code": "<div class=\"slot-card\" data-next-slot=\"/book/criminal-defense-consultation/\"><p class=\"slot-k\">Next free defense consultation</p><p class=\"slot-day\" data-slot-day>Today</p><p class=\"slot-time\" data-slot-time>Next free time, live from booking</p><a class=\"btn btn-lg btn-block\" data-slot-link href=\"/book/criminal-defense-consultation/\">Take this time <svg class=\"ic\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></a><a class=\"btn btn-ghost btn-block\" href=\"tel:(415) 555-0199\"><svg class=\"ic\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 4h3.2l1.6 4.2-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4.2 1.6V19a1.6 1.6 0 0 1-1.7 1.6A16 16 0 0 1 3.4 5.7 1.6 1.6 0 0 1 5 4z\"/></svg> 24 hours: (415) 555-0199</a><p class=\"slot-note\">Free and confidential. If someone is in danger, call 911.</p></div>"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "s": {
+    "layout": "boxed",
+    "width": 1240,
+    "stack": "tablet",
+    "pt": 110,
+    "pb": 0,
+    "anchor": "fees"
+   },
+   "cols": [
+    {
+     "s": {},
+     "items": [
+      {
+       "t": "inner",
+       "s": {
+        "stack": "tablet",
+        "gap": 32,
+        "valign": "bottom",
+        "class": "wrb-head"
+       },
+       "cols": [
+        {
+         "s": {
+          "w": 8
+         },
+         "items": [
+          {
+           "t": "heading",
+           "s": {
+            "text": "Fees |§ 3",
+            "tag": "p",
+            "class": "eyebrow wrt wrb-eyebrow"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "What it costs, |in writing.",
+            "tag": "h2",
+            "class": "wrb-h2 wrt"
+           }
+          }
+         ]
+        },
+        {
+         "s": {
+          "w": 4
+         },
+         "items": [
+          {
+           "t": "text",
+           "s": {
+            "html": "<p>Before any work starts you get an engagement letter with the fee, what it covers and what it doesn't. No surprises at the end of the month.</p>",
+            "class": "wrb-note wrt"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "inner",
+       "s": {
+        "stack": "tablet",
+        "gap": 0,
+        "valign": "stretch",
+        "class": "fee-models"
+       },
+       "cols": [
+        {
+         "s": {
+          "class": "fee"
+         },
+         "items": [
+          {
+           "t": "heading",
+           "s": {
+            "text": "Flat fee",
+            "tag": "p",
+            "class": "wrb-fee-k wrt"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "One price, agreed up front",
+            "tag": "h3",
+            "class": "wrb-fee-h wrt"
+           }
+          },
+          {
+           "t": "text",
+           "s": {
+            "html": "<p>Wills and trusts, business formation, uncontested divorce and most immigration filings.</p>",
+            "class": "wrb-fee-p wrt"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "e.g. a will from $650",
+            "tag": "p",
+            "class": "wrb-fee-eg wrt"
+           }
+          }
+         ]
+        },
+        {
+         "s": {
+          "class": "fee fee-feat"
+         },
+         "items": [
+          {
+           "t": "heading",
+           "s": {
+            "text": "Contingency",
+            "tag": "p",
+            "class": "wrb-fee-k wrt"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "No win, |no fee",
+            "tag": "h3",
+            "class": "wrb-fee-h wrt"
+           }
+          },
+          {
+           "t": "text",
+           "s": {
+            "html": "<p>Personal injury and most employment claims. We're paid a share of what we recover — nothing if we don't.</p>",
+            "class": "wrb-fee-p wrt"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "Free case evaluation",
+            "tag": "p",
+            "class": "wrb-fee-eg wrt"
+           }
+          }
+         ]
+        },
+        {
+         "s": {
+          "class": "fee"
+         },
+         "items": [
+          {
+           "t": "heading",
+           "s": {
+            "text": "Hourly",
+            "tag": "p",
+            "class": "wrb-fee-k wrt"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "Billed in six-minute units",
+            "tag": "h3",
+            "class": "wrb-fee-h wrt"
+           }
+          },
+          {
+           "t": "text",
+           "s": {
+            "html": "<p>Contested family matters, business disputes and litigation — with a written estimate and monthly statements.</p>",
+            "class": "wrb-fee-p wrt"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "From $295 an hour",
+            "tag": "p",
+            "class": "wrb-fee-eg wrt"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "theme-block",
+       "s": {
+        "block": "wr-ledger",
+        "class": "wrb-ledger",
+        "theme": "whereas"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "s": {
+    "layout": "boxed",
+    "width": 1240,
+    "stack": "tablet",
+    "pt": 110,
+    "pb": 0,
+    "anchor": "lawyers"
+   },
+   "cols": [
+    {
+     "s": {},
+     "items": [
+      {
+       "t": "inner",
+       "s": {
+        "stack": "tablet",
+        "gap": 32,
+        "valign": "bottom",
+        "class": "wrb-head"
+       },
+       "cols": [
+        {
+         "s": {
+          "w": 8
+         },
+         "items": [
+          {
+           "t": "heading",
+           "s": {
+            "text": "The lawyers |§ 4",
+            "tag": "p",
+            "class": "eyebrow wrt wrb-eyebrow"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "The people |in your corner.",
+            "tag": "h2",
+            "class": "wrb-h2 wrt"
+           }
+          }
+         ]
+        },
+        {
+         "s": {
+          "w": 4
+         },
+         "items": [
+          {
+           "t": "text",
+           "s": {
+            "html": "<p>You'll work with the lawyer you meet — not be handed to someone junior. Choose them when you book.</p>",
+            "class": "wrb-note wrt"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "theme-block",
+       "s": {
+        "block": "wr-lawyers",
+        "class": "wrb-lawyers",
+        "theme": "whereas"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "s": {
+    "layout": "boxed",
+    "width": 1240,
+    "stack": "tablet",
+    "pt": 96,
+    "pb": 96,
+    "class": "results-band"
+   },
+   "cols": [
+    {
+     "s": {},
+     "items": [
+      {
+       "t": "inner",
+       "s": {
+        "stack": "tablet",
+        "gap": 32,
+        "valign": "bottom",
+        "class": "wrb-head"
+       },
+       "cols": [
+        {
+         "s": {
+          "w": 8
+         },
+         "items": [
+          {
+           "t": "heading",
+           "s": {
+            "text": "Results |§ 5",
+            "tag": "p",
+            "class": "eyebrow wrt wrb-eyebrow eyebrow-light"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "A record, not a promise.",
+            "tag": "h2",
+            "class": "wrb-h2 wrt"
+           }
+          }
+         ]
+        },
+        {
+         "s": {
+          "w": 4
+         },
+         "items": [
+          {
+           "t": "button",
+           "s": {
+            "text": "All results →",
+            "href": "/results/",
+            "style": "filled",
+            "size": "m",
+            "class": "wrb-more wrb-more-light",
+            "align": "right"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "inner",
+       "s": {
+        "stack": "tablet",
+        "gap": 56,
+        "class": "wrb-results"
+       },
+       "cols": [
+        {
+         "s": {},
+         "items": [
+          {
+           "t": "heading",
+           "s": {
+            "text": "No. 01",
+            "tag": "p",
+            "class": "wrb-rno wrt"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "$1.2 million",
+            "tag": "h3",
+            "class": "wrb-rh wrt"
+           }
+          },
+          {
+           "t": "text",
+           "s": {
+            "html": "<p>Settlement for a cyclist seriously injured by a delivery van. Personal injury · 2026</p>",
+            "class": "wrb-rb wrt"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "No. 03",
+            "tag": "p",
+            "class": "wrb-rno wrt"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "Joint custody, agreed",
+            "tag": "h3",
+            "class": "wrb-rh wrt"
+           }
+          },
+          {
+           "t": "text",
+           "s": {
+            "html": "<p>A parenting plan reached in mediation after a contested year, without a trial. Family law · 2025</p>",
+            "class": "wrb-rb wrt"
+           }
+          }
+         ]
+        },
+        {
+         "s": {},
+         "items": [
+          {
+           "t": "heading",
+           "s": {
+            "text": "No. 02",
+            "tag": "p",
+            "class": "wrb-rno wrt"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "Charges dismissed",
+            "tag": "h3",
+            "class": "wrb-rh wrt"
+           }
+          },
+          {
+           "t": "text",
+           "s": {
+            "html": "<p>Felony charges dropped before trial after suppression of an unlawful search. Criminal defense · 2026</p>",
+            "class": "wrb-rb wrt"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "No. 04",
+            "tag": "p",
+            "class": "wrb-rno wrt"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "$340,000",
+            "tag": "h3",
+            "class": "wrb-rh wrt"
+           }
+          },
+          {
+           "t": "text",
+           "s": {
+            "html": "<p>Recovered for a warehouse manager fired after reporting safety violations. Employment · 2025</p>",
+            "class": "wrb-rb wrt"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "heading",
+       "s": {
+        "text": "Prior results do not guarantee a similar outcome. Every case is different.",
+        "tag": "p",
+        "class": "results-note wrt"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "s": {
+    "layout": "boxed",
+    "width": 1240,
+    "stack": "tablet",
+    "pt": 110,
+    "pb": 0,
+    "anchor": "firm"
+   },
+   "cols": [
+    {
+     "s": {},
+     "items": [
+      {
+       "t": "inner",
+       "s": {
+        "stack": "tablet",
+        "gap": 32,
+        "valign": "bottom",
+        "class": "wrb-head"
+       },
+       "cols": [
+        {
+         "s": {
+          "w": 8
+         },
+         "items": [
+          {
+           "t": "heading",
+           "s": {
+            "text": "How we work |§ 6",
+            "tag": "p",
+            "class": "eyebrow wrt wrb-eyebrow"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "Four promises, |kept.",
+            "tag": "h2",
+            "class": "wrb-h2 wrt"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "inner",
+       "s": {
+        "stack": "tablet",
+        "gap": 0,
+        "class": "wrb-promises"
+       },
+       "cols": [
+        {
+         "s": {},
+         "items": [
+          {
+           "t": "heading",
+           "s": {
+            "text": "I.",
+            "tag": "p",
+            "class": "roman wrt"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "We listen first",
+            "tag": "h3",
+            "class": "wrb-promise-h wrt"
+           }
+          },
+          {
+           "t": "text",
+           "s": {
+            "html": "<p>Your consultation is about your situation, not a sales pitch. You'll leave knowing your options — even if the best one doesn't involve us.</p>",
+            "class": "wrb-promise-p wrt"
+           }
+          }
+         ]
+        },
+        {
+         "s": {},
+         "items": [
+          {
+           "t": "heading",
+           "s": {
+            "text": "II.",
+            "tag": "p",
+            "class": "roman wrt"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "We check for conflicts",
+            "tag": "h3",
+            "class": "wrb-promise-h wrt"
+           }
+          },
+          {
+           "t": "text",
+           "s": {
+            "html": "<p>Before you share anything confidential, we make sure we can act for you without a conflict of interest.</p>",
+            "class": "wrb-promise-p wrt"
+           }
+          }
+         ]
+        },
+        {
+         "s": {},
+         "items": [
+          {
+           "t": "heading",
+           "s": {
+            "text": "III.",
+            "tag": "p",
+            "class": "roman wrt"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "Fees in writing",
+            "tag": "h3",
+            "class": "wrb-promise-h wrt"
+           }
+          },
+          {
+           "t": "text",
+           "s": {
+            "html": "<p>An engagement letter sets out the fee, the scope and what happens if things change. You sign only when it's clear.</p>",
+            "class": "wrb-promise-p wrt"
+           }
+          }
+         ]
+        },
+        {
+         "s": {},
+         "items": [
+          {
+           "t": "heading",
+           "s": {
+            "text": "IV.",
+            "tag": "p",
+            "class": "roman wrt"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "You're never chasing us",
+            "tag": "h3",
+            "class": "wrb-promise-h wrt"
+           }
+          },
+          {
+           "t": "text",
+           "s": {
+            "html": "<p>A reply within one working day, a written update at every step and a direct line to your lawyer.</p>",
+            "class": "wrb-promise-p wrt"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "s": {
+    "layout": "boxed",
+    "width": 1240,
+    "stack": "tablet",
+    "pt": 110,
+    "pb": 0
+   },
+   "cols": [
+    {
+     "s": {},
+     "items": [
+      {
+       "t": "inner",
+       "s": {
+        "stack": "tablet",
+        "gap": 32,
+        "valign": "bottom",
+        "class": "wrb-head"
+       },
+       "cols": [
+        {
+         "s": {
+          "w": 8
+         },
+         "items": [
+          {
+           "t": "heading",
+           "s": {
+            "text": "Testimony |§ 7",
+            "tag": "p",
+            "class": "eyebrow wrt wrb-eyebrow"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "In our clients' words.",
+            "tag": "h2",
+            "class": "wrb-h2 wrt"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "inner",
+       "s": {
+        "stack": "tablet",
+        "gap": 0,
+        "class": "wrb-reviews"
+       },
+       "cols": [
+        {
+         "s": {},
+         "items": [
+          {
+           "t": "testimonial",
+           "s": {
+            "quote": "Margaret got me through the worst year of my life with patience and a sense of humour. I always knew what was happening and what it would cost.",
+            "name": "R. T.",
+            "role": "Family law",
+            "stars": 5,
+            "class": "wrb-review"
+           }
+          },
+          {
+           "t": "testimonial",
+           "s": {
+            "quote": "Daniel read our partnership agreement and found three problems that would have cost us dearly. Worth every cent.",
+            "name": "S. K.",
+            "role": "Business",
+            "stars": 5,
+            "class": "wrb-review"
+           }
+          }
+         ]
+        },
+        {
+         "s": {},
+         "items": [
+          {
+           "t": "testimonial",
+           "s": {
+            "quote": "My son was arrested on a Friday night. James called back within twenty minutes and was at the station by eleven.",
+            "name": "D. M.",
+            "role": "Criminal defense",
+            "stars": 5,
+            "class": "wrb-review"
+           }
+          },
+          {
+           "t": "testimonial",
+           "s": {
+            "quote": "Robert came to my mother's care home to sign her will. Kind, precise and a fixed fee.",
+            "name": "P. L.",
+            "role": "Estates",
+            "stars": 5,
+            "class": "wrb-review"
+           }
+          }
+         ]
+        },
+        {
+         "s": {},
+         "items": [
+          {
+           "t": "testimonial",
+           "s": {
+            "quote": "Elena explained every form in Spanish and never once made me feel rushed. Our green card arrived in nine months.",
+            "name": "A. G.",
+            "role": "Immigration",
+            "stars": 5,
+            "class": "wrb-review"
+           }
+          },
+          {
+           "t": "testimonial",
+           "s": {
+            "quote": "The free review told me honestly I had a good case. They didn't charge a thing until it settled.",
+            "name": "M. O.",
+            "role": "Personal injury",
+            "stars": 5,
+            "class": "wrb-review"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "s": {
+    "layout": "boxed",
+    "width": 1240,
+    "stack": "tablet",
+    "pt": 110,
+    "pb": 0,
+    "anchor": "office"
+   },
+   "cols": [
+    {
+     "s": {},
+     "items": [
+      {
+       "t": "inner",
+       "s": {
+        "stack": "tablet",
+        "gap": 0,
+        "valign": "stretch",
+        "class": "office-grid"
+       },
+       "cols": [
+        {
+         "s": {
+          "w": 7,
+          "class": "office-card"
+         },
+         "items": [
+          {
+           "t": "heading",
+           "s": {
+            "text": "The office |§ 8",
+            "tag": "p",
+            "class": "eyebrow wrt wrb-eyebrow"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "Come in, |or call from anywhere.",
+            "tag": "h2",
+            "class": "wrb-office-h wrt"
+           }
+          },
+          {
+           "t": "html",
+           "s": {
+            "code": "<p class=\"office-addr\"><svg class=\"ic\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z\"/><circle cx=\"12\" cy=\"10\" r=\"2.4\"/></svg><span>1200 Larkin Street, Suite 400, San Francisco, CA 94109<a href=\"https://www.openstreetmap.org/search?query=1200%20Larkin%20Street%2C%20San%20Francisco\">Directions <svg class=\"ic\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></a></span></p><ul class=\"ticks\"><li><svg class=\"ic\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"6\" width=\"13\" height=\"12\" rx=\"2.5\"/><path d=\"M16 10.5l5-3v9l-5-3z\"/></svg> Video consultations for every practice area</li><li><svg class=\"ic\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M3.5 12h17M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5S9.6 5.8 12 3.5z\"/></svg> We consult in English and Spanish</li><li><svg class=\"ic\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"4.6\" r=\"1.6\"/><path d=\"M6 8.5l6 1 6-1M12 9.5v5M9 21l3-6.5 3 6.5\"/></svg> Step-free access, accessible restroom</li><li><svg class=\"ic\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z\"/></svg> Home and hospital visits when you can't come in</li></ul>"
+           }
+          }
+         ]
+        },
+        {
+         "s": {
+          "w": 5,
+          "class": "office-hours"
+         },
+         "items": [
+          {
+           "t": "html",
+           "s": {
+            "code": "<div class=\"office-hours-in\"><h3>Office hours</h3><ul class=\"hours-list hours-list-dark\"><li><span>Monday</span><span>8:30 am – 6 pm</span></li><li><span>Tuesday</span><span>8:30 am – 6 pm</span></li><li><span>Wednesday</span><span>8:30 am – 6 pm</span></li><li><span>Thursday</span><span>8:30 am – 7 pm</span></li><li><span>Friday</span><span>8:30 am – 5 pm</span></li><li><span>Saturday</span><span>10 am – 1 pm</span></li><li><span>Sunday</span><span class=\"closed\">Closed</span></li></ul><p class=\"office-urgent\"><svg class=\"ic\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3.8l9 15.7H3z\"/><path d=\"M12 10v4.2M12 17.2v.1\"/></svg> Arrests and emergencies, any hour: <a href=\"tel:(415) 555-0199\">(415) 555-0199</a></p></div>"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "s": {
+    "layout": "boxed",
+    "width": 1240,
+    "stack": "tablet",
+    "pt": 110,
+    "pb": 0
+   },
+   "cols": [
+    {
+     "s": {},
+     "items": [
+      {
+       "t": "inner",
+       "s": {
+        "stack": "tablet",
+        "gap": 32,
+        "valign": "bottom",
+        "class": "wrb-head"
+       },
+       "cols": [
+        {
+         "s": {
+          "w": 8
+         },
+         "items": [
+          {
+           "t": "heading",
+           "s": {
+            "text": "Questions |§ 9",
+            "tag": "p",
+            "class": "eyebrow wrt wrb-eyebrow"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "Before you |book.",
+            "tag": "h2",
+            "class": "wrb-h2 wrt"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "accordion",
+       "s": {
+        "items": [
+         {
+          "q": "Is the first consultation free?",
+          "a": "Many are: the 15-minute case review, injury, employment, criminal defense and will-planning consultations are free. Others have a fixed fee, shown before you book.",
+          "open": true
+         },
+         {
+          "q": "Does booking make you my lawyer?",
+          "a": "No. We become your lawyers only when we both sign an engagement letter. Until then, please don't send confidential documents or details — we check for conflicts of interest first.",
+          "open": false
+         },
+         {
+          "q": "Why do you ask who else is involved?",
+          "a": "We can't act for you if we already act for the other side. The names let us check before you tell us anything confidential.",
+          "open": false
+         },
+         {
+          "q": "How much will my case cost?",
+          "a": "We tell you in writing before work starts: a flat fee, an hourly estimate or a contingency percentage. You'll get monthly statements on hourly work.",
+          "open": false
+         },
+         {
+          "q": "Can we meet by video?",
+          "a": "Yes — every practice area. Immigration consultations are video-only, and we make home and hospital visits when you can't come in.",
+          "open": false
+         },
+         {
+          "q": "Someone I love has been arrested. What do I do?",
+          "a": "Call our 24-hour line. Tell them not to discuss the case with anyone, including on jail phones, which are recorded.",
+          "open": false
+         }
+        ],
+        "open_first": true,
+        "single": true,
+        "schema": true,
+        "icon": "plus",
+        "class": "wrb-faq"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "s": {
+    "layout": "boxed",
+    "width": 1240,
+    "stack": "tablet",
+    "pt": 110,
+    "pb": 0
+   },
+   "cols": [
+    {
+     "s": {},
+     "items": [
+      {
+       "t": "inner",
+       "s": {
+        "stack": "tablet",
+        "gap": 32,
+        "valign": "bottom",
+        "class": "wrb-head"
+       },
+       "cols": [
+        {
+         "s": {
+          "w": 8
+         },
+         "items": [
+          {
+           "t": "heading",
+           "s": {
+            "text": "Notes |§ 10",
+            "tag": "p",
+            "class": "eyebrow wrt wrb-eyebrow"
+           }
+          },
+          {
+           "t": "heading",
+           "s": {
+            "text": "Plain answers to |legal questions.",
+            "tag": "h2",
+            "class": "wrb-h2 wrt"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "posts",
+       "s": {
+        "source": "latest",
+        "kind": "post",
+        "count": 3,
+        "order": "newest",
+        "layout": "cards",
+        "columns": 3,
+        "show_image": true,
+        "show_excerpt": true,
+        "show_meta": true,
+        "show_tags": true,
+        "class": "wrb-posts",
+        "read_more": "Read the note"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "s": {
+    "layout": "boxed",
+    "width": 1240,
+    "stack": "tablet",
+    "pt": 110,
+    "pb": 120,
+    "class": "closing"
+   },
+   "cols": [
+    {
+     "s": {
+      "class": "closing-card"
+     },
+     "items": [
+      {
+       "t": "heading",
+       "s": {
+        "text": "Whereas",
+        "tag": "p",
+        "class": "closing-whereas wrt"
+       }
+      },
+      {
+       "t": "heading",
+       "s": {
+        "text": "every case begins |with a conversation,",
+        "tag": "h2",
+        "class": "wrb-close-h wrt"
+       }
+      },
+      {
+       "t": "text",
+       "s": {
+        "html": "<p>now, therefore, let's have one. Book a consultation — most are free, and all are confidential.</p>",
+        "class": "wrb-close-p wrt"
+       }
+      },
+      {
+       "t": "button",
+       "s": {
+        "text": "Book a consultation",
+        "href": "/book/",
+        "style": "filled",
+        "size": "l",
+        "class": "wrb-btn wrb-btn-light",
+        "icon": "arrow",
+        "icon_pos": "after"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

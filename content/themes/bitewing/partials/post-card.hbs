@@ -1,0 +1,11 @@
+<article class="card {{post_class}}">
+    <a class="card-link" href="{{url}}">
+        {{#if feature_image}}<span class="card-art"><img src="{{img_url feature_image size="m"}}" alt="" loading="lazy"></span>{{/if}}
+        <span class="card-body">
+            {{#primary_tag}}<span class="card-tag">{{name}}</span>{{/primary_tag}}
+            <b class="card-title">{{title}}</b>
+            {{#if excerpt}}<span class="card-ex">{{excerpt words="22"}}</span>{{/if}}
+            <span class="card-meta">{{date format="D MMM YYYY"}} · {{reading_time}}</span>
+        </span>
+    </a>
+</article>

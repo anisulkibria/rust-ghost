@@ -1,0 +1,14 @@
+{{!< default}}
+{{#service}}
+<main id="main" class="pf-page">
+    <header class="wrap pf-head"><nav class="crumbs"><a href="{{../portfolio.services_url}}">Services</a></nav><h1>{{name}}</h1><p class="lede">{{summary}}</p>
+        <p class="svc-price svc-price-lg">{{#if price_label}}{{price_label}}{{#if price_note}} <small>{{price_note}}</small>{{/if}}{{else}}Priced on request{{/if}}</p></header>
+    <div class="wrap case-grid">
+        <aside class="case-side">{{#if deliverables}}<div class="case-box"><h2>What you get</h2><ul class="ticks">{{#foreach deliverables}}<li>{{> "icons/check"}} {{this}}</li>{{/foreach}}</ul></div>{{/if}}
+            <a class="btn btn-block" href="{{@site.url}}#brief">Start your project {{> "icons/arrow"}}</a></aside>
+        <div class="case-body prose">{{{description}}}</div>
+    </div>
+    {{#if ../projects}}<section class="wrap band"><header class="band-head"><div><p class="eyebrow">Projects</p><h2>{{name}}, <em>delivered</em></h2></div></header>
+        <div class="plates">{{#foreach ../projects}}{{> "project-card"}}{{/foreach}}</div></section>{{/if}}
+</main>
+{{/service}}

@@ -1,0 +1,9 @@
+{{!< default}}
+{{#member}}
+<main id="main" class="pf-page">
+    <header class="wrap about-head"><div><nav class="crumbs"><a href="{{../portfolio.about_url}}">The studio</a></nav><p class="eyebrow">{{role}}</p><h1>{{name}}</h1><p class="lede">{{bio}}</p></div>
+        {{#if photo}}<span class="about-art arch"><img src="{{photo}}" alt=""></span>{{/if}}</header>
+    {{#if ../projects}}<section class="wrap band"><header class="band-head"><div><p class="eyebrow">Projects</p><h2>{{name}}'s <em>rooms</em></h2></div></header>
+        <div class="plates">{{#foreach ../projects}}{{> "project-card"}}{{/foreach}}</div></section>{{/if}}
+</main>
+{{/member}}

@@ -19,7 +19,7 @@
                     <li>{{> "icons/clock"}}<span><b>{{time}} – {{end_time}}</b> · {{duration}}</span></li>
                     <li>{{> "icons/pin"}}<span>{{where}}</span></li>
                     {{#if staff}}<li>{{#if staff.photo}}<img src="{{staff.photo}}" alt="">{{else}}<i>{{staff.initials}}</i>{{/if}}<span>With <b>{{staff.name}}</b></span></li>{{/if}}
-                    {{#if price}}<li><span class="fact-price">{{price}}</span><span>{{#if paid}}Paid{{else}}To pay at your visit{{/if}}</span></li>{{/if}}
+                    {{#if price}}<li><span class="fact-price">{{this.price}}</span><span>{{#if paid}}Paid{{else}}To pay at your visit{{/if}}</span></li>{{/if}}
                 </ul>
                 <p class="ticket-ref">{{day}} · Times in {{timezone}} · Ref <b>{{ref}}</b></p>
             </div>

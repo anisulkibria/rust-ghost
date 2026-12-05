@@ -1,0 +1,60 @@
+{{!< default}}
+{{!-- Vuuut booking: the patient's own booking (a secret link), drawn as the
+      paper appointment card a dental receptionist would hand you. --}}
+{{> "booking-assets"}}
+{{#appointment}}
+<main id="main" class="bk-page manage{{#if new}} is-new{{/if}} status-{{status}}">
+    <div class="wrap-text">
+        {{#if ../flash}}<p class="flash{{#if ../flash.error}} flash-err{{/if}}" role="status">{{../flash.message}}</p>{{/if}}
+        <header class="done">
+            <span class="done-ic">{{#match status "cancelled"}}{{> "icons/close"}}{{else}}{{> "icons/check"}}{{/match}}</span>
+            <h1>{{heading}}</h1>
+            {{#if lede}}<p class="lede">{{lede}}</p>{{/if}}
+        </header>
+
+        <article class="appt-card" aria-label="Your appointment">
+            <div class="appt-top">
+                <span class="appt-brand">{{> "icons/tooth"}} {{@site.title}}</span>
+                <span class="appt-status">{{status_label}}</span>
+            </div>
+            <p class="appt-k">Your appointment is on</p>
+            <div class="appt-when">
+                <div class="appt-date"><small>{{weekday}}</small><b>{{dom}}</b><span>{{month}}</span></div>
+                <div class="appt-lines">
+                    <p><span>Time</span><b>{{time}} – {{end_time}}</b></p>
+                    <p><span>For</span><b>{{service}}</b></p>
+                    {{#if staff}}<p><span>With</span><b>{{staff.name}}</b></p>{{/if}}
+                    <p><span>At</span><b>{{where}}</b></p>
+                </div>
+            </div>
+            <div class="appt-foot">
+                <span>Ref <b>{{ref}}</b></span>
+                <span>{{duration}}{{#if this.price}} · {{this.price}}{{#if paid}} paid{{/if}}{{/if}}</span>
+                <span>{{timezone}}</span>
+            </div>
+            <p class="appt-note">If you are unable to keep this appointment, please give us {{#if cancel_hours}}{{cancel_hours}} hours'{{else}}as much{{/if}} notice — someone in pain may need the time.</p>
+        </article>
+
+        <div class="manage-actions">
+            <a class="btn" href="{{ics_url}}">{{> "icons/calendar"}} Add to calendar</a>
+            <a class="btn btn-ghost" href="{{google_url}}" target="_blank" rel="noopener">Google Calendar</a>
+            {{#if can_change}}<a class="btn btn-ghost" href="{{reschedule_url}}">Reschedule</a>{{{../forms.cancel}}}{{/if}}
+        </div>
+        <p class="muted manage-note">{{#if can_change}}{{#if cancel_hours}}You can reschedule or cancel online until {{cancel_hours}} hours before.{{else}}You can reschedule or cancel online any time before.{{/if}}{{else}}{{#match status "confirmed"}}It's too close to the time to change online — please call us.{{/match}}{{/if}}{{#if @custom.phone}} <a href="tel:{{@custom.phone}}">{{@custom.phone}}</a>{{/if}}</p>
+
+        {{#match status "!=" "cancelled"}}
+        <section class="prep">
+            <h2>Before your visit</h2>
+            <ol>
+                <li><span><b>Bring</b> your insurance card, a photo ID and a list of medicines.</span></li>
+                <li><span><b>Arrive five minutes early.</b> Your health form comes by email — filling it in at home saves time.</span></li>
+                <li><span><b>Eat as normal</b> and brush beforehand if you can. If you take blood thinners, keep taking them unless your doctor says otherwise.</span></li>
+                <li><span><b>Nervous?</b> Tell us when you arrive. You choose the pace, and a raised hand always means stop.</span></li>
+            </ol>
+            {{#if @custom.address}}<p class="prep-addr">{{> "icons/pin"}} <span>{{@custom.address}}{{#if @custom.map_url}} · <a href="{{@custom.map_url}}">Directions</a>{{/if}}</span></p>{{/if}}
+        </section>
+        {{/match}}
+        <p class="manage-more"><a href="{{book_url}}">Book another appointment {{> "icons/arrow"}}</a></p>
+    </div>
+</main>
+{{/appointment}}

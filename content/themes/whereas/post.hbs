@@ -1,0 +1,20 @@
+{{!< default}}
+{{#post}}
+<main id="main" class="article {{post_class}}">
+    <header class="wrap-text art-head">
+        {{#primary_tag}}<a class="eyebrow" href="{{url}}"><span class="sec">§</span> {{name}}</a>{{/primary_tag}}
+        <h1>{{title}}</h1>
+        {{#if custom_excerpt}}<p class="lede">{{custom_excerpt}}</p>{{/if}}
+        <p class="art-meta">{{#primary_author}}{{#if profile_image}}<img src="{{img_url profile_image size="xs"}}" alt="">{{/if}}<a href="{{url}}">{{name}}</a>{{/primary_author}}<span>{{date format="D MMMM YYYY"}}</span><span>{{reading_time}}</span></p>
+    </header>
+    {{#if feature_image}}
+    <figure class="wrap art-cover"><img src="{{img_url feature_image size="xl"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}">{{#if feature_image_caption}}<figcaption>{{feature_image_caption}}</figcaption>{{/if}}</figure>
+    {{/if}}
+    <div class="wrap-text prose gh-content">{{content}}</div>
+    <aside class="wrap-text art-note">
+        <p><b>This note is general information, not legal advice.</b> Every situation is different — if this affects you, talk to a lawyer about your own facts.</p>
+        <a class="btn" href="{{> "book-url"}}">Book a consultation {{> "icons/arrow"}}</a>
+    </aside>
+    {{comments}}
+</main>
+{{/post}}

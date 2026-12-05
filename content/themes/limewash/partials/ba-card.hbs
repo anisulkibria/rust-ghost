@@ -1,0 +1,9 @@
+{{!-- A before & after card (lw-transformations). --}}
+<article class="ba-card" data-ba-card data-cats="{{category_slugs}}">
+                    {{> "before-after" lazy=true}}
+                    <div class="ba-card-body">
+                        <div><b>{{title}}</b><span>{{subtitle}}</span></div>
+                        {{#if metrics}}<dl class="ba-metrics">{{#foreach metrics limit="2"}}<div><dt>{{value}}</dt><dd>{{label}}</dd></div>{{/foreach}}</dl>{{/if}}
+                        <a class="more more-light" href="{{url}}">The story {{> "icons/arrow"}}</a>
+                    </div>
+                </article>

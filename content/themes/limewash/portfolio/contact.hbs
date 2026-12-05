@@ -1,0 +1,13 @@
+{{!< default}}
+<main id="main" class="pf-page">
+    <div class="wrap brief-grid contact-grid">
+        <div class="brief-side">
+            <p class="eyebrow">Contact</p><h1>Say <em>hello.</em></h1>
+            <p>For a new project, the <a href="{{@site.url}}#brief">project brief</a> is the quickest way to a proposal. For anything else, write to us here.</p>
+            {{#if portfolio.email}}<p class="contact-line">{{> "icons/doc"}} <a href="mailto:{{portfolio.email}}">{{portfolio.email}}</a></p>{{/if}}
+            {{#if @custom.phone}}<p class="contact-line">{{> "icons/phone"}} <a href="tel:{{@custom.phone}}">{{@custom.phone}}</a></p>{{/if}}
+            {{#if @custom.address}}<p class="contact-line">{{> "icons/pin"}} {{@custom.address}}</p>{{/if}}
+        </div>
+        <div class="brief-card">{{#if forms.sent}}<div class="brief-empty"><h3>Thank you.</h3><p>We'll reply within one working day.</p></div>{{else}}{{{forms.contact}}}{{/if}}</div>
+    </div>
+</main>

@@ -1,0 +1,8 @@
+<article class="note {{post_class}}">
+    <a class="note-link" href="{{url}}">
+        {{#if feature_image}}<span class="note-art"><img src="{{img_url feature_image size="m"}}" alt="" loading="lazy"></span>{{/if}}
+        <span class="note-meta">{{#primary_tag}}<span>{{name}}</span>{{/primary_tag}}<span>{{reading_time}}</span></span>
+        <b class="note-title">{{title}}</b>
+        {{#if excerpt}}<span class="note-ex">{{excerpt words="22"}}</span>{{/if}}
+    </a>
+</article>

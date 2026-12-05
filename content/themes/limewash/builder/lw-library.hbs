@@ -1,0 +1,8 @@
+{{!-- Page-builder block: the material library as paint chips.
+     Edit: Every chip is a material from a project's “Tools and technologies” field (comma-separated), counted across the projects shown. --}}
+{{#get "projects" limit="12" as |mats|}}
+<div data-library>        <div class="paints" data-library-list>
+            {{#foreach mats}}{{#foreach tools}}<div class="paint" data-swatch="{{this}}" data-from="{{../title}}"><span class="paint-c"></span><span class="paint-no"></span><b>{{this}}</b><small>{{../title}}</small></div>{{/foreach}}{{/foreach}}
+        </div>
+</div>
+{{/get}}

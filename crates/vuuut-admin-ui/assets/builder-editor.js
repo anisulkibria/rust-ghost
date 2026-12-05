@@ -609,6 +609,7 @@
     if (!id || !locate(id)) return;
     var loc = locate(id);
     if (loc.kind === 'widget' && S.sel === id && (loc.w.t === 'heading' || loc.w.t === 'text')) { startEditing(id); return; }
+    if (loc.kind === 'widget' && S.sel === id && loc.w.t === 'html' && startHtmlEditing(id, e.target)) return;
     select(id);
   }
   function onCanvasDbl(e) {
@@ -618,6 +619,10 @@
       e.preventDefault();
       S.sel = id;
       startEditing(id);
+    } else if (loc && loc.kind === 'widget' && loc.w.t === 'html') {
+      e.preventDefault();
+      S.sel = id;
+      if (!startHtmlEditing(id, e.target)) select(id);
     }
   }
 
@@ -660,6 +665,7 @@
     var loc = locate(EDITING.id);
     if (!loc) return;
     if (EDITING.kind === 'heading') loc.w.s.text = EDITING.el.innerText.replace(/\n+$/, '');
+    else if (EDITING.kind === 'html') { var t = hpParse(loc.w.s.code), it = hpItems(t.content)[EDITING.index]; if (it) { it.node.innerHTML = EDITING.el.innerHTML; loc.w.s.code = t.innerHTML; } }
     else loc.w.s.html = EDITING.el.innerHTML;
     dirty(true);
     var rb = doc.querySelector('.vbx-rich');
@@ -1079,6 +1085,7 @@
     if (kind === 'widget' && (node.t === 'heading' || node.t === 'text') && S.subtab === 'c') {
       pane.appendChild(h('p', {style: 'margin:-4px 2px 12px;font-size:12px;color:var(--vbe-ink-3)', text: 'Tip: double-click the text on the page to edit it in place.'}));
     }
+    if (kind === 'widget' && node.t === 'posts' && S.subtab === 'c') pane.appendChild(postsSource(node.s));
     if (kind === 'widget' && node.t === 'global' && S.subtab === 'c') {
       pane.appendChild(h('p', {style: 'margin:-4px 2px 12px;font-size:12px;color:var(--vbe-ink-3)', html: 'A linked copy. Change it under <a href="' + esc(BOOT.toolUrl) + 'templates/" target="_blank">Templates</a>, or right-click → Unlink to edit this one alone.'}));
     }
@@ -1086,6 +1093,34 @@
     fields.forEach(function (fd) {
       if (fd.group !== S.subtab) return;
       if (!visible(fd, node.s)) return;
+      if (kind === 'widget' && node.t === 'theme-block') {
+        if (fd.key === 'block') { pane.appendChild(themeBlockPicker(node.s)); return; }
+        if (fd.key === 'of' || fd.key === 'theme') return;
+        if (fd.key === 'pick' || fd.key === 'count') {
+          var tb = THEME_BLOCKS[node.s.block];
+          if (!tb || !tb.of) return;
+          if (node.s.of !== tb.of) { node.s.of = tb.of; if (node.s.pick) delete node.s.pick; }
+          if (fd.key === 'pick') {
+            var fd2 = {}; for (var k in fd) fd2[k] = fd[k];
+            fd2.of = tb.of;
+            fd2.hint = 'Leave empty for the theme\'s choice: ' + (tb['default'] || 'its own selection') + '.';
+            pane.appendChild(control(node.s, fd2));
+          } else if (!(node.s.pick && node.s.pick.length)) {
+            pane.appendChild(control(node.s, fd));
+          }
+          return;
+        }
+        if (!themeBlockUses(node.s.block, fd.key)) return;
+      }
+      if (kind === 'widget' && node.t === 'html' && fd.key === 'code') {
+        var hp = htmlContentEditor(node);
+        if (hp) {
+          pane.appendChild(hp);
+          var cd = h('details', {class: 'vbe-hp-group'}, [h('summary', {text: 'HTML code'}), control(node.s, fd)]);
+          pane.appendChild(cd);
+          return;
+        }
+      }
       pane.appendChild(control(node.s, fd));
     });
     if (kind === 'section' && S.subtab === 'c') {
@@ -1094,6 +1129,74 @@
         h('button', {class: 'vbe-btn text small', html: ui('add') + ' Add column', onclick: function () { addColumn(loc.sec.id); }})
       ]));
     }
+  }
+
+  // Theme block: the active theme's blocks (BOOT.themeBlocks, read from its
+  // builder/*.hbs) as a list, and only the fields the chosen block reads.
+  var THEME_BLOCKS = BOOT.themeBlocks || {};
+  function themeBlockUses(name, key) {
+    var b = THEME_BLOCKS[name];
+    return !!(b && b.fields.indexOf(key) > -1);
+  }
+  function themeBlockPicker(obj) {
+    var wrap = h('div', {class: 'vbe-f'});
+    var names = Object.keys(THEME_BLOCKS);
+    wrap.appendChild(h('label', null, [h('span', {text: 'Block'})]));
+    var sel = h('select', {class: 'vbe-in', 'data-fkey': 'block'});
+    sel.appendChild(h('option', {value: '', text: names.length ? 'Choose a block…' : 'No installed theme has blocks'}));
+    // the active theme's blocks, then each other theme's under its name
+    var groups = {};
+    names.forEach(function (n) {
+      var b = THEME_BLOCKS[n], g = b.active ? 'Active theme' + (b.theme ? ' (' + b.theme + ')' : '') : (b.theme || 'Other');
+      if (!groups[g]) { groups[g] = h('optgroup', {label: g}); sel.appendChild(groups[g]); }
+      groups[g].appendChild(h('option', {value: n, text: n}));
+    });
+    if (obj.block && !THEME_BLOCKS[obj.block]) {
+      sel.appendChild(h('option', {value: obj.block, text: obj.block + (obj.theme ? ' (install the “' + obj.theme + '” theme)' : ' (no installed theme has it)')}));
+    }
+    sel.value = obj.block || '';
+    sel.addEventListener('change', function () {
+      record(null);
+      if (sel.value) obj.block = sel.value; else delete obj.block;
+      if (THEME_BLOCKS[sel.value] && THEME_BLOCKS[sel.value].theme) obj.theme = THEME_BLOCKS[sel.value].theme; else delete obj.theme;
+      delete obj.pick; delete obj.count;
+      var nb = THEME_BLOCKS[sel.value];
+      if (nb && nb.of) obj.of = nb.of; else delete obj.of;
+      renderCanvasSoon();
+      setTimeout(renderSide, 0);
+      renderLayersSoon();
+    });
+    wrap.appendChild(sel);
+    var about = obj.block && THEME_BLOCKS[obj.block] ? THEME_BLOCKS[obj.block].about : '';
+    wrap.appendChild(h('div', {class: 'vbe-hint', text: about || 'A section a theme draws from its builder/ folder, with the site\'s live content.'}));
+    if (obj.block && !THEME_BLOCKS[obj.block]) wrap.appendChild(h('div', {class: 'vbe-source', html: '<b>Theme needed</b><span>' + (obj.theme ? 'The “' + esc(obj.theme) + '” theme should be installed: this section comes from it. It doesn\'t need to be active.' : 'The theme this layout was made for should be installed.') + '</span><a href="/ghost/themes/" target="_blank" rel="noopener">Themes ↗</a>'}));
+    var cur = obj.block && THEME_BLOCKS[obj.block];
+    if (cur && !cur.active) wrap.appendChild(h('div', {class: 'vbe-hint', text: 'From the ' + cur.theme + ' theme, which isn\'t active: it is drawn with that theme\'s templates, so it works anyway.'}));
+    var src = obj.block && THEME_BLOCKS[obj.block] ? THEME_BLOCKS[obj.block].sources || [] : [];
+    if (src.length) {
+      var tbx = THEME_BLOCKS[obj.block] || {};
+      var box = h('div', {class: 'vbe-source'}, [h('b', {text: 'Content comes from'})]);
+      src.forEach(function (s) { box.appendChild(h('a', {href: s[1], target: '_blank', rel: 'noopener', text: s[0] + ' ↗'})); });
+      if (tbx.edit) box.appendChild(h('span', {text: tbx.edit}));
+      box.appendChild(h('small', {text: tbx.of ? 'Edit the items there; choose which ones show here below.' : 'Edit it there: the change shows here and on every page that uses it.'}));
+      wrap.appendChild(box);
+    }
+    return wrap;
+  }
+
+  // the posts widget: where its cards come from, linked to that list
+  function postsSource(o) {
+    var page = o.kind === 'page', noun = page ? 'Pages' : 'Posts';
+    var base = '/ghost/' + (page ? 'pages' : 'posts') + '/';
+    var what, href = base;
+    if (o.source === 'tag' && o.tag) { what = noun + ' tagged “' + o.tag.replace(/^hash-/, '#') + '”'; href = base + '?tag=' + encodeURIComponent(o.tag); }
+    else if (o.source === 'featured') what = 'Featured ' + noun.toLowerCase();
+    else if (o.source === 'author' && o.author) what = noun + ' by ' + o.author;
+    else if (o.source === 'related') what = noun + ' sharing this page\'s first tag';
+    else what = 'The latest ' + noun.toLowerCase();
+    var box = h('div', {class: 'vbe-source'}, [h('b', {text: 'Content comes from'}), h('a', {href: href, target: '_blank', rel: 'noopener', text: what + ' ↗'})]);
+    box.appendChild(h('small', {text: 'Each card is one of these ' + noun.toLowerCase() + ': its title, excerpt and feature image. Edit them there; change which ones show with Source, Tag and Number below.'}));
+    return box;
   }
 
   function visible(fd, obj) {
@@ -1105,6 +1208,205 @@
 
   // ---- one control, from a spec field ----
   function devKey(fd) { return fd.resp && S.device !== 'desktop' ? fd.key + (S.device === 'tablet' ? '_t' : '_m') : fd.key; }
+
+  // ---- HTML widgets: their text, links and photos as ordinary fields ----
+  // The code is parsed in an inert <template>; every run of text, link and
+  // photo becomes an item. Items are found again by their order, so an
+  // edit rewrites that one spot and serialises the code back.
+  var HP_SKIP = {SCRIPT: 1, STYLE: 1, TEMPLATE: 1, NOSCRIPT: 1, LINK: 1, META: 1};
+  var HP_NOTEXT = {SVG: 1, SELECT: 1, TEXTAREA: 1, OPTION: 1, OPTGROUP: 1, DATALIST: 1, IFRAME: 1, CANVAS: 1, VIDEO: 1, AUDIO: 1, MATH: 1};
+  var HP_INLINE = {B: 1, I: 1, EM: 1, STRONG: 1, SPAN: 1, SMALL: 1, BR: 1, A: 1, SUP: 1, SUB: 1, U: 1, S: 1, MARK: 1, ABBR: 1, TIME: 1, CODE: 1, Q: 1, CITE: 1, DEL: 1, INS: 1, WBR: 1};
+  function hpTag(n) { return (n.tagName || '').toUpperCase(); }
+  function hpEditorNode(n) { return typeof n.className === 'string' && /(^|\s)vbx-/.test(n.className); }
+  function hpKids(n) { return Array.prototype.filter.call(n.children, function (c) { return !HP_SKIP[hpTag(c)] && !hpEditorNode(c); }); }
+  function hpInline(e) {
+    var all = e.getElementsByTagName('*');
+    for (var i = 0; i < all.length; i++) if (!HP_INLINE[hpTag(all[i])]) return false;
+    return true;
+  }
+  function hpHasText(e) { return /\S/.test(e.textContent || ''); }
+  function hpOwnText(e) { return Array.prototype.some.call(e.childNodes, function (c) { return c.nodeType === 3 && /\S/.test(c.nodeValue); }); }
+  function hpParse(code) {
+    var t = document.createElement('template');
+    t.innerHTML = code || '';
+    return t;
+  }
+  // items in document order: {type: 'el'|'txt'|'img'|'link', node}
+  function hpItems(rootNode) {
+    var out = [];
+    (function visit(n) {
+      Array.prototype.forEach.call(n.childNodes, function (c) {
+        if (c.nodeType === 3) { if (/\S/.test(c.nodeValue)) out.push({type: 'txt', node: c}); return; }
+        if (c.nodeType !== 1 || HP_SKIP[hpTag(c)] || hpEditorNode(c)) return;
+        var tag = hpTag(c);
+        if (tag === 'IMG') { out.push({type: 'img', node: c}); return; }
+        if (tag === 'A' && c.hasAttribute('href')) out.push({type: 'link', node: c});
+        if (HP_NOTEXT[tag]) return;
+        // a run of inline pieces with no loose words of its own (a menu
+        // row: <b>name</b><i>note</i>) splits into its pieces
+        if (hpInline(c) && hpHasText(c) && !(c.children.length > 1 && !hpOwnText(c))) {
+          out.push({type: 'el', node: c});
+          c.querySelectorAll && Array.prototype.forEach.call(c.querySelectorAll('a[href]'), function (a) { out.push({type: 'link', node: a}); });
+          return;
+        }
+        visit(c);
+      });
+    })(rootNode);
+    return out;
+  }
+  var HP_LABEL = {H1: 'Heading', H2: 'Heading', H3: 'Heading', H4: 'Heading', H5: 'Heading', H6: 'Heading', P: 'Paragraph', LI: 'List item', A: 'Link text', BUTTON: 'Button', LABEL: 'Label',
+    TD: 'Table cell', TH: 'Table heading', DT: 'Term', DD: 'Description', FIGCAPTION: 'Caption', B: 'Bold text', STRONG: 'Bold text', SMALL: 'Small text', BLOCKQUOTE: 'Quote', CITE: 'Source', SUMMARY: 'Question'};
+  // apply fn to item i of the widget's code, then save the code back
+  function hpEdit(w, i, fn, coalesceKey) {
+    var t = hpParse(w.s.code);
+    var it = hpItems(t.content)[i];
+    if (!it) return false;
+    record(coalesceKey ? (S.sel || 'page') + ':hp' + i + coalesceKey : null);
+    fn(it.node);
+    w.s.code = t.innerHTML;
+    return true;
+  }
+  // the outermost repeated element (a card, row or column among siblings of
+  // the same kind) that holds n, so fields group per item
+  function hpGroup(n, top) {
+    var best = null;
+    for (var e = n.nodeType === 1 ? n : n.parentNode; e && e !== top && e.parentNode; e = e.parentNode) {
+      var p = e.parentNode;
+      if (!p.children) continue;
+      var same = 0;
+      for (var i = 0; i < p.children.length; i++) {
+        var c = p.children[i];
+        if (c.tagName === e.tagName && (c.getAttribute('class') || '') === (e.getAttribute('class') || '')) same++;
+      }
+      if (same > 1) best = e;
+    }
+    return best;
+  }
+  function htmlContentEditor(w) {
+    var box = h('div', {class: 'vbe-hp'});
+    var parsed = hpParse(w.s.code), items = hpItems(parsed.content);
+    if (!items.length) return null;
+    var texts = h('div'), links = h('div'), imgs = h('div');
+    // fields of one repeated item go in one titled box
+    var counts = new Map();
+    items.forEach(function (it) { var g = hpGroup(it.node, null); if (g) counts.set(g, (counts.get(g) || 0) + 1); });
+    var groups = [], boxOf = function (it, parent) {
+      var g = hpGroup(it.node, null);
+      // a one-field item needs no box: its title would repeat the field
+      if (!g || counts.get(g) < 2) return parent;
+      for (var k = 0; k < groups.length; k++) if (groups[k].g === g && groups[k].parent === parent) return groups[k].box;
+      var title = (g.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 48) || 'Item';
+      var box = h('div', {class: 'vbe-hp-item'}, [h('div', {class: 'vbe-hp-item-t', text: title})]);
+      parent.appendChild(box);
+      groups.push({g: g, parent: parent, box: box});
+      return box;
+    };
+    var nt = 0, nl = 0, ni = 0;
+    items.forEach(function (it, i) {
+      var n = it.node;
+      if (it.type === 'img') {
+        ni++;
+        var f = h('div', {class: 'vbe-f'}, [h('div', {class: 'vbe-l', text: 'Photo ' + ni + (n.getAttribute('alt') ? ' · ' + n.getAttribute('alt').slice(0, 40) : '')})]);
+        f.appendChild(imagePicker(n.getAttribute('src') || '', function (u) {
+          hpEdit(w, i, function (m) { m.setAttribute('src', u); m.removeAttribute('srcset'); });
+          renderCanvasSoon(); setTimeout(renderSide, 0);
+        }));
+        var alt = h('input', {class: 'vbe-in', value: n.getAttribute('alt') || '', placeholder: 'Photo description'});
+        alt.addEventListener('input', function () { hpEdit(w, i, function (m) { m.setAttribute('alt', alt.value); }, 'alt'); renderCanvasSoon(); });
+        f.appendChild(alt);
+        boxOf(it, imgs).appendChild(f);
+        return;
+      }
+      if (it.type === 'link') {
+        nl++;
+        var href = n.getAttribute('href') || '';
+        var lf = h('div', {class: 'vbe-f'}, [h('div', {class: 'vbe-l', text: 'Link · ' + ((n.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40) || 'icon')})]);
+        var li = h('input', {class: 'vbe-in', value: href, placeholder: 'https://…, /page/ or #anchor'});
+        li.addEventListener('input', function () { hpEdit(w, i, function (m) { m.setAttribute('href', li.value.trim()); }, 'href'); renderCanvasSoon(); });
+        lf.appendChild(li);
+        boxOf(it, links).appendChild(lf);
+        return;
+      }
+      nt++;
+      var lbl = it.type === 'txt' ? (HP_LABEL[hpTag(n.parentNode)] || 'Text') : (HP_LABEL[hpTag(n)] || 'Text');
+      var tf = h('div', {class: 'vbe-f'}, [h('div', {class: 'vbe-l', text: lbl})]);
+      var rich = it.type === 'el' && n.children.length;
+      var input;
+      if (rich) {
+        input = h('div', {class: 'vbe-in vbe-hp-rich', contenteditable: 'true'});
+        input.innerHTML = n.innerHTML;
+        input.addEventListener('input', function () { hpEdit(w, i, function (m) { m.innerHTML = input.innerHTML; }, 'text'); renderCanvasSoon(); });
+      } else {
+        var val = it.type === 'txt' ? n.nodeValue : n.textContent;
+        var lead = (val.match(/^\s*/) || [''])[0], trail = (val.match(/\s*$/) || [''])[0];
+        var v = val.trim();
+        input = v.length > 70 ? h('textarea', {class: 'vbe-ta', rows: 3}) : h('input', {class: 'vbe-in', type: 'text'});
+        input.value = v;
+        input.addEventListener('input', function () {
+          hpEdit(w, i, function (m) { if (it.type === 'txt') m.nodeValue = lead + input.value + trail; else m.textContent = input.value; }, 'text');
+          renderCanvasSoon();
+        });
+      }
+      tf.appendChild(input);
+      boxOf(it, texts).appendChild(tf);
+    });
+    function group(title, n, body, open) {
+      if (!n) return null;
+      var d = h('details', {class: 'vbe-hp-group'}, [h('summary', {text: title + ' (' + n + ')'}), body]);
+      if (open) d.open = true;
+      return d;
+    }
+    box.appendChild(h('p', {class: 'vbe-hp-note', text: 'This block is HTML. Change its words, links and photos here, or double-click text on the page. The code stays below for layout changes.'}));
+    [group('Text', nt, texts, true), group('Links', nl, links, nl < 6), group('Photos', ni, imgs, true)].forEach(function (g) { if (g) box.appendChild(g); });
+    return box;
+  }
+  // canvas: the element under the pointer that can be typed into, inside
+  // an HTML widget; returns {el, index} or null
+  function hpCanvasTarget(wel, target) {
+    var items = hpItems(wel);
+    for (var n = target; n && n !== wel; n = n.parentNode) {
+      for (var i = 0; i < items.length; i++) if (items[i].type === 'el' && items[i].node === n) return {el: n, index: i};
+    }
+    return null;
+  }
+  function startHtmlEditing(id, target) {
+    var loc = locate(id), wel = el(id);
+    if (!loc || !wel) return false;
+    var hit = hpCanvasTarget(wel, target);
+    if (!hit) return false;
+    // the same item in the code must hold the same words, else the canvas
+    // shows something filled in live and the code isn't where it lives
+    var t = hpParse(loc.w.s.code);
+    var it = hpItems(t.content)[hit.index];
+    var norm = function (s) { return (s || '').replace(/\s+/g, ' ').trim(); };
+    if (!it || it.type !== 'el' || norm(it.node.textContent) !== norm(hit.el.textContent)) {
+      toast('This text is filled in when the page is drawn; change it in the code or at its source.', true);
+      return true;
+    }
+    EDITING = {id: id, el: hit.el, kind: 'html', index: hit.index, before: JSON.stringify(S.layout)};
+    wel.removeAttribute('draggable');
+    var a = hit.el.closest('a');
+    if (a && wel.contains(a)) a.addEventListener('click', function (e) { e.preventDefault(); }, {once: true});
+    hit.el.setAttribute('contenteditable', 'true');
+    hit.el.focus();
+    var range = doc.createRange();
+    range.selectNodeContents(hit.el);
+    range.collapse(false);
+    var sel = doc.defaultView.getSelection();
+    sel.removeAllRanges(); sel.addRange(range);
+    hit.el.addEventListener('input', onInlineInput);
+    hit.el.addEventListener('blur', function onBlur() {
+      hit.el.removeEventListener('blur', onBlur);
+      setTimeout(function () { if (EDITING && EDITING.el === hit.el && doc.activeElement !== hit.el) finishEditing(); }, 150);
+    });
+    hit.el.addEventListener('keydown', function (e) {
+      if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Escape') { e.preventDefault(); finishEditing(); }
+    });
+    positionBar();
+    S.tab = 'edit';
+    renderSide();
+    return true;
+  }
 
   function control(obj, fd, opts) {
     opts = opts || {};
@@ -1699,7 +2001,7 @@
     var selected = initial.slice();
     var labels = new Map();
     var offset = 0, request = 0, timer, closed = false;
-    var singular = field.of === 'products' ? 'product' : 'listing';
+    var singular = field.of === 'products' ? 'product' : field.of === 'directory' ? 'listing' : 'item';
     var search = h('input', {class: 'vbe-in', type: 'search', maxlength: 100, placeholder: 'Search ' + field.label.toLowerCase(), 'aria-label': 'Search ' + field.label.toLowerCase()});
     var chosen = h('div', {class: 'vbe-catalogue-chosen', 'aria-label': 'Selected items'});
     var status = h('p', {role: 'status'});

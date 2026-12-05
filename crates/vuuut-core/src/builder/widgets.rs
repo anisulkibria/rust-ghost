@@ -22,8 +22,21 @@ pub(super) fn typo_target(kind: &str) -> Option<&'static str> {
         "animated-heading" => ".vb-ah",
         "nav-menu" => ".vb-menu a",
         "blockquote" => "blockquote",
+        // the card titles; on the wrapper it reached nothing (the cards set their own sizes)
+        "posts" => ".vb-pc h3",
         _ => return None,
     })
+}
+
+/// `Honest prices, |up front`: everything after the first `|` is the
+/// accent, set as `<em>` so the theme's `.vb-h em` style picks it up. Done
+/// here rather than by a page script so the editor canvas shows it too.
+fn accent(escaped: &str) -> String {
+    match escaped.split_once('|') {
+        Some((a, b)) if !b.trim().is_empty() => format!("{a}<em>{b}</em>"),
+        Some((a, _)) => a.to_string(),
+        None => escaped.to_string(),
+    }
 }
 
 fn align_class(m: &Value) -> String {
@@ -192,7 +205,7 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                 d.push_str(&format!("background:linear-gradient(90deg,{},{g});-webkit-background-clip:text;background-clip:text;color:transparent;", colour(m, "colour").unwrap_or_else(|| "var(--vb-c1)".into())));
             }
             r.rule("", &hs, &d);
-            let t = text(s(m, "text"));
+            let t = accent(&text(s(m, "text")));
             let t = match m["link"].as_str() {
                 Some(l) => format!("{}{t}</a>", link_open(l, false, "vb-hlink", "")),
                 None => t,
@@ -1299,6 +1312,9 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
         "form" => match m["form"].as_str() {
             Some(f) => format!(r#"<div class="kg-card kg-form-card" data-form-id="{}"></div>"#, esc(f)),
             None if w["elementor"]["source"]["widgetType"] == "form" => super::elementor::style::form(r, w, sel),
+            // resolved to the form's own placeholder at request time
+            // (vuuut-front's builder_site::expand), or nothing if none has it
+            None if !s(m, "form_name").trim().is_empty() => format!(r#"<div class="vb-form-byname" data-form-name="{}"></div>"#, esc(s(m, "form_name").trim())),
             None => empty("Form"),
         },
         "signup" => {
@@ -1382,7 +1398,7 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             }
             dynamic::dyn_marker(kind, id, &settings)
         }
-        "login" | "breadcrumbs" | "author-box" | "post-nav" | "post-info" | "post-content" | "sitemap" => dynamic::dyn_marker(kind, id, m),
+        "theme-block" | "login" | "breadcrumbs" | "author-box" | "post-nav" | "post-info" | "post-content" | "sitemap" => dynamic::dyn_marker(kind, id, m),
         "template" => match m["ref"].as_str().and_then(|t| r.ctx.templates.get(t)).cloned() {
             Some(l) if r.depth < 2 => {
                 r.depth += 1;
@@ -1457,4 +1473,14 @@ fn button(r: &mut R, m: &Value, sel: &str, widget: &Value) -> String {
         html.push_str(&format!(r#"<a class="vb-btn vb-btn-outline vb-btn-{size}" href="{}"{rel}{c2}><span>{}</span></a>"#, href(m["href2"].as_str().unwrap_or("#")), text(s(m, "text2"))));
     }
     format!(r#"<div class="vb-btns{}">{html}</div>"#, if s(m, "align") == "full" { " vb-al-full" } else { "" })
+}
+
+#[cfg(test)]
+mod accent_tests {
+    #[test]
+    fn splits_at_the_first_bar() {
+        assert_eq!(super::accent("Honest prices, |up front"), "Honest prices, <em>up front</em>");
+        assert_eq!(super::accent("No accent"), "No accent");
+        assert_eq!(super::accent("Trailing |"), "Trailing ");
+    }
 }

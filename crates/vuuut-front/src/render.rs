@@ -9,6 +9,10 @@ use serde_json::{Map, Value};
 
 #[derive(Default)]
 pub struct RenderCtx {
+    /// Render only the template's own HTML, without the theme's layout —
+    /// for page-builder Theme blocks, which sit inside a page that already
+    /// has a header and footer.
+    pub fragment: bool,
     pub context: Vec<String>,
     pub relative_url: String,
     /// `@member` — the signed-in member, or `Null` for an anonymous visitor.
@@ -308,7 +312,8 @@ pub async fn render_template(
 
     let theme = theme.clone();
     let template_name = template;
-    let html = tokio::task::spawn_blocking(move || theme.render(&template_name, &root))
+    let fragment = rctx.fragment;
+    let html = tokio::task::spawn_blocking(move || if fragment { theme.render_fragment(&template_name, &root) } else { theme.render(&template_name, &root) })
         .await
         .map_err(|e| vuuut_core::GhostError::Internal(e.to_string()))??;
     // Form cards are stored as a placeholder and filled in here, per

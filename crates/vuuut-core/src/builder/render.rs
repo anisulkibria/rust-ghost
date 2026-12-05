@@ -45,7 +45,10 @@ pub(super) struct R<'a> {
 
 impl<'a> R<'a> {
     pub fn sel(&self, id: &str) -> String {
-        format!(".vb-L{} [data-vb-id=\"{}\"]", self.ctx.scope, id)
+        // Anchored on the layout root's id, so a widget's own settings
+        // (typography, colour, sizes…) outrank any class-based theme or
+        // page CSS, however specific — the panel always has the last word.
+        format!("#vbL{} [data-vb-id=\"{}\"]", self.ctx.scope, id)
     }
     /// One rule; `dev` is `""`, `"t"` or `"m"`.
     pub fn rule(&mut self, dev: &str, sel: &str, decl: &str) {
@@ -441,7 +444,7 @@ pub fn render_with(layout: &Value, ctx: &Ctx) -> String {
     }
     let head = ctx.settings.font_head(&r.fonts);
     format!(
-        r#"{head}<div class="vb-page vb-L{scope}{rt}" style="{style}"{elementor}>{css}{body}</div>"#,
+        r#"{head}<div class="vb-page vb-L{scope}{rt}" id="vbL{scope}" style="{style}"{elementor}>{css}{body}</div>"#,
         elementor = if r.has_elementor { format!(" {}", super::elementor::STYLE_MARKER) } else { String::new() },
         scope = esc(ctx.scope),
         rt = if r.uses_runtime { " vb-rt" } else { "" },

@@ -1,0 +1,21 @@
+{{!< default}}
+{{#post}}
+<main id="main" class="article {{post_class}}">
+    <header class="wrap-text art-head">
+        {{#primary_tag}}<a class="eyebrow" href="{{url}}">{{name}}</a>{{/primary_tag}}
+        <h1>{{title}}</h1>
+        {{#if custom_excerpt}}<p class="lede">{{custom_excerpt}}</p>{{/if}}
+        <p class="art-meta">{{#primary_author}}{{#if profile_image}}<img src="{{img_url profile_image size="xs"}}" alt="">{{/if}}<a href="{{url}}">{{name}}</a>{{/primary_author}}<span>{{date format="D MMMM YYYY"}}</span><span>{{reading_time}}</span></p>
+    </header>
+    {{#if feature_image}}
+    <figure class="wrap art-cover"><img src="{{img_url feature_image size="xl"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}">{{#if feature_image_caption}}<figcaption>{{feature_image_caption}}</figcaption>{{/if}}</figure>
+    {{/if}}
+    <div class="wrap-text prose gh-content">{{content}}</div>
+    <aside class="wrap-text art-cta">
+        <span class="closing-tooth" aria-hidden="true">{{> "icons/tooth"}}</span>
+        <div><b>Questions about your own teeth?</b><p>A check-up is the quickest way to an answer.</p></div>
+        <a class="btn" href="{{> "book-url"}}">Book a visit</a>
+    </aside>
+    {{comments}}
+</main>
+{{/post}}

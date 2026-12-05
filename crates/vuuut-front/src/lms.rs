@@ -69,10 +69,10 @@ pub fn router() -> Router<AppState> {
         .route("/courses/", get(catalog))
         .route("/courses", get(|| async { Redirect::permanent(&link(BASE)) }))
         .route("/courses/assets/{v}/lms.css", get(|| async {
-            ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=31536000, immutable")], CSS).into_response()
+            ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(CSS, "../assets/lms.css")).into_response()
         }))
         .route("/courses/assets/{v}/lms.js", get(|| async {
-            ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=31536000, immutable")], JS).into_response()
+            ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(JS, "../assets/lms.js")).into_response()
         }))
         .route("/courses/category/{slug}/", get(category))
         .route("/courses/dashboard/", get(dashboard))

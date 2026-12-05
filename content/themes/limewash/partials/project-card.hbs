@@ -1,0 +1,20 @@
+{{!-- A project as an editorial plate. For a before & after project (category
+      slug `before-after`), hovering fades back to the before photo — the last
+      gallery image. limewash.js adds `is-ba` when that applies. --}}
+<article class="plate" data-cats="{{category_slugs}}">
+    <a class="plate-link" href="{{url}}">
+        <span class="plate-art">
+            {{#if feature_image}}<img class="plate-after" src="{{feature_image}}" alt="" loading="lazy">{{/if}}
+            {{#if gallery}}<img class="plate-before" data-src="{{#foreach gallery}}{{#if @last}}{{this}}{{/if}}{{/foreach}}" alt="" hidden>{{/if}}
+            <span class="plate-no" aria-hidden="true"></span>
+            <span class="plate-ba" data-ba-flag data-cats="{{category_slugs}}" hidden><i></i><span class="ba-now">After</span><span class="ba-then">Before</span></span>
+            <span class="plate-view" aria-hidden="true">View the project {{> "icons/arrow"}}</span>
+        </span>
+        <span class="plate-cap">
+            <span class="plate-meta">{{#if primary_category}}<span>{{primary_category}}</span>{{/if}}{{#if location}}<span>{{location}}</span>{{/if}}{{#if year}}<span>{{year}}</span>{{/if}}</span>
+            <b class="plate-title">{{title}}</b>
+            {{#if subtitle}}<span class="plate-sub">{{subtitle}}</span>{{/if}}
+            {{#if tools}}<span class="plate-mats">{{#foreach tools limit="5"}}<i data-swatch="{{this}}" title="{{this}}"></i>{{/foreach}}<small>{{#foreach tools limit="3"}}{{#unless @first}}, {{/unless}}{{this}}{{/foreach}}</small></span>{{/if}}
+        </span>
+    </a>
+</article>

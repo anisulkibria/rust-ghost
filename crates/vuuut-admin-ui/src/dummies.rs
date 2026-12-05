@@ -51,7 +51,7 @@ use vuuut_db::repos::dummies as repo;
 pub(crate) mod theme_files;
 use theme_files::ThemeDemo;
 
-const BASE: &str = "/ghost/dummies/";
+const BASE: &str = "/ghost/demos/";
 // Concurrent demo requests share the batch tables and the site's menus.
 static DUMMY_WRITES: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
@@ -105,7 +105,7 @@ const TOOL_CARDS: &[ToolCard] = &[
 /// What a batch is called on the screen.
 fn batch_name(label: &str) -> String {
     if label == "full" {
-        return "Core dummy content".into();
+        return "Core demo content".into();
     }
     if let Some(key) = label.strip_prefix("tool:") {
         return TOOL_CARDS.iter().find(|c| c.key == key).map(|c| c.name.to_string()).unwrap_or_else(|| "Tool content".into());
@@ -185,7 +185,7 @@ pub(crate) async fn dummies_page(
                 format!(
                     r#"<div class="dm-choice dm-batch"><span class="ic tint-{tint}">{ic}</span><div class="dm-copy"><h3 class="dm-title">{name}</h3>
 <p class="dm-detail">{left} still on the site</p><p class="dm-detail">{when} · {who}</p></div>
-<form class="dm-choice-actions" method="post" action="{BASE}remove/" data-confirm="Remove this batch|Deletes the dummy content from this batch that is still exactly as generated. Anything edited since stays, as your own content.">
+<form class="dm-choice-actions" method="post" action="{BASE}remove/" data-confirm="Remove this batch|Deletes the demo content from this batch that is still exactly as generated. Anything edited since stays, as your own content.">
 <input type="hidden" name="batch" value="{id}"><button class="btn tonal small danger" type="submit">Remove</button></form></div>"#,
                     ic = svg(icon),
                     name = esc(&batch_name(&b.label)),
@@ -216,9 +216,11 @@ pub(crate) async fn dummies_page(
             let photos = if c.photos { r#"<label class="dm-check"><input type="checkbox" name="images" value="1" checked> Photos</label>"# } else { "" };
             let chip = if loaded(&format!("tool:{}", c.key)) { r#"<span class="chip tonal">Loaded</span>"# } else { "" };
             format!(
-                r#"<form method="post" action="{BASE}tool/" class="dm-choice"><input type="hidden" name="tool" value="{key}">
-<span class="ic tint-{tint}">{ic}</span><div class="dm-copy"><h3 class="dm-title">{name} <span class="dm-theme-name">· <a href="{href}">{tool}</a></span></h3><p class="dm-detail">{hint}</p>{chip}</div>
-<div class="dm-choice-actions">{control}{photos}<button class="btn tonal small" type="submit">Generate</button></div></form>"#,
+                r#"<form method="post" action="{BASE}tool/" class="dm-tile"><input type="hidden" name="tool" value="{key}">
+<div class="dm-tile-top"><span class="ic tint-{tint}">{ic}</span>{chip}</div>
+<h3 class="dm-title">{name}</h3><p class="dm-theme-name"><a href="{href}">{tool}</a></p>
+<p class="dm-detail dm-clamp" title="{hint}">{hint}</p>
+<div class="dm-tile-foot">{control}{photos}<button class="btn tonal small" type="submit">Generate</button></div></form>"#,
                 key = c.key,
                 tint = c.tint,
                 ic = svg(c.icon),
@@ -234,8 +236,8 @@ pub(crate) async fn dummies_page(
     let mut themes = theme_files::discover(&state.config.themes_dir());
     themes.sort_by_key(|d| d.theme != active_theme);
     let theme_cards = if themes.is_empty() {
-        format!(r#"<div class="dm-choice"><span class="ic tint-pink">{}"#, svg("themes"))
-            + r#"</span><div class="dm-copy"><h3 class="dm-title">No installed theme ships demo content</h3><p class="dm-detail">A theme can include a <code>demo/</code> folder with a Ghost content export (<code>.json</code>) or a Shopify product CSV. It shows up here, ready to install and remove.</p></div></div>"#
+        format!(r#"<div class="dm-tile dm-tile-empty"><div class="dm-tile-top"><span class="ic tint-pink">{}"#, svg("themes"))
+            + r#"</span></div><h3 class="dm-title">No installed theme ships demo content</h3><p class="dm-detail">A theme can include a <code>demo/</code> folder with a Ghost content export (<code>.json</code>) or a Shopify product CSV. It shows up here, ready to install and remove.</p></div>"#
     } else {
         themes.iter().map(|d| theme_card(d, &active_theme, loaded(&format!("theme:{}", d.theme)))).collect()
     };
@@ -244,47 +246,49 @@ pub(crate) async fn dummies_page(
         String::new()
     } else {
         format!(
-            r#"<form method="post" action="{BASE}remove/" data-confirm="Remove all dummy content|Deletes every generated item that is still exactly as generated. Anything edited since, or now used by your own content, stays."><input type="hidden" name="batch" value="all"><button class="btn tonal small danger" type="submit">{} Remove all dummy content</button></form>"#,
+            r#"<form method="post" action="{BASE}remove/" data-confirm="Remove all demo content|Deletes every generated item that is still exactly as generated. Anything edited since, or now used by your own content, stays."><input type="hidden" name="batch" value="all"><button class="btn tonal small danger" type="submit">{} Remove all demo content</button></form>"#,
             svg("delete")
         )
     };
 
     page_for_role(
         actor.role,
-        "Dummy content",
+        "Demo content",
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{banner}
-<div class="dm-grid">
-<div class="dm-stack">
-<section aria-labelledby="dm-tools-title">
-<div class="dm-section-head"><h2 id="dm-tools-title">Tool content</h2><a href="/ghost/tools/">All tools</a></div>
-<p class="dm-detail dm-intro">Sample content for each tool with its own kind of post. Every batch can be removed again below.</p>
-<div class="card dm-choices">{tool_cards}</div>
+            r##"{head}{banner}
+<nav class="dm-jump" aria-label="On this page">
+<a href="#dm-themes">{themes_ic}<span>Theme demos</span><b>{n_themes}</b></a>
+<a href="#dm-tools">{tools_ic}<span>Tool samples</span><b>{n_tools}</b></a>
+<a href="#dm-core">{full_ic}<span>Core content</span></a>
+<a href="#dm-custom">{custom_ic}<span>Custom</span></a>
+<a href="#dm-generated">{gen_ic}<span>Generated</span><b>{n_batches}</b></a>
+</nav>
+
+<section class="dm-sec" id="dm-themes" aria-labelledby="dm-themes-title">
+<div class="dm-section-head"><div><h2 id="dm-themes-title">Theme demos</h2><p class="dm-detail">A whole site in one click: the posts, pages, menus and tool samples a theme ships in its <code>demo/</code> folder. Existing posts, pages and menu links are kept.</p></div><a href="/ghost/themes/">Manage themes</a></div>
+<div class="dm-tiles">{theme_cards}</div>
 </section>
 
-<section aria-labelledby="dm-themes-title">
-<div class="dm-section-head"><h2 id="dm-themes-title">Theme demo content</h2><a href="/ghost/themes/">Manage themes</a></div>
-<p class="dm-detail dm-intro">Demo content that installed themes ship in their <code>demo/</code> folder. Existing posts, pages and menu links are kept.</p>
-<div class="card dm-choices">{theme_cards}</div>
+<section class="dm-sec" id="dm-tools" aria-labelledby="dm-tools-title">
+<div class="dm-section-head"><div><h2 id="dm-tools-title">Tool samples</h2><p class="dm-detail">Sample content for each tool with its own kind of post. Every batch can be removed again below.</p></div><a href="/ghost/tools/">All tools</a></div>
+<div class="dm-tiles">{tool_cards}</div>
 </section>
-</div>
 
-<div class="dm-stack">
-<section class="card padded dm-card" aria-labelledby="dm-full-title">
+<section class="dm-sec card padded dm-card dm-core" id="dm-core" aria-labelledby="dm-full-title">
 <header class="dm-card-head"><span class="ic tint-purple">{full_ic}</span><div>
-<h2 id="dm-full-title">Core dummy content</h2>
-<p class="dm-detail">The site's own content: posts, pages, tags, authors, members and menus. Tool content is generated on its own card. Existing pages and menu links are kept.</p>
+<h2 id="dm-full-title">Core demo content</h2>
+<p class="dm-detail">The site's own content: posts, pages, tags, authors, members and menus. Tool content comes from the tool samples above. Existing pages and menu links are kept.</p>
 </div></header>
 <ul class="dm-list">{full_list}</ul>
 <form method="post" action="{BASE}full/" class="dm-actions">
 <label class="dm-check"><input type="checkbox" name="images" value="1" checked> Include Unsplash photos</label>
-<button class="btn" type="submit">Generate core dummy content</button>
+<button class="btn" type="submit">Generate core demo content</button>
 </form>
 </section>
 
-<section class="card padded dm-card dm-custom" aria-labelledby="dm-custom-title">
+<section class="dm-sec card padded dm-card dm-custom" id="dm-custom" aria-labelledby="dm-custom-title">
 <header class="dm-card-head"><span class="ic tint-blue">{custom_ic}</span><div>
 <h2 id="dm-custom-title">Custom content</h2>
 <p class="dm-detail">Set a quantity for each kind of content you want to generate.</p>
@@ -295,16 +299,21 @@ pub(crate) async fn dummies_page(
 <div><label class="field fixed"><select name="status" aria-describedby="dm-status-hint"><option value="published" selected>Published</option><option value="draft">Draft</option></select><span>Publishing status</span>{caret}</label>
 <p class="dm-detail" id="dm-status-hint">For posts and pages.</p></div>
 <label class="dm-check"><input type="checkbox" name="images" value="1"> Include Unsplash photos</label>
+<button class="btn" type="submit">Generate custom content</button>
 </div>
-<div class="dm-actions"><button class="btn" type="submit">Generate custom content</button></div>
 </form>
 </section>
-</div>
-</div>
-<section class="dm-generated" aria-labelledby="dm-generated-title">
-<div class="dm-section-head"><h2 id="dm-generated-title">Generated content</h2>{remove_all}</div>
+
+<section class="dm-sec dm-generated" id="dm-generated" aria-labelledby="dm-generated-title">
+<div class="dm-section-head"><div><h2 id="dm-generated-title">Generated content</h2><p class="dm-detail">Every batch you've made, with what is still on the site. Removing only deletes items nobody has edited since.</p></div>{remove_all}</div>
 {generated}
-</section>"#,
+</section>"##,
+            n_themes = themes.len(),
+            n_tools = TOOL_CARDS.len(),
+            n_batches = batches.len(),
+            themes_ic = svg("themes"),
+            tools_ic = svg("box"),
+            gen_ic = svg("history"),
             head = crate::tools::tool_head("dummies", None, ""),
             banner = flash_banner(&q),
             full_ic = svg("layout"),
@@ -324,6 +333,9 @@ fn theme_card(d: &ThemeDemo, active_theme: &str, loaded: bool) -> String {
         .iter()
         .map(|t| match t.as_str() {
             "portfolio-studio" => "Portfolio (studio)".to_string(),
+            "booking-dental" => "Booking (dental practice)".to_string(),
+            "booking-legal" => "Booking (law firm)".to_string(),
+            "interior-studio" => "Interior studio (portfolio, booking, brief form, popup)".to_string(),
             key => TOOL_CARDS.iter().find(|c| c.key == key).map(|c| c.tool.to_string()).unwrap_or_default(),
         })
         .filter(|t| !t.is_empty())
@@ -335,16 +347,20 @@ fn theme_card(d: &ThemeDemo, active_theme: &str, loaded: bool) -> String {
     if !tools.is_empty() {
         makes.push(format!("{} sample", rules::join_and(&tools)));
     }
-    let description = if d.description.is_empty() { String::new() } else { format!(r#"<p class="dm-detail">{}</p>"#, esc(&d.description)) };
+    let description = if d.description.is_empty() { String::new() } else { format!(r#"<p class="dm-detail dm-clamp" title="{0}">{0}</p>"#, esc(&d.description)) };
+    let active = d.theme == active_theme;
     let chips = format!(
         "{}{}",
-        if d.theme == active_theme { r#"<span class="chip tonal">Active theme</span> "# } else { "" },
+        if active { r#"<span class="chip tonal">Active theme</span>"# } else { "" },
         if loaded { r#"<span class="chip tonal">Installed</span>"# } else { "" },
     );
     format!(
-        r#"<form method="post" action="{BASE}theme/" class="dm-choice"><input type="hidden" name="theme" value="{key}">
-<span class="ic tint-pink">{ic}</span><div class="dm-copy"><h3 class="dm-title">{title} <span class="dm-theme-name">· {theme_name}</span></h3>{description}<p class="dm-detail">{makes}</p>{chips}</div>
-<div class="dm-choice-actions">{photos}<button class="btn tonal small" type="submit">Install</button></div></form>"#,
+        r#"<form method="post" action="{BASE}theme/" class="dm-tile{active_cls}"><input type="hidden" name="theme" value="{key}">
+<div class="dm-tile-top"><span class="ic tint-pink">{ic}</span>{chips}</div>
+<h3 class="dm-title">{title}</h3><p class="dm-theme-name">{theme_name} theme</p>
+{description}<p class="dm-detail dm-makes">{makes}</p>
+<div class="dm-tile-foot">{photos}<button class="btn tonal small" type="submit">Install</button></div></form>"#,
+        active_cls = if active { " is-active" } else { "" },
         photos = if d.contents().is_empty() { "" } else { r#"<label class="dm-check"><input type="checkbox" name="images" value="1" checked> Photos</label>"# },
         key = esc(&d.theme),
         ic = svg("themes"),
@@ -427,6 +443,9 @@ pub(crate) async fn generate_tool(State(state): State<AppState>, headers: Header
 async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, key: &str) -> Result<String, String> {
     let (result, label, item, existing) = match key {
         "podcast" => (crate::podcast::seed_sample_podcast(db, settings).await, "Open Workshop", "episodes", "a podcast show"),
+        "booking-dental" => (crate::booking::seed_dental_practice(db, settings).await, "the Alder Street dental practice", "services", "the dental services"),
+        "booking-legal" => (crate::booking::seed_law_firm(db, settings).await, "the Halloran & Vey law firm", "consultations", "the law firm's consultations"),
+        "interior-studio" => (crate::portfolio::seed_interior_studio(db, settings).await, "the Atelier Vale interior studio", "projects and consultations", "the studio's projects and consultations"),
         "events" => (crate::events::seed_sample_events(db, settings).await, "the sample programme", "events", "events"),
         "jobs" => (crate::jobs::seed_sample_jobs(db, settings).await.map(|l| l.jobs), "the sample job board", "jobs", "the sample jobs"),
         "properties" => (crate::properties::seed_sample_properties(db, settings).await.map(|l| l.properties), "Harbor & Pine Realty", "listings", "the sample properties"),
@@ -865,7 +884,7 @@ pub(crate) async fn remove(State(state): State<AppState>, headers: HeaderMap, Fo
 
 fn removal_message(r: &repo::Removal) -> String {
     let item = |n: i64| if n == 1 { "item" } else { "items" };
-    let mut msg = if r.deleted > 0 { format!("Removed {} dummy {}.", r.deleted, item(r.deleted)) } else { "Nothing was removed.".to_string() };
+    let mut msg = if r.deleted > 0 { format!("Removed {} demo {}.", r.deleted, item(r.deleted)) } else { "Nothing was removed.".to_string() };
     if r.kept > 0 {
         msg.push_str(&format!(
             " Kept {} that {} been edited or {} used by your own content; {} now ordinary content.",
@@ -885,9 +904,9 @@ mod tests {
     #[test]
     fn removal_message_says_what_was_kept_and_why() {
         let r = repo::Removal { deleted: 12, kept: 2, gone: 1 };
-        assert_eq!(removal_message(&r), "Removed 12 dummy items. Kept 2 that have been edited or are used by your own content; they are now ordinary content.");
+        assert_eq!(removal_message(&r), "Removed 12 demo items. Kept 2 that have been edited or are used by your own content; they are now ordinary content.");
         let r = repo::Removal { deleted: 1, kept: 0, gone: 0 };
-        assert_eq!(removal_message(&r), "Removed 1 dummy item.");
+        assert_eq!(removal_message(&r), "Removed 1 demo item.");
         let r = repo::Removal { deleted: 0, kept: 1, gone: 0 };
         assert_eq!(removal_message(&r), "Nothing was removed. Kept 1 that has been edited or is used by your own content; it is now ordinary content.");
     }

@@ -1,0 +1,8 @@
+{{!-- Page-builder block: the room filter for lw-works (place both in one section).
+     Edit: One button per discipline that has projects; rename or reorder them under Disciplines. --}}
+                {{#get "project_categories" limit="8" as |cats|}}
+                <div class="works-filter" role="toolbar" aria-label="Filter projects by room" data-room-filter>
+                    <button type="button" class="room on" data-room="" data-url="{{portfolio.url}}" aria-pressed="true">All rooms</button>
+                    {{#foreach cats}}{{#if count}}<button type="button" class="room" data-room="{{slug}}" data-url="{{url}}" aria-pressed="false">{{name}}<sup>{{count}}</sup></button>{{/if}}{{/foreach}}
+                </div>
+                {{/get}}

@@ -1,0 +1,260 @@
+{{!< default}}
+{{!-- Limewash's front door: the work first, then a lead system that meets a
+      visitor wherever they are — a style quiz for the curious, a multi-step
+      brief for the ready, a free discovery call for the talkers. The work,
+      services, team and testimonials come from Tools → Portfolio; the brief
+      from Tools → Forms; the call from Tools → Booking. Every lead lands in
+      Tools → CRM. --}}
+<main id="main" class="home">
+
+    {{!-- 1 · Hero: the studio's mood board. The featured project's
+          transformation in an arch, a detail photo, its materials as paint
+          chips, a floor-plan drawing — and the founder's signature. --}}
+    <section class="hero">
+        <svg class="plan" viewBox="0 0 600 420" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M20 20h560v380H20z"/><path d="M20 210h230M250 20v140M250 200v200M250 290h120M370 290v110M420 20v170M420 230v40M420 190h160"/><path d="M250 160a40 40 0 0 1 40 40" stroke-dasharray="3 4"/><path d="M370 330a40 40 0 0 0 -40-40" stroke-dasharray="3 4"/><path d="M110 210a40 40 0 0 1 -40 40" stroke-dasharray="3 4"/><rect x="60" y="60" width="120" height="70" rx="6"/><rect x="290" y="60" width="90" height="90" rx="45"/><path d="M460 60h80v100h-80z"/><path d="M60 300h140M60 330h140"/></g><g font-family="Albert Sans, sans-serif" font-size="9" letter-spacing="2" fill="currentColor" stroke="none"><text x="80" y="160">LIVING</text><text x="300" y="250">HALL</text><text x="470" y="120">BED</text><text x="80" y="370">KITCHEN</text></g></svg>
+        <div class="wrap hero-grid">
+            <div class="hero-copy">
+                <p class="hero-kicker reveal" style="--d:0"><span>Interior design studio</span>{{#if portfolio.founded}}<i aria-hidden="true"></i><span>Since {{portfolio.founded}}</span>{{/if}}</p>
+                <h1 class="hero-title reveal" style="--d:1" data-comma-split>{{#if @custom.hero_heading}}{{@custom.hero_heading}}{{else}}Homes that feel like you, only calmer{{/if}}</h1>
+                <p class="hero-text reveal" style="--d:2">{{#if @custom.hero_text}}{{@custom.hero_text}}{{else}}{{#if portfolio.intro}}{{portfolio.intro}}{{else}}Calm, layered, lived-in rooms — designed around how you really live.{{/if}}{{/if}}</p>
+                <div class="hero-cta reveal" style="--d:3">
+                    <a class="btn" href="#brief">Begin your project</a>
+                    {{#if @custom.show_quiz}}<a class="tlink" href="#quiz">Find your style <span aria-hidden="true">→</span></a>{{/if}}
+                </div>
+                {{#get "team_members" limit="1" as |lead|}}{{#foreach lead}}
+                <div class="hero-sign reveal" style="--d:4">
+                    {{#if photo}}<img src="{{photo}}" alt="">{{/if}}
+                    <div><span class="sig">{{name}}</span><small>{{role}}{{#if ../portfolio.availability_note}} · {{../portfolio.availability_note}}{{/if}}</small></div>
+                </div>
+                {{/foreach}}{{/get}}
+            </div>
+            <div class="hero-art">
+                {{#get "projects" filter="featured:true" limit="1" as |lead|}}{{#foreach lead}}
+                <figure class="board-main reveal" style="--d:2">
+                    <span class="arch-frame" aria-hidden="true"></span>
+                    {{> "before-after" arch=true}}
+                </figure>
+                {{#if gallery}}<figure class="board-detail reveal" style="--d:4">{{#foreach gallery limit="1"}}<img src="{{this}}" alt="" loading="lazy">{{/foreach}}</figure>{{/if}}
+                {{#if tools}}
+                <div class="board-chips reveal" style="--d:5">
+                    {{#foreach tools limit="3"}}<div class="paint" data-swatch="{{this}}"><span class="paint-c"></span><span class="paint-no">No. 0{{@number}}</span><b>{{this}}</b></div>{{/foreach}}
+                </div>
+                {{/if}}
+                <p class="fig board-cap reveal" style="--d:5"><span>Fig. 01</span><a href="{{url}}">{{title}}</a>{{#if location}}, {{location}}{{/if}}. <em>Drag the line to see it before.</em></p>
+                {{/foreach}}{{/get}}
+            </div>
+        </div>
+    </section>
+
+    {{!-- 2 · A note from the founder --}}
+    {{#if @custom.founder_note}}
+    {{#get "team_members" limit="1" as |lead|}}{{#foreach lead}}
+    <section class="note-band" aria-label="A note from the studio">
+        <div class="wrap founder-grid">
+            <figure class="note-portrait">{{#if photo}}<span class="arch"><img src="{{photo}}" alt="{{name}}" loading="lazy"></span>{{/if}}<figcaption class="fig"><span>Fig. 02</span>{{name}} in the studio{{#if ../portfolio.location}}, {{../portfolio.location}}{{/if}}.</figcaption></figure>
+            <div class="note-letter">
+                <p class="eyebrow">A note from the studio</p>
+                <blockquote>{{@custom.founder_note}}</blockquote>
+                <p class="note-sign"><span class="sig">{{name}}</span><small>{{role}}</small></p>
+                {{#if ../portfolio.about_url}}<a class="tlink" href="{{../portfolio.about_url}}">Meet the studio <span aria-hidden="true">→</span></a>{{/if}}
+            </div>
+        </div>
+    </section>
+    {{/foreach}}{{/get}}
+    {{/if}}
+
+    {{!-- 3 · Selected work: an editorial index. Hover (or focus) a title and
+          its room appears in the arch beside the list. --}}
+    {{#get "projects" limit="8" order="newest" as |work|}}{{#if work}}
+    <section class="works" id="work" aria-labelledby="work-h">
+        <div class="wrap">
+            <header class="works-head">
+                <p class="eyebrow">Selected work</p>
+                <h2 id="work-h">Rooms we've <em>loved making</em></h2>
+                {{#get "project_categories" limit="8" as |cats|}}
+                <div class="works-filter" role="toolbar" aria-label="Filter projects by room" data-room-filter>
+                    <button type="button" class="room on" data-room="" data-url="{{portfolio.url}}" aria-pressed="true">All rooms</button>
+                    {{#foreach cats}}{{#if count}}<button type="button" class="room" data-room="{{slug}}" data-url="{{url}}" aria-pressed="false">{{name}}<sup>{{count}}</sup></button>{{/if}}{{/foreach}}
+                </div>
+                {{/get}}
+            </header>
+            <div class="index" data-index>
+                <ol class="index-list" data-room-list>
+                    {{#foreach work}}
+                    <li class="idx" data-cats="{{category_slugs}}" data-img="{{feature_image}}" data-title="{{title}}" data-sub="{{subtitle}}">
+                        <a class="idx-link" href="{{url}}">
+                            <span class="idx-no" aria-hidden="true"></span>
+                            <span class="idx-thumb arch">{{#if feature_image}}<img src="{{feature_image}}" alt="" loading="lazy">{{/if}}</span>
+                            <span class="idx-main">
+                                <b class="idx-title">{{title}}</b>
+                                <span class="idx-meta">{{#if primary_category}}<span>{{primary_category}}</span>{{/if}}{{#if location}}<span>{{location}}</span>{{/if}}{{#if year}}<span>{{year}}</span>{{/if}}<span class="idx-ba" data-ba-flag data-cats="{{category_slugs}}" hidden>Before &amp; after</span></span>
+                            </span>
+                            {{#if tools}}<span class="idx-dots" aria-hidden="true">{{#foreach tools limit="4"}}<i data-swatch="{{this}}"></i>{{/foreach}}</span>{{/if}}
+                            <span class="idx-go" aria-hidden="true">{{> "icons/arrow"}}</span>
+                        </a>
+                    </li>
+                    {{/foreach}}
+                </ol>
+                <figure class="index-preview" aria-hidden="true">
+                    <span class="index-frame arch"><img data-index-a alt=""><img data-index-b alt=""></span>
+                    <figcaption><b data-index-title></b><span data-index-sub></span></figcaption>
+                </figure>
+            </div>
+            <p class="works-empty" data-room-empty hidden>No projects in this room on the homepage yet.</p>
+            <p class="works-more"><a class="more" href="{{portfolio.url}}" data-room-more><span data-room-more-label>Every project</span> {{> "icons/arrow"}}</a></p>
+        </div>
+    </section>
+    {{/if}}{{/get}}
+
+    {{!-- 4 · Before & after --}}
+    {{#get "projects" filter="featured:true" limit="4" as |pairs|}}
+    <section class="transform" aria-labelledby="ba-h" data-ba-band>
+        <div class="wrap">
+            <header class="band-head band-head-light">
+                <div><p class="eyebrow">Transformations</p><h2 id="ba-h">Before, <em>and after.</em></h2></div>
+                <p class="band-note">The same walls, the same windows. Drag across each room to see what changed — and what it took.</p>
+            </header>
+            <div class="ba-grid">
+                {{#foreach pairs from="2"}}
+                <article class="ba-card" data-ba-card data-cats="{{category_slugs}}">
+                    {{> "before-after" lazy=true}}
+                    <div class="ba-card-body">
+                        <div><b>{{title}}</b><span>{{subtitle}}</span></div>
+                        {{#if metrics}}<dl class="ba-metrics">{{#foreach metrics limit="2"}}<div><dt>{{value}}</dt><dd>{{label}}</dd></div>{{/foreach}}</dl>{{/if}}
+                        <a class="more more-light" href="{{url}}">The story {{> "icons/arrow"}}</a>
+                    </div>
+                </article>
+                {{/foreach}}
+            </div>
+        </div>
+    </section>
+    {{/get}}
+
+    {{!-- 4b · The material library: every material from the work, as paint chips --}}
+    {{#get "projects" limit="12" as |mats|}}
+    <section class="wrap band library" aria-labelledby="lib-h" data-library>
+        <header class="band-head">
+            <div><p class="eyebrow">The material library</p><h2 id="lib-h">What our rooms <em>are made of</em></h2></div>
+            <p class="band-note">Lime, stone, timber and cloth — chosen to age well and feel better than they photograph. Come and handle them in the studio.</p>
+        </header>
+        <div class="paints" data-library-list>
+            {{#foreach mats}}{{#foreach tools}}<div class="paint" data-swatch="{{this}}" data-from="{{../title}}"><span class="paint-c"></span><span class="paint-no"></span><b>{{this}}</b><small>{{../title}}</small></div>{{/foreach}}{{/foreach}}
+        </div>
+    </section>
+    {{/get}}
+
+    {{!-- 5 · Style quiz --}}
+    {{#if @custom.show_quiz}}
+    <section class="wrap band quiz-band" id="quiz" aria-labelledby="quiz-h">
+        <div class="quiz" data-quiz>
+            <div class="quiz-intro">
+                <p class="eyebrow">Style quiz · 60 seconds</p>
+                <h2 id="quiz-h">Which room would you <em>rather wake up in?</em></h2>
+                <p>Five quick choices between two rooms. We'll name your style, show you its palette — and carry it into your project brief so your designer knows before the first call.</p>
+                <p class="quiz-progress" aria-live="polite"><span data-quiz-step>1</span> / 5</p>
+            </div>
+            <div class="quiz-stage" data-quiz-stage>
+                <button type="button" class="quiz-pick" data-quiz-pick="0"><span class="quiz-img arch"><img alt=""></span><span class="quiz-lbl">This one</span></button>
+                <span class="quiz-or" aria-hidden="true">or</span>
+                <button type="button" class="quiz-pick" data-quiz-pick="1"><span class="quiz-img arch"><img alt=""></span><span class="quiz-lbl">This one</span></button>
+            </div>
+            <div class="quiz-result" data-quiz-result hidden>
+                <p class="eyebrow">Your style</p>
+                <h3 data-quiz-name></h3>
+                <p data-quiz-text></p>
+                <ul class="quiz-palette" data-quiz-palette aria-label="Palette"></ul>
+                <div class="quiz-cta">
+                    <a class="btn" href="#brief" data-quiz-use>Use this in my brief {{> "icons/arrow"}}</a>
+                    {{#if @custom.discovery_service}}<a class="btn btn-ghost" href="{{> "call-url"}}">Book a free call</a>{{/if}}
+                    <button class="link-btn" type="button" data-quiz-again>Start again</button>
+                </div>
+            </div>
+        </div>
+    </section>
+    {{/if}}
+
+    {{!-- 6 · Commissions: the services as an editorial list with fees --}}
+    {{#get "portfolio_services" limit="6" as |services|}}{{#if services}}
+    <section class="wrap band" id="services" aria-labelledby="svc-h">
+        <header class="band-head">
+            <div><p class="eyebrow">Commissions</p><h2 id="svc-h">Ways to <em>work with us</em></h2></div>
+            <p class="band-note">A fixed design fee, agreed in writing before we begin — never a percentage of what you spend.</p>
+        </header>
+        <ol class="commissions">
+            {{#foreach services}}
+            <li><a href="{{url}}">
+                <span class="cm-no" aria-hidden="true"></span>
+                <span class="cm-name">{{name}}</span>
+                <span class="cm-sum">{{summary}}</span>
+                <span class="cm-fee">{{#if price_label}}{{price_label}}{{#if price_note}}<small>{{price_note}}</small>{{/if}}{{else}}On request{{/if}}</span>
+            </a></li>
+            {{/foreach}}
+        </ol>
+    </section>
+    {{/if}}{{/get}}
+
+    {{!-- 7 · Process --}}
+    <section class="wrap band process" aria-labelledby="proc-h">
+        <header class="band-head"><div><p class="eyebrow">The process</p><h2 id="proc-h">From first call <em>to the last cushion</em></h2></div></header>
+        <ol class="steps">
+            <li><span class="step-n">01</span><h3>Discovery call</h3><p>Twenty free minutes. We listen, look at photos and tell you honestly what it would take.</p></li>
+            <li><span class="step-n">02</span><h3>Concept</h3><p>Mood boards, a palette and layouts — two directions to react to, not a sales pitch.</p></li>
+            <li><span class="step-n">03</span><h3>Design</h3><p>Plans, materials, lighting and every piece of furniture, with a clear budget.</p></li>
+            <li><span class="step-n">04</span><h3>Delivery</h3><p>We order, manage the trades and keep you posted every week.</p></li>
+            <li><span class="step-n">05</span><h3>Install day</h3><p>You leave in the morning and come home to a finished room. Flowers included.</p></li>
+        </ol>
+    </section>
+
+    {{!-- 8 · The brief: the lead form, made multi-step --}}
+    <section class="brief-band" id="brief" aria-labelledby="brief-h">
+        <div class="wrap brief-grid">
+            <div class="brief-side">
+                <p class="eyebrow">Start your project</p>
+                <h2 id="brief-h">Tell us about <em>your home.</em></h2>
+                <p>A few quick questions — about two minutes. Your designer reads every brief and replies within one working day with times for a free discovery call.</p>
+                <ul class="ticks">
+                    <li>{{> "icons/check"}} No obligation, no sales call</li>
+                    <li>{{> "icons/check"}} A fixed design fee in writing</li>
+                    <li>{{> "icons/check"}} Your details stay with the studio</li>
+                </ul>
+                {{#get "team_members" limit="1" as |lead|}}{{#foreach lead}}
+                <div class="brief-person">{{#if photo}}<img src="{{photo}}" alt="">{{/if}}<div><b>{{name}}</b><span>{{role}} — reads every brief</span></div></div>
+                {{/foreach}}{{/get}}
+                {{#if @custom.discovery_service}}<p class="brief-alt">Rather talk first? <a href="{{> "call-url"}}">Book a free 20-minute call {{> "icons/arrow"}}</a></p>{{/if}}
+            </div>
+            <div class="brief-card" data-brief>
+                <div class="letterhead" aria-hidden="true"><span class="lh-name">{{@site.title}}</span><span>Design questionnaire</span><span data-lh-no>No. 0001</span></div>
+                {{#get "forms" filter="name:'Project brief'" limit="1" as |briefs|}}
+                    {{#foreach briefs}}{{{embed}}}{{/foreach}}
+                    {{else}}
+                    <div class="brief-empty"><h3>Your brief form goes here</h3><p>Create a form in Tools → Forms named “{{@custom.brief_form}}”, or install the Limewash demo. Until then, visitors can still <a href="{{portfolio.contact_url}}">send an enquiry</a>.</p></div>
+                {{/get}}
+            </div>
+        </div>
+    </section>
+
+    {{!-- 9 · Letters from clients --}}
+    {{#get "testimonials" limit="3" as |quotes|}}{{#if quotes}}
+    <section class="wrap band letters" aria-labelledby="letters-h">
+        <header class="band-head"><div><p class="eyebrow">Letters from clients</p><h2 id="letters-h">Kind words, <em>kept</em></h2></div></header>
+        <div class="letter-grid">
+            {{#foreach quotes}}
+            <figure class="letter">
+                <blockquote>{{quote}}</blockquote>
+                <figcaption><span class="sig">{{author}}</span><small>{{#if company}}{{company}}{{/if}}</small></figcaption>
+            </figure>
+            {{/foreach}}
+        </div>
+    </section>
+    {{/if}}{{/get}}
+
+    {{!-- 11 · Journal --}}
+    {{#if @custom.show_journal}}
+    {{#get "posts" limit="4" include="tags" as |latest|}}{{#if latest}}
+    <section class="wrap band" aria-labelledby="notes-h">
+        <header class="band-head"><div><p class="eyebrow">Journal</p><h2 id="notes-h">Notes on <em>living well</em></h2></div></header>
+        <div class="note-grid">{{#foreach latest}}{{> "post-card"}}{{/foreach}}</div>
+    </section>
+    {{/if}}{{/get}}
+    {{/if}}
+</main>

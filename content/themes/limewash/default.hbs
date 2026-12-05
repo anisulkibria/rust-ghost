@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="{{@site.locale}}" data-palette="{{#match @custom.palette "Olive"}}olive{{else match @custom.palette "Charcoal"}}charcoal{{else}}clay{{/match}}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{meta_title page=" (Page %)"}}</title>
+    <link rel="preload" as="font" type="font/woff2" href="{{asset "fonts/italiana.woff2"}}" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" href="{{asset "fonts/albert-sans.woff2"}}" crossorigin>
+    <style>
+        @font-face { font-family: "Italiana"; font-style: normal; font-weight: 400; font-display: swap; src: url("{{asset "fonts/italiana.woff2"}}") format("woff2"); }
+        @font-face { font-family: "Cormorant Garamond"; font-style: italic; font-weight: 400 500; font-display: swap; src: url("{{asset "fonts/cormorant-italic.woff2"}}") format("woff2"); }
+        @font-face { font-family: "Signature"; font-style: normal; font-weight: 400; font-display: swap; src: url("{{asset "fonts/signature.woff2"}}") format("woff2"); }
+        @font-face { font-family: "Albert Sans"; font-style: normal; font-weight: 300 800; font-display: swap; src: url("{{asset "fonts/albert-sans.woff2"}}") format("woff2"); }
+        @font-face { font-family: "Albert Sans"; font-style: italic; font-weight: 300 800; font-display: swap; src: url("{{asset "fonts/albert-sans-italic.woff2"}}") format("woff2"); }
+    </style>
+    <link rel="stylesheet" href="{{asset "css/screen.css"}}">
+    {{#if portfolio}}<link rel="stylesheet" href="{{portfolio.style_url}}">{{/if}}
+    {{ghost_head}}
+</head>
+<body class="{{body_class}}">
+<a class="skip" href="#main">Skip to content</a>
+{{> "header"}}
+{{{body}}}
+{{> "footer"}}
+{{> "mobile-bar"}}
+{{#if portfolio}}<script src="{{portfolio.script_url}}" defer></script>{{/if}}
+<script src="{{asset "js/limewash.js"}}" defer></script>
+{{ghost_foot}}
+</body>
+</html>

@@ -1,0 +1,14 @@
+{{!-- Page-builder block: the dentists, each linking to their booking page.
+     Edit: Booking → Staff: photo, name and title. --}}
+{{#get "booking_staff" limit="8" as |team|}}
+<div class="team-grid">
+    {{#foreach team}}
+    <article class="doc">
+        <a class="doc-photo" href="{{url}}">{{#if photo}}<img src="{{photo}}" alt="" loading="lazy">{{else}}<i>{{initials}}</i>{{/if}}</a>
+        <h3><a href="{{url}}">{{name}}</a></h3>
+        <p class="doc-title">{{title}}</p>
+        <a class="doc-book" href="{{url}}">See times {{> "icons/arrow"}}</a>
+    </article>
+    {{/foreach}}
+</div>
+{{/get}}

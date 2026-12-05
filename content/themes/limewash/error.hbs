@@ -1,0 +1,8 @@
+{{!< default}}
+<main id="main" class="error-page wrap-text">
+    <span class="err-arch" aria-hidden="true"></span>
+    <p class="eyebrow">{{statusCode}}</p>
+    <h1>{{#match statusCode 404}}This room is <em>empty.</em>{{else}}Something went <em>wrong.</em>{{/match}}</h1>
+    <p class="lede">{{#match statusCode 404}}The page you were looking for has moved, or was never furnished.{{else}}{{message}}{{/match}}</p>
+    <div class="hero-cta"><a class="btn" href="{{@site.url}}">Go home</a><a class="btn btn-ghost" href="{{@site.url}}#brief">Start your project</a></div>
+</main>

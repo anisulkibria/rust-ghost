@@ -1,0 +1,15 @@
+{{!< default}}
+{{#post}}
+<main id="main" class="article {{post_class}}">
+    <header class="wrap-text art-head">
+        {{#primary_tag}}<a class="eyebrow" href="{{url}}">{{name}}</a>{{/primary_tag}}
+        <h1>{{title}}</h1>
+        {{#if custom_excerpt}}<p class="lede">{{custom_excerpt}}</p>{{/if}}
+        <p class="art-meta">{{#primary_author}}<a href="{{url}}">{{name}}</a>{{/primary_author}}<span>{{date format="D MMMM YYYY"}}</span><span>{{reading_time}}</span></p>
+    </header>
+    {{#if feature_image}}<figure class="wrap art-cover"><img src="{{img_url feature_image size="xl"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}"></figure>{{/if}}
+    <div class="wrap-text prose gh-content">{{content}}</div>
+    <aside class="wrap-text art-cta"><div><b>Thinking about your own rooms?</b><p>Take the style quiz, or tell us about your home.</p></div><a class="btn" href="{{@site.url}}#brief">Start your project</a></aside>
+    {{comments}}
+</main>
+{{/post}}

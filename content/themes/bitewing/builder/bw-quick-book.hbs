@@ -1,0 +1,20 @@
+{{!-- Page-builder block: the hero's appointment bar: treatments (by category) and dentists, straight into booking.
+     Edit: Treatments and prices from Booking → Services, grouped by their category; dentists from Booking → Staff. --}}
+{{#get "service_categories" limit="8" as |groups|}}
+<form class="qb" action="{{> "book-url"}}" method="get" data-quick-book aria-label="Find an appointment">
+    <label class="qb-f">
+        <span class="qb-l">{{> "icons/tooth"}} Treatment</span>
+        <select name="service" data-qb-service>
+            {{#foreach groups}}{{#if count}}<optgroup label="{{name}}">{{#foreach services}}<option value="{{book_url}}">{{name}}{{#if free}} · Free{{else}} · {{price_label}}{{/if}}</option>{{/foreach}}</optgroup>{{/if}}{{/foreach}}
+        </select>
+    </label>
+    <label class="qb-f">
+        <span class="qb-l">{{> "icons/heart"}} Dentist</span>
+        <select name="staff" data-qb-staff>
+            <option value="">Any dentist</option>
+            {{#get "booking_staff" limit="all" as |team|}}{{#foreach team}}<option value="{{id}}" data-services="{{#foreach services}}{{url}} {{/foreach}}">{{name}}</option>{{/foreach}}{{/get}}
+        </select>
+    </label>
+    <button class="btn btn-lg qb-go" type="submit">{{> "icons/calendar"}}<span>Find a time</span><span class="qb-arrow" aria-hidden="true">{{> "icons/arrow"}}</span></button>
+</form>
+{{/get}}

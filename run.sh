@@ -27,6 +27,11 @@ load_env_file() {
 # on and nothing in the tree has to name a directory.
 [ -f .env ] && load_env_file .env
 
+# Local runs serve the admin and page-builder CSS/JS straight from the source
+# tree, so editing them needs a browser refresh, not a rebuild. Production
+# never goes through this script. Set VUUUT_DEV_ASSETS=0 to test the embedded copies.
+export VUUUT_DEV_ASSETS=${VUUUT_DEV_ASSETS:-1}
+
 BIN=./target/release/vuuut
 # The server binds the configured port and fails if it is taken — it does not
 # go looking for a free one, so this is also the port to check for an instance

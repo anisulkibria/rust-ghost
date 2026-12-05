@@ -1,0 +1,9 @@
+<article class="bk-svc">
+    {{#if feature_image}}<a class="bk-svc-art arch" href="{{book_url}}{{#if staff_id}}?staff={{staff_id}}{{/if}}" tabindex="-1" aria-hidden="true"><img src="{{feature_image}}" alt="" loading="lazy"></a>{{/if}}
+    <div class="bk-svc-body">
+        <p class="bk-svc-meta"><span>{{duration}}</span><span>{{#match location_type "video"}}By video{{else}}{{location_label}}{{/match}}</span></p>
+        <h3><a href="{{book_url}}{{#if staff_id}}?staff={{staff_id}}{{/if}}">{{name}}</a></h3>
+        {{#if summary}}<p>{{summary}}</p>{{/if}}
+        <div class="bk-svc-foot"><b>{{#if free}}Free{{else}}{{price_label}}{{/if}}</b><a class="btn btn-sm" href="{{book_url}}{{#if staff_id}}?staff={{staff_id}}{{/if}}">Choose a time {{> "icons/arrow"}}</a></div>
+    </div>
+</article>

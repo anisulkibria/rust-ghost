@@ -56,8 +56,8 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/affiliates/", get(portal))
         .route("/affiliates", get(|| async { Redirect::permanent(&link(BASE)) }))
-        .route("/affiliates/assets/{v}/affiliates.css", get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=31536000, immutable")], CSS).into_response() }))
-        .route("/affiliates/assets/{v}/affiliates.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=31536000, immutable")], JS).into_response() }))
+        .route("/affiliates/assets/{v}/affiliates.css", get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(CSS, "../assets/affiliates.css")).into_response() }))
+        .route("/affiliates/assets/{v}/affiliates.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(JS, "../assets/affiliates.js")).into_response() }))
         .route("/affiliates/apply/", post(apply))
         .route("/affiliates/settings/", post(save_settings))
 }

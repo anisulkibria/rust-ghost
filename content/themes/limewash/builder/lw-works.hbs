@@ -1,0 +1,31 @@
+{{!-- Page-builder block: the selected-work index with its hover preview.
+     Edit: Each line is a project: cover photo, title, discipline, location, year; the dots are its “Tools and technologies”. --}}
+{{#get "projects" limit="8" order="newest" as |work|}}{{#if work}}
+            <div class="index" data-index>
+                <ol class="index-list" data-room-list>
+                    {{#foreach work}}
+                    <li class="idx" data-cats="{{category_slugs}}" data-img="{{feature_image}}" data-title="{{title}}" data-sub="{{subtitle}}">
+                        <a class="idx-link" href="{{url}}">
+                            <span class="idx-no" aria-hidden="true"></span>
+                            <span class="idx-thumb arch">{{#if feature_image}}<img src="{{feature_image}}" alt="" loading="lazy">{{/if}}</span>
+                            <span class="idx-main">
+                                <b class="idx-title">{{title}}</b>
+                                <span class="idx-meta">{{#if primary_category}}<span>{{primary_category}}</span>{{/if}}{{#if location}}<span>{{location}}</span>{{/if}}{{#if year}}<span>{{year}}</span>{{/if}}<span class="idx-ba" data-ba-flag data-cats="{{category_slugs}}" hidden>Before &amp; after</span></span>
+                            </span>
+                            {{#if tools}}<span class="idx-dots" aria-hidden="true">{{#foreach tools limit="4"}}<i data-swatch="{{this}}"></i>{{/foreach}}</span>{{/if}}
+                            <span class="idx-go" aria-hidden="true">{{> "icons/arrow"}}</span>
+                        </a>
+                    </li>
+                    {{/foreach}}
+                </ol>
+                <figure class="index-preview" aria-hidden="true">
+                    {{!-- drawn with the first project, so the editor (no scripts) shows it too --}}
+                    {{#foreach work limit="1"}}
+                    <span class="index-frame arch"><img data-index-a{{#if feature_image}} class="is-shown" src="{{feature_image}}"{{/if}} alt=""><img data-index-b alt=""></span>
+                    <figcaption><b data-index-title>{{title}}</b><span data-index-sub>{{subtitle}}</span></figcaption>
+                    {{/foreach}}
+                </figure>
+            </div>
+            <p class="works-empty" data-room-empty hidden>No projects in this room on the homepage yet.</p>
+            <p class="works-more"><a class="more" href="{{portfolio.url}}" data-room-more><span data-room-more-label>Every project</span> {{> "icons/arrow"}}</a></p>
+{{/if}}{{/get}}

@@ -1,0 +1,26 @@
+{{!< default}}
+{{> "booking-assets"}}
+{{#service}}
+<main id="main" class="bk-page">
+    <div class="wrap bk-one">
+        <aside class="bk-info">
+            <nav class="crumbs"><a href="{{../booking.url}}">{{../booking.title}}</a>{{#if category}}<span>/</span><span>{{category.name}}</span>{{/if}}</nav>
+            {{#if feature_image}}<span class="bk-info-art arch"><img src="{{feature_image}}" alt=""></span>{{/if}}
+            <h1>{{name}}</h1>
+            {{#if summary}}<p class="lede">{{summary}}</p>{{/if}}
+            <dl class="case-facts">
+                <div><dt>Length</dt><dd>{{duration}}</dd></div>
+                <div><dt>Fee</dt><dd>{{#if free}}Free{{else}}{{price_label}}{{/if}}</dd></div>
+                <div><dt>{{location_label}}</dt><dd>{{where}}</dd></div>
+            </dl>
+            {{#if staff}}<p class="with"><span class="faces">{{#foreach staff}}{{#if photo}}<img src="{{photo}}" alt="">{{/if}}{{/foreach}}</span><span>With {{#foreach staff}}{{#unless @first}}{{#if @last}} or {{else}}, {{/if}}{{/unless}}<a href="{{url}}">{{name}}</a>{{/foreach}}</span></p>{{/if}}
+            <div class="prose">{{{description}}}</div>
+        </aside>
+        <section class="bk-panel" aria-label="Book {{name}}">
+            {{#if ../flash}}<p class="flash" role="alert">{{../flash.message}}</p>{{/if}}
+            <header class="bk-panel-head"><b>Book {{name}}</b><small>{{#if approval}}We'll confirm by email{{else}}Confirmed instantly · free to reschedule{{/if}}</small></header>
+            {{{../forms.booking}}}
+        </section>
+    </div>
+</main>
+{{/service}}

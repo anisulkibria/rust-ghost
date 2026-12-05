@@ -1,0 +1,3 @@
+{{!-- Page-builder block: the founder's signature under the note.
+     Edit: The first team member's name and role. --}}
+{{#get "team_members" limit="1" as |lead|}}{{#foreach lead}}<p class="note-sign"><span class="sig">{{name}}</span><small>{{role}}</small></p>{{/foreach}}{{/get}}

@@ -1,0 +1,13 @@
+{{!< default}}
+{{#post}}
+<main id="main" class="article page-{{slug}}">
+    {{#match @page.show_title_and_feature_image}}
+    <header class="wrap-text art-head">
+        <h1>{{title}}</h1>
+        {{#if custom_excerpt}}<p class="lede">{{custom_excerpt}}</p>{{/if}}
+    </header>
+    {{#if feature_image}}<figure class="wrap art-cover"><img src="{{img_url feature_image size="xl"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}"></figure>{{/if}}
+    {{/match}}
+    <div class="wrap-text prose gh-content{{#match slug "reviews"}} reviews reviews-page{{/match}}{{#match slug "questions"}} faq-list{{/match}}"{{#match slug "questions"}} data-faq{{/match}}>{{content}}</div>
+</main>
+{{/post}}

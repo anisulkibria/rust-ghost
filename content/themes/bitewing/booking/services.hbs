@@ -1,0 +1,56 @@
+{{!< default}}
+{{!-- Vuuut booking: every bookable service, by category, and the dentists. --}}
+{{> "booking-assets"}}
+<main id="main" class="bk-page">
+    <header class="wrap bk-head">
+        <div>
+            <p class="eyebrow">Book online · about a minute</p>
+            <h1>{{booking.title}}</h1>
+            {{#if booking.intro}}<p class="lede">{{booking.intro}}</p>{{/if}}
+        </div>
+        <nav class="bk-jump" aria-label="Kinds of appointment">
+            {{#foreach groups}}<a class="tint-{{tint}}" href="#{{slug}}"><span class="reason-ic">{{#match tint "red"}}{{> "icons/alert"}}{{else match tint "amber"}}{{> "icons/child"}}{{else match tint "pink"}}{{> "icons/sparkle"}}{{else match tint "purple"}}{{> "icons/video"}}{{else}}{{> "icons/tooth"}}{{/match}}</span>{{name}}</a>{{/foreach}}
+        </nav>
+    </header>
+    <div class="wrap bk-layout">
+        <div class="bk-groups">
+            {{#foreach groups}}
+            <section class="bk-group tint-{{tint}}" id="{{slug}}">
+                <header class="bk-group-head"><h2>{{name}}</h2>{{#if description}}<p>{{description}}</p>{{/if}}</header>
+                {{#match tint "red"}}<p class="triage">{{> "icons/alert"}}<span><b>Go to the ER instead</b> if swelling reaches your eye or neck, or you struggle to breathe or swallow.{{#if @custom.phone}} Not sure? Call <a href="tel:{{@custom.phone}}">{{@custom.phone}}</a>.{{/if}}</span></p>{{/match}}
+                <div class="svc-list">{{#foreach services}}{{> "service-row"}}{{/foreach}}</div>
+            </section>
+            {{/foreach}}
+        </div>
+        <aside class="bk-aside">
+            <div class="aside-card">
+                <h3>{{> "icons/clock"}} Opening hours</h3>
+                <dl class="hours">{{#foreach booking.hours}}<dt>{{short}}</dt><dd{{#if closed}} class="closed"{{/if}}>{{hours}}</dd>{{/foreach}}</dl>
+                {{#if booking.address}}<p class="visit-line">{{> "icons/pin"}}<span>{{booking.address}}</span></p>{{/if}}
+                <p class="muted">Times shown in {{booking.timezone}}.</p>
+            </div>
+            <div class="aside-card aside-deep">
+                <h3>{{> "icons/shield"}} Good to know</h3>
+                <ul class="ticks">
+                    <li>{{> "icons/check"}}Instant email confirmation</li>
+                    <li>{{> "icons/check"}}Move or cancel online{{#if booking.cancel_hours}} up to {{booking.cancel_hours}} hours before{{/if}}</li>
+                    <li>{{> "icons/check"}}A reminder before your visit</li>
+                    <li>{{> "icons/check"}}We bill your insurance for you</li>
+                </ul>
+            </div>
+            {{#if @custom.phone}}<a class="aside-call" href="tel:{{@custom.phone}}">{{> "icons/phone"}}<span><small>Rather talk to someone?</small><b>{{@custom.phone}}</b></span></a>{{/if}}
+        </aside>
+    </div>
+    {{#if team}}
+    <section class="wrap band team" id="team">
+        <header class="band-head"><div><p class="eyebrow">Choose who you see</p><h2>Our <em>dentists</em></h2></div></header>
+        <div class="team-grid">{{#foreach team}}
+            <article class="doc">
+                <a class="doc-photo" href="{{url}}">{{#if photo}}<img src="{{photo}}" alt="" loading="lazy">{{else}}<i>{{initials}}</i>{{/if}}</a>
+                <h3><a href="{{url}}">{{name}}</a></h3><p class="doc-title">{{title}}</p>
+                <a class="doc-book" href="{{url}}">See times {{> "icons/arrow"}}</a>
+            </article>{{/foreach}}
+        </div>
+    </section>
+    {{/if}}
+</main>

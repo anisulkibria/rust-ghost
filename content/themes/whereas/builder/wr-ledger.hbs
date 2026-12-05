@@ -1,0 +1,12 @@
+{{!-- Page-builder block: the fee ledger: every consultation with its length and fee, by area.
+     Edit: Each line is a Booking service: name, duration, video or in person, and price (Free when 0). --}}
+{{#get "service_categories" limit="12" as |groups|}}
+<div class="ledger">
+    <p class="ledger-h"><span>Consultation</span><span>Length</span><span>Fee</span></p>
+    {{#foreach groups}}{{#if count}}
+    <div class="ledger-group"><h3><span class="dot tint-{{tint}}"></span>{{name}}</h3>
+        <ul>{{#foreach services}}<li><a href="{{book_url}}"><span class="lg-name">{{name}}</span><span class="lg-dur">{{duration}}{{#match location_type "video"}} · video{{/match}}</span><span class="lg-price">{{#if free}}Free{{else}}{{price_label}}{{/if}}</span></a></li>{{/foreach}}</ul>
+    </div>
+    {{/if}}{{/foreach}}
+</div>
+{{/get}}

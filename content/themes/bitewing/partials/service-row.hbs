@@ -1,0 +1,15 @@
+{{!-- One bookable service as a row. Optional `staff_id` preselects a dentist. --}}
+<article class="svc tint-{{tint}}">
+    {{#if feature_image}}<a class="svc-art" href="{{book_url}}{{#if staff_id}}?staff={{staff_id}}{{/if}}" tabindex="-1" aria-hidden="true"><img src="{{feature_image}}" alt="" loading="lazy"></a>{{/if}}
+    <div class="svc-body">
+        <p class="svc-meta">{{#match tint "red"}}<span class="tag-urgent">Same day</span>{{/match}}<span>{{> "icons/clock"}}{{duration}}</span>{{#match location_type "video"}}<span>{{> "icons/video"}}Video call</span>{{/match}}{{#if approval}}<span>On request</span>{{/if}}</p>
+        <h3><a href="{{book_url}}{{#if staff_id}}?staff={{staff_id}}{{/if}}"{{#if external}} target="_blank" rel="noopener"{{/if}}>{{name}}</a></h3>
+        {{#if summary}}<p class="svc-sum">{{summary}}</p>{{/if}}
+        {{#if staff}}<p class="svc-with"><span class="faces faces-sm">{{#foreach staff limit="4"}}{{#if photo}}<img src="{{photo}}" alt="">{{else}}<i>{{initials}}</i>{{/if}}{{/foreach}}</span><span>{{#foreach staff limit="3"}}{{#unless @first}}{{#if @last}} or {{else}}, {{/if}}{{/unless}}{{name}}{{/foreach}}</span></p>{{/if}}
+    </div>
+    <div class="svc-side">
+        <b class="svc-price">{{#if free}}Free{{else}}{{price_label}}{{/if}}</b>
+        <small>{{#if free}}No charge{{else}}{{#if pay_online}}Paid when booking{{else}}Pay at visit · insurance billed{{/if}}{{/if}}</small>
+        <a class="btn btn-sm{{#match tint "red"}} btn-coral{{/match}}" href="{{book_url}}{{#if staff_id}}?staff={{staff_id}}{{/if}}"{{#if external}} target="_blank" rel="noopener"{{/if}}>Choose a time</a>
+    </div>
+</article>

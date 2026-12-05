@@ -1,0 +1,31 @@
+<footer class="ft">
+    <div class="wrap ft-top">
+        <p class="ft-big">Let's make a room <em>you never want to leave.</em></p>
+        <div class="ft-cta">
+            <a class="btn btn-light" href="{{@site.url}}#brief">Start your project {{> "icons/arrow"}}</a>
+            {{#if @custom.discovery_service}}<a class="btn btn-ghost-light" href="{{> "call-url"}}">{{> "icons/video"}} Book a free call</a>{{/if}}
+        </div>
+    </div>
+    <div class="wrap ft-grid">
+        <div class="ft-brand">
+            <a class="brand brand-light" href="{{@site.url}}"><span class="brand-arch" aria-hidden="true"></span><span class="brand-name">{{@site.title}}</span></a>
+            {{#if @site.description}}<p>{{@site.description}}</p>{{/if}}
+        </div>
+        <div class="ft-col">
+            <h2>Studio</h2>
+            {{#if @custom.address}}<p>{{@custom.address}}</p>{{/if}}
+            {{#if @custom.studio_hours}}<p>{{@custom.studio_hours}}</p>{{/if}}
+            {{#if @custom.phone}}<p><a href="tel:{{@custom.phone}}">{{@custom.phone}}</a></p>{{/if}}
+            {{#if portfolio.email}}<p><a href="mailto:{{portfolio.email}}">{{portfolio.email}}</a></p>{{/if}}
+        </div>
+        <div class="ft-col">
+            <h2>Explore</h2>
+            {{navigation type="secondary"}}
+        </div>
+        <div class="ft-col">
+            <h2>Follow</h2>
+            {{#if portfolio.socials}}<ul class="ft-social">{{#foreach portfolio.socials}}<li><a href="{{url}}" rel="noopener">{{label}}</a></li>{{/foreach}}</ul>{{/if}}
+        </div>
+    </div>
+    <div class="wrap ft-base"><p>&copy; {{date format="YYYY"}} {{@site.title}}</p><p>Photography of completed projects, shared with clients' permission.</p></div>
+</footer>

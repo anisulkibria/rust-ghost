@@ -1,0 +1,27 @@
+<footer class="ft">
+    <div class="wrap ft-grid">
+        <div class="ft-brand">
+            <a class="brand brand-light" href="{{@site.url}}"><span class="brand-mark" aria-hidden="true">{{> "icons/tooth"}}</span><span class="brand-name">{{@site.title}}</span></a>
+            {{#if @site.description}}<p>{{@site.description}}</p>{{/if}}
+            <a class="btn btn-light" href="{{> "book-url"}}">Book online {{> "icons/arrow"}}</a>
+        </div>
+        <div class="ft-col">
+            <h2>Visit</h2>
+            {{#if @custom.address}}<p>{{@custom.address}}</p>{{/if}}
+            {{#if @custom.map_url}}<p><a href="{{@custom.map_url}}">Directions {{> "icons/arrow"}}</a></p>{{/if}}
+            {{#if @custom.phone}}<p><a href="tel:{{@custom.phone}}">{{@custom.phone}}</a></p>{{/if}}
+        </div>
+        <div class="ft-col">
+            <h2>Hours</h2>
+            <ul class="hours-list" data-hours-list data-hours="{{@custom.opening_hours}}"></ul>
+        </div>
+        <div class="ft-col">
+            <h2>Practice</h2>
+            {{navigation type="secondary"}}
+        </div>
+    </div>
+    <div class="wrap ft-base">
+        <p>&copy; {{date format="YYYY"}} {{@site.title}}</p>
+        {{#if @custom.after_hours}}<p class="ft-after">{{> "icons/alert"}} {{@custom.after_hours}}</p>{{/if}}
+    </div>
+</footer>

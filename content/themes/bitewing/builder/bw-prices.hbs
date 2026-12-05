@@ -1,0 +1,16 @@
+{{!-- Page-builder block: the price list, grouped by category.
+     Edit: Each line is a Booking service: name, duration and price (Free when the price is 0). --}}
+{{#get "service_categories" limit="8" as |groups|}}
+<div class="price-list">
+    {{#foreach groups}}{{#if count}}
+    <div class="price-group">
+        <h3><span class="dot tint-{{tint}}"></span>{{name}}</h3>
+        <ul>
+            {{#foreach services}}
+            <li><a href="{{book_url}}"><span class="pl-name">{{name}}</span><span class="pl-dur">{{duration}}</span><span class="pl-lead" aria-hidden="true"></span><span class="pl-price">{{#if free}}Free{{else}}{{price_label}}{{/if}}</span></a></li>
+            {{/foreach}}
+        </ul>
+    </div>
+    {{/if}}{{/foreach}}
+</div>
+{{/get}}

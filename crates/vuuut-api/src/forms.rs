@@ -104,15 +104,15 @@ pub fn public_router() -> Router<AppState> {
     Router::new()
         .route("/forms/api/{id}/submit/", post(submit).layer(DefaultBodyLimit::max(MAX_BODY_BYTES)))
         .route("/forms/api/{id}/token/", get(token))
-        .route("/forms/api/assets/{version}/forms.css", get(|| async { asset(CSS, "text/css; charset=utf-8") }))
-        .route("/forms/api/assets/{version}/forms.js", get(|| async { asset(JS, "text/javascript; charset=utf-8") }))
+        .route("/forms/api/assets/{version}/forms.css", get(|| async { asset(vuuut_core::dev_asset!(CSS, "../assets/forms.css"), "text/css; charset=utf-8") }))
+        .route("/forms/api/assets/{version}/forms.js", get(|| async { asset(vuuut_core::dev_asset!(JS, "../assets/forms.js"), "text/javascript; charset=utf-8") }))
 }
 
-fn asset(body: &'static str, mime: &'static str) -> Response {
+fn asset(body: std::borrow::Cow<'static, str>, mime: &'static str) -> Response {
     (
         [
             (header::CONTENT_TYPE, mime),
-            (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+            (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
         ],
         body,

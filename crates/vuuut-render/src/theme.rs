@@ -225,6 +225,17 @@ impl ThemeState {
         }
     }
 
+    /// Render `template` alone — no layout, even `default`. Theme blocks for
+    /// page-builder layouts are drawn this way: they are a fragment of a
+    /// page that already has the theme's header and footer.
+    pub fn render_fragment(&self, template: &str, data: &Value) -> Result<String> {
+        let blocks: helpers::BlockStore = Arc::new(std::sync::Mutex::new(HashMap::new()));
+        let mut hb = self.hb.clone();
+        hb.register_helper("block", Box::new(helpers::BlockHelper { blocks: blocks.clone() }));
+        hb.register_helper("contentFor", Box::new(helpers::ContentFor { blocks }));
+        hb.render(template, data).map_err(|e| GhostError::Render(format!("template {template}: {e}")))
+    }
+
     /// Render `template` with `data` applying its layout (two-pass).
     pub fn render(&self, template: &str, data: &Value) -> Result<String> {
         // `{{#contentFor}}` in the template fills blocks the layout reads
@@ -399,7 +410,7 @@ pub fn load_and_activate(
     // The directory does the same with `directory/*.hbs` (see
     // `vuuut_front::directory`), and the LMS with `lms/*.hbs`
     // (`vuuut_front::lms`); events and jobs likewise.
-    for app in ["shop", "directory", "lms", "booking", "podcast", "portfolio", "events", "jobs", "properties", "community"] {
+    for app in ["shop", "directory", "lms", "booking", "podcast", "portfolio", "events", "jobs", "properties", "community", "builder"] {
     let shop_dir = theme_dir.join(app);
     if shop_dir.is_dir() {
         for entry in walkdir::WalkDir::new(&shop_dir).max_depth(1) {

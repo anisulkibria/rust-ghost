@@ -1,0 +1,18 @@
+{{!-- A studio's letterhead, not an app bar: the wordmark in the middle,
+      the rooms of the site either side, one quiet invitation. --}}
+<header class="hd" data-header>
+    <div class="wrap hd-in">
+        <nav class="hd-nav hd-left" id="nav" aria-label="Main">
+            {{#if portfolio}}<a href="{{portfolio.url}}" data-work-url>Work</a>{{/if}}
+            {{navigation}}
+        </nav>
+        <a class="brand" href="{{@site.url}}">
+            {{#if @site.logo}}<img src="{{img_url @site.logo size="s"}}" alt="{{@site.title}}">{{else}}<span class="brand-name">{{@site.title}}</span><span class="brand-sub">Interior design{{#if portfolio.location}} · {{portfolio.location}}{{/if}}</span>{{/if}}
+        </a>
+        <div class="hd-act">
+            {{#if @custom.show_quiz}}<a class="hd-link" href="{{@site.url}}#quiz">Style quiz</a>{{/if}}
+            <a class="hd-begin" href="{{@site.url}}#brief">Begin a project</a>
+            <button class="ib menu" type="button" aria-label="Menu" aria-controls="nav" aria-expanded="false">{{> "icons/menu"}}</button>
+        </div>
+    </div>
+</header>

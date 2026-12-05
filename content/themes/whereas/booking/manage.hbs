@@ -1,0 +1,57 @@
+{{!< default}}
+{{!-- Vuuut booking: the client's own booking (a secret link), set as a
+      formal Notice of Consultation. --}}
+{{> "booking-assets"}}
+{{#appointment}}
+<main id="main" class="bk-page manage{{#if new}} is-new{{/if}} status-{{status}}">
+    <div class="wrap-text">
+        {{#if ../flash}}<p class="flash{{#if ../flash.error}} flash-err{{/if}}" role="status">{{../flash.message}}</p>{{/if}}
+        <header class="done">
+            <span class="done-ic">{{#match status "cancelled"}}{{> "icons/close"}}{{else}}{{> "icons/check"}}{{/match}}</span>
+            <h1>{{heading}}</h1>
+            {{#if lede}}<p class="lede">{{lede}}</p>{{/if}}
+        </header>
+
+        <article class="notice" aria-label="Your consultation">
+            <div class="notice-lines" aria-hidden="true"></div>
+            <header class="notice-head">
+                <p class="notice-firm">{{@site.title}}</p>
+                <p class="notice-status">{{status_label}}</p>
+            </header>
+            <h2 class="notice-title">Notice of Consultation</h2>
+            <p class="notice-to">To: <b>{{name}}</b></p>
+            <p class="notice-body"><span class="please">Please take notice</span> that your consultation, <b>{{service}}</b>{{#if staff}}, with <b>{{staff.name}}</b>{{/if}}, is set for</p>
+            <div class="notice-when">
+                <div class="notice-date"><small>{{weekday}}</small><b>{{dom}}</b><span>{{month}}</span></div>
+                <dl>
+                    <div><dt>Time</dt><dd>{{time}} – {{end_time}}</dd></div>
+                    <div><dt>Place</dt><dd>{{where}}</dd></div>
+                    <div><dt>Length</dt><dd>{{duration}}{{#if this.price}} · {{this.price}}{{#if paid}} paid{{/if}}{{/if}}</dd></div>
+                </dl>
+            </div>
+            <footer class="notice-foot"><span>Ref. <b>{{ref}}</b></span><span>{{timezone}}</span><span class="notice-sign">— the Clerk</span></footer>
+        </article>
+
+        <div class="manage-actions">
+            <a class="btn" href="{{ics_url}}">{{> "icons/calendar"}} Add to calendar</a>
+            <a class="btn btn-ghost" href="{{google_url}}" target="_blank" rel="noopener">Google Calendar</a>
+            {{#if can_change}}<a class="btn btn-ghost" href="{{reschedule_url}}">Reschedule</a>{{{../forms.cancel}}}{{/if}}
+        </div>
+        <p class="muted manage-note">{{#if can_change}}{{#if cancel_hours}}You can reschedule or cancel online until {{cancel_hours}} hours before.{{else}}You can reschedule or cancel online any time before.{{/if}}{{else}}{{#match status "confirmed"}}It's too close to the time to change online — please call us.{{/match}}{{/if}}{{#if @custom.phone}} <a href="tel:{{@custom.phone}}">{{@custom.phone}}</a>{{/if}}</p>
+
+        {{#match status "!=" "cancelled"}}
+        <section class="prep">
+            <h2>To prepare</h2>
+            <ol>
+                <li><span><b>Gather the papers.</b> Letters, contracts, court documents, photos — anything about the matter.</span></li>
+                <li><span><b>Write a short timeline</b> of what happened, with dates. It saves time and fees.</span></li>
+                <li><span><b>List your questions</b> and what outcome you'd like.</span></li>
+                <li><span><b>Keep it to yourself.</b> Don't discuss the matter on social media or with the other side before we meet.</span></li>
+            </ol>
+            {{#if @custom.address}}<p class="prep-addr">{{> "icons/pin"}} <span>{{@custom.address}}{{#if @custom.map_url}} · <a href="{{@custom.map_url}}">Directions</a>{{/if}}</span></p>{{/if}}
+        </section>
+        {{/match}}
+        <p class="manage-more"><a href="{{book_url}}">Book another consultation {{> "icons/arrow"}}</a></p>
+    </div>
+</main>
+{{/appointment}}

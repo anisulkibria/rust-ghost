@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="{{@site.locale}}" data-palette="{{#match @custom.palette "Navy"}}navy{{else match @custom.palette "Forest"}}forest{{else}}oxblood{{/match}}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{meta_title page=" (Page %)"}}</title>
+    <link rel="preload" as="font" type="font/woff2" href="{{asset "fonts/caslon-display.woff2"}}" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" href="{{asset "fonts/schibsted.woff2"}}" crossorigin>
+    <style>
+        @font-face { font-family: "Caslon Display"; font-style: normal; font-weight: 400; font-display: swap; src: url("{{asset "fonts/caslon-display.woff2"}}") format("woff2"); }
+        @font-face { font-family: "Caslon Display"; font-style: italic; font-weight: 400; font-display: swap; src: url("{{asset "fonts/caslon-text-italic.woff2"}}") format("woff2"); }
+        @font-face { font-family: "Schibsted Grotesk"; font-style: normal; font-weight: 400 900; font-display: swap; src: url("{{asset "fonts/schibsted.woff2"}}") format("woff2"); }
+        @font-face { font-family: "Schibsted Grotesk"; font-style: italic; font-weight: 400 900; font-display: swap; src: url("{{asset "fonts/schibsted-italic.woff2"}}") format("woff2"); }
+        @font-face { font-family: "Plex Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("{{asset "fonts/plex-mono.woff2"}}") format("woff2"); }
+        @font-face { font-family: "Plex Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("{{asset "fonts/plex-mono-500.woff2"}}") format("woff2"); }
+    </style>
+    <link rel="stylesheet" href="{{asset "css/screen.css"}}">
+    {{ghost_head}}
+</head>
+<body class="{{body_class}}">
+<a class="skip" href="#main">Skip to content</a>
+{{> "header"}}
+{{{body}}}
+{{> "footer"}}
+{{> "mobile-bar"}}
+<script src="{{asset "js/whereas.js"}}" defer></script>
+{{ghost_foot}}
+</body>
+</html>

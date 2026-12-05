@@ -38,7 +38,7 @@ pub async fn comment_counts_js() -> Response {
             (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
             (header::CACHE_CONTROL, "public, max-age=0, must-revalidate"),
         ],
-        JS,
+        vuuut_core::dev_asset!(JS, "../assets/comment-counts.js"),
     )
         .into_response()
 }

@@ -1,0 +1,2 @@
+{{!-- A project's materials (Tools field in Tools → Portfolio) as swatch chips; limewash.js colours them by name. --}}
+{{#if tools}}<ul class="swatches" aria-label="Materials">{{#foreach tools}}<li data-swatch="{{this}}"><i aria-hidden="true"></i><span>{{this}}</span></li>{{/foreach}}</ul>{{/if}}

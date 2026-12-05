@@ -345,7 +345,7 @@ async fn sorrel_offers_its_field_groups_and_its_demo_renders_from_the_fields() {
     assert!(list.body.contains("Recipe") && list.body.contains("Page header"));
 
     // Installing the demo adds the groups and the recipes with their values.
-    let installed = send(&f.state, "POST", "/dummies/theme/", Some(&cookie), Some(ORIGIN), Some(&[("theme", "sorrel"), ("images", "1")])).await;
+    let installed = send(&f.state, "POST", "/demos/theme/", Some(&cookie), Some(ORIGIN), Some(&[("theme", "sorrel"), ("images", "1")])).await;
     let flash: String = form_urlencoded::parse(installed.location.split_once('?').map(|(_, q)| q).unwrap_or("").as_bytes()).map(|(_, v)| v.into_owned()).collect();
     assert!(flash.contains("16") || flash.contains("17 posts"), "{flash}");
     let groups = vuuut_db::repos::custom_fields::groups(&f.state.db).await;

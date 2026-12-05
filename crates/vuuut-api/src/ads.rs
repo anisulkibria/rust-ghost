@@ -60,15 +60,15 @@ pub fn public_router() -> Router<AppState> {
     Router::new()
         .route("/ads/api/events/", post(events).layer(DefaultBodyLimit::max(MAX_BODY_BYTES)))
         .route("/ads.txt", get(ads_txt))
-        .route("/ads/api/assets/{version}/ads.js", get(|| async { asset(JS, "text/javascript; charset=utf-8") }))
-        .route("/ads/api/assets/{version}/ads.css", get(|| async { asset(CSS, "text/css; charset=utf-8") }))
+        .route("/ads/api/assets/{version}/ads.js", get(|| async { asset(vuuut_core::dev_asset!(JS, "../assets/ads.js"), "text/javascript; charset=utf-8") }))
+        .route("/ads/api/assets/{version}/ads.css", get(|| async { asset(vuuut_core::dev_asset!(CSS, "../assets/ads.css"), "text/css; charset=utf-8") }))
 }
 
-fn asset(body: &'static str, mime: &'static str) -> Response {
+fn asset(body: std::borrow::Cow<'static, str>, mime: &'static str) -> Response {
     (
         [
             (header::CONTENT_TYPE, mime),
-            (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+            (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
         ],
         body,

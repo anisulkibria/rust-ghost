@@ -184,7 +184,7 @@ async fn send(
     }
 }
 
-const BASE: &str = "/dummies/";
+const BASE: &str = "/demos/";
 
 async fn submit(f: &Fixture, cookie: &str, action: &str, fields: &[(&str, &str)]) -> Reply {
     let response = send(
@@ -219,14 +219,14 @@ async fn podcast_and_portfolio_samples_load_from_tool_content() {
     }
     assert!(page.body.contains(r#"<option value="studio">Studio</option>"#));
 
-    let forbidden = send(&f.state, "POST", "/dummies/tool/", Some(&cookie), Some("https://other.test"), Some(&[("tool", "podcast")])).await;
+    let forbidden = send(&f.state, "POST", "/demos/tool/", Some(&cookie), Some("https://other.test"), Some(&[("tool", "podcast")])).await;
     assert_eq!(forbidden.status, StatusCode::FORBIDDEN);
     let invalid = submit(&f, &cookie, "tool", &[("tool", "unknown")]).await;
     assert!(invalid.flash().contains("Choose one of the tools"));
 
     let podcast = &[("tool", "podcast")];
     let loaded = submit(&f, &cookie, "tool", podcast).await;
-    assert!(loaded.location.starts_with("/ghost/dummies/?ok="), "{}", loaded.location);
+    assert!(loaded.location.starts_with("/ghost/demos/?ok="), "{}", loaded.location);
     assert!(loaded.flash().contains("11 episodes"));
     assert!(f.state.settings.get_bool(vuuut_core::podcast::SETTING_ENABLED));
     let shows = vuuut_db::repos::podcast::shows(&f.state.db, false).await;
@@ -238,7 +238,7 @@ async fn podcast_and_portfolio_samples_load_from_tool_content() {
         let cookie = f.session().await;
         let fields = &[("tool", "portfolio"), ("variant", variant)];
         let loaded = submit(&f, &cookie, "tool", fields).await;
-        assert!(loaded.location.starts_with("/ghost/dummies/?ok="), "{}", loaded.location);
+        assert!(loaded.location.starts_with("/ghost/demos/?ok="), "{}", loaded.location);
         assert!(loaded.flash().contains("6 projects"));
         assert!(f.state.settings.get_bool(vuuut_core::portfolio::SETTING_ENABLED));
         assert_eq!(f.state.settings.get_str(vuuut_core::portfolio::SETTING_NAME).as_deref(), Some(name));
@@ -272,7 +272,7 @@ async fn tool_samples_are_recorded_batches_with_the_numbers_asked_for() {
     assert!(page.body.contains(r#"<span class="chip tonal">Loaded</span>"#));
 
     let removed = submit(&f, &cookie, "remove", &[("batch", &store_batch.id)]).await;
-    assert_eq!(removed.flash(), "Removed 3 dummy items.");
+    assert_eq!(removed.flash(), "Removed 3 demo items.");
     let products: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_products").fetch_one(db).await.unwrap();
     assert_eq!(products, 0);
 }
@@ -403,7 +403,7 @@ async fn core_demo_generates_only_site_content_and_removes_only_its_own() {
     let wrong_origin = send(
         &f.state,
         "POST",
-        "/dummies/full/",
+        "/demos/full/",
         Some(&cookie),
         Some("https://other.test"),
         Some(&[]),
@@ -447,11 +447,11 @@ async fn core_demo_generates_only_site_content_and_removes_only_its_own() {
     assert_eq!(disabled, 40);
     for table in ["ecom_products", "directory_listings", "directory_categories", "lms_courses", "booking_services"] {
         let n: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table}")).fetch_one(db).await.unwrap();
-        assert_eq!(n, 0, "core dummy content makes no {table}");
+        assert_eq!(n, 0, "core demo content makes no {table}");
     }
     let page = get(&cookie).await.body;
-    assert!(page.contains("Core dummy content</h2>") && !page.contains("Full demo site"));
-    assert!(get(&cookie).await.body.contains("Remove all dummy content"));
+    assert!(page.contains("Core demo content</h2>") && !page.contains("Full demo site"));
+    assert!(get(&cookie).await.body.contains("Remove all demo content"));
 
     let removal = submit(&f, &cookie, "remove", &[("batch", "all")]).await;
     assert!(

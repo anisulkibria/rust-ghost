@@ -436,6 +436,76 @@ pub async fn activate(state: &AppState, name: &str) -> Result<()> {
     Ok(())
 }
 
+/// The installed theme whose `builder/` folder has the page-builder block
+/// `block`: the active theme first, then the others by name. A layout made
+/// for one theme (its blocks named `lw-…`, `bw-…`) keeps drawing them when a
+/// different theme is active.
+pub fn theme_with_block(state: &AppState, block: &str) -> Option<String> {
+    let file = format!("{block}.hbs");
+    let active = state.settings.get_str("active_theme").unwrap_or_default();
+    if !active.is_empty() && theme_dir_for(state, &active).is_ok_and(|d| d.join("builder").join(&file).is_file()) {
+        return Some(active);
+    }
+    let mut names: Vec<String> = std::fs::read_dir(state.config.themes_dir())
+        .ok()?
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().to_string())
+        .filter(|n| theme_dir_for(state, n).is_ok_and(|d| d.join("builder").join(&file).is_file()))
+        .collect();
+    names.sort();
+    names.into_iter().next()
+}
+
+/// The newest change under a theme's templates, so a cached compile is
+/// redone after an edit.
+fn templates_stamp(dir: &Path) -> std::time::SystemTime {
+    let mut newest = std::time::UNIX_EPOCH;
+    for sub in ["builder", "partials"] {
+        for e in walkdir::WalkDir::new(dir.join(sub)).into_iter().flatten() {
+            if let Some(t) = e.metadata().ok().and_then(|m| m.modified().ok()) {
+                newest = newest.max(t);
+            }
+        }
+    }
+    for f in ["package.json", "default.hbs"] {
+        if let Ok(t) = std::fs::metadata(dir.join(f)).and_then(|m| m.modified()) {
+            newest = newest.max(t);
+        }
+    }
+    newest
+}
+
+/// A theme compiled for drawing its page-builder blocks without being
+/// active. The active theme's own state is returned when that is the one
+/// asked for. Others are compiled once and kept until their templates change.
+pub async fn compiled(state: &AppState, name: &str) -> Option<Arc<ThemeState>> {
+    if state.settings.get_str("active_theme").as_deref() == Some(name) {
+        return Some(state.theme.read().await.clone());
+    }
+    let dir = theme_dir_for(state, name).ok().filter(|d| d.is_dir())?;
+    static CACHE: std::sync::LazyLock<tokio::sync::Mutex<HashMap<String, (std::time::SystemTime, Arc<ThemeState>)>>> =
+        std::sync::LazyLock::new(|| tokio::sync::Mutex::new(HashMap::new()));
+    let stamp = templates_stamp(&dir);
+    let mut cache = CACHE.lock().await;
+    if let Some((t, theme)) = cache.get(name) {
+        if *t == stamp {
+            return Some(theme.clone());
+        }
+    }
+    let router = state.router.read().await.clone();
+    match build_theme_state(state.db.clone(), router, state.site_url(), &dir, &state.settings).await {
+        Ok(theme) => {
+            let theme = Arc::new(theme);
+            cache.insert(name.to_string(), (stamp, theme.clone()));
+            Some(theme)
+        }
+        Err(e) => {
+            tracing::warn!("builder: theme '{name}' could not be compiled for its blocks: {e}");
+            None
+        }
+    }
+}
+
 /// Remove an installed theme. The active theme cannot be deleted.
 pub async fn delete(state: &AppState, name: &str) -> Result<()> {
     if name == active_theme_name(state) {

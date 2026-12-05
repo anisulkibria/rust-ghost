@@ -61,15 +61,15 @@ pub fn public_router() -> Router<AppState> {
     Router::new()
         .route("/search/api/", get(search))
         .route("/search/api", get(search))
-        .route("/search/api/assets/{version}/search.js", get(|| async { asset(JS, "text/javascript; charset=utf-8") }))
-        .route("/search/api/assets/{version}/search.css", get(|| async { asset(CSS, "text/css; charset=utf-8") }))
+        .route("/search/api/assets/{version}/search.js", get(|| async { asset(vuuut_core::dev_asset!(JS, "../assets/search.js"), "text/javascript; charset=utf-8") }))
+        .route("/search/api/assets/{version}/search.css", get(|| async { asset(vuuut_core::dev_asset!(CSS, "../assets/search.css"), "text/css; charset=utf-8") }))
 }
 
-fn asset(body: &'static str, mime: &'static str) -> Response {
+fn asset(body: std::borrow::Cow<'static, str>, mime: &'static str) -> Response {
     (
         [
             (header::CONTENT_TYPE, mime),
-            (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+            (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
         ],
         body,

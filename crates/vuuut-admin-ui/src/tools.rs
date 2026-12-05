@@ -63,7 +63,7 @@ pub(crate) const TOOLS: &[Tool] = &[
         description: "Add your own fields — a cooking time, a rating, a price — to posts and pages, and print them from your theme." },
     Tool { key: "directories", title: "Directory & Classified Listings", href: "/ghost/directories/", icon: "library", tint: "teal",
         description: "A public directory and classifieds in your theme: categories, visitor submissions, review and expiry." },
-    Tool { key: "dummies", title: "Dummy content", href: "/ghost/dummies/", icon: "box", tint: "purple",
+    Tool { key: "dummies", title: "Demo content", href: "/ghost/demos/", icon: "box", tint: "purple",
         description: "Sample content for each tool and the demo content themes ship, removable in one click." },
     Tool { key: "ecom", title: "E-commerce & Online Stores", href: "/ghost/ecom/", icon: "store", tint: "green",
         description: "Sell from your site: products and variants, collections, orders, customers, discounts, shipping and taxes." },

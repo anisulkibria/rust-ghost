@@ -495,6 +495,7 @@ async fn render_collection(
     let translations = translations_for(&state, &locales, locale, PageScope::Archive, &neutral).await;
     let site_overrides = if routed == "/" { home_details(&state, &locales, locale).await } else { Default::default() };
     let rctx = RenderCtx {
+        fragment: false,
         context,
         relative_url: path.to_string(),
         member,
@@ -688,6 +689,7 @@ async fn render_resolved_entry(
     candidates.push("index".into());
 
     let rctx = RenderCtx {
+        fragment: false,
         context,
         relative_url: path.to_string(),
         member,
@@ -813,6 +815,7 @@ async fn render_taxonomy(
     let neutral = locales.split_path(path).1;
     let translations = translations_for(&state, &locales, locale, PageScope::Archive, &neutral).await;
     let rctx = RenderCtx {
+        fragment: false,
         context,
         locale: locale.to_string(),
         translations,
@@ -968,6 +971,7 @@ pub(crate) async fn render_preview_snapshot(
         candidates.insert(0,custom.clone());
     }
     let rctx = RenderCtx {
+        fragment: false,
         context,
         relative_url: path.to_string(),
         member,

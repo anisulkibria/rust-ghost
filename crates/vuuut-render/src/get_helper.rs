@@ -117,7 +117,26 @@ impl HelperDef for GetHelper {
         };
         let resource_for_query = resource.clone();
         let is_read = read_by.is_some();
-        let limit_for_query = if is_read { "1".to_string() } else { limit_raw };
+        // Vuuut: a page-builder Theme block (root `block`, see
+        // vuuut-front's draw_theme_block) can choose the items of the
+        // resource it names in `block.of` — `pick` (ids, in that order) or
+        // just `count`. The template's own filter and limit are the default.
+        let builder = ctx.data().get("block").filter(|b| !is_read && b["of"].as_str() == Some(resource.as_str()));
+        let pick: Vec<String> = builder
+            .and_then(|b| b["pick"].as_array())
+            .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+            .unwrap_or_default();
+        let count = builder.and_then(|b| b["count"].as_i64()).filter(|n| *n > 0);
+        let filter = if pick.is_empty() { filter } else { None };
+        let limit_for_query = if is_read {
+            "1".to_string()
+        } else if !pick.is_empty() {
+            "all".to_string()
+        } else if let Some(n) = count {
+            n.to_string()
+        } else {
+            limit_raw
+        };
 
         // The page's language, unless the entry is addressed by id or slug
         // (a read names exactly what it wants) or the theme's own filter
@@ -135,6 +154,13 @@ impl HelperDef for GetHelper {
 
         match result {
             Ok((mut items, pagination)) => {
+                if !pick.is_empty() {
+                    if let Some(list) = items.as_array_mut() {
+                        let mut chosen: Vec<Value> = pick.iter().filter_map(|id| list.iter().find(|i| i["id"].as_str() == Some(id.as_str())).cloned()).collect();
+                        list.clear();
+                        list.append(&mut chosen);
+                    }
+                }
                 if matches!(resource.as_str(), "posts" | "pages") {
                     if let Some(items) = items.as_array_mut() {
                         for item in items { apply_context_access(item, ctx); }

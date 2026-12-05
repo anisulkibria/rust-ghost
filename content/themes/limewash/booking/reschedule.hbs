@@ -1,0 +1,8 @@
+{{!< default}}
+{{> "booking-assets"}}
+<main id="main" class="bk-page">
+    <div class="wrap bk-one">
+        {{#service}}<aside class="bk-info"><p class="eyebrow">Reschedule</p><h1>Choose a new <em>time</em></h1><p class="lede">{{name}} · {{duration}}</p></aside>{{/service}}
+        <section class="bk-panel"><header class="bk-panel-head"><b>Pick a new day and time</b><small>Your old time is released when you confirm</small></header>{{{forms.picker}}}</section>
+    </div>
+</main>

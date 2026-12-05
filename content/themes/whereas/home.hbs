@@ -1,0 +1,269 @@
+{{!< default}}
+{{!-- Whereas's front door, written like a well-kept brief: the matter at
+      hand, the practice areas, help if you've been arrested, what it costs,
+      who you'll see, results, how we work, and how to reach us. Practice
+      areas, consultations and lawyers come from Vuuut's booking tool;
+      results, reviews and questions from the pages `results`, `reviews`
+      and `questions`. --}}
+<main id="main" class="home">
+
+    {{!-- I · The hero: a sheet of pleading paper --}}
+    <section class="hero">
+        <div class="wrap hero-grid">
+            <div class="sheet reveal" style="--d:0">
+                <ol class="sheet-lines" aria-hidden="true"><li>1</li><li>2</li><li>3</li><li>4</li><li>5</li><li>6</li><li>7</li><li>8</li><li>9</li><li>10</li><li>11</li><li>12</li><li>13</li><li>14</li><li>15</li><li>16</li><li>17</li><li>18</li><li>19</li><li>20</li><li>21</li><li>22</li><li>23</li><li>24</li><li>25</li><li>26</li><li>27</li><li>28</li></ol>
+                <svg class="clip" viewBox="0 0 26 74" aria-hidden="true"><defs><linearGradient id="wr-brass" x1="0" x2="1"><stop offset="0" stop-color="#8d6b33"/><stop offset=".45" stop-color="#e6cf98"/><stop offset="1" stop-color="#a1803f"/></linearGradient></defs><path d="M7 20V8a6 6 0 0 1 12 0v52a9 9 0 0 1-18 0V14"/></svg>
+                <div class="sheet-body">
+                    <div class="caption" aria-hidden="true">
+                        <div class="cap-left"><span>In the matter of</span><b>You,</b><span>— and —</span><b>The problem.</b></div>
+                        <div class="cap-right"><span>No.</span><b data-case-no>2026-0001</b><span>Request for consultation</span></div>
+                    </div>
+                    <h1 class="hero-title reveal" style="--d:1" data-comma-split>{{#if @custom.hero_heading}}{{@custom.hero_heading}}{{else}}Clear counsel, when it matters most{{/if}}</h1>
+                    <p class="hero-text reveal" style="--d:2">{{#if @custom.hero_text}}{{@custom.hero_text}}{{else}}Family, estates, business, employment, injury, immigration and criminal defense. Tell us what's happening, choose the lawyer you'd like to see, and book a consultation in a minute — in person or by video.{{/if}}</p>
+
+                    {{#get "service_categories" limit="12" as |groups|}}
+                    <form class="qb reveal" style="--d:3" action="{{> "book-url"}}" method="get" data-quick-book aria-label="Book a consultation">
+                        <label class="qb-f">
+                            <span class="qb-l">What's it about?</span>
+                            <select name="service" data-qb-service>
+                                {{#foreach groups}}{{#if count}}<optgroup label="{{name}}">{{#foreach services}}<option value="{{book_url}}">{{name}}{{#if free}} · Free{{else}} · {{price_label}}{{/if}}</option>{{/foreach}}</optgroup>{{/if}}{{/foreach}}
+                            </select>
+                        </label>
+                        <label class="qb-f">
+                            <span class="qb-l">With</span>
+                            <select name="staff" data-qb-staff>
+                                <option value="">The right lawyer</option>
+                                {{#get "booking_staff" limit="all" as |team|}}{{#foreach team}}<option value="{{id}}" data-services="{{#foreach services}}{{url}} {{/foreach}}">{{name}}</option>{{/foreach}}{{/get}}
+                            </select>
+                        </label>
+                        <button class="btn btn-lg qb-go" type="submit"><span>Book</span>{{> "icons/arrow"}}</button>
+                    </form>
+                    {{/get}}
+
+                    <div class="hero-meta reveal" style="--d:4">
+                        {{#if @custom.phone}}<a class="hero-call" href="tel:{{@custom.phone}}">{{> "icons/phone"}}<span>{{@custom.phone}}</span></a>{{/if}}
+                        <span class="hero-point">{{> "icons/lock"}} Confidential</span>
+                        <span class="hero-point">{{> "icons/video"}} In person or video</span>
+                    </div>
+                    <p class="footnote"><sup>1</sup> Booking does not make us your lawyers until we both agree in writing. Please keep confidential details for the meeting — we check for conflicts of interest first.</p>
+                </div>
+            </div>
+
+            <div class="hero-art">
+                {{#if @custom.hero_image}}
+                <figure class="exhibit reveal" style="--d:2"><img src="{{img_url @custom.hero_image size="l"}}" alt="" fetchpriority="high"><span class="exhibit-tag">Exhibit A</span></figure>
+                {{else}}
+                {{#get "booking_staff" limit="1" as |lead|}}{{#foreach lead}}
+                <figure class="exhibit reveal" style="--d:2">{{#if photo}}<img src="{{photo}}" alt="" fetchpriority="high">{{/if}}<span class="exhibit-tag">Exhibit A</span><figcaption><b>{{name}}</b><span>{{title}}</span></figcaption></figure>
+                {{/foreach}}{{/get}}
+                {{/if}}
+
+                <a class="seal" href="#firm" aria-label="About the firm">
+                    <svg viewBox="0 0 160 160" aria-hidden="true"><defs><path id="wr-ring" d="M80 80m-58 0a58 58 0 1 1 116 0a58 58 0 1 1-116 0"/></defs><circle cx="80" cy="80" r="76" class="seal-ring"/><circle cx="80" cy="80" r="44" class="seal-ring"/><text><textPath href="#wr-ring" textLength="362">{{@site.title}} ✦ {{#if @custom.founded}}EST. {{@custom.founded}} ✦ {{/if}}COUNSEL AT LAW ✦</textPath></text></svg>
+                    <span class="seal-core">§</span>
+                </a>
+
+                {{#if @custom.urgent_service}}
+                <a class="float-card float-urgent reveal" style="--d:4" href="{{> "book-url"}}{{@custom.urgent_service}}/" data-next-slot="{{> "book-url"}}{{@custom.urgent_service}}/">
+                    <span class="float-ic"><span class="ping" aria-hidden="true"></span>{{> "icons/alert"}}</span>
+                    <span><small>Arrested? Next defense lawyer</small><b data-slot-label>Checking…</b></span>
+                    <span class="float-go" aria-hidden="true">{{> "icons/arrow"}}</span>
+                </a>
+                {{/if}}
+
+                {{#get "booking_staff" limit="5" as |team|}}
+                <a class="float-card float-team reveal" style="--d:5" href="#lawyers">
+                    <span class="faces">{{#foreach team}}{{#if photo}}<img src="{{photo}}" alt="">{{else}}<i>{{initials}}</i>{{/if}}{{/foreach}}</span>
+                    <span><small>Choose who you see</small><b>Our lawyers</b></span>
+                </a>
+                {{/get}}
+            </div>
+        </div>
+        {{#if @custom.hero_stats}}
+        <div class="wrap"><dl class="hero-stats reveal" style="--d:5" data-stats="{{@custom.hero_stats}}"></dl></div>
+        {{/if}}
+    </section>
+
+    {{!-- II · Practice areas --}}
+    {{#get "service_categories" limit="12" as |groups|}}
+    <section class="wrap band areas" id="areas" aria-labelledby="areas-h">
+        <header class="band-head">
+            <div><p class="eyebrow"><span class="sec">§ 1</span> Practice areas</p><h2 id="areas-h">What's <em>happening?</em></h2></div>
+            <p class="band-note">Choose the closest match. Every consultation starts with listening — and an honest view of whether you need a lawyer at all.</p>
+        </header>
+        <ol class="area-list">
+            {{#foreach groups}}{{#if count}}
+            <li class="area tint-{{tint}}">
+                <a href="{{url}}">
+                    <span class="area-no">1.{{@number}}</span>
+                    <span class="area-ic">{{> "area-icon"}}</span>
+                    <span class="area-text"><b>{{name}}</b>{{#if description}}<span>{{description}}</span>{{/if}}</span>
+                    <span class="area-go"><small>{{count}} {{#match count 1}}consultation{{else}}consultations{{/match}}</small>{{> "icons/arrow"}}</span>
+                </a>
+            </li>
+            {{/if}}{{/foreach}}
+        </ol>
+    </section>
+    {{/get}}
+
+    {{!-- III · Arrested --}}
+    {{#if @custom.urgent_service}}
+    <section class="urgent" id="urgent" aria-labelledby="urgent-h">
+        <div class="wrap urgent-grid">
+            <div class="urgent-copy">
+                <p class="eyebrow eyebrow-light"><span class="sec">§ 2</span> Criminal defense</p>
+                <h2 id="urgent-h">Arrested or charged? <em>Say nothing. Call us.</em></h2>
+                <p>The first hours matter most. A defense lawyer can speak to you today — and often be at the station or court the same day.</p>
+                <ol class="rights">
+                    <li><span><b>Stay calm and polite.</b> Say: “I want to speak to a lawyer.” Then stop talking.</span></li>
+                    <li><span><b>Don't discuss the case</b> with anyone — calls and texts from jail are recorded.</span></li>
+                    <li><span><b>Don't consent to searches</b>, and don't sign anything until we've spoken.</span></li>
+                </ol>
+            </div>
+            <div class="slot-card" data-next-slot="{{> "book-url"}}{{@custom.urgent_service}}/">
+                <p class="slot-k">Next free defense consultation</p>
+                <p class="slot-day" data-slot-day>Looking…</p>
+                <p class="slot-time" data-slot-time>&nbsp;</p>
+                <a class="btn btn-lg btn-block" data-slot-link href="{{> "book-url"}}{{@custom.urgent_service}}/">Take this time {{> "icons/arrow"}}</a>
+                {{#if @custom.urgent_phone}}<a class="btn btn-ghost btn-block" href="tel:{{@custom.urgent_phone}}">{{> "icons/phone"}} 24 hours: {{@custom.urgent_phone}}</a>{{else}}{{#if @custom.phone}}<a class="btn btn-ghost btn-block" href="tel:{{@custom.phone}}">{{> "icons/phone"}} Call {{@custom.phone}}</a>{{/if}}{{/if}}
+                <p class="slot-note">Free and confidential. If someone is in danger, call 911.</p>
+            </div>
+        </div>
+    </section>
+    {{/if}}
+
+    {{!-- IV · Fees --}}
+    {{#get "service_categories" limit="12" as |groups|}}
+    <section class="wrap band fees" id="fees" aria-labelledby="fees-h">
+        <header class="band-head">
+            <div><p class="eyebrow"><span class="sec">§ 3</span> Fees</p><h2 id="fees-h">What it costs, <em>in writing.</em></h2></div>
+            <p class="band-note">Before any work starts you get an engagement letter with the fee, what it covers and what it doesn't. No surprises at the end of the month.</p>
+        </header>
+        <div class="fee-models">
+            <article class="fee"><span class="fee-k">Flat fee</span><h3>One price, agreed up front</h3><p>Wills and trusts, business formation, uncontested divorce and most immigration filings.</p><span class="fee-eg">e.g. a will from $650</span></article>
+            <article class="fee fee-feat"><span class="fee-k">Contingency</span><h3>No win, <em>no fee</em></h3><p>Personal injury and most employment claims. We're paid a share of what we recover — nothing if we don't.</p><span class="fee-eg">Free case evaluation</span></article>
+            <article class="fee"><span class="fee-k">Hourly</span><h3>Billed in six-minute units</h3><p>Contested family matters, business disputes and litigation — with a written estimate and monthly statements.</p><span class="fee-eg">From $295 an hour</span></article>
+        </div>
+        <div class="ledger">
+            <p class="ledger-h"><span>Consultation</span><span>Length</span><span>Fee</span></p>
+            {{#foreach groups}}{{#if count}}
+            <div class="ledger-group"><h3><span class="dot tint-{{tint}}"></span>{{name}}</h3>
+                <ul>{{#foreach services}}<li><a href="{{book_url}}"><span class="lg-name">{{name}}</span><span class="lg-dur">{{duration}}{{#match location_type "video"}} · video{{/match}}</span><span class="lg-price">{{#if free}}Free{{else}}{{price_label}}{{/if}}</span></a></li>{{/foreach}}</ul>
+            </div>
+            {{/if}}{{/foreach}}
+        </div>
+    </section>
+    {{/get}}
+
+    {{!-- V · Lawyers --}}
+    {{#get "booking_staff" limit="12" as |team|}}
+    <section class="wrap band lawyers" id="lawyers" aria-labelledby="lawyers-h">
+        <header class="band-head">
+            <div><p class="eyebrow"><span class="sec">§ 4</span> The lawyers</p><h2 id="lawyers-h">The people <em>in your corner.</em></h2></div>
+            <p class="band-note">You'll work with the lawyer you meet — not be handed to someone junior. Choose them when you book.</p>
+        </header>
+        <div class="lawyer-grid">
+            {{#foreach team}}
+            <article class="lawyer">
+                <a class="lawyer-photo" href="{{url}}">{{#if photo}}<img src="{{photo}}" alt="" loading="lazy">{{else}}<i>{{initials}}</i>{{/if}}<span class="lawyer-no">{{@number}}</span></a>
+                <h3><a href="{{url}}">{{name}}</a></h3>
+                <p class="lawyer-title">{{title}}</p>
+                <a class="lawyer-book" href="{{url}}">See availability {{> "icons/arrow"}}</a>
+            </article>
+            {{/foreach}}
+        </div>
+    </section>
+    {{/get}}
+
+    {{!-- VI · Results (the page "results": each H3 is an outcome) --}}
+    {{#get "pages" filter="slug:results" limit="1" as |res|}}{{#foreach res}}
+    <section class="results-band" aria-labelledby="results-h">
+        <div class="wrap">
+            <header class="band-head">
+                <div><p class="eyebrow eyebrow-light"><span class="sec">§ 5</span> Results</p><h2 id="results-h">{{#if custom_excerpt}}{{custom_excerpt}}{{else}}A record, <em>not a promise.</em>{{/if}}</h2></div>
+                <a class="more more-light" href="{{url}}">All results {{> "icons/arrow"}}</a>
+            </header>
+            <div class="results" data-results>{{{html}}}</div>
+            <p class="results-note">Prior results do not guarantee a similar outcome. Every case is different.</p>
+        </div>
+    </section>
+    {{/foreach}}{{/get}}
+
+    {{!-- VII · How we work --}}
+    <section class="wrap band process" id="firm" aria-labelledby="process-h">
+        <header class="band-head">
+            <div><p class="eyebrow"><span class="sec">§ 6</span> How we work</p><h2 id="process-h">Four promises, <em>kept.</em></h2></div>
+        </header>
+        <ol class="promise-list">
+            <li><span class="roman">I.</span><h3>We listen first</h3><p>Your consultation is about your situation, not a sales pitch. You'll leave knowing your options — even if the best one doesn't involve us.</p></li>
+            <li><span class="roman">II.</span><h3>We check for conflicts</h3><p>Before you share anything confidential, we make sure we can act for you without a conflict of interest.</p></li>
+            <li><span class="roman">III.</span><h3>Fees in writing</h3><p>An engagement letter sets out the fee, the scope and what happens if things change. You sign only when it's clear.</p></li>
+            <li><span class="roman">IV.</span><h3>You're never chasing us</h3><p>A reply within one working day, a written update at every step and a direct line to your lawyer.</p></li>
+        </ol>
+    </section>
+
+    {{!-- VIII · Reviews --}}
+    {{#get "pages" filter="slug:reviews" limit="1" as |rev|}}{{#foreach rev}}
+    <section class="wrap band testimony" aria-labelledby="reviews-h">
+        <header class="band-head">
+            <div><p class="eyebrow"><span class="sec">§ 7</span> Testimony</p><h2 id="reviews-h">{{#if custom_excerpt}}{{custom_excerpt}}{{else}}In our clients' <em>words.</em>{{/if}}</h2></div>
+            <a class="more" href="{{url}}">All reviews {{> "icons/arrow"}}</a>
+        </header>
+        <div class="reviews" data-reviews>{{{html}}}</div>
+    </section>
+    {{/foreach}}{{/get}}
+
+    {{!-- IX · The office --}}
+    <section class="wrap band office" id="office" aria-labelledby="office-h">
+        <div class="office-grid">
+            <div class="office-card">
+                <p class="eyebrow"><span class="sec">§ 8</span> The office</p>
+                <h2 id="office-h">Come in, <em>or call from anywhere.</em></h2>
+                {{#if @custom.address}}<p class="office-addr">{{> "icons/pin"}}<span>{{@custom.address}}{{#if @custom.map_url}}<a href="{{@custom.map_url}}">Directions {{> "icons/arrow"}}</a>{{/if}}</span></p>{{/if}}
+                <ul class="ticks">
+                    <li>{{> "icons/video"}} Video consultations for every practice area</li>
+                    {{#if @custom.languages}}<li>{{> "icons/globe"}} We consult in {{@custom.languages}}</li>{{/if}}
+                    <li>{{> "icons/access"}} Step-free access, accessible restroom</li>
+                    <li>{{> "icons/home"}} Home and hospital visits when you can't come in</li>
+                </ul>
+            </div>
+            <div class="office-hours">
+                <h3>Office hours</h3>
+                <ul class="hours-list hours-list-dark" data-hours-list data-hours="{{@custom.opening_hours}}"></ul>
+                {{#if @custom.urgent_phone}}<p class="office-urgent">{{> "icons/alert"}} Arrests and emergencies, any hour: <a href="tel:{{@custom.urgent_phone}}">{{@custom.urgent_phone}}</a></p>{{/if}}
+            </div>
+        </div>
+    </section>
+
+    {{!-- X · Questions --}}
+    {{#get "pages" filter="slug:questions" limit="1" as |faq|}}{{#foreach faq}}
+    <section class="wrap band faq" aria-labelledby="faq-h">
+        <header class="band-head">
+            <div><p class="eyebrow"><span class="sec">§ 9</span> Questions</p><h2 id="faq-h">Before you <em>book.</em></h2></div>
+        </header>
+        <div class="faq-list" data-faq>{{{html}}}</div>
+    </section>
+    {{/foreach}}{{/get}}
+
+    {{!-- XI · Notes --}}
+    {{#if @custom.show_journal}}
+    {{#get "posts" limit="3" include="tags" as |latest|}}{{#if latest}}
+    <section class="wrap band journal" aria-labelledby="journal-h">
+        <header class="band-head">
+            <div><p class="eyebrow"><span class="sec">§ 10</span> Notes</p><h2 id="journal-h">Plain answers to <em>legal questions.</em></h2></div>
+        </header>
+        <div class="post-grid">{{#foreach latest}}{{> "post-card"}}{{/foreach}}</div>
+    </section>
+    {{/if}}{{/get}}
+    {{/if}}
+
+    {{!-- XII · Closing --}}
+    <section class="wrap closing">
+        <div class="closing-card">
+            <p class="closing-whereas">Whereas</p>
+            <h2>every case begins <em>with a conversation,</em></h2>
+            <p>now, therefore, let's have one. Book a consultation — most are free, and all are confidential.</p>
+            <a class="btn btn-lg btn-light" href="{{> "book-url"}}">Book a consultation {{> "icons/arrow"}}</a>
+        </div>
+    </section>
+</main>

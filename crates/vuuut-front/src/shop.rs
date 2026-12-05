@@ -70,9 +70,9 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/shop/", get(index))
         .route("/shop", get(|| async { Redirect::permanent("/shop/") }))
-        .route("/shop/assets/{v}/shop.css", get(|| async { asset("text/css; charset=utf-8", CSS) }))
-        .route("/shop/assets/{v}/shop.js", get(|| async { asset("text/javascript; charset=utf-8", JS) }))
-        .route("/shop/assets/{v}/cart-count.js", get(|| async { asset("text/javascript; charset=utf-8", COUNT_JS) }))
+        .route("/shop/assets/{v}/shop.css", get(|| async { asset("text/css; charset=utf-8", vuuut_core::dev_asset!(CSS, "../assets/shop.css")) }))
+        .route("/shop/assets/{v}/shop.js", get(|| async { asset("text/javascript; charset=utf-8", vuuut_core::dev_asset!(JS, "../assets/shop.js")) }))
+        .route("/shop/assets/{v}/cart-count.js", get(|| async { asset("text/javascript; charset=utf-8", vuuut_core::dev_asset!(COUNT_JS, "../assets/cart-count.js")) }))
         .route("/shop/collections/", get(collections_index))
         .route("/shop/collections/{handle}/", get(collection))
         .route("/shop/products/{handle}/", get(product))
@@ -93,8 +93,8 @@ pub fn router() -> Router<AppState> {
         .route("/shop/policies/{which}/", get(policy))
 }
 
-fn asset(ct: &'static str, body: &'static str) -> Response {
-    ([(header::CONTENT_TYPE, ct), (header::CACHE_CONTROL, "public, max-age=31536000, immutable")], body).into_response()
+fn asset(ct: &'static str, body: std::borrow::Cow<'static, str>) -> Response {
+    ([(header::CONTENT_TYPE, ct), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], body).into_response()
 }
 
 fn settings(state: &AppState) -> Settings {

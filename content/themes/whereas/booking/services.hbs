@@ -1,0 +1,49 @@
+{{!< default}}
+{{!-- Vuuut booking: every consultation, by practice area, and the lawyers. --}}
+{{> "booking-assets"}}
+<main id="main" class="bk-page">
+    <header class="wrap bk-head">
+        <p class="eyebrow"><span class="sec">§</span> Book online · about a minute</p>
+        <h1>{{booking.title}}</h1>
+        {{#if booking.intro}}<p class="lede">{{booking.intro}}</p>{{/if}}
+        <nav class="bk-jump" aria-label="Practice areas">{{#foreach groups}}<a class="tint-{{tint}}" href="#{{slug}}"><span class="area-ic">{{> "area-icon"}}</span>{{name}}</a>{{/foreach}}</nav>
+    </header>
+    <div class="wrap bk-layout">
+        <div class="bk-groups">
+            {{#foreach groups}}
+            <section class="bk-group tint-{{tint}}" id="{{slug}}">
+                <header class="bk-group-head"><span class="area-no">1.{{@number}}</span><h2>{{name}}</h2>{{#if description}}<p>{{description}}</p>{{/if}}</header>
+                {{#match tint "red"}}<p class="triage">{{> "icons/alert"}}<span><b>Arrested right now?</b> Don't wait for an appointment — {{#if @custom.urgent_phone}}call <a href="tel:{{@custom.urgent_phone}}">{{@custom.urgent_phone}}</a>, any hour{{else}}{{#if @custom.phone}}call <a href="tel:{{@custom.phone}}">{{@custom.phone}}</a>{{else}}book the first free time below{{/if}}{{/if}}. Say nothing about the case until you've spoken to us.</span></p>{{/match}}
+                <div class="svc-list">{{#foreach services}}{{> "service-row"}}{{/foreach}}</div>
+            </section>
+            {{/foreach}}
+        </div>
+        <aside class="bk-aside">
+            <div class="aside-card aside-deep">
+                <h3>{{> "icons/lock"}} Before you book</h3>
+                <ul class="ticks">
+                    <li>{{> "icons/check"}}Everything you tell us is confidential</li>
+                    <li>{{> "icons/check"}}We check for conflicts of interest first — so please keep the details for the meeting</li>
+                    <li>{{> "icons/check"}}Booking does not create an attorney–client relationship</li>
+                    <li>{{> "icons/check"}}Move or cancel online{{#if booking.cancel_hours}} up to {{booking.cancel_hours}} hours before{{/if}}</li>
+                </ul>
+            </div>
+            <div class="aside-card">
+                <h3>{{> "icons/clock"}} Office hours</h3>
+                <dl class="hours">{{#foreach booking.hours}}<dt>{{short}}</dt><dd{{#if closed}} class="closed"{{/if}}>{{hours}}</dd>{{/foreach}}</dl>
+                {{#if booking.address}}<p class="visit-line">{{> "icons/pin"}}<span>{{booking.address}}</span></p>{{/if}}
+                <p class="muted">Times shown in {{booking.timezone}}.</p>
+            </div>
+            {{#if @custom.phone}}<a class="aside-call" href="tel:{{@custom.phone}}">{{> "icons/phone"}}<span><small>Rather talk first?</small><b>{{@custom.phone}}</b></span></a>{{/if}}
+        </aside>
+    </div>
+    {{#if team}}
+    <section class="wrap band lawyers" id="team">
+        <header class="band-head"><div><p class="eyebrow"><span class="sec">§</span> The lawyers</p><h2>Choose who <em>you see.</em></h2></div></header>
+        <div class="lawyer-grid">{{#foreach team}}
+            <article class="lawyer"><a class="lawyer-photo" href="{{url}}">{{#if photo}}<img src="{{photo}}" alt="" loading="lazy">{{else}}<i>{{initials}}</i>{{/if}}<span class="lawyer-no">{{@number}}</span></a>
+            <h3><a href="{{url}}">{{name}}</a></h3><p class="lawyer-title">{{title}}</p><a class="lawyer-book" href="{{url}}">See availability {{> "icons/arrow"}}</a></article>{{/foreach}}
+        </div>
+    </section>
+    {{/if}}
+</main>

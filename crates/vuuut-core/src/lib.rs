@@ -9,6 +9,7 @@ pub mod dashboard;
 pub mod database;
 pub mod dialect;
 pub mod dates;
+pub mod dev_assets;
 pub mod error;
 pub mod firewall;
 pub mod forms;

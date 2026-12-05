@@ -181,7 +181,7 @@ pub async fn insert_member(pool: &Db, name: &str, email: &str, created_at: &str)
     let id = ids::new_id();
     let res = sqlx::query(
         "INSERT INTO members (id, uuid, transient_id, email, name, note, status, email_disabled, created_at, updated_at) \
-         VALUES (?, ?, ?, ?, ?, 'Dummy content', 'free', 1, ?, ?)",
+         VALUES (?, ?, ?, ?, ?, 'Demo content', 'free', 1, ?, ?)",
     )
     .bind(&id)
     .bind(ids::uuid_v4())

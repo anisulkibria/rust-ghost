@@ -70,12 +70,12 @@ pub fn public_router() -> Router<AppState> {
         .route("/support/api/articles/", get(articles))
         .route("/support/api/articles/{id}/", get(article))
         .route("/support/api/articles/{id}/vote/", post(vote).layer(DefaultBodyLimit::max(1024)))
-        .route("/support/api/assets/{version}/widget.js", get(|| async { asset(JS, "text/javascript; charset=utf-8") }))
-        .route("/support/api/assets/{version}/widget.css", get(|| async { asset(CSS, "text/css; charset=utf-8") }))
+        .route("/support/api/assets/{version}/widget.js", get(|| async { asset(vuuut_core::dev_asset!(JS, "../assets/support-widget.js"), "text/javascript; charset=utf-8") }))
+        .route("/support/api/assets/{version}/widget.css", get(|| async { asset(vuuut_core::dev_asset!(CSS, "../assets/support-widget.css"), "text/css; charset=utf-8") }))
 }
 
-fn asset(body: &'static str, mime: &'static str) -> Response {
-    ([(header::CONTENT_TYPE, mime), (header::CACHE_CONTROL, "public, max-age=31536000, immutable"), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")], body).into_response()
+fn asset(body: std::borrow::Cow<'static, str>, mime: &'static str) -> Response {
+    ([(header::CONTENT_TYPE, mime), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")], body).into_response()
 }
 
 /// Add the widget to a rendered page while the tool is on.

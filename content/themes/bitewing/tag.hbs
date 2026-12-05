@@ -1,0 +1,12 @@
+{{!< default}}
+<main id="main" class="listing">
+    {{#tag}}
+    <header class="wrap list-head">
+        <p class="eyebrow">Topic</p>
+        <h1>{{name}}</h1>
+        {{#if description}}<p class="lede">{{description}}</p>{{/if}}
+    </header>
+    {{/tag}}
+    <div class="wrap post-grid">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+    <div class="wrap">{{pagination}}</div>
+</main>

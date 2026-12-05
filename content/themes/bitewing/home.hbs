@@ -1,0 +1,308 @@
+{{!< default}}
+{{!-- Bitewing's front door. Everything a patient comes for, in the order they
+      need it: book in a minute, help if you are in pain, what it costs,
+      what we do for nervous patients, who you will see, and how to get here.
+      Services and dentists come from Vuuut's booking tool; reviews and
+      questions from the pages with the slugs `reviews` and `questions`. --}}
+<main id="main" class="home">
+
+    {{!-- 1 · Hero: the promise, a working appointment bar, proof, and the next urgent time --}}
+    <section class="hero">
+        <div class="hero-bg" aria-hidden="true"><span class="hero-dots"></span><span class="hero-blob"></span></div>
+        <div class="wrap hero-grid">
+            <div class="hero-copy">
+                <p class="hero-kicker reveal" style="--d:0">
+                    <span class="pill pill-soft"><span class="pill-dot"></span>Welcoming new patients</span>
+                    {{#if @custom.hero_rating}}<span class="hero-rating"><span class="stars" aria-hidden="true">★★★★★</span><span>{{@custom.hero_rating}}</span></span>{{/if}}
+                </p>
+                <h1 class="hero-title reveal" style="--d:1" data-comma-split>{{#if @custom.hero_heading}}{{@custom.hero_heading}}{{else}}Gentle dentistry, booked in a minute{{/if}}</h1>
+                <p class="hero-text reveal" style="--d:2">{{#if @custom.hero_text}}{{@custom.hero_text}}{{else}}Check-ups, same-day help when it hurts, and care that is calm from the moment you walk in. Choose your dentist and a time that suits you — evenings and Saturdays included.{{/if}}</p>
+
+                {{#get "service_categories" limit="8" as |groups|}}
+                <form class="qb reveal" style="--d:3" action="{{> "book-url"}}" method="get" data-quick-book aria-label="Find an appointment">
+                    <label class="qb-f">
+                        <span class="qb-l">{{> "icons/tooth"}} Treatment</span>
+                        <select name="service" data-qb-service>
+                            {{#foreach groups}}{{#if count}}<optgroup label="{{name}}">{{#foreach services}}<option value="{{book_url}}">{{name}}{{#if free}} · Free{{else}} · {{price_label}}{{/if}}</option>{{/foreach}}</optgroup>{{/if}}{{/foreach}}
+                        </select>
+                    </label>
+                    <label class="qb-f">
+                        <span class="qb-l">{{> "icons/heart"}} Dentist</span>
+                        <select name="staff" data-qb-staff>
+                            <option value="">Any dentist</option>
+                            {{#get "booking_staff" limit="all" as |team|}}{{#foreach team}}<option value="{{id}}" data-services="{{#foreach services}}{{url}} {{/foreach}}">{{name}}</option>{{/foreach}}{{/get}}
+                        </select>
+                    </label>
+                    <button class="btn btn-lg qb-go" type="submit">{{> "icons/calendar"}}<span>Find a time</span><span class="qb-arrow" aria-hidden="true">{{> "icons/arrow"}}</span></button>
+                </form>
+                {{/get}}
+
+                <div class="hero-meta reveal" style="--d:4">
+                    {{#if @custom.phone}}<a class="hero-call" href="tel:{{@custom.phone}}"><span class="hero-call-ic">{{> "icons/phone"}}</span><span><small>Rather call?</small><b>{{@custom.phone}}</b></span></a>{{/if}}
+                    <ul class="hero-points">
+                        <li>{{> "icons/check"}} Instant confirmation</li>
+                        <li>{{> "icons/check"}} Free to reschedule</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="hero-art">
+                <div class="tooth-frame">
+                    {{#if @custom.hero_image}}
+                        <img class="tooth-img" src="{{img_url @custom.hero_image size="l"}}" alt="" fetchpriority="high">
+                    {{else}}
+                        {{#get "services" filter="featured:true" limit="1" as |lead|}}{{#foreach lead}}{{#if feature_image}}<img class="tooth-img" src="{{feature_image}}" alt="" fetchpriority="high">{{/if}}{{/foreach}}{{/get}}
+                    {{/if}}
+                    <svg class="tooth-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M20 2C32 2 40 7.5 50 7.5S68 2 80 2C95 2 101 16 99 32 97 48 90 58 87 72 83 88 80 99 70 99 60 99 60 70 50 70S40 99 30 99C20 99 17 88 13 72 10 58 3 48 1 32-1 16 5 2 20 2Z"/></svg>
+                    <svg class="tooth-halo" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="98"/><circle cx="100" cy="100" r="84"/><circle cx="100" cy="100" r="70"/></svg>
+                    <span class="tooth-floor" aria-hidden="true"></span>
+                    <span class="shine shine-1" aria-hidden="true">✦</span><span class="shine shine-2" aria-hidden="true">✦</span><span class="shine shine-3" aria-hidden="true">✦</span>
+                </div>
+
+                <a class="spin-badge" href="#comfort" aria-label="Gentle care for nervous patients">
+                    <svg viewBox="0 0 140 140" aria-hidden="true"><defs><path id="bw-ring" d="M70 70m-52 0a52 52 0 1 1 104 0a52 52 0 1 1-104 0"/></defs><text><textPath href="#bw-ring" textLength="326">GENTLE CARE ✦ HONEST PRICES ✦ SAME-DAY HELP ✦</textPath></text></svg>
+                    <span class="spin-core">{{> "icons/tooth"}}</span>
+                </a>
+
+                {{#get "booking_staff" limit="4" as |team|}}
+                <a class="float-card float-team" href="#team">
+                    <span class="faces">{{#foreach team}}{{#if photo}}<img src="{{photo}}" alt="">{{else}}<i>{{initials}}</i>{{/if}}{{/foreach}}</span>
+                    <span><small>Choose who you see</small><b>Meet our dentists</b></span>
+                </a>
+                {{/get}}
+
+                {{#if @custom.emergency_service}}
+                <a class="float-card float-urgent" href="{{> "book-url"}}{{@custom.emergency_service}}/" data-next-slot="{{> "book-url"}}{{@custom.emergency_service}}/">
+                    <span class="float-ic"><span class="ping" aria-hidden="true"></span>{{> "icons/alert"}}</span>
+                    <span><small>Next urgent appointment</small><b data-slot-label>Checking…</b></span>
+                    <span class="float-go" aria-hidden="true">{{> "icons/arrow"}}</span>
+                </a>
+                {{/if}}
+
+                {{#if @custom.insurance}}
+                <a class="float-chip" href="#prices">{{> "icons/shield"}}<span>Most insurance accepted</span></a>
+                {{/if}}
+            </div>
+        </div>
+
+        {{#if @custom.hero_stats}}
+        <div class="wrap">
+            <dl class="hero-stats reveal" style="--d:5" data-stats="{{@custom.hero_stats}}"></dl>
+        </div>
+        {{/if}}
+    </section>
+
+    {{!-- 2 · What brings you in? --}}
+    {{#get "service_categories" limit="8" as |groups|}}
+    <section class="wrap band reasons" id="reasons" aria-labelledby="reasons-h">
+        <header class="band-head">
+            <div><p class="eyebrow">Start here</p><h2 id="reasons-h">What brings you <em>in?</em></h2></div>
+            <p class="band-note">Pick the closest match — you'll see real free times next, and you can always change your mind.</p>
+        </header>
+        <div class="reason-grid">
+            {{#foreach groups}}{{#if count}}
+            <a class="reason tint-{{tint}}" href="{{url}}">
+                <span class="reason-ic">{{#match tint "red"}}{{> "icons/alert"}}{{else match tint "amber"}}{{> "icons/child"}}{{else match tint "pink"}}{{> "icons/sparkle"}}{{else match tint "purple"}}{{> "icons/video"}}{{else}}{{> "icons/tooth"}}{{/match}}</span>
+                <b>{{name}}</b>
+                {{#if description}}<span class="reason-d">{{description}}</span>{{/if}}
+                <span class="reason-go">{{count}} {{#match count 1}}option{{else}}options{{/match}} {{> "icons/arrow"}}</span>
+            </a>
+            {{/if}}{{/foreach}}
+        </div>
+    </section>
+    {{/get}}
+
+    {{!-- 3 · In pain --}}
+    {{#if @custom.emergency_service}}
+    <section class="urgent" id="urgent" aria-labelledby="urgent-h">
+        <div class="wrap urgent-grid">
+            <div class="urgent-copy">
+                <p class="eyebrow eyebrow-light">{{> "icons/alert"}} Urgent dental care</p>
+                <h2 id="urgent-h">Toothache, swelling or a broken tooth? <em>We'll see you today.</em></h2>
+                <p>We keep appointments free every day for people in pain. The first job is always to stop the pain — then we explain the options, with prices, before anything else.</p>
+                <ul class="er-list" aria-label="When to go to the emergency room instead">
+                    <li><b>Go to the ER instead</b> if swelling reaches your eye or neck, you struggle to breathe or swallow, or you have a high fever with a swollen face.</li>
+                </ul>
+            </div>
+            <div class="slot-card" data-next-slot="{{> "book-url"}}{{@custom.emergency_service}}/">
+                <p class="slot-k">Next free urgent appointment</p>
+                <p class="slot-day" data-slot-day>Looking…</p>
+                <p class="slot-time" data-slot-time>&nbsp;</p>
+                <a class="btn btn-coral btn-lg btn-block" data-slot-link href="{{> "book-url"}}{{@custom.emergency_service}}/">Take this time {{> "icons/arrow"}}</a>
+                {{#if @custom.phone}}<a class="btn btn-ghost-light btn-block" href="tel:{{@custom.phone}}">{{> "icons/phone"}} Or call {{@custom.phone}}</a>{{/if}}
+                {{#if @custom.after_hours}}<p class="slot-note">{{@custom.after_hours}}</p>{{/if}}
+            </div>
+        </div>
+    </section>
+    {{/if}}
+
+    {{!-- 4 · Honest prices --}}
+    {{#get "service_categories" limit="8" as |groups|}}
+    <section class="wrap band prices" id="prices" aria-labelledby="prices-h">
+        <header class="band-head">
+            <div><p class="eyebrow">No surprises</p><h2 id="prices-h">Honest prices, <em>up front</em></h2></div>
+            <p class="band-note">Self-pay prices. With insurance you usually pay less — we check your cover before treatment and bill the plan for you.</p>
+        </header>
+        <div class="prices-grid">
+            <div class="price-list">
+                {{#foreach groups}}{{#if count}}
+                <div class="price-group">
+                    <h3><span class="dot tint-{{tint}}"></span>{{name}}</h3>
+                    <ul>
+                        {{#foreach services}}
+                        <li><a href="{{book_url}}"><span class="pl-name">{{name}}</span><span class="pl-dur">{{duration}}</span><span class="pl-lead" aria-hidden="true"></span><span class="pl-price">{{#if free}}Free{{else}}{{price_label}}{{/if}}</span></a></li>
+                        {{/foreach}}
+                    </ul>
+                </div>
+                {{/if}}{{/foreach}}
+            </div>
+            <aside class="cover-card">
+                <span class="cover-ic">{{> "icons/shield"}}</span>
+                <h3>Insurance &amp; payment</h3>
+                <p>We're in network with most PPO plans and send the claim for you.</p>
+                <ul class="chips" data-split-list=",">{{@custom.insurance}}</ul>
+                <hr>
+                <ul class="ticks">
+                    <li>{{> "icons/card"}} 0% payment plans over 12 months</li>
+                    <li>{{> "icons/check"}} A written estimate before any treatment</li>
+                    <li>{{> "icons/heart"}} Uninsured? Ask about our care plan</li>
+                </ul>
+            </aside>
+        </div>
+    </section>
+    {{/get}}
+
+    {{!-- 5 · The comfort menu --}}
+    {{#if @custom.show_comfort_menu}}
+    <section class="comfort" id="comfort" aria-labelledby="comfort-h">
+        <div class="wrap comfort-grid">
+            <div class="comfort-copy">
+                <p class="eyebrow eyebrow-light">For nervous patients</p>
+                <h2 id="comfort-h">Nervous? <em>You're in charge here.</em></h2>
+                <p>One in three adults feels anxious about the dentist. Nothing here happens without your say-so, and everything on this menu is free — just ask, or add it to the notes when you book.</p>
+                {{#get "services" filter="location_type:video" limit="1" as |chat|}}{{#foreach chat}}
+                <a class="btn btn-light" href="{{book_url}}">{{> "icons/video"}} {{name}} · {{#if free}}free{{else}}{{price_label}}{{/if}}</a>
+                {{/foreach}}{{/get}}
+            </div>
+            <div class="menu-card">
+                <p class="menu-title">The Comfort Menu</p>
+                <ul class="menu-items">
+                    <li><b>A stop signal</b><span class="dots"></span><i>always respected</i><small>Raise your hand and we pause. No questions.</small></li>
+                    <li><b>Talk first</b><span class="dots"></span><i>10 min</i><small>Every first visit starts in a chair that doesn't tilt.</small></li>
+                    <li><b>Headphones &amp; ceiling TV</b><span class="dots"></span><i>free</i><small>Bring your own playlist, or pick a show.</small></li>
+                    <li><b>Weighted blanket</b><span class="dots"></span><i>free</i><small>Warm, heavy and surprisingly calming.</small></li>
+                    <li><b>Numbing gel first</b><span class="dots"></span><i>free</i><small>Before any injection, so you barely feel it.</small></li>
+                    <li><b>Breaks whenever</b><span class="dots"></span><i>free</i><small>Longer appointments so nothing is rushed.</small></li>
+                    <li><b>Sedation</b><span class="dots"></span><i>on request</i><small>Oral or IV sedation for treatment, with a ride home.</small></li>
+                </ul>
+            </div>
+        </div>
+    </section>
+    {{/if}}
+
+    {{!-- 6 · Dentists --}}
+    {{#get "booking_staff" limit="8" as |team|}}
+    <section class="wrap band team" id="team" aria-labelledby="team-h">
+        <header class="band-head">
+            <div><p class="eyebrow">Choose who you see</p><h2 id="team-h">Kind hands, <em>familiar faces</em></h2></div>
+            <p class="band-note">You'll see the same dentist each time if you like. Pick them when you book.</p>
+        </header>
+        <div class="team-grid">
+            {{#foreach team}}
+            <article class="doc">
+                <a class="doc-photo" href="{{url}}">{{#if photo}}<img src="{{photo}}" alt="" loading="lazy">{{else}}<i>{{initials}}</i>{{/if}}</a>
+                <h3><a href="{{url}}">{{name}}</a></h3>
+                <p class="doc-title">{{title}}</p>
+                <a class="doc-book" href="{{url}}">See times {{> "icons/arrow"}}</a>
+            </article>
+            {{/foreach}}
+        </div>
+    </section>
+    {{/get}}
+
+    {{!-- 7 · Your first visit --}}
+    <section class="wrap band steps" aria-labelledby="steps-h">
+        <header class="band-head">
+            <div><p class="eyebrow">Your first visit</p><h2 id="steps-h">What actually <em>happens</em></h2></div>
+        </header>
+        <ol class="step-list">
+            <li><span class="step-n">1</span><h3>Book online</h3><p>About a minute. Pick the dentist, day and time; the confirmation lands in your inbox straight away.</p></li>
+            <li><span class="step-n">2</span><h3>A reminder, and a link</h3><p>We email a reminder before your visit. Plans change — move or cancel with one click.</p></li>
+            <li><span class="step-n">3</span><h3>Talk before anything</h3><p>Ten minutes in an upright chair: what's bothering you, what you'd like, what worries you.</p></li>
+            <li><span class="step-n">4</span><h3>A plan, with prices</h3><p>You see your teeth on screen and leave with a written plan and estimate. No pressure to decide today.</p></li>
+        </ol>
+    </section>
+
+    {{!-- 8 · Reviews (the page "reviews": each review is a quote) --}}
+    {{#get "pages" filter="slug:reviews" limit="1" as |rev|}}{{#foreach rev}}
+    <section class="reviews-band" aria-labelledby="reviews-h">
+        <div class="wrap">
+            <header class="band-head">
+                <div><p class="eyebrow">In their words</p><h2 id="reviews-h">{{#if custom_excerpt}}{{custom_excerpt}}{{else}}What patients <em>say</em>{{/if}}</h2></div>
+                <a class="more" href="{{url}}">All reviews {{> "icons/arrow"}}</a>
+            </header>
+            <div class="reviews" data-reviews>{{{html}}}</div>
+        </div>
+    </section>
+    {{/foreach}}{{/get}}
+
+    {{!-- 9 · Visit --}}
+    <section class="wrap band visit" id="visit" aria-labelledby="visit-h">
+        <div class="visit-grid">
+            <div class="visit-map" aria-hidden="true">
+                <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+                    <rect width="400" height="300" class="m-bg"/>
+                    <path class="m-park" d="M250 20h120v90H250z"/>
+                    <path class="m-water" d="M-10 250C80 230 150 270 230 250s140-20 190-5V310H-10z"/>
+                    <g class="m-road"><path d="M0 150h400M140 0v300M300 0v300M0 70h400"/></g>
+                    <g class="m-road m-road-s"><path d="M0 215h400M60 0v240M220 0v260M360 0v260"/></g>
+                    <g class="m-pin" transform="translate(140 150)"><circle r="26" class="m-halo"/><path d="M0 14S-13 2-13-6a13 13 0 0 1 26 0C13 2 0 14 0 14z"/><circle cy="-6" r="4.5" class="m-dot"/></g>
+                </svg>
+                {{#if @custom.map_url}}<a class="btn btn-sm map-btn" href="{{@custom.map_url}}">{{> "icons/pin"}} Directions</a>{{/if}}
+            </div>
+            <div class="visit-copy">
+                <p class="eyebrow">Find us</p>
+                <h2 id="visit-h">Easy to reach, <em>easy to get in</em></h2>
+                {{#if @custom.address}}<p class="visit-addr">{{> "icons/pin"}} <span>{{@custom.address}}</span></p>{{/if}}
+                <div class="visit-cols">
+                    <div><h3>Opening hours</h3><ul class="hours-list hours-list-dark" data-hours-list data-hours="{{@custom.opening_hours}}"></ul></div>
+                    <div><h3>Access</h3><ul class="ticks" data-split-list=";" data-icon="access">{{@custom.accessibility}}</ul></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{!-- 10 · Questions (the page "questions": each H3 is a question) --}}
+    {{#get "pages" filter="slug:questions" limit="1" as |faq|}}{{#foreach faq}}
+    <section class="wrap band faq" aria-labelledby="faq-h">
+        <header class="band-head">
+            <div><p class="eyebrow">Good to know</p><h2 id="faq-h">Questions people <em>ask us</em></h2></div>
+        </header>
+        <div class="faq-list" data-faq>{{{html}}}</div>
+    </section>
+    {{/foreach}}{{/get}}
+
+    {{!-- 11 · Journal --}}
+    {{#if @custom.show_journal}}
+    {{#get "posts" limit="3" include="tags" as |latest|}}
+    {{#if latest}}
+    <section class="wrap band journal" aria-labelledby="journal-h">
+        <header class="band-head">
+            <div><p class="eyebrow">From the chair</p><h2 id="journal-h">Advice worth <em>reading</em></h2></div>
+        </header>
+        <div class="post-grid">{{#foreach latest}}{{> "post-card"}}{{/foreach}}</div>
+    </section>
+    {{/if}}
+    {{/get}}
+    {{/if}}
+
+    {{!-- 12 · Closing call --}}
+    <section class="wrap closing">
+        <div class="closing-card">
+            <span class="closing-tooth" aria-hidden="true">{{> "icons/tooth"}}</span>
+            <h2>Overdue for a check-up? <em>No judgement.</em></h2>
+            <p>Whether it's been six months or six years, you'll get a warm welcome and a clear plan.</p>
+            <a class="btn btn-lg" href="{{> "book-url"}}">{{> "icons/calendar"}} Find a time</a>
+        </div>
+    </section>
+</main>
