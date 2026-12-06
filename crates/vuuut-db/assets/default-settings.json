@@ -316,6 +316,20 @@
   },
   {
     "group": "site",
+    "key": "mega_menu_primary",
+    "type": "string",
+    "flags": "",
+    "value": ""
+  },
+  {
+    "group": "site",
+    "key": "navigation_extra",
+    "type": "array",
+    "flags": "",
+    "value": "[]"
+  },
+  {
+    "group": "site",
     "key": "llms_enabled",
     "type": "boolean",
     "flags": "",
@@ -985,6 +999,13 @@
     "type": "object",
     "flags": "",
     "value": "{}"
+  },
+  {
+    "group": "multilingual",
+    "key": "navigation_locales_shared",
+    "type": "array",
+    "flags": "",
+    "value": "[]"
   },
   {
     "group": "multilingual",

@@ -120,6 +120,8 @@ pub mod popups;
 // Tools → Slider & Carousel. The rules and renderer are `vuuut_core::sliders`;
 // the runtime and the placeholder swap are `vuuut_front::sliders`.
 pub mod sliders;
+pub mod megamenu;
+pub mod nav_extra;
 // Tools → Tables. The rules and renderer are `vuuut_core::tables`; the
 // runtime, the visitor CSV and the placeholder swap are `vuuut_front::tables`.
 pub mod tables;
@@ -1056,6 +1058,15 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/customizations/reset/", post(design_reset))
         .route("/design/", get(|| async { Redirect::permanent("/ghost/customizations/") }))
         .route("/navigations/", get(navigation_page).post(navigation_save))
+        // Tools → Navigations & Menus → Mega menus (static segments first)
+        .route("/navigations/extra/", get(nav_extra::page).post(nav_extra::save))
+        .route("/navigations/mega/", get(megamenu::list_page))
+        .route("/navigations/mega/new/", get(megamenu::new_page).post(megamenu::create))
+        .route("/navigations/mega/primary/", post(megamenu::set_primary))
+        .route("/navigations/mega/{id}/", get(megamenu::edit_page).post(megamenu::save))
+        .route("/navigations/mega/{id}/preview/", post(megamenu::preview))
+        .route("/navigations/mega/{id}/duplicate/", post(megamenu::duplicate))
+        .route("/navigations/mega/{id}/delete/", post(megamenu::delete))
         .route("/navigation/", get(|| async { Redirect::permanent("/ghost/navigations/") }))
         .route("/code-injection/", get(code_injection_page).post(code_injection_save))
         .route("/settings/code-injection/", get(|| async { Redirect::permanent("/ghost/code-injection/") }))

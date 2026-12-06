@@ -483,12 +483,16 @@ fn register_builtin_partials(hb: &mut Handlebars<'_>) {
 const BUILTIN_PARTIALS: &[(&str, &str)] = &[
     (
         "navigation",
+        // Sub-menus (Tools → Navigations & Menus) nest as `ul.nav-sub`
+        // inside their parent's `li.nav-has-children`, two levels deep; the
+        // site adds a small dropdown stylesheet when a page has any
+        // (`vuuut_front::megamenu::NAV_DROPDOWN_CSS`).
         r#"<ul class="nav">
     {{#foreach navigation}}
     {{#if lang_switcher}}
     <li class="nav-language"><a href="{{url}}">{{label}}</a></li>
     {{else}}
-    <li class="{{link_class for=url class=(concat "nav-" slug)}}"><a href="{{url}}">{{label}}</a></li>
+    <li class="{{link_class for=url class=classes}}"><a href="{{url}}"{{#if current}} aria-current="page"{{/if}}{{#if has_children}} aria-haspopup="true"{{/if}}>{{label}}</a>{{#if has_children}}<ul class="nav-sub">{{#foreach children}}<li class="{{link_class for=url class=classes}}"><a href="{{url}}"{{#if current}} aria-current="page"{{/if}}>{{label}}</a>{{#if has_children}}<ul class="nav-sub">{{#foreach children}}<li class="{{link_class for=url class=classes}}"><a href="{{url}}"{{#if current}} aria-current="page"{{/if}}>{{label}}</a></li>{{/foreach}}</ul>{{/if}}</li>{{/foreach}}</ul>{{/if}}</li>
     {{/if}}
     {{/foreach}}
 </ul>"#,

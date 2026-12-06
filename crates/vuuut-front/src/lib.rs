@@ -22,6 +22,7 @@ mod portfolio;
 mod shop;
 // Tools → Slider & Carousel: the runtime, and placeholders → sliders.
 pub mod sliders;
+pub mod megamenu;
 // Tools → Tables: the runtime, the visitor CSV, and placeholders → tables.
 pub mod tables;
 mod images;
@@ -82,6 +83,7 @@ fn site_routes(state: AppState) -> Router {
         .merge(vuuut_api::forms::public_router())
         .merge(vuuut_api::popups::public_router())
         .merge(sliders::router())
+        .merge(megamenu::router())
         .merge(tables::router())
         // Tools → Live Chat & Customer Support: the widget's JSON and assets.
         .merge(vuuut_api::support::public_router())
@@ -203,6 +205,12 @@ fn site_routes(state: AppState) -> Router {
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             vuuut_api::caching::page_cache,
+        ))
+        // Tools → Navigations & Menus: a signed "preview this mega menu"
+        // link. Outside the page cache, so a preview is never served from it.
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            megamenu::preview_layer,
         ))
         // Tools → Maintenance & Coming soon: outside the cache, so a cached
         // page is never served while the site is closed.

@@ -827,7 +827,9 @@ pub const WIDGETS: &[W] = &[
         f("align", Choice(ALIGN), "Alignment", 's'),
     ]},
     W { key: "nav-menu", label: "Nav menu", cat: "site", typo: true, defaults: r#"{"menu":"primary","layout":"horizontal","mobile":"tablet"}"#, fields: &[
-        f("menu", Choice(&[("primary", "Primary navigation"), ("secondary", "Secondary navigation")]), "Menu", 'c').h("Edit menus under Tools → Navigations."),
+        f("menu", Choice(&[("primary", "Primary navigation"), ("secondary", "Secondary navigation")]), "Menu", 'c').h("Edit menus under Tools → Navigations & Menus."),
+        f("mega", Choice(&[("on", "Mega menu, when one is in use"), ("off", "Always the ordinary menu")]), "Primary menu shows", 'c').h("A mega menu set to replace the primary menu shows here too."),
+        f("extra", Ident(40), "Extra menu", 'c').h("An extra menu's handle, e.g. footer-links — shown instead of the menu above. Make them under Tools → Navigations & Menus → Extra menus."),
         f("layout", Choice(&[("horizontal", "Horizontal"), ("vertical", "Vertical")]), "Layout", 'c'),
         f("mobile", Choice(&[("tablet", "Toggle on tablet"), ("mobile", "Toggle on mobile"), ("never", "Never")]), "Hamburger menu", 'c'),
         f("align", Choice(&[("left", "Left"), ("center", "Center"), ("right", "Right"), ("justify", "Fill")]), "Alignment", 's').r(),

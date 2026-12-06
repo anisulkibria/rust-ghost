@@ -18,7 +18,8 @@
  * it built (an editor's grid), classes and styles it set (a thumbnail's
  * "loaded"), values it changed — is left alone.
  *
- * Opt-outs: `data-no-boost` on a form or a button. Nothing here is needed:
+ * Opt-outs: `data-no-boost` on a form or a button. `data-boost-replace` on
+ * an element takes the server's children wholesale (script-built ones go). Nothing here is needed:
  * without scripting every form still posts and redirects as before.
  */
 (function () {
@@ -125,6 +126,14 @@
     origin.set(live, next);
     if (live.tagName === 'SCRIPT' || live.tagName === 'NOSCRIPT') { return; }
     if (live.tagName === 'TEXTAREA') { return; }
+    // `data-boost-replace`: the server's version of the children is the
+    // whole truth (rows a script added were posted and come back drawn), so
+    // take it as is rather than keeping script-built nodes beside it.
+    if (live.hasAttribute('data-boost-replace')) {
+      live.replaceChildren.apply(live, [].map.call(next.childNodes, adopt));
+      run(live);
+      return;
+    }
 
     // children: server-drawn ones are matched in order; ones a script built
     // (no server version) are left where they are

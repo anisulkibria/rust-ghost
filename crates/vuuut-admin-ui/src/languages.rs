@@ -967,7 +967,7 @@ pub async fn settings_page(
             .collect();
         format!(
             r#"<div class="card padded rise" style="--i:4">
-<p class="muted" style="margin:0 0 10px">Every language has its own primary and secondary menu. A language you switch on here gets both, generated from the default language's menus and pointing at their translations. Edit them, and add the language switcher, in <a href="/ghost/navigations/">Tools → Navigations</a>.</p>
+<p class="muted" style="margin:0 0 10px">Every language has its own primary and secondary menu. A language you switch on here gets both, generated from the default language's menus and pointing at their translations. Edit them, and add the language switcher, in <a href="/ghost/navigations/">Tools → Navigations &amp; Menus</a>.</p>
 <p style="margin:0">{chips}</p></div>"#
         )
     } else {

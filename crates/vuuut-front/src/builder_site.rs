@@ -107,23 +107,56 @@ async fn draw(state: &AppState, kind: &str, id: &str, q: &Value, post: Option<&V
             _ => r#"<div class="vb-post-content"><p style="opacity:.6">The post's own content appears here.</p></div>"#.into(),
         },
         "nav-menu" => {
-            let key = if st("menu") == "secondary" { "secondary_navigation" } else { "navigation" };
-            let nav = state.settings.get(key).unwrap_or(Value::Null);
-            let nav = match nav {
-                Value::String(s) => serde_json::from_str(&s).unwrap_or(Value::Null),
-                v => v,
+            // A mega menu in use (Tools → Navigations & Menus) takes the
+            // primary menu's place here as it does in a theme.
+            let mega = crate::megamenu::preview_id()
+                .or_else(|| state.settings.get_str("mega_menu_primary"))
+                .filter(|h| vuuut_core::megamenu::is_handle(h));
+            let extra = st("extra");
+            let extra = extra.trim();
+            if extra.is_empty() && st("menu") != "secondary" && st("mega") != "off" {
+                if let Some(html) = mega.as_deref().and_then(vuuut_core::megamenu::placeholder) {
+                    return html;
+                }
+            }
+            let nav = if !extra.is_empty() {
+                vuuut_core::navmenus::extra_menus(state.settings.get("navigation_extra").as_ref())
+                    .into_iter()
+                    .find(|m| m.slug == extra)
+                    .map(|m| Value::Array(m.items))
+                    .unwrap_or(Value::Null)
+            } else {
+                let key = if st("menu") == "secondary" { "secondary_navigation" } else { "navigation" };
+                match state.settings.get(key).unwrap_or(Value::Null) {
+                    Value::String(s) => serde_json::from_str(&s).unwrap_or(Value::Null),
+                    v => v,
+                }
             };
-            let items: String = nav
-                .as_array()
-                .into_iter()
-                .flatten()
-                .map(|i| {
-                    let url = i["url"].as_str().unwrap_or("/");
-                    let href = if url.starts_with("http") || url.starts_with('#') || url.starts_with("mailto:") { url.to_string() } else { vuuut_core::url::base(url) };
-                    let here = url.trim_end_matches('/') == path.trim_end_matches('/') || (url == "/" && path == "/");
-                    format!(r#"<li><a href="{}"{}>{}</a></li>"#, esc(&href), if here { r#" aria-current="page""# } else { "" }, esc(i["label"].as_str().unwrap_or("")))
-                })
-                .collect();
+            // Sub-menus nest as `ul.vb-sub` (dropdowns on a horizontal menu).
+            fn items(list: &Value, path: &str) -> String {
+                list.as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|i| {
+                        let url = i["url"].as_str().unwrap_or("/");
+                        let href = if url.starts_with("http") || url.starts_with('#') || url.starts_with("mailto:") { url.to_string() } else { vuuut_core::url::base(url) };
+                        let here = url.trim_end_matches('/') == path.trim_end_matches('/') || (url == "/" && path == "/");
+                        let class = vuuut_core::megamenu::css_classes(i["class"].as_str().unwrap_or(""));
+                        let kids = items(&i["children"], path);
+                        let has = !kids.is_empty();
+                        let cls = [if has { "vb-has-sub" } else { "" }, class.as_str()].iter().filter(|c| !c.is_empty()).copied().collect::<Vec<_>>().join(" ");
+                        format!(
+                            r#"<li{cls}><a href="{}"{}>{}</a>{sub}</li>"#,
+                            esc(&href),
+                            if here { r#" aria-current="page""# } else { "" },
+                            esc(i["label"].as_str().unwrap_or("")),
+                            cls = if cls.is_empty() { String::new() } else { format!(r#" class="{}""#, esc(&cls)) },
+                            sub = if has { format!(r#"<ul class="vb-sub">{kids}</ul>"#) } else { String::new() },
+                        )
+                    })
+                    .collect()
+            }
+            let items = items(&nav, path);
             format!(
                 r#"<nav class="vb-menu vb-menu-{lay} vb-ptr-{ptr} vb-mt-{mt}" aria-label="Menu"><button type="button" class="vb-menu-toggle" aria-expanded="false" aria-label="Menu">{ic}</button><ul>{items}</ul></nav>"#,
                 lay = if st("layout") == "vertical" { "v" } else { "h" },
@@ -513,6 +546,7 @@ pub async fn expand(state: &AppState, html: &str, post: Option<&Value>, original
     out = vuuut_api::forms::expand_html(state, out).await;
     out = crate::sliders::expand_html(state, out).await;
     out = crate::tables::expand_html(state, out).await;
+    out = crate::megamenu::expand_html(state, out, path).await;
     let title = state.settings.get_str("title").unwrap_or_default();
     let desc = state.settings.get_str("description").unwrap_or_default();
     let now = chrono::Utc::now();

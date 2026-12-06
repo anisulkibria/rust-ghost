@@ -90,6 +90,14 @@ pub(crate) fn icon(name: &str) -> &'static str {
         "close" => r#"<path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>"#,
         "up" => r#"<path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/>"#,
         "down" => r#"<path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/>"#,
+        // lines stepping right with an arrow: put under the item above
+        "indent" => r#"<path d="M3 21h18v-2H3v2zM3 8v8l4-4-4-4zm8 9h10v-2H11v2zM3 3v2h18V3H3zm8 6h10V7H11v2zm0 4h10v-2H11v2z"/>"#,
+        // lines with an arrow pointing back left: up one level
+        "outdent" => r#"<path d="M11 17h10v-2H11v2zm-8-5 4 4V8l-4 4zm0 9h18v-2H3v2zM3 3v2h18V3H3zm8 6h10V7H11v2zm0 4h10v-2H11v2z"/>"#,
+        // an arrow dropping down then right: add a row under this one
+        "subitem" => r#"<path d="M19 15l-6 6-1.42-1.42L15.17 16H4V4h2v10h9.17l-3.59-3.58L13 9l6 6z"/>"#,
+        // a bar with a wide panel of tiles hanging from it: a mega menu
+        "megamenu" => r#"<path d="M3 3h18v4H3V3zm0 6h18v12H3V9zm2 2v4h4v-4H5zm6 0v4h8v-4h-8zm-6 6v2h4v-2H5zm6 0v2h8v-2h-8z"/>"#,
         "chart" => r#"<path d="M5 9.2h3V19H5V9.2zm5.6-4.2h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z"/>"#,
         "history" => r#"<path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L8.99 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/>"#,
         "upload" => r#"<path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/>"#,
@@ -692,21 +700,7 @@ pub(crate) const JS: &str = r#"
     if (radio) radio.checked = true;
   });
 
-  // navigation editor: reorder/remove rows in place instead of round-tripping
-  // (the action= buttons still work without JS — the server applies them)
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-nav-move], [data-nav-remove]');
-    if (!b) return;
-    e.preventDefault();
-    var row = b.closest('.nav-row');
-    if (!row) return;
-    if (b.hasAttribute('data-nav-remove')) { row.remove(); return; }
-    if (b.dataset.navMove === 'up' && row.previousElementSibling) {
-      row.parentElement.insertBefore(row, row.previousElementSibling);
-    } else if (b.dataset.navMove === 'down' && row.nextElementSibling) {
-      row.parentElement.insertBefore(row.nextElementSibling, row);
-    }
-  });
+  // navigation editor: see assets/nav-editor.js (loaded by that page)
 
   // copy-to-clipboard + snackbar
   var toast = null, timer = null;

@@ -124,6 +124,10 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
         "sliders-editor.js" => include_str!("../assets/sliders-editor.js"),
         "maintenance.js" => include_str!("../assets/maintenance.js"),
         "tables-editor.js" => include_str!("../assets/tables-editor.js"),
+        // Tools → Navigations & Menus: menu rows (nesting, drag) and the
+        // mega menu builder.
+        "nav-editor.js" => include_str!("../assets/nav-editor.js"),
+        "megamenu-editor.js" => include_str!("../assets/megamenu-editor.js"),
         // Country outlines for the Locations choropleth: Natural Earth
         // v5.1.2 (public domain), projected and simplified to the size this
         // map is drawn at. Big enough to be worth fetching once — which the

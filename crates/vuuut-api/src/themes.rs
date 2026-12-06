@@ -890,10 +890,29 @@ async fn download_thumbnail(slug: &str) -> Result<Vec<u8>> {
     Ok(bytes.to_vec())
 }
 
-/// Fetch the default branch of `Org/Repo` as a zip, the way Ghost's own
-/// installer does (`/zipball` with no ref).
+/// Fetch the default branch of `Org/Repo` as a zip.
+///
+/// First from GitHub's plain archive download (`/archive/HEAD.zip`, served
+/// by codeload), which is not counted against the REST API's limit of 60
+/// unauthenticated requests an hour per IP. Ghost's own installer uses the
+/// API's `/zipball`; with that alone, installs failed with "403 Forbidden"
+/// whenever this machine had used up its hour — sometimes, not always. The
+/// API stays as the fallback for when the archive route fails.
 async fn download_zipball(repo: &str) -> Result<Vec<u8>> {
-    let url = format!("https://api.github.com/repos/{}/zipball", repo.to_lowercase());
+    let archive = format!("https://github.com/{repo}/archive/HEAD.zip");
+    match fetch_zip(&archive, repo).await {
+        Ok(data) => Ok(data),
+        // A missing repository is missing on both routes.
+        Err(e @ GhostError::NotFoundError { .. }) => Err(e),
+        Err(_) => {
+            let api = format!("https://api.github.com/repos/{}/zipball", repo.to_lowercase());
+            fetch_zip(&api, repo).await
+        }
+    }
+}
+
+/// One zip download from GitHub, bounded by [`MAX_DOWNLOAD_BYTES`].
+async fn fetch_zip(url: &str, repo: &str) -> Result<Vec<u8>> {
     let client = reqwest::Client::builder()
         .timeout(DOWNLOAD_TIMEOUT)
         // GitHub rejects requests with no user agent outright
@@ -902,23 +921,29 @@ async fn download_zipball(repo: &str) -> Result<Vec<u8>> {
         .map_err(|e| GhostError::Internal(e.to_string()))?;
 
     let mut response = client
-        .get(&url)
-        .header(reqwest::header::ACCEPT, "application/vnd.github.v3+json")
+        .get(url)
+        .header(reqwest::header::ACCEPT, "application/zip, application/vnd.github.v3+json")
         .send()
         .await
         .map_err(|e| GhostError::Internal(format!("could not reach GitHub: {e}")))?;
 
-    if response.status() == reqwest::StatusCode::NOT_FOUND {
+    let status = response.status();
+    if status == reqwest::StatusCode::NOT_FOUND {
         return Err(GhostError::NotFoundError {
             message: format!("the {repo} repository is not available on GitHub"),
-            context: Some(url),
+            context: Some(url.to_string()),
         });
     }
-    if !response.status().is_success() {
+    let limited = status == reqwest::StatusCode::TOO_MANY_REQUESTS
+        || (status == reqwest::StatusCode::FORBIDDEN
+            && response.headers().get("x-ratelimit-remaining").and_then(|v| v.to_str().ok()) == Some("0"));
+    if limited {
         return Err(GhostError::Internal(format!(
-            "GitHub returned {} for {repo}",
-            response.status()
+            "GitHub is limiting downloads from this server for now, so {repo} could not be fetched. Try again in a few minutes, or download the theme's zip and upload it."
         )));
+    }
+    if !status.is_success() {
+        return Err(GhostError::Internal(format!("GitHub returned {status} for {repo}")));
     }
     if response.content_length().is_some_and(|n| n as usize > MAX_DOWNLOAD_BYTES) {
         return Err(GhostError::ValidationError {
@@ -942,6 +967,10 @@ async fn download_zipball(repo: &str) -> Result<Vec<u8>> {
             });
         }
         data.extend_from_slice(&chunk);
+    }
+    // An HTML error page with a 200 is not a theme.
+    if !data.starts_with(b"PK") {
+        return Err(GhostError::Internal(format!("GitHub did not send a zip for {repo}")));
     }
     Ok(data)
 }

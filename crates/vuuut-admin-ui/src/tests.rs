@@ -449,11 +449,11 @@ fn nav_form_pairs_labels_with_urls_in_row_order() {
     );
     assert_eq!(
         form.primary,
-        vec![NavItem { label: "Home".into(), url: "/".into() }, NavItem { label: "About".into(), url: "/about/".into() }]
+        vec![NavItem { label: "Home".into(), url: "/".into(), ..Default::default() }, NavItem { label: "About".into(), url: "/about/".into(), ..Default::default() }]
     );
     assert_eq!(
         form.secondary,
-        vec![NavItem { label: "Sign up".into(), url: "#/portal/".into() }]
+        vec![NavItem { label: "Sign up".into(), url: "#/portal/".into(), ..Default::default() }]
     );
     assert_eq!(form.action, "save");
 }
@@ -464,7 +464,7 @@ fn nav_form_pads_uneven_label_url_counts() {
     let form = NavForm::parse("primary_label=Home&primary_url=%2F&primary_label=Blog");
     assert_eq!(
         form.primary,
-        vec![NavItem { label: "Home".into(), url: "/".into() }, NavItem { label: "Blog".into(), url: String::new() }]
+        vec![NavItem { label: "Home".into(), url: "/".into(), ..Default::default() }, NavItem { label: "Blog".into(), url: String::new(), ..Default::default() }]
     );
 }
 
@@ -472,9 +472,9 @@ fn nav_form_pads_uneven_label_url_counts() {
 fn nav_row_actions_move_add_and_remove() {
     let mut form = NavForm {
         primary: vec![
-            NavItem { label: "A".into(), url: "/a/".into() },
-            NavItem { label: "B".into(), url: "/b/".into() },
-            NavItem { label: "C".into(), url: "/c/".into() },
+            NavItem { label: "A".into(), url: "/a/".into(), ..Default::default() },
+            NavItem { label: "B".into(), url: "/b/".into(), ..Default::default() },
+            NavItem { label: "C".into(), url: "/c/".into(), ..Default::default() },
         ],
         ..Default::default()
     };
@@ -695,7 +695,7 @@ fn nav_saves_when_no_action_was_posted() {
     // Enter-in-a-field both post with no `action` at all. Treating that
     // as an unknown row action silently discarded the whole edit.
     let mut form = NavForm {
-        primary: vec![NavItem { label: "Home".into(), url: "/".into() }],
+        primary: vec![NavItem { label: "Home".into(), url: "/".into(), ..Default::default() }],
         ..Default::default()
     };
     assert!(!nav_apply_action(&mut form, ""), "an absent action must save, not re-render");
@@ -733,9 +733,9 @@ fn nav_round_trips_a_posted_form() {
 #[test]
 fn nav_clean_drops_blank_rows_and_defaults_url() {
     let items = vec![
-        NavItem { label: "Home".into(), url: "".into() },
-        NavItem { label: "  ".into(), url: "/gone/".into() }, // blank label → deleted
-        NavItem { label: " About ".into(), url: " /about/ ".into() },
+        NavItem { label: "Home".into(), url: "".into(), ..Default::default() },
+        NavItem { label: "  ".into(), url: "/gone/".into(), ..Default::default() }, // blank label → deleted
+        NavItem { label: " About ".into(), url: " /about/ ".into(), ..Default::default() },
     ];
     assert_eq!(
         nav_clean(&items),
@@ -752,7 +752,7 @@ fn nav_items_read_back_from_array_or_json_string() {
     // value as a JSON-encoded string
     let arr = nav_items_from_setting(Some(serde_json::json!([{"label": "Home", "url": "/"}])));
     let s = nav_items_from_setting(Some(serde_json::json!("[{\"label\":\"Home\",\"url\":\"/\"}]")));
-    assert_eq!(arr, vec![NavItem { label: "Home".into(), url: "/".into() }]);
+    assert_eq!(arr, vec![NavItem { label: "Home".into(), url: "/".into(), ..Default::default() }]);
     assert_eq!(arr, s);
     assert!(nav_items_from_setting(None).is_empty());
 }

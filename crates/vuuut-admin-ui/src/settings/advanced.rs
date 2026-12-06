@@ -1121,6 +1121,8 @@ pub(crate) const SITE_TABLES: &[&str] = &[
     "sliders",
     // Tools → Tables: likewise.
     "data_tables",
+    // Tools → Navigations & Menus → Mega menus: likewise.
+    "mega_menus",
     // The consent log is a record about visitors; the declaration goes with
     // the site it describes.
     "cookie_consents", "cookie_declarations",

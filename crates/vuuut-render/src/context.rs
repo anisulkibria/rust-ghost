@@ -211,8 +211,14 @@ pub fn build_site_for_page(
         settings.get("locales_enabled").as_ref(),
     );
     let active = locales.resolve(locale);
+    // A language set to share the default language's menus keeps the
+    // site-wide ones (its own stay stored, unused).
+    let shared = vuuut_core::navmenus::shared_locales(settings.get("navigation_locales_shared").as_ref());
+    let own_menus = !shared.iter().any(|c| *c == active);
     for (nav_key, map_key) in
         [("navigation", "navigation_locales"), ("secondary_navigation", "secondary_navigation_locales")]
+        .into_iter()
+        .filter(|_| own_menus)
     {
         let per_locale = settings.get(map_key).and_then(|v| match v {
             // Stored as an object; older rows and form posts hold the JSON
@@ -256,24 +262,47 @@ pub fn build_site_for_page(
     // @site.navigation}}` (Flux's footer does exactly that) — so the prefix
     // has to be on the data rather than applied by the helper, or the second
     // form links outside the install.
+    // Sub-menus (`children`) get the same treatment, at every level.
+    fn prefix_menu(items: &[Value]) -> Vec<Value> {
+        items
+            .iter()
+            .map(|item| match item {
+                Value::Object(o) => {
+                    let mut o = o.clone();
+                    if let Some(Value::String(url)) = o.get("url") {
+                        let public = vuuut_core::url::base(url);
+                        o.insert("url".into(), json!(public));
+                    }
+                    if let Some(Value::Array(kids)) = o.get("children") {
+                        let kids = prefix_menu(kids);
+                        o.insert("children".into(), Value::Array(kids));
+                    }
+                    Value::Object(o)
+                }
+                other => other.clone(),
+            })
+            .collect()
+    }
     for key in ["navigation", "secondary_navigation"] {
         if let Some(Value::Array(items)) = m.get(key) {
-            let prefixed: Vec<Value> = items
-                .iter()
-                .map(|item| match item {
-                    Value::Object(o) => {
-                        let mut o = o.clone();
-                        if let Some(Value::String(url)) = o.get("url") {
-                            let public = vuuut_core::url::base(url);
-                            o.insert("url".into(), json!(public));
-                        }
-                        Value::Object(o)
-                    }
-                    other => other.clone(),
-                })
-                .collect();
+            let prefixed = prefix_menu(items);
             m.insert(key.to_string(), Value::Array(prefixed));
         }
+    }
+    // Extra menus (Tools → Navigations & Menus), the same in every
+    // language: `@site.menus.[footer-links]`, and what
+    // `{{navigation type="footer-links"}}` draws.
+    let extra = vuuut_core::navmenus::extra_menus(settings.get("navigation_extra").as_ref());
+    let menus: Map<String, Value> = extra
+        .into_iter()
+        .map(|menu| (menu.slug, Value::Array(prefix_menu(&menu.items))))
+        .collect();
+    m.insert("menus".into(), Value::Object(menus));
+    // Tools → Navigations & Menus: the mega menu drawn in place of the
+    // primary menu, by handle. `{{navigation}}` leaves a placeholder for it
+    // that the site fills in after rendering; a theme can test for it.
+    if let Some(handle) = settings.get_str("mega_menu_primary").filter(|h| vuuut_core::megamenu::is_handle(h)) {
+        m.insert("mega_menu".into(), json!(handle));
     }
 
     // computed

@@ -34,11 +34,28 @@ use vuuut_core::locales::{self, Locales};
 use std::collections::BTreeMap;
 
 /// One menu entry (`{"label": …, "url": …}` in the stored JSON array).
+///
+/// ## Sub-menus and classes
+///
+/// A row may sit under the row above it, as in WordPress menus: on screen
+/// and in the form every menu is a flat list of rows, each with a `depth`
+/// (0 = top level, at most [`NAV_MAX_DEPTH`]), and it is stored nested —
+/// a parent carries its rows in `"children"`. Stored that way, every Ghost
+/// client and every theme that loops over `@site.navigation` still sees a
+/// valid menu of top-level items; `{{navigation}}` hands the children to the
+/// partial for dropdowns. `class` is optional extra CSS classes for the
+/// row's `<li>`, kept as `"class"` only when set, so a menu without either
+/// is stored exactly as Ghost stores it.
 #[derive(Default, Debug, Clone, PartialEq)]
 pub(crate) struct NavItem {
     pub(crate) label: String,
     pub(crate) url: String,
+    pub(crate) class: String,
+    pub(crate) depth: usize,
 }
+
+/// How deep sub-menus go: a top level, its dropdown, and one fly-out.
+pub(crate) const NAV_MAX_DEPTH: usize = 2;
 
 impl NavItem {
     fn is_switcher(&self) -> bool {
@@ -74,6 +91,10 @@ pub(crate) struct NavForm {
     pub(crate) secondary: Vec<NavItem>,
     /// Every other language's menus, by canonical code.
     pub(crate) locales: BTreeMap<String, LocaleMenus>,
+    /// Languages that show the default language's menus instead of their
+    /// own (`navigation_locales_shared`). Their own menus are still posted
+    /// and stored, so switching back loses nothing.
+    pub(crate) shared: std::collections::BTreeSet<String>,
     /// Which submit button was pressed: `save`, `add-{kind}`,
     /// `switcher-{kind}`, `regen-{code}` or `{up|down|remove}-{kind}-{index}`.
     pub(crate) action: String,
@@ -114,18 +135,29 @@ impl NavForm {
     /// Labels and URLs arrive in row order, so the i-th of each belongs to
     /// the same row — zip them (padding with blanks if counts disagree).
     pub(crate) fn parse(body: &str) -> Self {
-        // kind → (labels, urls)
-        let mut fields: BTreeMap<String, (Vec<String>, Vec<String>)> = BTreeMap::new();
+        // kind → (labels, urls, classes, depths)
+        type Cols = (Vec<String>, Vec<String>, Vec<String>, Vec<String>);
+        let mut fields: BTreeMap<String, Cols> = BTreeMap::new();
         let mut form = NavForm::default();
         for (key, value) in form_urlencoded::parse(body.as_bytes()) {
             if key == "action" {
                 form.action = value.into_owned();
                 continue;
             }
-            let (kind, is_label) = if let Some(kind) = key.strip_suffix("_label") {
-                (kind, true)
+            if key == "shared" {
+                if let Some(code) = locales::normalise(&value).filter(|c| *c == *value) {
+                    form.shared.insert(code);
+                }
+                continue;
+            }
+            let (kind, col) = if let Some(kind) = key.strip_suffix("_label") {
+                (kind, 0)
             } else if let Some(kind) = key.strip_suffix("_url") {
-                (kind, false)
+                (kind, 1)
+            } else if let Some(kind) = key.strip_suffix("_class") {
+                (kind, 2)
+            } else if let Some(kind) = key.strip_suffix("_depth") {
+                (kind, 3)
             } else {
                 continue;
             };
@@ -133,19 +165,24 @@ impl NavForm {
                 continue;
             }
             let entry = fields.entry(kind.to_string()).or_default();
-            if is_label {
-                entry.0.push(value.into_owned());
-            } else {
-                entry.1.push(value.into_owned());
+            let v = value.into_owned();
+            match col {
+                0 => entry.0.push(v),
+                1 => entry.1.push(v),
+                2 => entry.2.push(v),
+                _ => entry.3.push(v),
             }
         }
-        for (kind, (labels, urls)) in fields {
-            let items: Vec<NavItem> = (0..labels.len().max(urls.len()))
+        for (kind, (labels, urls, classes, depths)) in fields {
+            let mut items: Vec<NavItem> = (0..labels.len().max(urls.len()))
                 .map(|i| NavItem {
                     label: labels.get(i).cloned().unwrap_or_default(),
                     url: urls.get(i).cloned().unwrap_or_default(),
+                    class: classes.get(i).cloned().unwrap_or_default(),
+                    depth: depths.get(i).and_then(|d| d.trim().parse().ok()).unwrap_or(0),
                 })
                 .collect();
+            fix_depths(&mut items);
             if let Some(list) = form.list_mut(&kind) {
                 *list = items;
             }
@@ -217,37 +254,127 @@ pub(crate) fn nav_apply_action(form: &mut NavForm, action: &str) -> bool {
     let Some(list) = form.list_mut(kind) else {
         return true;
     };
+    apply_row_action(list, verb, idx);
+    true
+}
+
+/// One row button on one menu's rows: `add`, `sub`, `indent`, `outdent`,
+/// `switcher`, `remove`, `up` or `down`, with the row's index where it has
+/// one. Shared with the Extra menus page.
+pub(crate) fn apply_row_action(list: &mut Vec<NavItem>, verb: &str, idx: Option<usize>) {
     match (verb, idx) {
         ("add", None) => {
             if list.len() < NAV_MAX_ITEMS {
                 list.push(NavItem::default());
             }
         }
+        // A new, empty row under row i, after everything already under it.
+        ("sub", Some(i)) => {
+            if i < list.len() && list.len() < NAV_MAX_ITEMS && list[i].depth < NAV_MAX_DEPTH && !list[i].is_switcher() {
+                let end = subtree_end(list, i);
+                list.insert(end, NavItem { depth: list[i].depth + 1, ..Default::default() });
+            }
+        }
+        // Under the row above (WordPress's "sub-item"): the row and
+        // everything under it go one level deeper.
+        ("indent", Some(i)) => {
+            if i > 0 && i < list.len() && !list[i].is_switcher() && list[i].depth <= list[i - 1].depth {
+                let end = subtree_end(list, i);
+                if list[i..end].iter().all(|r| r.depth < NAV_MAX_DEPTH) {
+                    for r in &mut list[i..end] {
+                        r.depth += 1;
+                    }
+                }
+            }
+        }
+        ("outdent", Some(i)) => {
+            if i < list.len() && list[i].depth > 0 {
+                let end = subtree_end(list, i);
+                for r in &mut list[i..end] {
+                    r.depth -= 1;
+                }
+                // Rows that were below it at its old level, under the same
+                // parent, now sit under it — move them out of the way so the
+                // order reads the same: the outdented row goes after its old
+                // siblings that followed it.
+                let parent_depth = list[i].depth;
+                let mut after = end;
+                while after < list.len() && list[after].depth > parent_depth {
+                    after += 1;
+                }
+                if after > end {
+                    let moved: Vec<NavItem> = list.drain(i..end).collect();
+                    let at = after - moved.len();
+                    for (k, r) in moved.into_iter().enumerate() {
+                        list.insert(at + k, r);
+                    }
+                }
+            }
+        }
         // At the end, and once: a menu with two switchers would draw every
         // language twice.
         ("switcher", None) => {
             if !list.iter().any(NavItem::is_switcher) && list.len() < NAV_MAX_ITEMS {
-                list.push(NavItem { label: SWITCHER_LABEL.into(), url: locales::SWITCHER_URL.into() });
+                list.push(NavItem { label: SWITCHER_LABEL.into(), url: locales::SWITCHER_URL.into(), ..Default::default() });
             }
         }
+        // A row goes with everything under it.
         ("remove", Some(i)) => {
             if i < list.len() {
-                list.remove(i);
+                let end = subtree_end(list, i);
+                list.drain(i..end);
             }
         }
+        // Moves swap a row (with its sub-rows) with its previous or next
+        // sibling (with theirs), so a move never changes who is under whom.
         ("up", Some(i)) => {
-            if i > 0 && i < list.len() {
-                list.swap(i - 1, i);
+            if i < list.len() {
+                let d = list[i].depth;
+                if let Some(prev) = (0..i).rev().take_while(|&j| list[j].depth >= d).find(|&j| list[j].depth == d) {
+                    let end = subtree_end(list, i);
+                    let block: Vec<NavItem> = list.drain(i..end).collect();
+                    for (k, r) in block.into_iter().enumerate() {
+                        list.insert(prev + k, r);
+                    }
+                }
             }
         }
         ("down", Some(i)) => {
-            if i + 1 < list.len() {
-                list.swap(i, i + 1);
+            if i < list.len() {
+                let end = subtree_end(list, i);
+                if end < list.len() && list[end].depth == list[i].depth {
+                    let next_end = subtree_end(list, end);
+                    let block: Vec<NavItem> = list.drain(end..next_end).collect();
+                    for (k, r) in block.into_iter().enumerate() {
+                        list.insert(i + k, r);
+                    }
+                }
             }
         }
         _ => {}
     }
-    true
+}
+
+/// One past the last row under row `i` (its sub-rows, at any depth).
+pub(crate) fn subtree_end(list: &[NavItem], i: usize) -> usize {
+    let d = list[i].depth;
+    let mut end = i + 1;
+    while end < list.len() && list[end].depth > d {
+        end += 1;
+    }
+    end
+}
+
+/// Depths that make a tree: the first row is top level, no row is more than
+/// one level under the row above it, and nothing is deeper than
+/// [`NAV_MAX_DEPTH`]. The language switcher is always top level.
+pub(crate) fn fix_depths(items: &mut [NavItem]) {
+    let mut prev: Option<usize> = None;
+    for it in items.iter_mut() {
+        let most = prev.map(|p| p + 1).unwrap_or(0).min(NAV_MAX_DEPTH);
+        it.depth = if it.is_switcher() { 0 } else { it.depth.min(most) };
+        prev = Some(it.depth);
+    }
 }
 
 /// Whether a menu URL is safe to put on every page of the site.
@@ -272,14 +399,23 @@ pub(crate) fn safe_menu_url(url: &str) -> bool {
 /// bounded and stripped of control characters.
 pub(crate) fn nav_clean(items: &[NavItem]) -> Vec<serde_json::Value> {
     let mut switcher = false;
-    items
+    // Rows under a dropped row move up a level with it gone: (depth, dropped)
+    // of each row's ancestors.
+    let mut stack: Vec<(usize, bool)> = Vec::new();
+    let mut flat: Vec<(usize, serde_json::Value)> = items
         .iter()
         .filter_map(|it| {
             let label: String = it.label.chars().filter(|c| !c.is_control()).take(200).collect();
             let label = label.trim();
+            while stack.last().is_some_and(|(d, _)| *d >= it.depth) {
+                stack.pop();
+            }
+            let lift = stack.iter().filter(|(_, dropped)| *dropped).count();
+            stack.push((it.depth, label.is_empty()));
             if label.is_empty() {
                 return None;
             }
+            let depth = it.depth.saturating_sub(lift);
             let url: String = it.url.chars().filter(|c| !c.is_control()).take(2000).collect();
             let url = url.trim();
             if locales::is_switcher(url) {
@@ -288,12 +424,41 @@ pub(crate) fn nav_clean(items: &[NavItem]) -> Vec<serde_json::Value> {
                     return None;
                 }
                 switcher = true;
-                return Some(serde_json::json!({ "label": label, "url": locales::SWITCHER_URL }));
+                return Some((0, serde_json::json!({ "label": label, "url": locales::SWITCHER_URL })));
             }
             let url = if url.is_empty() || !safe_menu_url(url) { "/" } else { url };
-            Some(serde_json::json!({ "label": label, "url": url }))
+            let mut item = serde_json::json!({ "label": label, "url": url });
+            let class = vuuut_core::megamenu::css_classes(&it.class);
+            if !class.is_empty() {
+                item["class"] = class.into();
+            }
+            Some((depth, item))
         })
-        .collect()
+        .collect();
+    // A dropped row's sub-rows move up to where it was.
+    let mut prev: Option<usize> = None;
+    for (d, _) in flat.iter_mut() {
+        *d = (*d).min(prev.map(|p| p + 1).unwrap_or(0)).min(NAV_MAX_DEPTH);
+        prev = Some(*d);
+    }
+    nest(&mut flat.into_iter().peekable(), 0)
+}
+
+/// Flat `(depth, item)` rows → items carrying their sub-rows in `children`.
+fn nest(rows: &mut std::iter::Peekable<impl Iterator<Item = (usize, serde_json::Value)>>, depth: usize) -> Vec<serde_json::Value> {
+    let mut out = Vec::new();
+    while let Some((d, _)) = rows.peek() {
+        if *d < depth {
+            break;
+        }
+        let (_, mut item) = rows.next().expect("peeked");
+        let kids = nest(rows, depth + 1);
+        if !kids.is_empty() {
+            item["children"] = serde_json::Value::Array(kids);
+        }
+        out.push(item);
+    }
+    out
 }
 
 /// Read a menu back out of the settings cache (the Admin API also accepts
@@ -307,15 +472,26 @@ pub(crate) fn nav_items_from_setting(v: Option<serde_json::Value>) -> Vec<NavIte
     items_from_array(&arr)
 }
 
-fn items_from_array(arr: &[serde_json::Value]) -> Vec<NavItem> {
-    arr.iter()
-        .filter_map(|o| {
-            Some(NavItem {
-                label: o.get("label")?.as_str()?.trim().to_string(),
-                url: o.get("url").and_then(|u| u.as_str()).unwrap_or("/").trim().to_string(),
-            })
-        })
-        .collect()
+pub(crate) fn items_from_array(arr: &[serde_json::Value]) -> Vec<NavItem> {
+    let mut out = Vec::new();
+    flatten_into(arr, 0, &mut out);
+    out
+}
+
+/// Stored (nested) → rows with depths, parents before their children.
+fn flatten_into(arr: &[serde_json::Value], depth: usize, out: &mut Vec<NavItem>) {
+    for o in arr {
+        let Some(label) = o.get("label").and_then(|l| l.as_str()) else { continue };
+        out.push(NavItem {
+            label: label.trim().to_string(),
+            url: o.get("url").and_then(|u| u.as_str()).unwrap_or("/").trim().to_string(),
+            class: o.get("class").and_then(|c| c.as_str()).unwrap_or("").to_string(),
+            depth: depth.min(NAV_MAX_DEPTH),
+        });
+        if let Some(kids) = o.get("children").and_then(|c| c.as_array()) {
+            flatten_into(kids, depth + 1, out);
+        }
+    }
 }
 
 /// One of the per-language maps, as an object whatever shape it was stored
@@ -344,6 +520,10 @@ fn stored_form(state: &AppState, locales: &Locales) -> NavForm {
         };
         form.locales.insert(code.clone(), LocaleMenus { primary: read(&primary_map), secondary: read(&secondary_map) });
     }
+    form.shared = vuuut_core::navmenus::shared_locales(state.settings.get("navigation_locales_shared").as_ref())
+        .into_iter()
+        .filter(|c| form.locales.contains_key(c))
+        .collect();
     form
 }
 
@@ -383,8 +563,8 @@ pub(crate) async fn localise_menu(state: &AppState, locales: &Locales, items: &[
         let (_, neutral) = locales.split_path(path);
         let segments: Vec<&str> = neutral.split('/').filter(|s| !s.is_empty()).collect();
         let prefixed = |p: &str| NavItem {
-            label: item.label.clone(),
             url: format!("{}{suffix}", locales.localise(p, code)),
+            ..item.clone()
         };
         let Some(last) = segments.last() else {
             out.push(prefixed("/"));
@@ -399,6 +579,7 @@ pub(crate) async fn localise_menu(state: &AppState, locales: &Locales, items: &[
                 Some(t) => NavItem {
                     label: t.title.as_deref().map(str::trim).filter(|s| !s.is_empty()).unwrap_or(&item.label).to_string(),
                     url: format!("{}{suffix}", crate::languages::public_path(state, &t).await),
+                    ..item.clone()
                 },
                 None => item.clone(),
             }),
@@ -490,12 +671,25 @@ pub(crate) fn navigation_flash(kind: &str, message: &str) -> Response {
     Redirect::to(&format!("/ghost/navigations/?{encoded}")).into_response()
 }
 
-fn row_buttons(kind: &str, i: usize) -> String {
+fn row_buttons(kind: &str, i: usize, nests: bool) -> String {
+    let nesting = if nests {
+        format!(
+            r#"<button class="icon-btn" type="submit" name="action" value="outdent-{kind}-{i}" data-nav-act="outdent" title="Move out from under its parent" aria-label="Move out a level">{outdent}</button>
+<button class="icon-btn" type="submit" name="action" value="indent-{kind}-{i}" data-nav-act="indent" title="Put under the item above (sub-item)" aria-label="Make a sub-item of the item above">{indent}</button>
+<button class="icon-btn" type="submit" name="action" value="sub-{kind}-{i}" data-nav-act="sub" title="Add a sub-item under this one" aria-label="Add a sub-item">{sub}</button>"#,
+            kind = esc(kind),
+            outdent = svg("outdent"),
+            indent = svg("indent"),
+            sub = svg("subitem"),
+        )
+    } else {
+        String::new()
+    };
     format!(
-        r#"<div class="trailing">
-<button class="icon-btn" type="submit" name="action" value="up-{kind}-{i}" data-nav-move="up" title="Move up" aria-label="Move up">{up}</button>
-<button class="icon-btn" type="submit" name="action" value="down-{kind}-{i}" data-nav-move="down" title="Move down" aria-label="Move down">{down}</button>
-<button class="icon-btn danger" type="submit" name="action" value="remove-{kind}-{i}" data-nav-remove title="Remove" aria-label="Remove">{close}</button>
+        r#"<div class="trailing nav-acts">{nesting}
+<button class="icon-btn" type="submit" name="action" value="up-{kind}-{i}" data-nav-act="up" title="Move up" aria-label="Move up">{up}</button>
+<button class="icon-btn" type="submit" name="action" value="down-{kind}-{i}" data-nav-act="down" title="Move down" aria-label="Move down">{down}</button>
+<button class="icon-btn danger" type="submit" name="action" value="remove-{kind}-{i}" data-nav-act="remove" title="Remove (with its sub-items)" aria-label="Remove">{close}</button>
 </div>"#,
         kind = esc(kind),
         i = i,
@@ -503,6 +697,15 @@ fn row_buttons(kind: &str, i: usize) -> String {
         down = svg("down"),
         close = svg("close"),
     )
+}
+
+/// Name of the row a sub-row sits under, for its "under …" hint.
+fn parent_label(items: &[NavItem], i: usize) -> Option<&str> {
+    let d = items[i].depth;
+    if d == 0 {
+        return None;
+    }
+    items[..i].iter().rev().find(|r| r.depth < d).map(|r| r.label.as_str())
 }
 
 /// One editable menu: a card of label/URL rows plus its add buttons. The
@@ -521,11 +724,11 @@ pub(crate) fn nav_list_html(items: &[NavItem], kind: &str, tint: &str, languages
             .map(|(i, it)| {
                 if it.is_switcher() {
                     return format!(
-                        r#"<div class="row nav-row nav-switcher" style="align-items:center">
+                        r#"<div class="row nav-row nav-switcher" data-depth="0" style="align-items:center">
 <span class="ic tint-teal">{globe}</span>
 <div class="body"><span class="title">Language switcher</span>
 <span class="detail">{detail}</span>
-<input type="hidden" name="{kind}_label" value="{label}"><input type="hidden" name="{kind}_url" value="{url}"></div>
+<input type="hidden" name="{kind}_label" value="{label}"><input type="hidden" name="{kind}_url" value="{url}"><input type="hidden" name="{kind}_class" value=""><input type="hidden" name="{kind}_depth" value="0" data-nav-depth></div>
 {buttons}
 </div>"#,
                         globe = svg("globe"),
@@ -536,16 +739,20 @@ pub(crate) fn nav_list_html(items: &[NavItem], kind: &str, tint: &str, languages
                         kind = esc(kind),
                         label = esc(&it.label),
                         url = esc(locales::SWITCHER_URL),
-                        buttons = row_buttons(kind, i),
+                        buttons = row_buttons(kind, i, false),
                     );
                 }
+                let under = parent_label(items, i)
+                    .map(|p| format!(r#"<span class="nav-under">{} under <b>{}</b></span>"#, svg("subitem"), esc(p)))
+                    .unwrap_or_default();
                 format!(
-                    r#"<div class="row nav-row" style="align-items:center">
-<span class="ic tint-{tint}">{menu}</span>
-<div class="body nav-grid">
+                    r#"<div class="row nav-row" data-depth="{depth}" style="align-items:center;--nav-depth:{depth}">
+<span class="ic tint-{tint} nav-handle" title="Drag to reorder">{menu}</span>
+<div class="body"><div class="nav-grid">
 <label class="field" style="margin:0"><input name="{kind}_label" value="{label}" placeholder=" "><span>Label</span></label>
 <label class="field" style="margin:0"><input name="{kind}_url" value="{url}" placeholder=" "><span>URL · e.g. /about/ or https://…</span></label>
-</div>
+<label class="field nav-class" style="margin:0"><input name="{kind}_class" value="{class}" placeholder=" " maxlength="200" spellcheck="false" autocomplete="off"><span>CSS class · optional</span></label>
+</div>{under}<input type="hidden" name="{kind}_depth" value="{depth}" data-nav-depth></div>
 {buttons}
 </div>"#,
                     tint = tint,
@@ -553,7 +760,10 @@ pub(crate) fn nav_list_html(items: &[NavItem], kind: &str, tint: &str, languages
                     kind = esc(kind),
                     label = esc(&it.label),
                     url = esc(&it.url),
-                    buttons = row_buttons(kind, i),
+                    class = esc(&it.class),
+                    depth = it.depth,
+                    under = under,
+                    buttons = row_buttons(kind, i, true),
                 )
             })
             .collect()
@@ -567,13 +777,14 @@ pub(crate) fn nav_list_html(items: &[NavItem], kind: &str, tint: &str, languages
         _ => String::new(),
     };
     format!(
-        r#"<div class="card rows rise" style="--i:{i}">{rows}</div>
+        r#"<div class="card rows rise nav-list" data-nav-list data-boost-replace data-max-depth="{max_depth}" style="--i:{i}">{rows}</div>
 <div style="padding:2px 4px 8px"><button class="btn tonal small" type="submit" name="action" value="add-{kind}">{add} Add item</button>{switcher}</div>"#,
         i = if kind.starts_with("primary") { 1 } else { 3 },
         rows = rows,
         kind = esc(kind),
         add = svg("add"),
         switcher = switcher,
+        max_depth = NAV_MAX_DEPTH,
     )
 }
 
@@ -617,26 +828,54 @@ pub(crate) fn navigation_form_html(form: &NavForm, locales: &Locales, banner: &s
                 ),
                 None => String::new(),
             };
+            let share = match code {
+                Some(c) => format!(
+                    r#"<label class="nav-share"><span class="switch"><input type="checkbox" name="shared" value="{c}" data-nav-share{checked}><span class="track"><span class="thumb"></span></span></span><span><b>Use the {default} menus</b><small>Show the default language's primary and secondary menus here</small></span></label>"#,
+                    c = esc(c),
+                    checked = if form.shared.contains(c) { " checked" } else { "" },
+                    default = esc(&locales::native_name(locales.default_locale())),
+                ),
+                None => String::new(),
+            };
             format!(
                 r#"<div class="nav-lang-head rise" id="{anchor}" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:28px 0 4px">
-<h2 style="margin:0;font-size:1.15rem">{title}</h2><span class="chip tonal">{url}</span><span style="flex:1"></span>{regen}</div>"#,
+<h2 style="margin:0;font-size:1.15rem">{title}</h2><span class="chip tonal">{url}</span><span style="flex:1"></span>{share}{regen}</div>"#,
                 anchor = esc(&anchor),
                 title = esc(title),
                 url = esc(&format!("{prefix}/")),
+                share = share,
                 regen = regen,
             )
         } else {
             String::new()
         };
+        // A language sharing the default menus keeps its own on the page,
+        // folded away, so they still post and are there to switch back to.
+        let shared = code.is_some_and(|c| form.shared.contains(c));
+        let (open, close) = match code {
+            Some(_) => (
+                format!(
+                    r#"<p class="muted nav-shared-note"{hide_note}>{globe} This language shows the {default} menus. Its own menus are kept, out of sight, for if you switch back.</p><div class="nav-lang-menus"{hide}>"#,
+                    hide_note = if shared { "" } else { " hidden" },
+                    hide = if shared { " hidden" } else { "" },
+                    globe = svg("globe"),
+                    default = esc(&locales::native_name(locales.default_locale())),
+                ),
+                "</div>".to_string(),
+            ),
+            None => (String::new(), String::new()),
+        };
         format!(
-            r#"{head}
+            r#"{head}{open}
 <div class="section"{default_anchor}>Primary navigation</div>
 <p class="muted" style="margin:0 0 8px 16px">The main menu, rendered by the active theme via <code>{{{{navigation}}}}</code>.</p>
 {primary}
 <div class="section">Secondary navigation</div>
 <p class="muted" style="margin:0 0 8px 16px">A second menu — usually footer links — via <code>{{{{navigation type="secondary"}}}}</code>.</p>
-{secondary}"#,
+{secondary}{close}"#,
             head = head,
+            open = open,
+            close = close,
             default_anchor = if multilingual { "" } else { r#" id="nav-default""# },
             primary = nav_list_html(primary, &kind_for(false, code), "red", languages.as_deref()),
             secondary = nav_list_html(secondary, &kind_for(true, code), "blue", None),
@@ -670,7 +909,7 @@ pub(crate) fn navigation_form_html(form: &NavForm, locales: &Locales, banner: &s
     }
     let intro = if multilingual {
         format!(
-            r#"<p class="muted rise" style="--i:1;margin:0 0 6px">Every language has its own menus, shown on that language's pages. A new language's menus are generated from the {default} ones, pointing at their translations; after that they are yours to edit. Languages are chosen in <a href="/ghost/languages/settings/">Language settings</a>.</p>
+            r#"<p class="muted rise" style="--i:1;margin:0 0 6px">Every language has its own menus, shown on that language's pages. A new language's menus are generated from the {default} ones, pointing at their translations; after that they are yours to edit — or switch a language to <b>use the {default} menus</b> instead. Languages are chosen in <a href="/ghost/languages/settings/">Language settings</a>.</p>
 <p class="rise" style="--i:1;margin:0 0 4px">{jump}</p>"#,
             default = esc(&locales::native_name(locales.default_locale())),
             jump = jump,
@@ -680,20 +919,27 @@ pub(crate) fn navigation_form_html(form: &NavForm, locales: &Locales, banner: &s
     };
 
     format!(
-        r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/tools/" title="Back to tools">{back}</a>
-<div><h1>Navigations</h1><p class="sub">Menus shown on your site</p></div>
-<div class="actions"><button class="btn" type="submit" form="nav-form" name="action" value="save">{check} Save</button></div></header>
+        r#"{head}
+{tabs}
 {banner}
 {intro}
+<p class="muted rise nav-help" style="--i:1">Use the <b>sub-item</b> buttons to put a link under the one above it — themes draw these as dropdowns — and give any item a <b>CSS class</b> to style it on its own. For full-width panels with columns, posts and images, build a <a href="/ghost/navigations/mega/">mega menu</a>.</p>
 <form method="post" action="/ghost/navigations/" id="nav-form">
 <button type="submit" name="action" value="save" hidden></button>
 {body}
-</form>"#,
-        back = svg("chevron"),
-        check = svg("check"),
+</form>
+<script src="{assets}/nav-editor.js?v={hash}" defer></script>"#,
+        head = crate::tools::tool_head(
+            "navigations",
+            None,
+            &format!(r#"<button class="btn" type="submit" form="nav-form" name="action" value="save">{} Save</button>"#, svg("check")),
+        ),
+        tabs = crate::megamenu::tabs("menus"),
         banner = banner,
         intro = intro,
         body = body,
+        assets = ASSETS,
+        hash = crate::asset_hash(include_str!("../assets/nav-editor.js")),
     )
 }
 
@@ -712,10 +958,11 @@ pub(crate) async fn navigation_page(State(state): State<AppState>, headers: Head
     if let Err(e) = ensure_locale_menus(&state).await {
         tracing::error!("navigation: generating language menus failed: {}", e.message());
     }
+    let banner = format!("{}{banner}", crate::megamenu::active_notice(&state).await);
     let locales = crate::settings::site_locales(&state);
     let form = stored_form(&state, &locales);
     page_for_role(actor_role,
-        "Navigations",
+        "Navigations & Menus",
         "tools",
         Some(&user),
         &navigation_form_html(&form, &locales, &banner),
@@ -734,7 +981,7 @@ pub(crate) async fn navigation_save(State(state): State<AppState>, headers: Head
     let action = form.action.clone();
     let rerender = |form: &NavForm, banner: &str| {
         page_for_role(actor_role,
-            "Navigations",
+            "Navigations & Menus",
             "tools",
             Some(&user),
             &navigation_form_html(form, &locales, banner),
@@ -781,10 +1028,23 @@ pub(crate) async fn navigation_save(State(state): State<AppState>, headers: Head
         ("navigation_locales", serde_json::Value::Object(primary_map)),
         ("secondary_navigation_locales", serde_json::Value::Object(secondary_map)),
     ];
+    let shared: Vec<serde_json::Value> = locales
+        .enabled()
+        .iter()
+        .filter(|c| !locales.is_default(c) && form.shared.contains(*c))
+        .map(|c| serde_json::Value::String(c.clone()))
+        .collect();
+    let writes = [
+        writes[0].clone(),
+        writes[1].clone(),
+        writes[2].clone(),
+        writes[3].clone(),
+        ("navigation_locales_shared", serde_json::Value::Array(shared)),
+    ];
     for (key, value) in &writes {
         // The maps are only worth writing on a site that has them in use;
         // a single-language site's page never posts any.
-        if key.ends_with("_locales") && !locales.multilingual() {
+        if (key.ends_with("_locales") || key.ends_with("_shared")) && !locales.multilingual() {
             continue;
         }
         if let Err(e) = state.settings.set(&state.db, key, value).await {
@@ -807,7 +1067,7 @@ mod tests {
              &primary.xx%2F.._label=Evil&primary.xx%2F.._url=%2F",
         );
         assert_eq!(form.primary.len(), 1);
-        assert_eq!(form.locales["de"].primary, vec![NavItem { label: "Start".into(), url: "/de/".into() }]);
+        assert_eq!(form.locales["de"].primary, vec![NavItem { label: "Start".into(), url: "/de/".into(), ..Default::default() }]);
         assert_eq!(form.locales["pt-BR"].secondary[0].label, "Sobre");
         // A kind that is not a canonical language code is not a field this
         // page wrote, and is dropped rather than stored under a strange key.
@@ -821,8 +1081,8 @@ mod tests {
             "pt-BR".into(),
             LocaleMenus {
                 primary: vec![
-                    NavItem { label: "A".into(), url: "/a/".into() },
-                    NavItem { label: "B".into(), url: "/b/".into() },
+                    NavItem { label: "A".into(), url: "/a/".into(), ..Default::default() },
+                    NavItem { label: "B".into(), url: "/b/".into(), ..Default::default() },
                 ],
                 ..Default::default()
             },
@@ -838,7 +1098,7 @@ mod tests {
     #[test]
     fn the_switcher_is_added_once_at_the_end() {
         let mut form = NavForm {
-            primary: vec![NavItem { label: "Home".into(), url: "/".into() }],
+            primary: vec![NavItem { label: "Home".into(), url: "/".into(), ..Default::default() }],
             ..Default::default()
         };
         assert!(nav_apply_action(&mut form, "switcher-primary"));
@@ -853,8 +1113,8 @@ mod tests {
     #[test]
     fn a_switcher_survives_cleaning_once_per_menu() {
         let items = vec![
-            NavItem { label: "Language".into(), url: "#language-switcher".into() },
-            NavItem { label: "Again".into(), url: "#Language-Switcher".into() },
+            NavItem { label: "Language".into(), url: "#language-switcher".into(), ..Default::default() },
+            NavItem { label: "Again".into(), url: "#Language-Switcher".into(), ..Default::default() },
         ];
         let clean = nav_clean(&items);
         assert_eq!(clean, vec![serde_json::json!({"label": "Language", "url": "#language-switcher"})]);
@@ -865,11 +1125,11 @@ mod tests {
         // The menu renders on every page of the site, so a `javascript:` URL
         // in it would run everywhere.
         let items = vec![
-            NavItem { label: "Evil".into(), url: "javascript:alert(1)".into() },
-            NavItem { label: "Off-site".into(), url: "//evil.example/x".into() },
-            NavItem { label: "Docs".into(), url: "https://example.com/docs".into() },
-            NavItem { label: "Mail".into(), url: "mailto:hi@example.com".into() },
-            NavItem { label: "Ho\u{0}me".into(), url: "/".into() },
+            NavItem { label: "Evil".into(), url: "javascript:alert(1)".into(), ..Default::default() },
+            NavItem { label: "Off-site".into(), url: "//evil.example/x".into(), ..Default::default() },
+            NavItem { label: "Docs".into(), url: "https://example.com/docs".into(), ..Default::default() },
+            NavItem { label: "Mail".into(), url: "mailto:hi@example.com".into(), ..Default::default() },
+            NavItem { label: "Ho\u{0}me".into(), url: "/".into(), ..Default::default() },
         ];
         let clean = nav_clean(&items);
         assert_eq!(clean[0]["url"], "/", "a javascript: URL is replaced, not stored");
@@ -877,6 +1137,73 @@ mod tests {
         assert_eq!(clean[2]["url"], "https://example.com/docs");
         assert_eq!(clean[3]["url"], "mailto:hi@example.com");
         assert_eq!(clean[4]["label"], "Home", "control characters cannot survive into a label");
+    }
+
+    fn row(label: &str, depth: usize) -> NavItem {
+        NavItem { label: label.into(), url: format!("/{}/", label.to_lowercase()), depth, ..Default::default() }
+    }
+
+    fn shape(list: &[NavItem]) -> Vec<String> {
+        list.iter().map(|r| format!("{}{}", "-".repeat(r.depth), r.label)).collect()
+    }
+
+    #[test]
+    fn sub_items_are_stored_nested_and_read_back_flat() {
+        let items = vec![row("Home", 0), row("Shop", 0), row("Women", 1), row("Dresses", 2), row("Men", 1), row("About", 0)];
+        let mut with_class = items.clone();
+        with_class[1].class = "nav-shop \"><x".into();
+        let stored = nav_clean(&with_class);
+        assert_eq!(stored.len(), 3, "three top-level items: {stored:?}");
+        assert_eq!(stored[1]["class"], "nav-shop x");
+        assert_eq!(stored[1]["children"][0]["children"][0]["label"], "Dresses");
+        assert!(stored[0].get("class").is_none() && stored[0].get("children").is_none(), "a plain item is stored as Ghost stores it");
+        let back = items_from_array(&stored);
+        assert_eq!(shape(&back), shape(&items));
+        assert_eq!(back[1].class, "nav-shop x");
+    }
+
+    #[test]
+    fn a_dropped_parent_lifts_its_children_and_depths_cannot_skip() {
+        let items = vec![row("A", 0), NavItem { label: " ".into(), depth: 1, ..Default::default() }, row("C", 2), row("D", 2)];
+        let stored = nav_clean(&items);
+        assert_eq!(stored[0]["children"][0]["label"], "C");
+        assert_eq!(stored[0]["children"][1]["label"], "D");
+        let mut jump = vec![row("A", 2), row("B", 2)];
+        fix_depths(&mut jump);
+        assert_eq!(shape(&jump), vec!["A", "-B"]);
+    }
+
+    #[test]
+    fn rows_move_indent_and_outdent_with_their_sub_rows() {
+        let mut form = NavForm { primary: vec![row("A", 0), row("B", 0), row("B1", 1), row("C", 0)], ..Default::default() };
+        assert!(nav_apply_action(&mut form, "up-primary-1"));
+        assert_eq!(shape(&form.primary), vec!["B", "-B1", "A", "C"], "B moves with B1");
+        assert!(nav_apply_action(&mut form, "down-primary-0"));
+        assert_eq!(shape(&form.primary), vec!["A", "B", "-B1", "C"]);
+        assert!(nav_apply_action(&mut form, "indent-primary-1"));
+        assert_eq!(shape(&form.primary), vec!["A", "-B", "--B1", "C"]);
+        assert!(nav_apply_action(&mut form, "indent-primary-1"), "no deeper than the row above allows");
+        assert_eq!(shape(&form.primary), vec!["A", "-B", "--B1", "C"]);
+        assert!(nav_apply_action(&mut form, "sub-primary-3"));
+        assert_eq!(shape(&form.primary), vec!["A", "-B", "--B1", "C", "-"]);
+        assert!(nav_apply_action(&mut form, "outdent-primary-1"));
+        assert_eq!(shape(&form.primary), vec!["A", "B", "-B1", "C", "-"]);
+        assert!(nav_apply_action(&mut form, "remove-primary-1"));
+        assert_eq!(shape(&form.primary), vec!["A", "C", "-"], "a row goes with its sub-rows");
+    }
+
+    #[test]
+    fn outdenting_keeps_later_siblings_under_the_old_parent() {
+        let mut form = NavForm { primary: vec![row("P", 0), row("X", 1), row("Y", 1)], ..Default::default() };
+        assert!(nav_apply_action(&mut form, "outdent-primary-1"));
+        assert_eq!(shape(&form.primary), vec!["P", "-Y", "X"]);
+    }
+
+    #[test]
+    fn depth_and_class_are_posted_and_parsed() {
+        let form = NavForm::parse("primary_label=Shop&primary_url=%2Fshop%2F&primary_class=big&primary_depth=0&primary_label=Women&primary_url=%2Fw%2F&primary_class=&primary_depth=1");
+        assert_eq!(form.primary[0].class, "big");
+        assert_eq!(form.primary[1].depth, 1);
     }
 
     #[test]
@@ -901,15 +1228,15 @@ mod tests {
     fn a_multilingual_page_has_both_menus_for_every_language() {
         let locales = Locales::new("en", &["de", "pt-BR"]);
         let mut form = NavForm {
-            primary: vec![NavItem { label: "Home".into(), url: "/".into() }],
+            primary: vec![NavItem { label: "Home".into(), url: "/".into(), ..Default::default() }],
             ..Default::default()
         };
         form.locales.insert(
             "de".into(),
             LocaleMenus {
                 primary: vec![
-                    NavItem { label: "Start".into(), url: "/de/".into() },
-                    NavItem { label: "Language".into(), url: locales::SWITCHER_URL.into() },
+                    NavItem { label: "Start".into(), url: "/de/".into(), ..Default::default() },
+                    NavItem { label: "Language".into(), url: locales::SWITCHER_URL.into(), ..Default::default() },
                 ],
                 ..Default::default()
             },
@@ -931,7 +1258,7 @@ mod tests {
 
     #[test]
     fn a_single_language_page_offers_no_language_machinery() {
-        let html = navigation_html(&[NavItem { label: "Home".into(), url: "/".into() }], &[], "");
+        let html = navigation_html(&[NavItem { label: "Home".into(), url: "/".into(), ..Default::default() }], &[], "");
         assert!(!html.contains("switcher-"), "{html}");
         assert!(!html.contains("regen-"), "{html}");
         assert!(html.contains(r#"value="add-primary""#));
