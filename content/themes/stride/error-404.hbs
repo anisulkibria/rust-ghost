@@ -1,0 +1,16 @@
+{{!< default}}
+<main id="main" class="st-error">
+  <div class="st-wrap st-error__in">
+    <p class="st-error__code">404</p>
+    <h1 class="st-h1">This page has gone</h1>
+    <p>The link may be old, or the piece sold out for good. Search, or start from a department.</p>
+    {{#if shop.url}}
+    <form class="st-find" role="search" method="get" action="{{shop.url}}">
+      <label class="st-sr" for="st-q404">Search the store</label>
+      <input id="st-q404" type="search" name="q" placeholder="Search the store">
+      <button type="submit" aria-label="Search"><svg class="st-i" aria-hidden="true"><use href="#s-search"/></svg></button>
+    </form>
+    {{/if}}
+    <a class="st-btn st-btn--ink" href="{{@site.url}}">Back to the homepage</a>
+  </div>
+</main>

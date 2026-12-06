@@ -1,0 +1,21 @@
+{{!-- Quick view, filled by stride.js from the card that opened it. One
+     variant goes straight to the bag; anything with sizes or colours links
+     to its page. --}}
+<dialog class="st-qv" data-st-qv aria-labelledby="st-qv-title">
+  <button type="button" class="st-icon st-qv__close" data-st-close aria-label="Close"><svg class="st-i" aria-hidden="true"><use href="#s-close"/></svg></button>
+  <div class="st-qv__media"><img data-qv-img src="" alt=""><div class="st-qv__thumbs" data-qv-thumbs></div></div>
+  <div class="st-qv__info">
+    <p class="st-qv__type" data-qv-type></p>
+    <h2 class="st-qv__title" id="st-qv-title" data-qv-title></h2>
+    <p class="st-qv__price"><span data-qv-price></span> <s data-qv-compare></s></p>
+    <p class="st-qv__excerpt" data-qv-excerpt></p>
+    <p class="st-qv__sizes" data-qv-sizes></p>
+    <form class="st-qv__buy" method="post" data-qv-form>
+      <input type="hidden" name="variant_id" value="" data-qv-variant>
+      <input type="hidden" name="qty" value="1">
+      <input type="hidden" name="back" value="product">
+      <button type="submit" class="st-btn st-btn--ink st-btn--wide">Add to bag</button>
+    </form>
+    <a class="st-btn st-btn--line st-btn--wide" href="#" data-qv-link>See full details</a>
+  </div>
+</dialog>

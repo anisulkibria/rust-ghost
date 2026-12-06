@@ -1,0 +1,11 @@
+{{!< default}}
+{{!-- The journal's later pages (the store owns /), and any list of posts. --}}
+<main id="main" class="kt-journal">
+  <div class="kt-wrap">
+    <header class="kt-listing__head"><h1 class="kt-h1">Journal</h1></header>
+    <div class="kt-stories__grid kt-stories__grid--list">
+      {{#foreach posts}}{{> "post-card"}}{{/foreach}}
+    </div>
+    {{pagination}}
+  </div>
+</main>

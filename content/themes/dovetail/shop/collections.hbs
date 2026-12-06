@@ -1,0 +1,28 @@
+{{!< default}}
+{{!-- Every published collection. Data: shop, collections (each with
+     feature_image and product_count). --}}
+<main id="main" class="dt-cols">
+  <div class="dt-wrap">
+    <nav class="dt-crumbs" aria-label="Breadcrumb">
+      <ol><li><a href="{{@site.url}}">Home</a></li><li><span aria-current="page">Rooms</span></li></ol>
+    </nav>
+    <header class="dt-cat__head">
+      <h1 class="dt-h1">Rooms and categories</h1>
+      {{#if shop.url}}<p class="dt-cat__count"><a class="dt-more" href="{{shop.url}}">Or see every piece</a></p>{{/if}}
+    </header>
+    {{#if collections}}
+    <ul class="dt-rooms__grid dt-rooms__grid--all">
+      {{#foreach collections}}
+      <li class="dt-room">
+        <a href="{{url}}">
+          {{#if feature_image}}<img src="{{feature_image}}" alt="" loading="lazy">{{/if}}
+          <span class="dt-room__label"><span class="dt-room__name">{{title}}</span><span class="dt-room__count">{{plural product_count empty="Coming soon" singular="% piece" plural="% pieces"}}</span></span>
+        </a>
+      </li>
+      {{/foreach}}
+    </ul>
+    {{else}}
+    <div class="dt-empty"><h2 class="dt-h2">No collections yet</h2><p>Group your pieces into rooms in Tools → E-commerce → Collections.</p></div>
+    {{/if}}
+  </div>
+</main>

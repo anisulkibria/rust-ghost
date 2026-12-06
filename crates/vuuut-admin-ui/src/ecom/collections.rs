@@ -22,7 +22,10 @@ pub(crate) async fn collections_page(State(state): State<AppState>, headers: Hea
 <td>{kind}</td><td>{n}</td><td>{vis}</td></tr>"#,
             id = esc(&c.id),
             thumb = thumb(&c.image),
-            t = esc(&c.title),
+            t = match colls.iter().find(|p| !c.parent_id.is_empty() && p.id == c.parent_id) {
+                Some(p) => format!(r#"<span class="muted">{} ›</span> {}"#, esc(&p.title), esc(&c.title)),
+                None => esc(&c.title),
+            },
             public = esc(&vuuut_api::ecom::paths(&state).public_path(&format!("/shop/collections/{}/", c.handle))),
             kind = if c.is_smart() { format!(r#"<span class="chip tonal">Smart · {}</span>"#, countable(c.rule_list().len() as i64, "condition")) } else { r#"<span class="chip">Manual</span>"#.into() },
             n = countable(n, "product"),
@@ -178,10 +181,33 @@ async fn collection_editor(state: &AppState, actor: &Actor, c: Option<repo::Coll
         seo_d = field("seo_description", "Meta description", &get(|c| &c.seo_description), r#" maxlength="320""#),
         handle = field("handle", "URL handle", &get(|c| &c.handle), r#" maxlength="120""#),
     );
+    let all_colls = repo::collections(&state.db).await;
+    let me = c.as_ref().map(|c| c.id.clone()).unwrap_or_default();
+    let has_children = !me.is_empty() && all_colls.iter().any(|x| x.parent_id == me);
+    let current_parent = c.as_ref().map(|c| c.parent_id.clone()).unwrap_or_else(|| q.get("parent").cloned().unwrap_or_default());
+    let parent_card = if has_children {
+        let kids: Vec<String> = all_colls.iter().filter(|x| x.parent_id == me).map(|x| esc(&x.title)).collect();
+        format!(
+            r#"<section class="card padded ec-card"><h2 class="ec-card-title"><span class="ic tint-blue">{ic}</span>Department</h2><p class="muted">This is a department: {kids} sit under it. A department stays at the top level.</p><input type="hidden" name="parent_id" value=""></section>"#,
+            ic = svg("folder"),
+            kids = rules_join(&kids),
+        )
+    } else {
+        let opts: String = all_colls
+            .iter()
+            .filter(|x| x.id != me && x.parent_id.is_empty())
+            .map(|x| format!(r#"<option value="{id}"{sel}>{t}</option>"#, id = esc(&x.id), sel = if x.id == current_parent { " selected" } else { "" }, t = esc(&x.title)))
+            .collect();
+        format!(
+            r#"<section class="card padded ec-card"><h2 class="ec-card-title"><span class="ic tint-blue">{ic}</span>Department</h2><label class="field fixed"><select name="parent_id"><option value="">None: a top-level collection</option>{opts}</select><span>Sits under</span>{SELECT_CARET}</label><p class="muted ec-hint">Put Girls 8Y–15Y under Kids: Kids' page then shows it as a tile, and its page shows Home / Kids / Girls 8Y–15Y.</p></section>"#,
+            ic = svg("folder"),
+        )
+    };
     let side = format!(
         r#"<section class="card padded ec-card"><h2 class="ec-card-title"><span class="ic tint-green">{eye}</span>Store</h2>{pub_}
 {view}</section>
 <section class="card padded ec-card"><h2 class="ec-card-title"><span class="ic tint-pink">{img}</span>Image</h2>{image}{preview}</section>
+{parent_card}
 <section class="card padded ec-card"><h2 class="ec-card-title"><span class="ic tint-blue">{sort_ic}</span>Sort products</h2><label class="field fixed"><select name="sort">{sort_opts}</select><span>Order on the store</span>{SELECT_CARET}</label></section>
 {delete}"#,
         eye = svg("eye"),
@@ -191,6 +217,7 @@ async fn collection_editor(state: &AppState, actor: &Actor, c: Option<repo::Coll
         image = field("image", "Image URL", &get(|c| &c.image), r#" maxlength="500""#),
         preview = if get(|c| &c.image).is_empty() { String::new() } else { format!(r#"<img class="ec-coll-img" src="{}" alt="">"#, esc(&get(|c| &c.image))) },
         sort_ic = svg("tune"),
+        parent_card = parent_card,
         delete = c.as_ref().map(|_| format!(r#"<section class="card padded ec-card"><button class="btn text danger" type="submit" form="ec-del">{} Delete collection</button></section>"#, svg("delete"))).unwrap_or_default(),
     );
     let heading = c.as_ref().map(|c| c.title.clone()).unwrap_or_else(|| "Create collection".into());
@@ -249,7 +276,42 @@ fn read_collection(f: &[(String, String)], s: &Settings) -> Result<repo::Collect
         published: f.iter().any(|(k, _)| k == "published"),
         seo_title: rules::clean(&get("seo_title"), 120),
         seo_description: rules::clean(&get("seo_description"), 320),
+        parent_id: get("parent_id").trim().chars().filter(|c| c.is_ascii_alphanumeric()).take(24).collect(),
     })
+}
+
+/// "A, B and C".
+fn rules_join(parts: &[String]) -> String {
+    match parts {
+        [] => String::new(),
+        [one] => one.clone(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+    }
+}
+
+/// Two levels at most: the parent must exist, be someone else and sit at
+/// the top itself; a collection with collections under it stays on top.
+async fn check_parent(state: &AppState, me: Option<&str>, c: &mut repo::CollectionInput) -> Result<(), String> {
+    if c.parent_id.is_empty() {
+        return Ok(());
+    }
+    if Some(c.parent_id.as_str()) == me {
+        return Err("A collection cannot sit under itself.".into());
+    }
+    let all = repo::collections(&state.db).await;
+    let Some(parent) = all.iter().find(|x| x.id == c.parent_id) else {
+        c.parent_id.clear();
+        return Ok(());
+    };
+    if !parent.parent_id.is_empty() {
+        return Err(format!("{} is itself under another collection. Choose a top-level one.", parent.title));
+    }
+    if let Some(me) = me {
+        if all.iter().any(|x| x.parent_id == me) {
+            return Err("This collection has collections under it, so it stays at the top level.".into());
+        }
+    }
+    Ok(())
 }
 
 pub(crate) async fn collection_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<Vec<(String, String)>>) -> Response {
@@ -259,9 +321,12 @@ pub(crate) async fn collection_create(State(state): State<AppState>, headers: He
     let s = store_settings(&state);
     match read_collection(&f, &s) {
         Err(e) => flash_to(&format!("{COLLS}new/"), "error", &e),
-        Ok(c) => match repo::save_collection(&state.db, None, &c).await {
+        Ok(mut c) => match check_parent(&state, None, &mut c).await {
+            Err(e) => flash_to(&format!("{COLLS}new/"), "error", &e),
+            Ok(()) => match repo::save_collection(&state.db, None, &c).await {
             Ok(id) => flash_to(&format!("{COLLS}{id}/"), "ok", "Collection created."),
             Err(e) => flash_to(&format!("{COLLS}new/"), "error", &e.to_string()),
+            },
         },
     }
 }
@@ -282,6 +347,9 @@ pub(crate) async fn collection_save(State(state): State<AppState>, headers: Head
             c.kind = existing.kind.clone();
             if existing.is_smart() && c.rules.is_empty() {
                 return flash_to(&back, "error", "A smart collection needs at least one condition with a value.");
+            }
+            if let Err(e) = check_parent(&state, Some(&id), &mut c).await {
+                return flash_to(&back, "error", &e);
             }
             match repo::save_collection(&state.db, Some(&id), &c).await {
                 Ok(_) => flash_to(&back, "ok", "Collection saved."),

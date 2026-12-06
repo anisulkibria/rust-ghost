@@ -1,0 +1,11 @@
+{{!< default}}
+{{!-- The journal's later pages (the store owns /), and any list of posts. --}}
+<main id="main" class="dt-journal">
+  <div class="dt-wrap">
+    <header class="dt-cat__head"><h1 class="dt-h1">Ideas and buying guides</h1></header>
+    <div class="dt-ideas__grid dt-ideas__grid--list">
+      {{#foreach posts}}{{> "post-card"}}{{/foreach}}
+    </div>
+    {{pagination}}
+  </div>
+</main>

@@ -346,6 +346,7 @@ fn editor_meta(id: &str) -> serde_json::Value {
         "postLayouts": pairs(rules::POST_LAYOUTS),
         "ctaTones": pairs(rules::CTA_TONES),
         "panelWidths": pairs(rules::PANEL_WIDTHS),
+        "looks": pairs(rules::LOOKS),
         "triggers": pairs(rules::TRIGGERS),
         "animations": pairs(rules::ANIMATIONS),
         "widths": pairs(rules::WIDTHS),

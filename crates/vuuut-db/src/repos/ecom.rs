@@ -608,6 +608,8 @@ pub struct Collection {
     pub seo_title: String,
     pub seo_description: String,
     pub position: i64,
+    /// The department this collection sits under; '' at the top level.
+    pub parent_id: String,
 }
 
 impl Collection {
@@ -619,7 +621,7 @@ impl Collection {
     }
 }
 
-const C_COLS: &str = "id, handle, title, description, image, kind, rules, match_all, sort, published, seo_title, seo_description, position";
+const C_COLS: &str = "id, handle, title, description, image, kind, rules, match_all, sort, published, seo_title, seo_description, position, parent_id";
 
 #[derive(Debug, Clone, Default)]
 pub struct CollectionInput {
@@ -634,6 +636,8 @@ pub struct CollectionInput {
     pub published: bool,
     pub seo_title: String,
     pub seo_description: String,
+    /// See [`Collection::parent_id`].
+    pub parent_id: String,
 }
 
 pub async fn collections(pool: &Db) -> Vec<Collection> {
@@ -664,19 +668,19 @@ pub async fn save_collection(pool: &Db, id: Option<&str>, c: &CollectionInput) -
         Some(id) => {
             sqlx::query(
                 "UPDATE ecom_collections SET handle = ?, title = ?, description = ?, image = ?, kind = ?, rules = ?, match_all = ?, sort = ?, published = ?, \
-                 seo_title = ?, seo_description = ?, updated_at = ? WHERE id = ?",
+                 seo_title = ?, seo_description = ?, parent_id = ?, updated_at = ? WHERE id = ?",
             )
             .bind(&handle).bind(&c.title).bind(&c.description).bind(&c.image).bind(&c.kind).bind(&rules_json).bind(flag(c.match_all)).bind(&c.sort)
-            .bind(flag(c.published)).bind(&c.seo_title).bind(&c.seo_description).bind(&now).bind(id)
+            .bind(flag(c.published)).bind(&c.seo_title).bind(&c.seo_description).bind(&c.parent_id).bind(&now).bind(id)
             .execute(pool).await.map_err(dberr)?;
             Ok(id.to_string())
         }
         None => {
             let id = ids::new_id();
             let pos: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_collections").fetch_one(pool).await.unwrap_or(0);
-            sqlx::query(&format!("INSERT INTO ecom_collections ({C_COLS}, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"))
+            sqlx::query(&format!("INSERT INTO ecom_collections ({C_COLS}, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"))
                 .bind(&id).bind(&handle).bind(&c.title).bind(&c.description).bind(&c.image).bind(&c.kind).bind(&rules_json).bind(flag(c.match_all))
-                .bind(&c.sort).bind(flag(c.published)).bind(&c.seo_title).bind(&c.seo_description).bind(pos).bind(&now).bind(&now)
+                .bind(&c.sort).bind(flag(c.published)).bind(&c.seo_title).bind(&c.seo_description).bind(pos).bind(&c.parent_id).bind(&now).bind(&now)
                 .execute(pool).await.map_err(dberr)?;
             Ok(id)
         }
@@ -685,6 +689,8 @@ pub async fn save_collection(pool: &Db, id: Option<&str>, c: &CollectionInput) -
 
 pub async fn delete_collection(pool: &Db, id: &str) -> Result<()> {
     crate::content::touch();
+    // Its collections stay, at the top level.
+    sqlx::query("UPDATE ecom_collections SET parent_id = '' WHERE parent_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     sqlx::query("DELETE FROM ecom_collection_products WHERE collection_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     sqlx::query("DELETE FROM ecom_collections WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
@@ -1828,6 +1834,43 @@ pub fn card_json(p: &Product, vs: &[Variant], s: &rules::Settings, url: &str) ->
         .find(|o| matches!(o.name.trim().to_ascii_lowercase().as_str(), "color" | "colour" | "finish"))
         .map(|o| o.values)
         .unwrap_or_default();
+    // the values of a "Size" option, for size filters and pills on a card
+    let options = p.option_list();
+    let size_at = options.iter().position(|o| o.name.trim().eq_ignore_ascii_case("size"));
+    let colour_at = options.iter().position(|o| matches!(o.name.trim().to_ascii_lowercase().as_str(), "color" | "colour" | "finish"));
+    let sizes: Vec<String> = size_at.map(|i| options[i].values.clone()).unwrap_or_default();
+    let value = |v: &Variant, i: usize| v.values().get(i).cloned().unwrap_or_default();
+    // Colourways: each colour with its own picture (its first variant's,
+    // else the product's) and a variant to show, so a card can swap photos.
+    let colorways: Vec<serde_json::Value> = match colour_at {
+        Some(ci) => options[ci]
+            .values
+            .iter()
+            .filter_map(|c| {
+                let of_colour: Vec<&Variant> = vs.iter().filter(|v| value(v, ci) == *c).collect();
+                let first = of_colour.iter().find(|v| v.available(1)).or(of_colour.first())?;
+                let image = of_colour.iter().map(|v| v.image.as_str()).find(|i| !i.is_empty()).map(str::to_string).or_else(|| images.first().cloned()).unwrap_or_default();
+                Some(json!({ "name": c, "image": image, "variant": first.id, "available": of_colour.iter().any(|v| v.available(1)) }))
+            })
+            .collect(),
+        None => Vec::new(),
+    };
+    // The size run of the card's colour (the first one): each size with the
+    // variant to add and whether it can be bought, for "add a size" on cards.
+    let size_run: Vec<serde_json::Value> = match size_at {
+        Some(si) => {
+            let lead = colour_at.and_then(|ci| options[ci].values.first().cloned().map(|c| (ci, c)));
+            options[si]
+                .values
+                .iter()
+                .filter_map(|size| {
+                    let v = vs.iter().find(|v| value(v, si) == *size && lead.as_ref().is_none_or(|(ci, c)| value(v, *ci) == *c))?;
+                    Some(json!({ "size": size, "variant": v.id, "available": v.available(1) }))
+                })
+                .collect()
+        }
+        None => Vec::new(),
+    };
     json!({
         "id": p.id,
         "title": p.title,
@@ -1857,6 +1900,9 @@ pub fn card_json(p: &Product, vs: &[Variant], s: &rules::Settings, url: &str) ->
         "published_at": p.published_at,
         "save_percent": if compare > min && compare > 0 { json!(((compare - min) * 100 + compare / 2) / compare) } else { Value::Null },
         "colors": colors,
+        "sizes": sizes,
+        "colorways": colorways,
+        "size_run": size_run,
         "variant_count": vs.len(),
         // one variant to add straight from a card: only when there is
         // nothing to choose and it can be bought

@@ -22,6 +22,25 @@
 //! `events`, `jobs`, `properties`, `forums`, `community`), and
 //! `theme_settings` fills the theme's custom settings where they are empty.
 //!
+//! A store theme can also ship the site's furniture — what it reads by
+//! handle and cannot work without:
+//!
+//! * `collections`: store collections, `{handle, title, description, image,
+//!   sort, rules: [{field, op, value}], match_all, parent}` (smart: `rules`,
+//!   as on the Collections screen; manual: `products`, a list of product
+//!   handles; `parent`: the handle of a department listed before it);
+//! * `sliders`: Tools → Slider & Carousel, `{name, data}` where `data` is
+//!   the slider document; the handle is made from `name`;
+//! * `mega_menus`: Tools → Navigations & Menus, `{name, data, primary}`;
+//!   `primary: true` puts it in place of the primary navigation when no
+//!   mega menu is there yet;
+//! * `menus`: extra menus, `{name, slug, items: [{label, url}]}`, which
+//!   themes draw with `{{navigation type="slug"}}`.
+//!
+//! Each is made only when nothing with that handle exists, and, like field
+//! groups and theme settings, they are not dummies: removing the demo leaves
+//! them, because the owner has likely edited them by then.
+//!
 //! Installing goes in through the repos, like every other dummy, never
 //! through Universal import: that importer replaces a page with the same
 //! slug, and a demo must never overwrite a page somebody wrote. Here an
@@ -38,6 +57,9 @@ use vuuut_core::{GhostError, Result};
 
 /// Larger files are not read: a demo is a few hundred posts at most.
 const MAX_FILE: u64 = 10 * 1024 * 1024;
+
+/// The site fixtures a manifest may carry (see the module docs).
+const FIXTURES: &[&str] = &["collections", "sliders", "mega_menus", "menus"];
 
 /// Tool samples a theme file may ask for.
 pub(super) const TOOL_KEYS: &[&str] = &["store", "directory", "courses", "booking", "podcast", "portfolio", "portfolio-studio", "booking-dental", "booking-legal", "interior-studio", "events", "jobs", "properties", "forums", "community"];
@@ -62,6 +84,8 @@ pub(crate) struct ThemeDemo {
     /// Field groups the theme asks for in `custom-fields.json` (Tools →
     /// Custom fields); added, where missing, before the posts that fill them.
     pub field_groups: usize,
+    /// `collections`, `sliders`, `mega_menus` and `menus` from the manifest.
+    pub fixtures: Map<String, Value>,
     pub posts: usize,
     pub pages: usize,
     pub tags: usize,
@@ -148,6 +172,12 @@ fn read(themes_dir: &Path, theme: &str) -> Option<ThemeDemo> {
                             demo.theme_settings.entry(k.clone()).or_insert_with(|| v.clone());
                         }
                     }
+                    for key in FIXTURES {
+                        if let Some(Value::Array(list)) = meta.get(*key) {
+                            let Value::Array(have) = demo.fixtures.entry(key.to_string()).or_insert_with(|| Value::Array(Vec::new())) else { continue };
+                            have.extend(list.iter().cloned());
+                        }
+                    }
                 }
                 demo.files.push(path.clone());
             }
@@ -201,6 +231,7 @@ pub(super) async fn install(
         }
     }
     fill_theme_settings(db, settings, &demo.theme, &demo.theme_settings).await?;
+    fixtures(db, settings, &demo.fixtures, images).await?;
     let mut out: Vec<(Kind, i64)> = made.into_iter().collect();
     out.sort_by_key(|(k, _)| *k);
     Ok(out)
@@ -428,6 +459,105 @@ async fn products(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, batch: 
         n += 1;
     }
     Ok(n)
+}
+
+fn list<'a>(fixtures: &'a Map<String, Value>, key: &str) -> impl Iterator<Item = &'a Value> {
+    fixtures.get(key).and_then(Value::as_array).into_iter().flatten()
+}
+
+/// The manifest's collections, sliders, mega menus and extra menus, each
+/// only where its handle is free. Not recorded, like theme settings.
+async fn fixtures(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, fixtures: &Map<String, Value>, images: bool) -> Result<()> {
+    use vuuut_core::ecom as rules;
+    let currency = rules::Settings::read(|k| settings.get_str(k)).currency;
+    for c in list(fixtures, "collections") {
+        let handle = rules::handleize(&text(c, "handle"));
+        if handle.is_empty() || repos::ecom::collection_by_handle(db, &handle).await.is_some() {
+            continue;
+        }
+        let triples: Vec<(String, String, String)> = c["rules"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|r| (text(r, "field"), text(r, "op"), text(r, "value")))
+            .collect();
+        let smart_rules = rules::build_rules(&triples, &currency);
+        let manual: Vec<String> = c["products"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect();
+        let input = repos::ecom::CollectionInput {
+            handle: handle.clone(),
+            title: Some(text(c, "title")).filter(|t| !t.is_empty()).unwrap_or_else(|| handle.clone()),
+            description: text(c, "description"),
+            image: if images { text(c, "image") } else { String::new() },
+            kind: if smart_rules.is_empty() { "manual".into() } else { "smart".into() },
+            rules: smart_rules,
+            match_all: c["match_all"].as_bool().unwrap_or(false),
+            sort: rules::sort_key(&text(c, "sort")).to_string(),
+            published: c["published"].as_bool().unwrap_or(true),
+            seo_title: text(c, "seo_title"),
+            seo_description: text(c, "seo_description"),
+            // by handle; the department comes earlier in the list
+            parent_id: match rules::handleize(&text(c, "parent")) {
+                h if h.is_empty() => String::new(),
+                h => repos::ecom::collection_by_handle(db, &h).await.filter(|p| p.parent_id.is_empty()).map(|p| p.id).unwrap_or_default(),
+            },
+        };
+        let id = repos::ecom::save_collection(db, None, &input).await?;
+        if !manual.is_empty() {
+            let mut ids = Vec::new();
+            for h in &manual {
+                if let Some(p) = repos::ecom::product_by_handle(db, h).await? {
+                    ids.push(p.id);
+                }
+            }
+            repos::ecom::set_manual_ids(db, &id, &ids).await?;
+        }
+    }
+    for s in list(fixtures, "sliders") {
+        let name = text(s, "name");
+        let handle = vuuut_core::sliders::slugify(&name);
+        if name.is_empty() || repos::sliders::find_by_handle(db, &handle).await?.is_some() {
+            continue;
+        }
+        let mut data: vuuut_core::sliders::Slider = serde_json::from_value(s["data"].clone()).unwrap_or_default();
+        if !images {
+            data.slides.iter_mut().for_each(|slide| slide.image.clear());
+        }
+        repos::sliders::insert(db, &name, "active", &data).await?;
+    }
+    for m in list(fixtures, "mega_menus") {
+        let name = text(m, "name");
+        let handle = vuuut_core::megamenu::slugify(&name);
+        if name.is_empty() || repos::megamenus::find_by_handle(db, &handle).await?.is_some() {
+            continue;
+        }
+        let data: vuuut_core::megamenu::MegaMenu = serde_json::from_value(m["data"].clone()).unwrap_or_default();
+        let id = repos::megamenus::insert(db, &name, &data).await?;
+        let primary_free = settings.get_str("mega_menu_primary").is_none_or(|h| h.trim().is_empty());
+        if m["primary"].as_bool() == Some(true) && primary_free {
+            let saved = repos::megamenus::find(db, &id).await?.map(|r| r.slug).unwrap_or(handle);
+            settings.set(db, "mega_menu_primary", &Value::String(saved)).await?;
+        }
+    }
+    let mut extra = vuuut_core::navmenus::extra_menus(settings.get("navigation_extra").as_ref());
+    let before = extra.len();
+    for m in list(fixtures, "menus") {
+        let slug = text(m, "slug");
+        if !vuuut_core::navmenus::is_slug(&slug) || extra.iter().any(|e| e.slug == slug) || extra.len() >= vuuut_core::navmenus::MAX_EXTRA {
+            continue;
+        }
+        let items: Vec<Value> = m["items"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|i| !text(i, "label").is_empty() && !text(i, "url").is_empty())
+            .map(|i| serde_json::json!({ "label": text(i, "label"), "url": text(i, "url") }))
+            .collect();
+        extra.push(vuuut_core::navmenus::ExtraMenu { name: Some(text(m, "name")).filter(|n| !n.is_empty()).unwrap_or_else(|| slug.clone()), slug, items });
+    }
+    if extra.len() > before {
+        settings.set(db, "navigation_extra", &vuuut_core::navmenus::extra_to_value(&extra)).await?;
+    }
+    Ok(())
 }
 
 /// Fill the theme's custom settings where they are empty. Not recorded:

@@ -1,0 +1,1064 @@
+{
+ "vuuut": {
+  "theme": "stride",
+  "title": "Footwear store",
+  "description": "A shoe-led store: 30 products with colourways and size runs in four labels, men, women and kids departments, styles and labels, a full-screen slider, a photo mega menu, footer menus, a size guide and run-club stories.",
+  "tools": [],
+  "theme_settings": {
+   "story_image": "https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=2400&q=80&auto=format&fit=crop"
+  },
+  "collections": [
+   {
+    "handle": "mens",
+    "title": "Men",
+    "description": "Running, court and leather shoes, and the clothes to wear with them.",
+    "image": "https://images.unsplash.com/photo-1617114919297-3c8ddb01f599?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "mens"
+     }
+    ],
+    "parent": ""
+   },
+   {
+    "handle": "womens",
+    "title": "Women",
+    "description": "Runners, sneakers, heels and boots on women-specific lasts.",
+    "image": "https://images.unsplash.com/photo-1598554747436-c9293d6a588f?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "womens"
+     }
+    ],
+    "parent": ""
+   },
+   {
+    "handle": "childrens",
+    "title": "Kids",
+    "description": "Shoes with room to grow, and clothes for the playground.",
+    "image": "https://images.unsplash.com/photo-1607453998774-d533f65dac99?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "childrens"
+     }
+    ],
+    "parent": ""
+   },
+   {
+    "handle": "styles",
+    "title": "Styles",
+    "description": "Shop by what you do in them.",
+    "image": "https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "price",
+      "op": "gt",
+      "value": "0"
+     }
+    ],
+    "parent": ""
+   },
+   {
+    "handle": "labels",
+    "title": "Labels",
+    "description": "Our four labels, from track to tailoring.",
+    "image": "https://images.unsplash.com/photo-1617114919297-3c8ddb01f599?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "price",
+      "op": "gt",
+      "value": "0"
+     }
+    ],
+    "parent": ""
+   },
+   {
+    "handle": "men-shoes",
+    "title": "Men's shoes",
+    "description": "",
+    "image": "https://images.unsplash.com/photo-1491553895911-0055eca6402d?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "men-shoes"
+     }
+    ],
+    "parent": "mens"
+   },
+   {
+    "handle": "men-clothing",
+    "title": "Men's clothing",
+    "description": "",
+    "image": "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "men-clothing"
+     }
+    ],
+    "parent": "mens"
+   },
+   {
+    "handle": "men-accessories",
+    "title": "Men's accessories",
+    "description": "",
+    "image": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "men-accessories"
+     }
+    ],
+    "parent": "mens"
+   },
+   {
+    "handle": "women-shoes",
+    "title": "Women's shoes",
+    "description": "",
+    "image": "https://images.unsplash.com/photo-1515347619252-60a4bf4fff4f?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "women-shoes"
+     }
+    ],
+    "parent": "womens"
+   },
+   {
+    "handle": "women-clothing",
+    "title": "Women's clothing",
+    "description": "",
+    "image": "https://images.unsplash.com/photo-1591195853828-11db59a44f6b?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "women-clothing"
+     }
+    ],
+    "parent": "womens"
+   },
+   {
+    "handle": "women-accessories",
+    "title": "Women's accessories",
+    "description": "",
+    "image": "https://images.unsplash.com/photo-1612902456551-333ac5afa26e?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "women-accessories"
+     }
+    ],
+    "parent": "womens"
+   },
+   {
+    "handle": "kids-shoes",
+    "title": "Kids' shoes",
+    "description": "",
+    "image": "https://images.unsplash.com/photo-1596870230751-ebdfce98ec42?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "kids-shoes"
+     }
+    ],
+    "parent": "childrens"
+   },
+   {
+    "handle": "kids-clothing",
+    "title": "Kids' clothing",
+    "description": "",
+    "image": "https://images.unsplash.com/photo-1471286174890-9c112ffca5b4?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "kids-clothing"
+     }
+    ],
+    "parent": "childrens"
+   },
+   {
+    "handle": "running",
+    "title": "Running",
+    "description": "Running shoes for men, women and kids.",
+    "image": "https://images.unsplash.com/photo-1491553895911-0055eca6402d?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": false,
+    "rules": [
+     {
+      "field": "type",
+      "op": "equals",
+      "value": "Running shoes"
+     }
+    ],
+    "parent": "styles"
+   },
+   {
+    "handle": "lifestyle",
+    "title": "Lifestyle",
+    "description": "Lifestyle shoes for men, women and kids.",
+    "image": "https://images.unsplash.com/photo-1587563871167-1ee9c731aefb?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": false,
+    "rules": [
+     {
+      "field": "type",
+      "op": "equals",
+      "value": "Sneakers"
+     }
+    ],
+    "parent": "styles"
+   },
+   {
+    "handle": "basketball",
+    "title": "Basketball",
+    "description": "Basketball shoes for men, women and kids.",
+    "image": "https://images.unsplash.com/photo-1631984564919-1f6b2313a71c?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": false,
+    "rules": [
+     {
+      "field": "type",
+      "op": "equals",
+      "value": "Basketball shoes"
+     }
+    ],
+    "parent": "styles"
+   },
+   {
+    "handle": "boots",
+    "title": "Boots",
+    "description": "Boots shoes for men, women and kids.",
+    "image": "https://images.unsplash.com/photo-1608256246200-53e635b5b65f?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": false,
+    "rules": [
+     {
+      "field": "type",
+      "op": "equals",
+      "value": "Boots"
+     }
+    ],
+    "parent": "styles"
+   },
+   {
+    "handle": "formal",
+    "title": "Formal",
+    "description": "Formal shoes for men, women and kids.",
+    "image": "https://images.unsplash.com/photo-1614252235316-8c857d38b5f4?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": false,
+    "rules": [
+     {
+      "field": "type",
+      "op": "equals",
+      "value": "Formal shoes"
+     }
+    ],
+    "parent": "styles"
+   },
+   {
+    "handle": "heels",
+    "title": "Heels",
+    "description": "Heels shoes for men, women and kids.",
+    "image": "https://images.unsplash.com/photo-1515347619252-60a4bf4fff4f?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": false,
+    "rules": [
+     {
+      "field": "type",
+      "op": "equals",
+      "value": "Heels"
+     }
+    ],
+    "parent": "styles"
+   },
+   {
+    "handle": "sandals",
+    "title": "Sandals",
+    "description": "Sandals shoes for men, women and kids.",
+    "image": "https://images.unsplash.com/photo-1562273138-f46be4ebdf33?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": false,
+    "rules": [
+     {
+      "field": "type",
+      "op": "equals",
+      "value": "Sandals"
+     }
+    ],
+    "parent": "styles"
+   },
+   {
+    "handle": "stride-run",
+    "title": "Stride Run",
+    "description": "Performance running and training.",
+    "image": "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "vendor",
+      "op": "equals",
+      "value": "Stride Run"
+     }
+    ],
+    "parent": "labels"
+   },
+   {
+    "handle": "stride-court",
+    "title": "Stride Court",
+    "description": "Court classics for every day.",
+    "image": "https://images.unsplash.com/photo-1587563871167-1ee9c731aefb?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "vendor",
+      "op": "equals",
+      "value": "Stride Court"
+     }
+    ],
+    "parent": "labels"
+   },
+   {
+    "handle": "halden-co",
+    "title": "Halden & Co.",
+    "description": "Goodyear-welted leather shoes and boots.",
+    "image": "https://images.unsplash.com/photo-1614252235316-8c857d38b5f4?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "vendor",
+      "op": "equals",
+      "value": "Halden & Co."
+     }
+    ],
+    "parent": "labels"
+   },
+   {
+    "handle": "mira",
+    "title": "Mira",
+    "description": "Heels and sandals for long days.",
+    "image": "https://images.unsplash.com/photo-1515347619252-60a4bf4fff4f?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "vendor",
+      "op": "equals",
+      "value": "Mira"
+     }
+    ],
+    "parent": "labels"
+   },
+   {
+    "handle": "stride-kids",
+    "title": "Stride Kids",
+    "description": "Shoes with room to grow.",
+    "image": "https://images.unsplash.com/photo-1596870230751-ebdfce98ec42?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "vendor",
+      "op": "equals",
+      "value": "Stride Kids"
+     }
+    ],
+    "parent": "labels"
+   }
+  ],
+  "sliders": [
+   {
+    "name": "Stride hero",
+    "data": {
+     "kind": "slider",
+     "layout": {
+      "height": "screen",
+      "width": "full",
+      "radius": 0
+     },
+     "motion": {
+      "effect": "fade",
+      "speed": 900,
+      "autoplay": true,
+      "delay": 6000,
+      "pause_hover": true,
+      "looped": true,
+      "ken_burns": true
+     },
+     "nav": {
+      "arrows": "minimal",
+      "arrows_pos": "inside",
+      "dots": "lines",
+      "progress": true,
+      "keyboard": true,
+      "drag": true
+     },
+     "style": {
+      "tone": "light",
+      "accent": "#ffffff",
+      "font": "inherit",
+      "size": "xl",
+      "overlay": 40,
+      "overlay_color": "#000000",
+      "overlay_kind": "bottom",
+      "position": "bottom-left",
+      "align": "left",
+      "content_width": 760
+     },
+     "slides": [
+      {
+       "id": "s1",
+       "image": "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=2400&h=1400&q=80&auto=format&fit=crop&crop=entropy",
+       "alt": "Three runners against a blue night sky",
+       "eyebrow": "Glide 2",
+       "heading": "Run the night",
+       "text": "More foam, a rocker that rolls you forward, and 500 km of testing behind every pair.",
+       "button": "Shop running",
+       "url": "/shop/collections/running/",
+       "button2": "Glide 2",
+       "url2": "/shop/products/glide-2-mens/"
+      },
+      {
+       "id": "s2",
+       "image": "https://images.unsplash.com/photo-1617114919297-3c8ddb01f599?w=2400&h=1400&q=80&auto=format&fit=crop&crop=entropy",
+       "alt": "A man in a tan jacket and jeans",
+       "eyebrow": "Stride Court",
+       "heading": "Court classics, every day",
+       "text": "Full-grain leather on a stitched cupsole. Resoleable.",
+       "button": "Shop sneakers",
+       "url": "/shop/collections/lifestyle/"
+      },
+      {
+       "id": "s3",
+       "image": "https://images.unsplash.com/photo-1554062614-6da4fa67725a?w=2400&h=1400&q=80&auto=format&fit=crop&crop=entropy",
+       "alt": "Black stilettos by the sea",
+       "eyebrow": "Mira",
+       "heading": "Heels you can stay in",
+       "text": "Memory foam under the ball of the foot, for whole days and long nights.",
+       "button": "Shop heels",
+       "url": "/shop/collections/heels/"
+      }
+     ]
+    }
+   }
+  ],
+  "mega_menus": [
+   {
+    "name": "Stride departments",
+    "primary": true,
+    "data": {
+     "items": [
+      {
+       "id": "new",
+       "label": "New & featured",
+       "url": "/shop/?sort=newest",
+       "kind": "link"
+      },
+      {
+       "id": "mens",
+       "label": "Men",
+       "url": "/shop/collections/mens/",
+       "kind": "mega",
+       "panel": {
+        "columns": 5,
+        "blocks": [
+         {
+          "id": "shoes",
+          "kind": "links",
+          "title": "Shoes",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Running",
+            "url": "/shop/collections/running/",
+            "image": "https://images.unsplash.com/photo-1491553895911-0055eca6402d?w=900&q=80&auto=format&fit=crop",
+            "desc": "Road and tempo"
+           },
+           {
+            "label": "Lifestyle",
+            "url": "/shop/collections/lifestyle/",
+            "image": "https://images.unsplash.com/photo-1587563871167-1ee9c731aefb?w=900&q=80&auto=format&fit=crop",
+            "desc": "Court classics"
+           },
+           {
+            "label": "Basketball",
+            "url": "/shop/collections/basketball/",
+            "image": "https://images.unsplash.com/photo-1631984564919-1f6b2313a71c?w=900&q=80&auto=format&fit=crop",
+            "desc": "Grip and lockdown"
+           },
+           {
+            "label": "Boots",
+            "url": "/shop/collections/boots/",
+            "image": "https://images.unsplash.com/photo-1608256246200-53e635b5b65f?w=900&q=80&auto=format&fit=crop",
+            "desc": "Welted leather"
+           },
+           {
+            "label": "Formal",
+            "url": "/shop/collections/formal/",
+            "image": "https://images.unsplash.com/photo-1614252235316-8c857d38b5f4?w=900&q=80&auto=format&fit=crop",
+            "desc": "Derbies and monks"
+           }
+          ]
+         },
+         {
+          "id": "more",
+          "kind": "links",
+          "title": "Clothing and gear",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Hoodies and tees",
+            "url": "/shop/collections/men-clothing/",
+            "image": "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=900&q=80&auto=format&fit=crop",
+            "desc": "Organic cotton"
+           },
+           {
+            "label": "Bags and caps",
+            "url": "/shop/collections/men-accessories/",
+            "image": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=900&q=80&auto=format&fit=crop",
+            "desc": "Packs for commutes"
+           },
+           {
+            "label": "Socks",
+            "url": "/shop/products/crew-socks/",
+            "image": "https://images.unsplash.com/photo-1586350977771-b3b0abd50c82?w=900&q=80&auto=format&fit=crop",
+            "desc": "Cushioned, 3 pairs"
+           }
+          ]
+         },
+         {
+          "id": "help",
+          "kind": "links",
+          "title": "Help",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Size guide",
+            "url": "/size-guide/",
+            "image": "",
+            "desc": ""
+           },
+           {
+            "label": "Returns",
+            "url": "/returns/",
+            "image": "",
+            "desc": ""
+           },
+           {
+            "label": "Find a store",
+            "url": "/stores/",
+            "image": "",
+            "desc": ""
+           }
+          ]
+         },
+         {
+          "id": "stage",
+          "kind": "image",
+          "span": 2,
+          "image": "https://images.unsplash.com/photo-1617114919297-3c8ddb01f599?w=900&q=80&auto=format&fit=crop",
+          "alt": "",
+          "title": "Men",
+          "caption": "Shoes, clothing and gear",
+          "url": "/shop/collections/mens/"
+         }
+        ],
+        "footer_text": "Free delivery over $75",
+        "footer_label": "Shop men",
+        "footer_url": "/shop/collections/mens/"
+       }
+      },
+      {
+       "id": "womens",
+       "label": "Women",
+       "url": "/shop/collections/womens/",
+       "kind": "mega",
+       "panel": {
+        "columns": 5,
+        "blocks": [
+         {
+          "id": "shoes",
+          "kind": "links",
+          "title": "Shoes",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Running",
+            "url": "/shop/collections/running/",
+            "image": "https://images.unsplash.com/photo-1562183241-b937e95585b6?w=900&q=80&auto=format&fit=crop",
+            "desc": "Women-specific lasts"
+           },
+           {
+            "label": "Sneakers",
+            "url": "/shop/collections/lifestyle/",
+            "image": "https://images.unsplash.com/photo-1622760807800-66cf1466fc08?w=900&q=80&auto=format&fit=crop",
+            "desc": "Leather and linen"
+           },
+           {
+            "label": "Heels",
+            "url": "/shop/collections/heels/",
+            "image": "https://images.unsplash.com/photo-1515347619252-60a4bf4fff4f?w=900&q=80&auto=format&fit=crop",
+            "desc": "Memory foam footbeds"
+           },
+           {
+            "label": "Sandals",
+            "url": "/shop/collections/sandals/",
+            "image": "https://images.unsplash.com/photo-1562273138-f46be4ebdf33?w=900&q=80&auto=format&fit=crop",
+            "desc": "Cork and leather"
+           },
+           {
+            "label": "Boots",
+            "url": "/shop/collections/boots/",
+            "image": "https://images.unsplash.com/photo-1605733160314-4fc7dac4bb16?w=900&q=80&auto=format&fit=crop",
+            "desc": "Ankle and chelsea"
+           }
+          ]
+         },
+         {
+          "id": "more",
+          "kind": "links",
+          "title": "Clothing and gear",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Clothing",
+            "url": "/shop/collections/women-clothing/",
+            "image": "https://images.unsplash.com/photo-1591195853828-11db59a44f6b?w=900&q=80&auto=format&fit=crop",
+            "desc": "Denim and jersey"
+           },
+           {
+            "label": "Bags",
+            "url": "/shop/collections/women-accessories/",
+            "image": "https://images.unsplash.com/photo-1612902456551-333ac5afa26e?w=900&q=80&auto=format&fit=crop",
+            "desc": "Leather and canvas"
+           }
+          ]
+         },
+         {
+          "id": "fit",
+          "kind": "cta",
+          "span": 1,
+          "tone": "tinted",
+          "title": "Fit finder",
+          "heading": "Between sizes?",
+          "text": "Measure your foot and every product page tells you your size.",
+          "button": "Size guide",
+          "url": "/size-guide/"
+         },
+         {
+          "id": "stage",
+          "kind": "image",
+          "span": 2,
+          "image": "https://images.unsplash.com/photo-1598554747436-c9293d6a588f?w=900&q=80&auto=format&fit=crop",
+          "alt": "",
+          "title": "Women",
+          "caption": "Runners, heels and boots",
+          "url": "/shop/collections/womens/"
+         }
+        ]
+       }
+      },
+      {
+       "id": "childrens",
+       "label": "Kids",
+       "url": "/shop/collections/childrens/",
+       "kind": "mega",
+       "panel": {
+        "columns": 4,
+        "blocks": [
+         {
+          "id": "ages",
+          "kind": "links",
+          "title": "",
+          "list_style": "photos",
+          "span": 4,
+          "links": [
+           {
+            "label": "Kids' shoes",
+            "url": "/shop/collections/kids-shoes/",
+            "image": "https://images.unsplash.com/photo-1596870230751-ebdfce98ec42?w=900&q=80&auto=format&fit=crop",
+            "desc": "Room to grow"
+           },
+           {
+            "label": "Kids' clothing",
+            "url": "/shop/collections/kids-clothing/",
+            "image": "https://images.unsplash.com/photo-1471286174890-9c112ffca5b4?w=900&q=80&auto=format&fit=crop",
+            "desc": "Playground-proof"
+           },
+           {
+            "label": "Rain boots",
+            "url": "/shop/products/puddle-boot/",
+            "image": "https://images.unsplash.com/photo-1503919545889-aef636e10ad4?w=900&q=80&auto=format&fit=crop",
+            "desc": "For puddles"
+           },
+           {
+            "label": "Back to school",
+            "url": "/shop/collections/childrens/",
+            "image": "https://images.unsplash.com/photo-1519457431-44ccd64a579b?w=900&q=80&auto=format&fit=crop",
+            "desc": "Non-marking soles"
+           }
+          ]
+         }
+        ],
+        "footer_text": "Free exchanges on kids’ sizes",
+        "footer_label": "Shop kids",
+        "footer_url": "/shop/collections/childrens/"
+       }
+      },
+      {
+       "id": "labels",
+       "label": "Labels",
+       "url": "/shop/collections/labels/",
+       "kind": "mega",
+       "panel": {
+        "columns": 4,
+        "blocks": [
+         {
+          "id": "labels",
+          "kind": "links",
+          "title": "",
+          "list_style": "photos",
+          "span": 4,
+          "links": [
+           {
+            "label": "Stride Run",
+            "url": "/shop/collections/stride-run/",
+            "image": "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=900&q=80&auto=format&fit=crop",
+            "desc": "Performance"
+           },
+           {
+            "label": "Stride Court",
+            "url": "/shop/collections/stride-court/",
+            "image": "https://images.unsplash.com/photo-1587563871167-1ee9c731aefb?w=900&q=80&auto=format&fit=crop",
+            "desc": "Everyday classics"
+           },
+           {
+            "label": "Halden & Co.",
+            "url": "/shop/collections/halden-co/",
+            "image": "https://images.unsplash.com/photo-1614252235316-8c857d38b5f4?w=900&q=80&auto=format&fit=crop",
+            "desc": "Welted leather"
+           },
+           {
+            "label": "Mira",
+            "url": "/shop/collections/mira/",
+            "image": "https://images.unsplash.com/photo-1515347619252-60a4bf4fff4f?w=900&q=80&auto=format&fit=crop",
+            "desc": "Heels and sandals"
+           }
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "id": "sale",
+       "label": "Sale",
+       "url": "/shop/?sort=price_asc",
+       "kind": "link",
+       "badge": "Up to 20%",
+       "badge_tone": "hot"
+      }
+     ],
+     "settings": {
+      "look": "showroom",
+      "trigger": "hover",
+      "delay": 90,
+      "animation": "fade",
+      "width": "container",
+      "align_to": "header",
+      "mobile": "accordion",
+      "colors": "theme",
+      "radius": 14,
+      "shadow": "soft",
+      "top_hover": "underline",
+      "indicator": false,
+      "overlay": true,
+      "max_width": 1400
+     }
+    }
+   }
+  ],
+  "menus": [
+   {
+    "name": "Footer: help",
+    "slug": "footer-help",
+    "items": [
+     {
+      "label": "Order status",
+      "url": "/shop/dashboard/"
+     },
+     {
+      "label": "Shipping and delivery",
+      "url": "/help/"
+     },
+     {
+      "label": "Returns",
+      "url": "/returns/"
+     },
+     {
+      "label": "Size guide",
+      "url": "/size-guide/"
+     },
+     {
+      "label": "Contact us",
+      "url": "/help/"
+     }
+    ]
+   },
+   {
+    "name": "Footer: company",
+    "slug": "footer-company",
+    "items": [
+     {
+      "label": "About Stride",
+      "url": "/about/"
+     },
+     {
+      "label": "Run club",
+      "url": "/journal/"
+     },
+     {
+      "label": "Find a store",
+      "url": "/stores/"
+     },
+     {
+      "label": "Careers",
+      "url": "/about/"
+     }
+    ]
+   },
+   {
+    "name": "Footer: shop",
+    "slug": "footer-more",
+    "items": [
+     {
+      "label": "Men",
+      "url": "/shop/collections/mens/"
+     },
+     {
+      "label": "Women",
+      "url": "/shop/collections/womens/"
+     },
+     {
+      "label": "Kids",
+      "url": "/shop/collections/childrens/"
+     },
+     {
+      "label": "Running",
+      "url": "/shop/collections/running/"
+     },
+     {
+      "label": "Sale",
+      "url": "/shop/?sort=price_asc"
+     }
+    ]
+   }
+  ]
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1765100000000,
+    "version": "5.0.0"
+   },
+   "data": {
+    "tags": [
+     {
+      "id": "t1",
+      "name": "Guides",
+      "slug": "guides"
+     },
+     {
+      "id": "t2",
+      "name": "Care",
+      "slug": "care"
+     }
+    ],
+    "posts": [
+     {
+      "id": "p1",
+      "title": "About Stride",
+      "slug": "about",
+      "type": "page",
+      "status": "published",
+      "html": "<p>Stride started as a run club that couldn’t find a shoe it liked. Now we make four labels: Stride Run for the track, Stride Court for every day, Halden & Co. for welted leather, and Mira for heels.</p>",
+      "custom_excerpt": "From a run club to four labels.",
+      "custom_template": "",
+      "feature_image": "https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=2000&q=80&auto=format&fit=crop",
+      "published_at": "2026-11-01T09:00:00.000Z"
+     },
+     {
+      "id": "p2",
+      "title": "Find a store",
+      "slug": "stores",
+      "type": "page",
+      "status": "published",
+      "html": "<p>Try them on, get your feet measured, join a run.</p><h2>San Francisco</h2><p>210 Valencia Street. Run club Tuesdays at 7 a.m.</p><h2>Brooklyn</h2><p>55 Bedford Avenue. Run club Saturdays at 8 a.m.</p>",
+      "custom_excerpt": "",
+      "custom_template": "",
+      "feature_image": "",
+      "published_at": "2026-11-01T09:00:00.000Z"
+     },
+     {
+      "id": "p3",
+      "title": "Size guide",
+      "slug": "size-guide",
+      "type": "page",
+      "status": "published",
+      "html": "<p>Measure your foot from heel to longest toe, standing, in the evening when feet are largest. On any product page, “Find my size” does the sum for you.</p><h3>Men</h3><table><thead><tr><th>EU</th><th>US</th><th>UK</th><th>Foot (cm)</th></tr></thead><tbody><tr><td>40</td><td>7</td><td>6</td><td>25.2</td></tr><tr><td>41</td><td>8</td><td>7</td><td>25.8</td></tr><tr><td>42</td><td>9</td><td>8</td><td>26.5</td></tr><tr><td>43</td><td>10</td><td>9</td><td>27.2</td></tr><tr><td>44</td><td>11</td><td>10</td><td>27.8</td></tr><tr><td>45</td><td>12</td><td>11</td><td>28.5</td></tr><tr><td>46</td><td>13</td><td>12</td><td>29.2</td></tr></tbody></table><h3>Women</h3><table><thead><tr><th>EU</th><th>US</th><th>UK</th><th>Foot (cm)</th></tr></thead><tbody><tr><td>36</td><td>5</td><td>2</td><td>22.5</td></tr><tr><td>37</td><td>6</td><td>3</td><td>23.2</td></tr><tr><td>38</td><td>7</td><td>4</td><td>23.8</td></tr><tr><td>39</td><td>8</td><td>5</td><td>24.5</td></tr><tr><td>40</td><td>9</td><td>6</td><td>25.2</td></tr><tr><td>41</td><td>10</td><td>7</td><td>25.8</td></tr></tbody></table><h3>Kids</h3><table><thead><tr><th>EU</th><th>Foot (cm)</th></tr></thead><tbody><tr><td>28</td><td>17.2</td></tr><tr><td>30</td><td>18.5</td></tr><tr><td>32</td><td>19.8</td></tr><tr><td>34</td><td>21.2</td></tr><tr><td>35</td><td>21.8</td></tr></tbody></table>",
+      "custom_excerpt": "Find your size in EU, US and UK.",
+      "custom_template": "",
+      "feature_image": "",
+      "published_at": "2026-11-01T09:00:00.000Z"
+     },
+     {
+      "id": "p4",
+      "title": "Returns",
+      "slug": "returns",
+      "type": "page",
+      "status": "published",
+      "html": "<p>Wear them indoors for 30 days. If they’re not right, send them back free, or exchange the size.</p>",
+      "custom_excerpt": "",
+      "custom_template": "",
+      "feature_image": "",
+      "published_at": "2026-11-01T09:00:00.000Z"
+     },
+     {
+      "id": "p5",
+      "title": "Help",
+      "slug": "help",
+      "type": "page",
+      "status": "published",
+      "html": "<p>Orders leave within one working day. Free delivery over $75; express next day for $12.</p><p>Questions? help@stride.example or +1 (415) 555 0164.</p>",
+      "custom_excerpt": "",
+      "custom_template": "",
+      "feature_image": "",
+      "published_at": "2026-11-01T09:00:00.000Z"
+     },
+     {
+      "id": "p6",
+      "title": "Run club journal",
+      "slug": "journal",
+      "type": "page",
+      "status": "published",
+      "html": "<p>Training notes, gear guides and stories from our runs.</p>",
+      "custom_excerpt": "Training notes, gear guides and stories from our runs.",
+      "custom_template": "page-journal",
+      "feature_image": "",
+      "published_at": "2026-11-01T09:00:00.000Z"
+     },
+     {
+      "id": "j1",
+      "title": "How to choose your first running shoe",
+      "slug": "how-to-choose-a-running-shoe",
+      "type": "post",
+      "status": "published",
+      "html": "<p>Start with fit, not features: a thumb’s width in front of your longest toe, a heel that doesn’t slip.</p>",
+      "custom_excerpt": "Cushioning, drop and fit, in plain words.",
+      "feature_image": "https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=1800&q=80&auto=format&fit=crop",
+      "published_at": "2026-11-26T08:00:00.000Z"
+     },
+     {
+      "id": "j2",
+      "title": "What heel-to-toe drop means",
+      "slug": "what-is-heel-to-toe-drop",
+      "type": "post",
+      "status": "published",
+      "html": "<p>Drop is how much higher the heel sits than the toe. Higher drops suit heel strikers; lower drops suit runners who land midfoot.</p>",
+      "custom_excerpt": "The number on every product page, explained.",
+      "feature_image": "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=1800&q=80&auto=format&fit=crop",
+      "published_at": "2026-11-18T08:00:00.000Z"
+     },
+     {
+      "id": "j3",
+      "title": "Making leather shoes last ten years",
+      "slug": "caring-for-leather-shoes",
+      "type": "post",
+      "status": "published",
+      "html": "<p>Rotate two pairs so each dries out, keep cedar trees in them, and resole before the welt wears.</p>",
+      "custom_excerpt": "Cedar trees, two pairs, and a good resole.",
+      "feature_image": "https://images.unsplash.com/photo-1614252235316-8c857d38b5f4?w=1800&q=80&auto=format&fit=crop",
+      "published_at": "2026-11-09T08:00:00.000Z"
+     }
+    ],
+    "posts_tags": [
+     {
+      "post_id": "j1",
+      "tag_id": "t1",
+      "sort_order": 0
+     },
+     {
+      "post_id": "j2",
+      "tag_id": "t1",
+      "sort_order": 0
+     },
+     {
+      "post_id": "j3",
+      "tag_id": "t2",
+      "sort_order": 0
+     }
+    ],
+    "users": [],
+    "posts_authors": [],
+    "posts_meta": [],
+    "settings": [
+     {
+      "key": "navigation",
+      "value": "[{\"label\": \"Men\", \"url\": \"/shop/collections/mens/\"}, {\"label\": \"Women\", \"url\": \"/shop/collections/womens/\"}, {\"label\": \"Kids\", \"url\": \"/shop/collections/childrens/\"}, {\"label\": \"Running\", \"url\": \"/shop/collections/running/\"}]"
+     },
+     {
+      "key": "secondary_navigation",
+      "value": "[{\"label\": \"Returns\", \"url\": \"/returns/\"}, {\"label\": \"Size guide\", \"url\": \"/size-guide/\"}, {\"label\": \"Help\", \"url\": \"/help/\"}]"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{{!< default}}
+<main id="main" class="dt-journal">
+  <div class="dt-wrap">
+    {{#tag}}
+    <nav class="dt-crumbs" aria-label="Breadcrumb"><ol><li><a href="{{@site.url}}">Home</a></li><li><span aria-current="page">{{name}}</span></li></ol></nav>
+    <header class="dt-cat__head">
+      <div><h1 class="dt-h1">{{name}}</h1>{{#if description}}<p class="dt-cat__intro">{{description}}</p>{{/if}}</div>
+      <p class="dt-cat__count">{{plural ../pagination.total empty="No stories" singular="% story" plural="% stories"}}</p>
+    </header>
+    {{/tag}}
+    <div class="dt-ideas__grid dt-ideas__grid--list">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+    {{pagination}}
+  </div>
+</main>

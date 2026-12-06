@@ -1,0 +1,17 @@
+{{!-- "Shop by department": large cards, four to a row, the last row
+     centred. Uses `depts` from the {{#get}} around it. --}}
+<section class="kt-sec kt-depts" aria-labelledby="kt-depts-h">
+  <div class="kt-wrap">
+    <header class="kt-sec__head kt-sec__head--center"><h2 class="kt-h2" id="kt-depts-h">Shop by department</h2></header>
+    <ul class="kt-depts__grid">
+      {{#foreach depts}}
+      <li class="kt-dept">
+        <a href="{{url}}">
+          <span class="kt-dept__pic">{{#if feature_image}}<img src="{{feature_image}}" alt="" loading="lazy">{{/if}}</span>
+          <span class="kt-dept__label"><span class="kt-dept__name">{{title}}</span><span class="kt-dept__count">{{#if children_count}}{{plural children_count empty="" singular="% collection" plural="% collections"}}{{else}}{{plural product_count empty="" singular="% piece" plural="% pieces"}}{{/if}}</span></span>
+        </a>
+      </li>
+      {{/foreach}}
+    </ul>
+  </div>
+</section>

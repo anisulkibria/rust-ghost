@@ -1,0 +1,14 @@
+{{!< default}}
+<main id="main" class="kt-journal">
+  <div class="kt-wrap">
+    {{#tag}}
+    <nav class="kt-crumbs" aria-label="Breadcrumb"><ol><li><a href="{{@site.url}}">Home</a></li><li><span aria-current="page">{{name}}</span></li></ol></nav>
+    <header class="kt-listing__head">
+      <div><h1 class="kt-h1">{{name}}</h1>{{#if description}}<p class="kt-listing__intro">{{description}}</p>{{/if}}</div>
+      <p class="kt-count">{{plural ../pagination.total empty="No stories" singular="% story" plural="% stories"}}</p>
+    </header>
+    {{/tag}}
+    <div class="kt-stories__grid kt-stories__grid--list">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+    {{pagination}}
+  </div>
+</main>

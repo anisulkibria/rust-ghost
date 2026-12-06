@@ -1,0 +1,34 @@
+{{!< default}}
+{{!-- A collection. A department (one with collections under it: Men,
+     Women, Kids) opens with a banner and its collections as large tiles,
+     then everything in it; any other collection is a listing. See
+     partials/listing.hbs. Data: shop, collection (with `parent`), children,
+     siblings, collections, products, query, sort, sorts, total,
+     pagination. --}}
+<main id="main" class="st-cat{{#if children}} st-cat--dept{{/if}}" data-st-catalogue>
+{{#if children}}
+  <section class="st-banner{{#unless collection.feature_image}} st-banner--plain{{/unless}}" aria-labelledby="st-cat-h">
+    {{#if collection.feature_image}}<img class="st-banner__img" src="{{collection.feature_image}}" alt="" fetchpriority="high">{{/if}}
+    <div class="st-wrap st-banner__in">
+      <nav class="st-crumbs st-crumbs--light" aria-label="Breadcrumb"><ol><li><a href="{{@site.url}}">Home</a></li><li><span aria-current="page">{{collection.title}}</span></li></ol></nav>
+      <h1 class="st-banner__h" id="st-cat-h">{{collection.title}}</h1>
+      {{#if collection.description}}<p class="st-banner__p">{{collection.description}}</p>{{/if}}
+      <ul class="st-banner__subs">{{#foreach children}}<li><a class="st-btn st-btn--light" href="{{url}}">{{title}}</a></li>{{/foreach}}</ul>
+    </div>
+  </section>
+  <section class="st-sec st-subs" aria-label="{{collection.title}} by category">
+    <div class="st-wrap">
+      <ul class="st-subs__grid">
+        {{#foreach children}}
+        <li class="st-sub"><a href="{{url}}">
+          <span class="st-sub__pic">{{#if feature_image}}<img src="{{feature_image}}" alt="" loading="lazy">{{/if}}</span>
+          <span class="st-sub__text"><span class="st-sub__name">{{title}}</span><span class="st-sub__count">{{plural product_count empty="Coming soon" singular="% product" plural="% products"}}</span></span>
+        </a></li>
+        {{/foreach}}
+      </ul>
+    </div>
+  </section>
+{{/if}}
+{{> "listing"}}
+</main>
+<script src="{{shop.script_url}}" defer></script>

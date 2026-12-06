@@ -1,0 +1,21 @@
+{{!< default}}
+{{!-- Every collection as a tile, in the admin's order. Data: shop,
+     collections (each with `feature_image`, `product_count`). --}}
+<main id="main" class="st-cat">
+  <div class="st-wrap">
+    <nav class="st-crumbs" aria-label="Breadcrumb"><ol><li><a href="{{@site.url}}">Home</a></li><li><span aria-current="page">Collections</span></li></ol></nav>
+    <header class="st-sec__head"><h1 class="st-h1">Collections</h1>{{#if shop.url}}<a class="st-more" href="{{shop.url}}">Shop everything</a>{{/if}}</header>
+    {{#if collections}}
+    <ul class="st-subs__grid st-subs__grid--all">
+      {{#foreach collections}}
+      <li class="st-sub"><a href="{{url}}">
+        <span class="st-sub__pic">{{#if feature_image}}<img src="{{feature_image}}" alt="" loading="lazy">{{/if}}</span>
+        <span class="st-sub__text"><span class="st-sub__name">{{title}}</span><span class="st-sub__count">{{plural product_count empty="Coming soon" singular="% product" plural="% products"}}</span></span>
+      </a></li>
+      {{/foreach}}
+    </ul>
+    {{else}}
+    <div class="st-empty"><h2 class="st-h2">No collections yet</h2><p>Group your products in Tools → E-commerce → Collections.</p></div>
+    {{/if}}
+  </div>
+</main>

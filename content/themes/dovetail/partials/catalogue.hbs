@@ -1,0 +1,144 @@
+{{!-- The category page, shared by a collection, the whole catalogue and
+     search. Data: shop, products, collections (each with `current`),
+     collection (on a collection), query, sort, sorts, total, pagination.
+
+     Filters are built in the browser from the pieces on the page (type,
+     material, colour, seats, price, stock) and narrow them at once; "Show
+     more" fetches the next page into the grid, and the filters then cover
+     it too. Sort and search are the store's own. --}}
+<main id="main" class="dt-cat" data-dt-catalogue>
+  <div class="dt-wrap">
+    <nav class="dt-crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="{{@site.url}}">Home</a></li>
+        {{#if collection}}
+        {{#if shop.collections_url}}<li><a href="{{shop.collections_url}}">Rooms</a></li>{{/if}}
+        <li><span aria-current="page">{{collection.title}}</span></li>
+        {{else if query}}
+        <li><a href="{{shop.url}}">Shop</a></li>
+        <li><span aria-current="page">Search</span></li>
+        {{else}}
+        <li><span aria-current="page">Shop</span></li>
+        {{/if}}
+      </ol>
+    </nav>
+
+    <header class="dt-cat__head">
+      <div>
+        <h1 class="dt-h1">{{#if collection}}{{collection.title}}{{else if query}}Results for “{{query}}”{{else}}All furniture{{/if}}</h1>
+        {{#if collection.description}}<p class="dt-cat__intro">{{collection.description}}</p>{{/if}}
+      </div>
+      <p class="dt-cat__count" aria-live="polite"><span data-dt-shown>{{length products}}</span> of {{plural total empty="0 pieces" singular="% piece" plural="% pieces"}}</p>
+    </header>
+
+    {{#if collections}}
+    <nav class="dt-chips" aria-label="Rooms and categories">
+      <ul>
+        {{#if shop.url}}<li><a class="dt-chip{{#unless collection}} is-on{{/unless}}" href="{{shop.url}}"{{#unless collection}} aria-current="page"{{/unless}}>Everything</a></li>{{/if}}
+        {{#foreach collections}}<li><a class="dt-chip{{#if current}} is-on{{/if}}" href="{{url}}"{{#if current}} aria-current="page"{{/if}}>{{title}}</a></li>{{/foreach}}
+      </ul>
+    </nav>
+    {{/if}}
+
+    <div class="dt-cat__layout">
+      <aside class="dt-filters" id="dt-filters" data-dt-filters aria-label="Filters" hidden>
+        <div class="dt-filters__head">
+          <h2>Filter</h2>
+          <button type="button" class="dt-link" data-dt-clear>Clear all</button>
+          <button type="button" class="dt-iconbtn dt-filters__close" data-dt-filters-close aria-label="Close filters"><svg class="dt-i" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <details class="dt-facet" open data-facet="price">
+          <summary>Price</summary>
+          <div class="dt-range" data-dt-range>
+            <div class="dt-range__track"><span class="dt-range__fill" data-dt-range-fill></span>
+              <input type="range" aria-label="Lowest price" data-dt-min>
+              <input type="range" aria-label="Highest price" data-dt-max>
+            </div>
+            <p class="dt-range__out"><output data-dt-min-out></output><span>to</span><output data-dt-max-out></output></p>
+          </div>
+        </details>
+        <details class="dt-facet" open data-facet="type"><summary>Type</summary><div class="dt-facet__opts" data-opts></div></details>
+        <details class="dt-facet" open data-facet="material"><summary>Material</summary><div class="dt-facet__opts" data-opts></div></details>
+        <details class="dt-facet" open data-facet="colors"><summary>Colour and finish</summary><div class="dt-facet__opts dt-facet__opts--swatch" data-opts></div></details>
+        <details class="dt-facet" data-facet="seats"><summary>Seats</summary><div class="dt-facet__opts" data-opts></div></details>
+        <details class="dt-facet" open data-facet="stock">
+          <summary>Availability</summary>
+          <div class="dt-facet__opts"><label class="dt-check"><input type="checkbox" data-dt-instock><span>In stock only</span></label></div>
+        </details>
+        <button type="button" class="dt-btn dt-btn--solid dt-filters__apply" data-dt-filters-close>Show <span data-dt-shown-btn>{{length products}}</span> pieces</button>
+      </aside>
+
+      <div class="dt-cat__main">
+        <form class="dt-toolbar" method="get" action="{{#if collection}}{{collection.url}}{{else}}{{shop.url}}{{/if}}" data-dt-toolbar>
+          {{#if query}}<input type="hidden" name="q" value="{{query}}">{{/if}}
+          <button type="button" class="dt-btn dt-btn--line dt-btn--sm dt-toolbar__filter" data-dt-filters-open aria-controls="dt-filters" hidden><svg class="dt-i" aria-hidden="true"><use href="#i-filter"/></svg>Filter<span class="dt-toolbar__n" data-dt-active-n hidden></span></button>
+          <ul class="dt-active" data-dt-active aria-label="Active filters"></ul>
+          <label class="dt-sort">
+            <span>Sort</span>
+            <select name="sort" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
+              {{#foreach sorts}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/foreach}}
+            </select>
+          </label>
+          <noscript><button type="submit" class="dt-btn dt-btn--line dt-btn--sm">Sort</button></noscript>
+          <div class="dt-density" role="group" aria-label="Pieces per row" hidden data-dt-density>
+            <button type="button" data-cols="2" aria-pressed="false" aria-label="Two per row"><i></i><i></i></button>
+            <button type="button" data-cols="3" aria-pressed="true" aria-label="Three per row"><i></i><i></i><i></i></button>
+            <button type="button" data-cols="4" aria-pressed="false" aria-label="Four per row"><i></i><i></i><i></i><i></i></button>
+          </div>
+        </form>
+
+        {{#if products}}
+        <div class="dt-grid dt-grid--cat" data-dt-grid>
+          {{#foreach products}}{{> "product-card" add=../shop.add_url}}{{/foreach}}
+        </div>
+        <div class="dt-nomatch" data-dt-nomatch hidden>
+          <p>Nothing on this page matches those filters.</p>
+          <button type="button" class="dt-btn dt-btn--line" data-dt-clear>Clear filters</button>
+        </div>
+
+        {{#match pagination.pages ">" 1}}
+        <nav class="dt-more-pages" aria-label="More pieces" data-dt-pager>
+          <p class="dt-more-pages__count">You have seen <span data-dt-shown>{{length products}}</span> of {{total}}</p>
+          <progress max="{{total}}" value="{{length products}}" data-dt-progress></progress>
+          {{#if pagination.next_url}}<a class="dt-btn dt-btn--line" href="{{pagination.next_url}}" data-dt-next>Show more pieces</a>{{/if}}
+          <p class="dt-more-pages__pages">
+            {{#if pagination.prev_url}}<a href="{{pagination.prev_url}}" rel="prev">Previous page</a>{{/if}}
+            <span>Page {{pagination.page}} of {{pagination.pages}}</span>
+          </p>
+        </nav>
+        {{/match}}
+        {{else}}
+        <div class="dt-empty">
+          {{#if query}}
+          <h2 class="dt-h2">Nothing found for “{{query}}”</h2>
+          <p>Try a room (bedroom, dining) or a piece (sofa, wardrobe), or browse every collection.</p>
+          {{else}}
+          <h2 class="dt-h2">No pieces here yet</h2>
+          <p>New pieces are on their way to this collection. Everything else is in the shop.</p>
+          {{/if}}
+          {{#if shop.collections_url}}<a class="dt-btn dt-btn--solid" href="{{shop.collections_url}}">Browse all rooms</a>{{/if}}
+        </div>
+        {{/if}}
+      </div>
+    </div>
+
+    {{#if collection.description}}
+    <section class="dt-know" aria-labelledby="dt-know-h">
+      <h2 class="dt-h3" id="dt-know-h">Good to know about {{collection.title}}</h2>
+      <details class="dt-acc" open>
+        <summary>About this collection</summary>
+        <div class="dt-acc__body"><p>{{collection.description}}</p></div>
+      </details>
+      {{#get "pages" filter="slug:buying-guide" limit="1" as |guide|}}
+      {{#foreach guide}}
+      <details class="dt-acc">
+        <summary>{{title}}</summary>
+        <div class="dt-acc__body gh-content">{{content}}</div>
+      </details>
+      {{/foreach}}
+      {{/get}}
+    </section>
+    {{/if}}
+  </div>
+</main>
+<script src="{{shop.script_url}}" defer></script>

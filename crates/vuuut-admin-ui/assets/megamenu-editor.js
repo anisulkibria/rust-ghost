@@ -336,7 +336,7 @@
           h('div', {class: 'mme-link-main'}, [
             labelIn, urlIn,
             h('div', {class: 'mme-link-acts'}, [
-              iconBtn(I.more, 'More: description, icon, badge, class', function () { openIdx = more ? -1 : i; render(); }, more ? 'is-on' : ''),
+              iconBtn(I.more, 'More: description, picture, icon, badge, class', function () { openIdx = more ? -1 : i; render(); }, more ? 'is-on' : ''),
               iconBtn(I.up, 'Move up', function () { if (i > 0) { list.splice(i - 1, 0, list.splice(i, 1)[0]); changed(false); render(); } }),
               iconBtn(I.down, 'Move down', function () { if (i < list.length - 1) { list.splice(i + 1, 0, list.splice(i, 1)[0]); changed(false); render(); } }),
               iconBtn(I.del, 'Remove', function () { list.splice(i, 1); openIdx = -1; changed(false); render(); }, 'danger')
@@ -346,6 +346,7 @@
         if (more) {
           r.appendChild(h('div', {class: 'mme-link-more'}, [
             opts.desc ? labelled('Description', textEl(l.desc, 'A short line under the label', function (v) { l.desc = v; changed(false); })) : null,
+            opts.picture ? imageField('Picture', l, 'image', 'Shown by the Photo tiles style, and on this panel’s image block while the link is pointed at.') : null,
             h('div', {class: 'mme-link-row'}, [
               labelled('Icon', iconPicker(l.icon, function (v) { l.icon = v; changed(false); })),
               labelled('Badge', textEl(l.badge, 'New', function (v) { l.badge = v; changed(false); })),
@@ -368,7 +369,7 @@
         wrap.appendChild(r);
       });
       var add = h('button', {type: 'button', class: 'btn small tonal mme-add'}, [icon(I.add), ' Add link']);
-      add.addEventListener('click', function () { list.push({label: 'New link', url: '/', desc: '', icon: '', children: []}); openIdx = -1; changed(false); render(); });
+      add.addEventListener('click', function () { list.push({label: 'New link', url: '/', desc: '', icon: '', image: '', children: []}); openIdx = -1; changed(false); render(); });
       wrap.appendChild(add);
     }
     render();
@@ -552,7 +553,7 @@
     if (k === 'links') {
       box.appendChild(labelled('Style', selectEl(b.list_style || 'list', meta.linkStyles, sv('list_style'))));
       if (!Array.isArray(b.links)) { b.links = []; }
-      box.appendChild(linksEditor(b.links, {desc: true}));
+      box.appendChild(linksEditor(b.links, {desc: true, picture: true}));
     } else if (k === 'posts') {
       box.appendChild(two(labelled('From tag', selectEl(b.tag || '', [['', 'All posts']].concat(meta.tags || []), sv('tag'))), labelled('Layout', selectEl(b.layout || 'cards', meta.postLayouts, sv('layout')))));
       box.appendChild(rangeEl('How many', b.limit || 3, 1, 12, 1, '', function (v) { b.limit = v; changed(false); }));
@@ -597,6 +598,8 @@
     var s = S();
     var custom = function () { return S().colors === 'custom'; };
     return [
+      section('Look'),
+      row(null, seg(s.look || 'classic', meta.looks || [], setS('look', true)), 'Classic is neutral and fits any theme. Showroom is made for stores and studios: display-face headings, roomy lists, and an image block that shows the picture of the link under the pointer.'),
       section('Colours'),
       row(null, seg(s.colors || 'theme', meta.colorModes || [], setS('colors', true)), 'From the theme: the panels take the background behind the menu, its text colour and your accent colour — in light and dark themes alike.'),
       row('Panel background', colourEl(s.bg || '#ffffff', setS('bg')), null, custom),

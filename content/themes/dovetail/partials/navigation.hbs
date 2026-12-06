@@ -1,0 +1,12 @@
+{{!-- Every menu that is not a mega menu: the primary menu (with sub-menus
+     from Tools → Navigations & Menus, as dropdowns), the secondary menu and
+     the footer's extra menus. --}}
+<ul class="nav{{#if isSecondary}} nav--secondary{{/if}}{{#if menu}} nav--{{menu}}{{/if}}">
+  {{#foreach navigation}}
+  {{#if lang_switcher}}
+  <li class="nav-language"><a href="{{url}}">{{label}}</a></li>
+  {{else}}
+  <li class="{{link_class for=url class=classes}}"><a href="{{url}}"{{#if current}} aria-current="page"{{/if}}{{#if has_children}} aria-haspopup="true"{{/if}}>{{label}}</a>{{#if has_children}}<ul class="nav-sub">{{#foreach children}}<li class="{{link_class for=url class=classes}}"><a href="{{url}}"{{#if current}} aria-current="page"{{/if}}>{{label}}</a>{{#if has_children}}<ul class="nav-sub">{{#foreach children}}<li class="{{link_class for=url class=classes}}"><a href="{{url}}"{{#if current}} aria-current="page"{{/if}}>{{label}}</a></li>{{/foreach}}</ul>{{/if}}</li>{{/foreach}}</ul>{{/if}}</li>
+  {{/if}}
+  {{/foreach}}
+</ul>

@@ -1,0 +1,94 @@
+{{!-- The product listing for a collection, the whole store and search.
+
+     A toolbar (title and count, Hide filters, pieces per row, sort) over a
+     filter sidebar and the grid. The sidebar lists the department's other
+     collections, then filters built in the browser from the products on
+     the page: a size grid, colours, labels (vendors), product type, price
+     and stock; they narrow the grid at once and cover what "Show more"
+     adds. On phones the sidebar is a sheet. The first featured product
+     spans two columns while nothing is filtered. --}}
+<div class="st-wrap st-listing" data-st-listing>
+  {{#unless children}}
+  <nav class="st-crumbs" aria-label="Breadcrumb">
+    <ol>
+      <li><a href="{{@site.url}}">Home</a></li>
+      {{#if collection}}
+      {{#if collection.parent}}<li><a href="{{collection.parent.url}}">{{collection.parent.title}}</a></li>{{/if}}
+      <li><span aria-current="page">{{collection.title}}</span></li>
+      {{else if query}}{{#if shop.url}}<li><a href="{{shop.url}}">Shop</a></li>{{/if}}<li><span aria-current="page">Search</span></li>
+      {{else}}<li><span aria-current="page">Shop</span></li>{{/if}}
+    </ol>
+  </nav>
+  {{/unless}}
+
+  <form class="st-toolbar" method="get" action="{{#if collection}}{{collection.url}}{{else}}{{shop.url}}{{/if}}" data-st-bar>
+    {{#if query}}<input type="hidden" name="q" value="{{query}}">{{/if}}
+    <h1 class="st-toolbar__h">{{#if children}}All {{collection.title}}{{else if collection}}{{collection.title}}{{else if query}}Results for “{{query}}”{{else}}Everything{{/if}} <span class="st-toolbar__n">(<span data-st-shown>{{length products}}</span>)</span></h1>
+    <button type="button" class="st-toolbar__btn" data-st-filters-toggle aria-controls="st-filters" aria-expanded="true" hidden><span data-st-filters-label>Hide filters</span><svg class="st-i" aria-hidden="true"><use href="#s-filter"/></svg></button>
+    <div class="st-density" role="group" aria-label="Products per row" data-st-density hidden>
+      <button type="button" data-cols="2" aria-pressed="false" aria-label="Two per row"><i></i><i></i></button>
+      <button type="button" data-cols="3" aria-pressed="true" aria-label="Three per row"><i></i><i></i><i></i></button>
+      <button type="button" data-cols="4" aria-pressed="false" aria-label="Four per row"><i></i><i></i><i></i><i></i></button>
+    </div>
+    <label class="st-sort">
+      <span>Sort by</span>
+      <select name="sort" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
+        {{#foreach sorts}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/foreach}}
+      </select>
+    </label>
+    <noscript><button type="submit" class="st-btn st-btn--line st-btn--sm">Sort</button></noscript>
+  </form>
+
+  <div class="st-listing__body">
+    <aside class="st-filters" id="st-filters" data-st-filters aria-label="Filters" hidden>
+      <div class="st-filters__head"><h2>Filters</h2><button type="button" class="st-icon" data-st-filters-close aria-label="Close filters"><svg class="st-i" aria-hidden="true"><use href="#s-close"/></svg></button></div>
+      {{#if collection.parent}}
+      <nav class="st-filters__cats" aria-label="More in {{collection.parent.title}}">
+        <a href="{{collection.parent.url}}">All {{collection.parent.title}}</a>
+        {{#foreach siblings}}<a href="{{url}}"{{#if current}} aria-current="page"{{/if}}>{{title}}</a>{{/foreach}}
+      </nav>
+      {{else if children}}
+      <nav class="st-filters__cats" aria-label="In {{collection.title}}">
+        {{#foreach children}}<a href="{{url}}">{{title}}</a>{{/foreach}}
+      </nav>
+      {{/if}}
+      <label class="st-switch"><span>In stock only</span><input type="checkbox" data-st-instock></label>
+      <details class="st-facet" open data-facet="sizes"><summary>Size<span class="st-facet__n" hidden></span></summary><div class="st-facet__opts st-facet__opts--sizes" data-opts></div></details>
+      <details class="st-facet" open data-facet="colors"><summary>Colour<span class="st-facet__n" hidden></span></summary><div class="st-facet__opts st-facet__opts--swatch" data-opts></div></details>
+      <details class="st-facet" data-facet="type"><summary>Category<span class="st-facet__n" hidden></span></summary><div class="st-facet__opts" data-opts></div></details>
+      <details class="st-facet" data-facet="label"><summary>Label<span class="st-facet__n" hidden></span></summary><div class="st-facet__opts" data-opts></div></details>
+      <details class="st-facet" open data-facet="price"><summary>Price<span class="st-facet__n" hidden></span></summary><div class="st-facet__opts" data-opts></div></details>
+      <div class="st-filters__foot">
+        <button type="button" class="st-btn st-btn--line" data-st-clear>Clear</button>
+        <button type="button" class="st-btn st-btn--ink" data-st-filters-close>Show <span data-st-shown>{{length products}}</span></button>
+      </div>
+    </aside>
+
+    <div class="st-listing__main">
+      <ul class="st-active" data-st-active aria-label="Active filters"></ul>
+      {{#if products}}
+      <div class="st-grid st-grid--list" data-st-grid>
+        {{#foreach products}}{{> "product-card" add=../shop.add_url}}{{/foreach}}
+      </div>
+      <div class="st-nomatch" data-st-nomatch hidden>
+        <p>Nothing on this page fits those filters.</p>
+        <button type="button" class="st-btn st-btn--line" data-st-clear>Clear filters</button>
+      </div>
+      {{#match pagination.pages ">" 1}}
+      <nav class="st-more-pages" aria-label="More products" data-st-pager>
+        <p>Showing <span data-st-shown>{{length products}}</span> of {{total}}</p>
+        <span class="st-progress" aria-hidden="true"><i data-st-progress style="--p:{{length products}};--t:{{total}}"></i></span>
+        {{#if pagination.next_url}}<a class="st-btn st-btn--line" href="{{pagination.next_url}}" data-st-next>Load more</a>{{/if}}
+        <p class="st-more-pages__pages">{{#if pagination.prev_url}}<a href="{{pagination.prev_url}}" rel="prev">Previous page</a>{{/if}} <span>Page {{pagination.page}} of {{pagination.pages}}</span></p>
+      </nav>
+      {{/match}}
+      {{else}}
+      <div class="st-empty">
+        {{#if query}}<h2 class="st-h2">No results for “{{query}}”</h2><p>Check the spelling, or try a style: running, boots, sandals.</p>
+        {{else}}<h2 class="st-h2">Nothing here yet</h2><p>New pairs are on their way.</p>{{/if}}
+        {{#if shop.url}}<a class="st-btn st-btn--ink" href="{{shop.url}}">Shop everything</a>{{/if}}
+      </div>
+      {{/if}}
+    </div>
+  </div>
+</div>

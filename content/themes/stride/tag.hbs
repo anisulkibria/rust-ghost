@@ -1,0 +1,14 @@
+{{!< default}}
+<main id="main" class="st-journal">
+  <div class="st-wrap">
+    {{#tag}}
+    <nav class="st-crumbs" aria-label="Breadcrumb"><ol><li><a href="{{@site.url}}">Home</a></li><li><span aria-current="page">{{name}}</span></li></ol></nav>
+    <header class="st-listing__head">
+      <div><h1 class="st-h1">{{name}}</h1>{{#if description}}<p class="st-listing__intro">{{description}}</p>{{/if}}</div>
+      <p class="st-count">{{plural ../pagination.total empty="No stories" singular="% story" plural="% stories"}}</p>
+    </header>
+    {{/tag}}
+    <div class="st-stories__grid st-stories__grid--list">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+    {{pagination}}
+  </div>
+</main>

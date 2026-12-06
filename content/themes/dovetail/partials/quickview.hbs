@@ -1,0 +1,25 @@
+{{!-- Quick view, filled by dovetail.js from the card that opened it. A
+     piece with one variant can go straight to the cart; anything with
+     choices links to its page. --}}
+<dialog class="dt-qv" data-dt-qv aria-labelledby="dt-qv-title">
+  <button type="button" class="dt-iconbtn dt-qv__close" data-dt-close aria-label="Close"><svg class="dt-i" aria-hidden="true"><use href="#i-close"/></svg></button>
+  <div class="dt-qv__media">
+    <img data-qv-img src="" alt="">
+    <div class="dt-qv__thumbs" data-qv-thumbs></div>
+  </div>
+  <div class="dt-qv__info">
+    <p class="dt-qv__model" data-qv-model></p>
+    <h2 class="dt-qv__title" id="dt-qv-title" data-qv-title></h2>
+    <p class="dt-qv__price"><strong data-qv-price></strong> <s data-qv-compare></s></p>
+    <p class="dt-qv__emi" data-qv-emi></p>
+    <p class="dt-qv__excerpt" data-qv-excerpt></p>
+    <p class="dt-qv__size" data-qv-size></p>
+    <form class="dt-qv__buy" method="post" data-qv-form>
+      <input type="hidden" name="variant_id" value="" data-qv-variant>
+      <input type="hidden" name="qty" value="1">
+      <input type="hidden" name="back" value="product">
+      <button type="submit" class="dt-btn dt-btn--solid">Add to cart</button>
+    </form>
+    <a class="dt-btn dt-btn--line" href="#" data-qv-link>See full details</a>
+  </div>
+</dialog>

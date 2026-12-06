@@ -1,0 +1,141 @@
+{
+    "name": "kantha",
+    "description": "A fashion and lifestyle store theme for Vuuut, stitched together like kantha embroidery. Departments with sub-collections, a full-screen hero slider, a photo mega menu, filter bars with type tabs, and product pages with size guides and the maker's thread.",
+    "demo": "https://vuuut.com/themes/kantha",
+    "version": "1.0.0",
+    "engines": {
+        "ghost": ">=5.0.0"
+    },
+    "license": "MIT",
+    "scripts": {
+        "zip": "mkdir -p dist && rm -f dist/$npm_package_name.zip && zip -rq dist/$npm_package_name.zip . -x 'dist/*' 'node_modules/*' '.*' '*/.*' '*.zip' && echo \"dist/$npm_package_name.zip\""
+    },
+    "author": {
+        "name": "Vuuut",
+        "email": "themes@vuuut.com",
+        "url": "https://vuuut.com"
+    },
+    "keywords": ["vuuut", "vuuut-theme", "ghost-theme", "shop", "ecommerce", "fashion", "lifestyle", "clothing"],
+    "config": {
+        "posts_per_page": 9,
+        "image_sizes": {
+            "s": { "width": 400 },
+            "m": { "width": 800 },
+            "l": { "width": 1200 },
+            "xl": { "width": 1800 },
+            "xxl": { "width": 2400 }
+        },
+        "card_assets": true,
+        "custom": {
+            "announcement": {
+                "type": "text",
+                "default": "Free delivery on orders over $80. Exchanges within 7 days.",
+                "description": "The line in the bar above the header. Empty hides it."
+            },
+            "contact_email": {
+                "type": "text",
+                "default": "hello@kantha.example",
+                "description": "Customer care email for the product page and footer."
+            },
+            "phone": {
+                "type": "text",
+                "default": "+1 (212) 555 0187",
+                "description": "Customer care number for the product page and footer."
+            },
+            "address": {
+                "type": "text",
+                "default": "Flagship store, 88 Orchard Street, New York",
+                "description": "Flagship address in the footer."
+            },
+            "stores_url": {
+                "type": "text",
+                "default": "/stores/",
+                "description": "Where 'Find in store' links go. Empty hides those links."
+            },
+            "hero_slider": {
+                "type": "text",
+                "default": "kantha-hero",
+                "group": "homepage",
+                "description": "Handle of the full-screen slider from Tools → Slider & Carousel."
+            },
+            "edit_one_title": {
+                "type": "text",
+                "default": "The wedding edit",
+                "group": "homepage",
+                "description": "First editorial banner: heading. Empty hides both banners."
+            },
+            "edit_one_text": {
+                "type": "text",
+                "default": "Silk, zari and hand embroidery for the whole week of celebrations.",
+                "group": "homepage",
+                "description": "First editorial banner: line under the heading."
+            },
+            "edit_one_image": {
+                "type": "image",
+                "group": "homepage",
+                "description": "First editorial banner: photograph."
+            },
+            "edit_one_url": {
+                "type": "text",
+                "default": "/shop/collections/women/",
+                "group": "homepage",
+                "description": "First editorial banner: link."
+            },
+            "edit_two_title": {
+                "type": "text",
+                "default": "The jewellery box",
+                "group": "homepage",
+                "description": "Second editorial banner: heading."
+            },
+            "edit_two_text": {
+                "type": "text",
+                "default": "Silver, brass and pearl, made in small workshops.",
+                "group": "homepage",
+                "description": "Second editorial banner: line under the heading."
+            },
+            "edit_two_image": {
+                "type": "image",
+                "group": "homepage",
+                "description": "Second editorial banner: photograph."
+            },
+            "edit_two_url": {
+                "type": "text",
+                "default": "/shop/collections/jewellery/",
+                "group": "homepage",
+                "description": "Second editorial banner: link."
+            },
+            "craft_heading": {
+                "type": "text",
+                "default": "Every piece carries its maker's thread",
+                "group": "homepage",
+                "description": "Heading of the craft band. Empty hides the band."
+            },
+            "craft_text": {
+                "type": "text",
+                "default": "Our embroidery is done by hand, stitch by stitch, by artisans paid fairly in their own villages. Each product page tells you whose hands it passed through.",
+                "group": "homepage",
+                "description": "Paragraph of the craft band."
+            },
+            "craft_image": {
+                "type": "image",
+                "group": "homepage",
+                "description": "Photograph for the craft band."
+            },
+            "footer_col1": {
+                "type": "text",
+                "default": "About us",
+                "description": "Heading over the footer-company menu (Tools → Navigations & Menus)."
+            },
+            "footer_col2": {
+                "type": "text",
+                "default": "Customer care",
+                "description": "Heading over the footer-help menu."
+            },
+            "footer_col3": {
+                "type": "text",
+                "default": "Shop",
+                "description": "Heading over the footer-more menu."
+            }
+        }
+    }
+}

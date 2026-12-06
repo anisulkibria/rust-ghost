@@ -1,0 +1,13 @@
+{{!< default}}
+<main id="main" class="kt-journal">
+  <div class="kt-wrap">
+    {{#author}}
+    <header class="kt-listing__head kt-author">
+      {{#if profile_image}}<img class="kt-author__img" src="{{img_url profile_image size="s"}}" alt="">{{/if}}
+      <div><h1 class="kt-h1">{{name}}</h1>{{#if bio}}<p class="kt-listing__intro">{{bio}}</p>{{/if}}</div>
+    </header>
+    {{/author}}
+    <div class="kt-stories__grid kt-stories__grid--list">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+    {{pagination}}
+  </div>
+</main>

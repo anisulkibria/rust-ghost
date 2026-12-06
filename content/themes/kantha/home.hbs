@@ -1,0 +1,105 @@
+{{!< default}}
+{{!-- The homepage, from the store and the tools. Top to bottom: the
+     full-screen slider (Tools → Slider & Carousel, `hero_slider`); the
+     departments (top-level collections); new arrivals with a tab per
+     department; two editorial banners (theme settings); the craft band;
+     what's trending (featured products); the journal. A block with nothing
+     to show is left out. --}}
+<main id="main" class="kt-home">
+
+  <section class="kt-hero" aria-label="Featured">{{slider @custom.hero_slider}}</section>
+
+  {{!-- Departments: collections with collections under them (Women, Men,
+       Kids…); on a store without departments, the top-level collections. --}}
+  {{#get "collections" filter="children_count:>0+product_count:>0" limit="8" as |depts|}}
+  {{#if depts}}
+  {{> "departments" depts=depts}}
+  {{else}}
+  {{#get "collections" filter="top_level:true+product_count:>0" limit="8" as |depts|}}{{#if depts}}{{> "departments" depts=depts}}{{/if}}{{/get}}
+  {{/if}}
+  {{/get}}
+
+  {{#get "products" order="newest" limit="16" as |fresh|}}
+  {{#if fresh}}
+  <section class="kt-sec kt-new" aria-labelledby="kt-new-h" data-kt-newtabs>
+    <div class="kt-wrap">
+      <header class="kt-sec__head kt-sec__head--center">
+        <h2 class="kt-h2" id="kt-new-h">New this week</h2>
+        {{#get "collections" filter="children_count:>0+product_count:>0" limit="6" as |tabs|}}
+        {{#if tabs}}
+        <div class="kt-tabs" role="tablist" aria-label="Departments">
+          <button type="button" role="tab" class="kt-tab" aria-selected="true" data-dept="">Everything</button>
+          {{#foreach tabs}}<button type="button" role="tab" class="kt-tab" aria-selected="false" tabindex="-1" data-dept="{{slug}}">{{title}}</button>{{/foreach}}
+        </div>
+        {{/if}}
+        {{/get}}
+      </header>
+      <div class="kt-grid kt-grid--home" data-kt-newgrid>
+        {{#foreach fresh}}{{> "product-card"}}{{/foreach}}
+      </div>
+      {{#if ../shop.url}}<p class="kt-sec__foot"><a class="kt-btn kt-btn--line" href="{{../shop.url}}?sort=newest">See everything new</a></p>{{/if}}
+    </div>
+  </section>
+  {{/if}}
+  {{/get}}
+
+  {{#if @custom.edit_one_title}}
+  <section class="kt-edits" aria-label="Edits">
+    <a class="kt-edit" href="{{@custom.edit_one_url}}">
+      {{#if @custom.edit_one_image}}<img src="{{img_url @custom.edit_one_image size="xl"}}" alt="" loading="lazy">{{/if}}
+      <span class="kt-edit__text"><span class="kt-edit__h">{{@custom.edit_one_title}}</span>{{#if @custom.edit_one_text}}<span class="kt-edit__p">{{@custom.edit_one_text}}</span>{{/if}}<span class="kt-edit__cta">Shop the edit</span></span>
+    </a>
+    {{#if @custom.edit_two_title}}
+    <a class="kt-edit" href="{{@custom.edit_two_url}}">
+      {{#if @custom.edit_two_image}}<img src="{{img_url @custom.edit_two_image size="xl"}}" alt="" loading="lazy">{{/if}}
+      <span class="kt-edit__text"><span class="kt-edit__h">{{@custom.edit_two_title}}</span>{{#if @custom.edit_two_text}}<span class="kt-edit__p">{{@custom.edit_two_text}}</span>{{/if}}<span class="kt-edit__cta">Shop the edit</span></span>
+    </a>
+    {{/if}}
+  </section>
+  {{/if}}
+
+  {{#if @custom.craft_heading}}
+  <section class="kt-craft" aria-labelledby="kt-craft-h" data-kt-craft>
+    <div class="kt-wrap kt-craft__in">
+      <div class="kt-craft__pic">{{#if @custom.craft_image}}<img src="{{img_url @custom.craft_image size="l"}}" alt="" loading="lazy">{{/if}}</div>
+      <div class="kt-craft__text">
+        <svg class="kt-craft__thread" viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 C 80 0, 160 60, 240 30 S 400 0, 480 30 S 560 55, 600 30" pathLength="1"/></svg>
+        <h2 class="kt-h2" id="kt-craft-h">{{@custom.craft_heading}}</h2>
+        {{#if @custom.craft_text}}<p>{{@custom.craft_text}}</p>{{/if}}
+        {{#get "pages" filter="slug:our-makers" limit="1" as |makers|}}{{#foreach makers}}<a class="kt-btn kt-btn--line kt-btn--light" href="{{url}}">Meet the makers</a>{{/foreach}}{{/get}}
+      </div>
+    </div>
+  </section>
+  {{/if}}
+
+  {{#get "products" filter="featured:true" limit="12" as |hot|}}
+  {{#if hot}}
+  <section class="kt-sec" aria-labelledby="kt-hot-h">
+    <div class="kt-wrap">
+      <header class="kt-sec__head">
+        <h2 class="kt-h2" id="kt-hot-h">Trending now</h2>
+        <div class="kt-rail__nav">
+          <button type="button" class="kt-icon kt-icon--ring" data-kt-rail-prev aria-label="Previous"><svg class="kt-i" aria-hidden="true"><use href="#k-left"/></svg></button>
+          <button type="button" class="kt-icon kt-icon--ring" data-kt-rail-next aria-label="Next"><svg class="kt-i" aria-hidden="true"><use href="#k-right"/></svg></button>
+        </div>
+      </header>
+      <div class="kt-rail" data-kt-rail tabindex="0" aria-label="Trending products">{{#foreach hot}}{{> "product-card"}}{{/foreach}}</div>
+    </div>
+  </section>
+  {{/if}}
+  {{/get}}
+
+  {{#get "posts" limit="3" include="tags" as |stories|}}
+  {{#if stories}}
+  <section class="kt-sec kt-stories" aria-labelledby="kt-stories-h">
+    <div class="kt-wrap">
+      <header class="kt-sec__head">
+        <h2 class="kt-h2" id="kt-stories-h">From the journal</h2>
+        {{#get "pages" filter="slug:journal" limit="1" as |journal|}}{{#foreach journal}}<a class="kt-more" href="{{url}}">Read the journal</a>{{/foreach}}{{/get}}
+      </header>
+      <div class="kt-stories__grid">{{#foreach stories}}{{> "post-card"}}{{/foreach}}</div>
+    </div>
+  </section>
+  {{/if}}
+  {{/get}}
+</main>

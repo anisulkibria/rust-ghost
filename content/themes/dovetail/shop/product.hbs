@@ -1,0 +1,253 @@
+{{!< default}}
+{{!-- One piece. Data: shop, product (card fields plus description,
+     options, variants, variant, variants_json, files, button_label,
+     available, max_quantity, added, schema), collection, related.
+
+     The buy form keeps the store's hooks (.vs-buy, .vs-opt, .vs-pill,
+     #vs-variant, #vs-add, #vs-stock, #vs-price-row, #vs-main-img,
+     .vs-thumb), so the store's script switches variant, price, stock and
+     photo. Sizes come from the product's tags (width:, depth:, height:,
+     seat:, weight:), in the unit set in the theme's settings; from them
+     dovetail.js draws the measured views and runs "Will it fit?". --}}
+<main id="main" class="dt-pdp" data-dt-product
+  data-handle="{{product.handle}}" data-title="{{product.title}}" data-url="{{product.url}}"
+  data-image="{{product.feature_image}}" data-price="{{lookup product "price"}}" data-compare="{{product.compare_at}}"
+  data-cents="{{product.price_cents}}" data-model="{{product.meta.model}}"
+  data-w="{{product.meta.width}}" data-d="{{product.meta.depth}}" data-h="{{product.meta.height}}" data-seat="{{product.meta.seat}}">
+  <div class="dt-wrap">
+    <nav class="dt-crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="{{@site.url}}">Home</a></li>
+        {{#if collection}}<li><a href="{{collection.url}}">{{collection.title}}</a></li>{{else if shop.url}}<li><a href="{{shop.url}}">Shop</a></li>{{/if}}
+        <li><span aria-current="page">{{product.title}}</span></li>
+      </ol>
+    </nav>
+
+    <div class="dt-pdp__top">
+      {{!-- The photos: thumbnails down the side, one large photo (the
+           store's #vs-main-img, so a thumbnail or a variant swaps it).
+           Under it, what a buyer checks next: the piece at a glance and
+           "Will it fit?". --}}
+      <div class="dt-pdp__left">
+        <section class="dt-gallery" aria-label="Photos of {{product.title}}">
+          {{#if product.images.[1]}}
+          <div class="dt-gallery__thumbs" role="group" aria-label="Choose a photo">
+            {{#foreach product.images}}<button type="button" class="vs-thumb dt-thumb{{#if @first}} on{{/if}}" data-src="{{this}}" aria-label="Photo {{@number}} of {{length ../product.images}}"><img src="{{this}}" alt="" loading="lazy"></button>{{/foreach}}
+          </div>
+          {{/if}}
+          <figure class="dt-gallery__main" data-dt-zoom>
+            {{#if product.feature_image}}
+            <img id="vs-main-img" src="{{#if product.variant.feature_image}}{{product.variant.feature_image}}{{else}}{{product.feature_image}}{{/if}}" alt="{{product.title}}" fetchpriority="high">
+            <button type="button" class="dt-iconbtn dt-iconbtn--float dt-gallery__expand" data-dt-lightbox aria-label="Open photos full screen"><svg class="dt-i" aria-hidden="true"><use href="#i-expand"/></svg></button>
+            {{else}}
+            <span class="dt-card__blank">{{product.product_type}}</span>
+            {{/if}}
+            {{#if product.save_percent}}<span class="dt-flag dt-flag--sale dt-gallery__flag">−{{product.save_percent}}%</span>{{/if}}
+          </figure>
+        </section>
+
+        {{#if product.meta.width}}
+        <section class="dt-glance" aria-label="{{product.title}} at a glance">
+          <dl class="dt-glance__list">
+            <div><dt>Size</dt><dd><span data-dt-len-plain>{{product.meta.width}} × {{product.meta.depth}}{{#if product.meta.height}} × {{product.meta.height}}{{/if}}</span> <small data-dt-unit-short></small></dd><dd class="dt-glance__sub">W × D{{#if product.meta.height}} × H{{/if}}</dd></div>
+            {{#if product.meta.seat}}<div><dt>Seat height</dt><dd data-dt-len="{{product.meta.seat}}">{{product.meta.seat}}</dd>{{#if product.meta.seats}}<dd class="dt-glance__sub">Seats {{product.meta.seats}}</dd>{{/if}}</div>
+            {{else if product.meta.seats}}<div><dt>Seats</dt><dd>{{product.meta.seats}}</dd></div>{{/if}}
+            {{#if product.meta.material}}<div><dt>Frame</dt><dd>{{product.meta.material}}</dd>{{#if product.meta.upholstery}}<dd class="dt-glance__sub">{{product.meta.upholstery}}</dd>{{else if product.meta.finish}}<dd class="dt-glance__sub">{{product.meta.finish}}</dd>{{/if}}</div>{{/if}}
+            {{#if product.meta.weight}}<div><dt>Weight</dt><dd>{{product.meta.weight}}</dd>{{#if product.meta.assembly}}<dd class="dt-glance__sub">{{product.meta.assembly}}</dd>{{/if}}</div>{{/if}}
+          </dl>
+
+          {{#if product.meta.depth}}
+          <div class="dt-fitband" style="--w:{{product.meta.width}};--d:{{product.meta.depth}}">
+            <div class="dt-fitband__plan" aria-hidden="true"><span class="dt-fitband__piece"></span></div>
+            <div class="dt-fitband__text">
+              <h2 class="dt-fitband__h">Will it fit?</h2>
+              <p>Give us your wall, room depth and narrowest door. We draw your room to scale with the {{product.title}} in it.</p>
+            </div>
+            <button type="button" class="dt-btn dt-btn--line dt-btn--sm" data-dt-fit-open>Check my room</button>
+          </div>
+          {{/if}}
+        </section>
+        {{/if}}
+        <p class="dt-gallery__note">Wood is natural: grain and tone vary from piece to piece, and from screen to screen.</p>
+      </div>
+
+      <section class="dt-buy" aria-labelledby="dt-pdp-title">
+        <p class="dt-buy__model">{{#if product.meta.model}}Model {{product.meta.model}}{{/if}}{{#if product.vendor}}{{#if product.meta.model}}, {{/if}}{{product.vendor}}{{/if}}</p>
+        <h1 class="dt-h1 dt-buy__title" id="dt-pdp-title">{{product.title}}</h1>
+        {{#if product.excerpt}}<p class="dt-buy__lede">{{product.excerpt}}</p>{{/if}}
+
+        <div class="dt-buy__price">
+          <span id="vs-price-row"><span class="vs-price vs-price-lg">{{#if product.free}}Free{{else}}{{lookup product.variant "price"}}{{/if}}</span>{{#if product.variant.compare_at}} <s class="vs-was">{{product.variant.compare_at}}</s> <span class="vs-tag">Sale</span>{{/if}}</span>
+          {{#if shop.tax_note}}<span class="dt-buy__tax">{{shop.tax_note}}</span>{{/if}}
+        </div>
+        <p class="dt-buy__emi" data-dt-emi-live hidden></p>
+
+        {{#if product.purchase_url}}
+        <a class="dt-btn dt-btn--solid dt-btn--wide" href="{{product.purchase_url}}" rel="noopener">Buy now</a>
+        {{else}}
+        <form class="vs-buy dt-config" method="post" action="{{shop.add_url}}" data-variants="{{product.variants_json}}" data-dt-buy>
+          {{#foreach product.options}}
+          <fieldset class="vs-opt dt-opt" data-index="{{index}}" data-name="{{name}}">
+            <legend class="dt-opt__legend"><span class="dt-opt__name">{{name}}</span> <span class="dt-opt__chosen" data-chosen>{{chosen}}</span></legend>
+            <div class="dt-opt__values">
+              {{#foreach values}}<label class="vs-pill dt-pill"><input type="radio" name="{{input}}" value="{{value}}"{{#if selected}} checked{{/if}}><span class="dt-pill__face" data-sw="{{value}}"><span class="dt-pill__text">{{value}}</span></span></label>{{/foreach}}
+            </div>
+          </fieldset>
+          {{/foreach}}
+
+          <label class="vs-variant-select dt-opt"{{#unless product.has_variants}} hidden{{/unless}}>
+            <span class="dt-opt__legend">Option</span>
+            <select name="variant_id" id="vs-variant" class="dt-select">
+              {{#foreach product.variants}}<option value="{{id}}" data-cents="{{price_cents}}"{{#if selected}} selected{{/if}}{{#unless available}} disabled{{/unless}}>{{this.title}}, {{lookup this "price"}}{{#unless available}} (sold out){{/unless}}</option>{{/foreach}}
+            </select>
+          </label>
+
+          <p class="dt-stock" id="vs-stock" aria-live="polite">{{product.variant.stock_line}}</p>
+          <input type="hidden" name="back" value="{{#if product.get_free}}checkout{{else}}product{{/if}}" data-dt-back>
+
+          <div class="dt-buy__row">
+            {{#if product.free}}
+            <input type="hidden" name="qty" value="1">
+            {{else}}
+            <div class="dt-qty" data-dt-qty>
+              <button type="button" data-step="-1" aria-label="One fewer">−</button>
+              <input type="number" name="qty" value="1" min="1" max="{{product.max_quantity}}" inputmode="numeric" aria-label="Quantity">
+              <button type="button" data-step="1" aria-label="One more">+</button>
+            </div>
+            {{/if}}
+            <button class="dt-btn dt-btn--solid dt-buy__add" id="vs-add" type="submit"{{#unless product.available}} disabled{{/unless}}>{{product.button_label}}</button>
+            <button type="button" class="dt-buy__wish" data-dt-wish-toggle aria-pressed="false" aria-label="Save {{product.title}}"><svg class="dt-i" aria-hidden="true"><use href="#i-heart"/></svg></button>
+          </div>
+          {{#unless product.get_free}}<button type="submit" class="dt-btn dt-btn--mustard dt-btn--wide" data-dt-buynow{{#unless product.available}} disabled{{/unless}}>Buy now</button>{{/unless}}
+        </form>
+        {{/if}}
+
+        {{#if product.added}}<p class="dt-added" role="status">Added to your cart. <a href="{{shop.cart_url}}">View cart</a> or <a href="{{shop.checkout_url}}">check out</a>.</p>{{/if}}
+
+        <div class="dt-buy__tools">
+          {{#if product.meta.width}}<button type="button" class="dt-tool dt-tool--fit" data-dt-fit-open><svg class="dt-i" aria-hidden="true"><use href="#i-ruler"/></svg>Will it fit?</button>{{/if}}
+          <button type="button" class="dt-tool" data-dt-share><svg class="dt-i" aria-hidden="true"><use href="#i-share"/></svg>Share</button>
+        </div>
+
+        <ul class="dt-assure">
+          {{#if product.digital}}
+          <li><svg class="dt-i" aria-hidden="true"><use href="#i-return"/></svg><span><b>Instant download</b>Straight after checkout</span></li>
+          {{else}}
+          <li><svg class="dt-i" aria-hidden="true"><use href="#i-truck"/></svg><span><b>Delivery and assembly</b>{{#if @custom.delivery_note}}{{@custom.delivery_note}}{{else}}Brought in and set up{{/if}}</span></li>
+          <li><svg class="dt-i" aria-hidden="true"><use href="#i-shield"/></svg><span><b>{{#if product.meta.warranty}}{{product.meta.warranty}}{{else}}{{#if @custom.warranty_years}}{{@custom.warranty_years}} years{{else}}Frame{{/if}}{{/if}} warranty</b>Frame and joints, parts and labour</span></li>
+          {{/if}}
+          {{#foreach shop.policies}}{{#match title "~" "Refund"}}<li><svg class="dt-i" aria-hidden="true"><use href="#i-return"/></svg><span><b>Returns</b><a href="{{url}}">Read the returns policy</a></span></li>{{/match}}{{/foreach}}
+        </ul>
+
+        {{#if @custom.phone}}
+        <p class="dt-help">Questions about size or fabric? <a href="tel:{{@custom.phone}}">Call {{@custom.phone}}</a>{{#if @custom.showroom_url}} or <a href="{{@custom.showroom_url}}">see it in a showroom</a>{{/if}}.</p>
+        {{/if}}
+      </section>
+    </div>
+
+    <section class="dt-sheet" aria-labelledby="dt-sheet-h">
+      <h2 class="dt-h2" id="dt-sheet-h">Size and specification</h2>
+      <div class="dt-sheet__grid">
+        {{#if product.meta.width}}
+        <figure class="dt-drawing" data-dt-drawing>
+          <figcaption class="dt-drawing__cap">Measured views, in <span data-dt-unit-name></span>. Front and from above.</figcaption>
+        </figure>
+        {{/if}}
+        <dl class="dt-specs">
+          {{#if product.meta.width}}<div><dt>Width</dt><dd data-dt-len="{{product.meta.width}}">{{product.meta.width}}</dd></div>{{/if}}
+          {{#if product.meta.depth}}<div><dt>Depth</dt><dd data-dt-len="{{product.meta.depth}}">{{product.meta.depth}}</dd></div>{{/if}}
+          {{#if product.meta.height}}<div><dt>Height</dt><dd data-dt-len="{{product.meta.height}}">{{product.meta.height}}</dd></div>{{/if}}
+          {{#if product.meta.seat}}<div><dt>Seat height</dt><dd data-dt-len="{{product.meta.seat}}">{{product.meta.seat}}</dd></div>{{/if}}
+          {{#if product.meta.seats}}<div><dt>Seats</dt><dd>{{product.meta.seats}}</dd></div>{{/if}}
+          {{#if product.meta.weight}}<div><dt>Weight</dt><dd>{{product.meta.weight}}</dd></div>{{/if}}
+          {{#if product.meta.material}}<div><dt>Frame</dt><dd>{{product.meta.material}}</dd></div>{{/if}}
+          {{#if product.meta.upholstery}}<div><dt>Upholstery</dt><dd>{{product.meta.upholstery}}</dd></div>{{/if}}
+          {{#if product.meta.finish}}<div><dt>Finish</dt><dd>{{product.meta.finish}}</dd></div>{{/if}}
+          {{#if product.meta.assembly}}<div><dt>Assembly</dt><dd>{{product.meta.assembly}}</dd></div>{{/if}}
+          {{#if product.product_type}}<div><dt>Type</dt><dd>{{product.product_type}}</dd></div>{{/if}}
+          {{#if collection}}<div><dt>Collection</dt><dd><a href="{{collection.url}}">{{collection.title}}</a></dd></div>{{/if}}
+          <div><dt>Availability</dt><dd>{{product.variant.stock_line}}</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="dt-about" aria-label="More about {{product.title}}">
+      {{#if product.description}}
+      <details class="dt-acc" open>
+        <summary>The story of this piece</summary>
+        <div class="dt-acc__body gh-content">{{{product.description}}}</div>
+      </details>
+      {{/if}}
+      {{#if product.digital}}
+      <details class="dt-acc">
+        <summary>In the download</summary>
+        <div class="dt-acc__body"><ul>{{#foreach product.files}}<li>{{name}}, {{size}}</li>{{/foreach}}</ul></div>
+      </details>
+      {{else}}
+      <details class="dt-acc">
+        <summary>Delivery, assembly and returns</summary>
+        <div class="dt-acc__body">
+          <p>{{#if @custom.delivery_note}}{{@custom.delivery_note}}.{{/if}} Two people bring it to the room you choose, assemble it, and take the packaging away. Measure doors, stairs and lifts before ordering: "Will it fit?" above checks a doorway for you.</p>
+          {{#if shop.policies}}<ul>{{#foreach shop.policies}}<li><a href="{{url}}">{{title}}</a></li>{{/foreach}}</ul>{{/if}}
+        </div>
+      </details>
+      <details class="dt-acc">
+        <summary>Caring for solid wood and fabric</summary>
+        <div class="dt-acc__body">
+          <p>Dust with a soft dry cloth. Wipe spills at once, with the grain. Keep it out of direct sun and at least a metre from radiators so the timber does not dry and split. Oiled finishes like a fresh coat of furniture oil once a year.</p>
+          <p>Plump cushions weekly and turn them monthly so they wear evenly. Vacuum fabric with a soft brush; blot, never rub, spills.</p>
+        </div>
+      </details>
+      {{/if}}
+    </section>
+
+    {{#if related}}
+    <section class="dt-sec dt-related" aria-labelledby="dt-rel-h">
+      <header class="dt-sec__head"><h2 class="dt-h2" id="dt-rel-h">Goes well with</h2></header>
+      <div class="dt-grid">
+        {{#foreach related limit="4"}}{{> "product-card" add=../shop.add_url}}{{/foreach}}
+      </div>
+    </section>
+    {{/if}}
+
+    <section class="dt-sec dt-recent" aria-labelledby="dt-recent-h" data-dt-recent hidden>
+      <header class="dt-sec__head"><h2 class="dt-h2" id="dt-recent-h">You looked at</h2></header>
+      <ul class="dt-recent__list" data-dt-recent-list></ul>
+    </section>
+  </div>
+
+  {{#if product.meta.width}}
+  <dialog class="dt-fit" data-dt-fit aria-labelledby="dt-fit-h">
+    <div class="dt-fit__head">
+      <h2 id="dt-fit-h">Will the {{product.title}} fit?</h2>
+      <button type="button" class="dt-iconbtn" data-dt-close aria-label="Close"><svg class="dt-i" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <form class="dt-fit__form" data-dt-fit-form>
+      <fieldset>
+        <legend>The space it goes in</legend>
+        <label>Wall length <span class="dt-fit__in"><input type="number" name="room_w" min="1" step="1" inputmode="decimal" required><span data-dt-unit-name></span></span></label>
+        <label>Room depth <span class="dt-fit__in"><input type="number" name="room_d" min="1" step="1" inputmode="decimal" required><span data-dt-unit-name></span></span></label>
+      </fieldset>
+      <fieldset>
+        <legend>The way in</legend>
+        <label>Narrowest door <span class="dt-fit__in"><input type="number" name="door" min="1" step="1" inputmode="decimal"><span data-dt-unit-name></span></span></label>
+      </fieldset>
+      <button type="submit" class="dt-btn dt-btn--solid">Check</button>
+    </form>
+    <div class="dt-fit__plan" data-dt-fit-plan aria-hidden="true"></div>
+    <ul class="dt-fit__verdict" data-dt-fit-verdict aria-live="polite"></ul>
+    <p class="dt-fit__note">The plan is drawn to scale from above, with the piece against the wall and the 75 cm most people need to walk past it shaded.</p>
+  </dialog>
+  {{/if}}
+
+  <dialog class="dt-lightbox" data-dt-lightbox-box aria-label="Photos of {{product.title}}">
+    <button type="button" class="dt-iconbtn dt-lightbox__close" data-dt-close aria-label="Close"><svg class="dt-i" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <button type="button" class="dt-iconbtn dt-lightbox__prev" data-dt-lb-step="-1" aria-label="Previous photo"><svg class="dt-i" aria-hidden="true"><use href="#i-left"/></svg></button>
+    <img src="" alt="{{product.title}}" data-dt-lb-img>
+    <button type="button" class="dt-iconbtn dt-lightbox__next" data-dt-lb-step="1" aria-label="Next photo"><svg class="dt-i" aria-hidden="true"><use href="#i-right"/></svg></button>
+    <p class="dt-lightbox__count" data-dt-lb-count></p>
+    <template data-dt-lb-list>{{#foreach product.images}}<i data-src="{{this}}"></i>{{/foreach}}</template>
+  </dialog>
+</main>
+<script type="application/ld+json">{{{product.schema}}}</script>
+<script src="{{shop.script_url}}" defer></script>

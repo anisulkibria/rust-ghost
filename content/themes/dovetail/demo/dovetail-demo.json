@@ -1,0 +1,896 @@
+{
+ "vuuut": {
+  "theme": "dovetail",
+  "title": "Furniture store",
+  "description": "A furniture store: 26 pieces for four rooms with sizes, finishes and photos, eleven collections, a full-screen hero slider, a mega menu by room, footer menus, store pages and a journal.",
+  "tools": [],
+  "theme_settings": {
+   "story_image": "https://images.unsplash.com/photo-1604578762246-41134e37f9cc?w=1800&q=80&auto=format&fit=crop"
+  },
+  "collections": [
+   {
+    "handle": "living-room",
+    "title": "Living room",
+    "description": "Sofas deep enough to nap on, armchairs for reading, and tables that take a mug without a coaster. Every frame is solid hardwood with a five-year warranty.",
+    "image": "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=1600&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "living-room"
+     }
+    ]
+   },
+   {
+    "handle": "bedroom",
+    "title": "Bedroom",
+    "description": "Solid-wood beds that never creak, wardrobes delivered flat and built in your room, and bedside tables with drawers that close silently.",
+    "image": "https://images.unsplash.com/photo-1615874959474-d609969a20ed?w=1600&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "bedroom"
+     }
+    ]
+   },
+   {
+    "handle": "dining-room",
+    "title": "Dining room",
+    "description": "Tables for two to ten, chairs you can sit on all evening, and sideboards for everything in between.",
+    "image": "https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?w=1600&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "dining-room"
+     }
+    ]
+   },
+   {
+    "handle": "workspace",
+    "title": "Workspace",
+    "description": "Desks sized for real rooms, bookcases that do not bow, and a chair that adjusts five ways.",
+    "image": "https://images.unsplash.com/photo-1611269154421-4e27233ac5c7?w=1600&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "workspace"
+     }
+    ]
+   },
+   {
+    "handle": "sofas",
+    "title": "Sofas",
+    "description": "Two-seaters, three-seaters and corner sofas in velvet, leather and washable weaves. Every Dovetail sofa has a kiln-dried hardwood frame, jointed and glued rather than stapled, and cushions you can re-fill. Prices start from the two-seater; delivery and assembly are included.",
+    "image": "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=1600&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "type",
+      "op": "equals",
+      "value": "Sofa"
+     }
+    ]
+   },
+   {
+    "handle": "beds",
+    "title": "Beds",
+    "description": "Queen and king beds in solid teak, ash and oak, including storage beds that lift on gas struts. Each bed takes a standard mattress without a box spring and comes apart for moving. Choose your size on the product page; the price shown is for a queen.",
+    "image": "https://images.unsplash.com/photo-1617325247661-675ab4b64ae2?w=1600&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "type",
+      "op": "equals",
+      "value": "Bed"
+     }
+    ]
+   },
+   {
+    "handle": "dining-tables",
+    "title": "Dining tables",
+    "description": "Round tables for four and long refectory tables for eight, in solid oak and ash.",
+    "image": "https://images.unsplash.com/photo-1604578762246-41134e37f9cc?w=1600&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "type",
+      "op": "equals",
+      "value": "Dining table"
+     }
+    ]
+   },
+   {
+    "handle": "armchairs",
+    "title": "Armchairs",
+    "description": "Lounge chairs, wingbacks and small-room armchairs.",
+    "image": "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=1600&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "type",
+      "op": "equals",
+      "value": "Armchair"
+     }
+    ]
+   },
+   {
+    "handle": "chairs",
+    "title": "Chairs",
+    "description": "Dining chairs and desk chairs.",
+    "image": "https://images.unsplash.com/photo-1592078615290-033ee584e267?w=1600&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": false,
+    "rules": [
+     {
+      "field": "type",
+      "op": "equals",
+      "value": "Dining chair"
+     },
+     {
+      "field": "type",
+      "op": "equals",
+      "value": "Office chair"
+     }
+    ]
+   },
+   {
+    "handle": "tables",
+    "title": "Tables",
+    "description": "Coffee tables, side tables, bedside tables and dining tables.",
+    "image": "https://images.unsplash.com/photo-1631679706909-1844bbd07221?w=1600&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "type",
+      "op": "contains",
+      "value": "table"
+     }
+    ]
+   },
+   {
+    "handle": "storage",
+    "title": "Storage",
+    "description": "Wardrobes, chests of drawers, sideboards, bookcases and media units.",
+    "image": "https://images.unsplash.com/photo-1618219908412-a29a1bb7b86e?w=1600&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": false,
+    "rules": [
+     {
+      "field": "type",
+      "op": "equals",
+      "value": "Wardrobe"
+     },
+     {
+      "field": "type",
+      "op": "equals",
+      "value": "Chest of drawers"
+     },
+     {
+      "field": "type",
+      "op": "equals",
+      "value": "Sideboard"
+     },
+     {
+      "field": "type",
+      "op": "equals",
+      "value": "Bookcase"
+     },
+     {
+      "field": "type",
+      "op": "equals",
+      "value": "TV unit"
+     }
+    ]
+   }
+  ],
+  "sliders": [
+   {
+    "name": "Dovetail hero",
+    "data": {
+     "kind": "slider",
+     "layout": {
+      "height": "screen",
+      "width": "full",
+      "radius": 0
+     },
+     "motion": {
+      "effect": "fade",
+      "speed": 900,
+      "autoplay": true,
+      "delay": 6500,
+      "pause_hover": true,
+      "looped": true,
+      "ken_burns": true
+     },
+     "nav": {
+      "arrows": "minimal",
+      "arrows_pos": "inside",
+      "dots": "lines",
+      "progress": true,
+      "keyboard": true,
+      "drag": true
+     },
+     "style": {
+      "tone": "light",
+      "accent": "#e2a62b",
+      "font": "inherit",
+      "size": "xl",
+      "overlay": 40,
+      "overlay_color": "#1c140e",
+      "overlay_kind": "left",
+      "position": "center-left",
+      "align": "left",
+      "content_width": 640
+     },
+     "slides": [
+      {
+       "id": "s1",
+       "image": "https://images.unsplash.com/photo-1616047006789-b7af5afb8c20?w=2400&q=80&auto=format&fit=crop",
+       "alt": "A tan leather sofa against a deep teal wall",
+       "eyebrow": "The living room collection",
+       "heading": "Sit down. Stay a while.",
+       "text": "Solid hardwood sofas with five years on the frame, delivered and assembled.",
+       "button": "Shop the living room",
+       "url": "/shop/collections/living-room/",
+       "button2": "See all sofas",
+       "url2": "/shop/collections/sofas/"
+      },
+      {
+       "id": "s2",
+       "image": "https://images.unsplash.com/photo-1540518614846-7eded433c457?w=2400&q=80&auto=format&fit=crop",
+       "alt": "A bedroom with a dark bed and two orange stools",
+       "eyebrow": "New in the bedroom",
+       "heading": "Beds that never creak",
+       "text": "Bolted mortise-and-tenon joints in solid teak and ash. Queen and king.",
+       "button": "Shop beds",
+       "url": "/shop/collections/beds/",
+       "button2": "Bedroom",
+       "url2": "/shop/collections/bedroom/"
+      },
+      {
+       "id": "s3",
+       "image": "https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?w=2400&q=80&auto=format&fit=crop",
+       "alt": "An oak dining table with grey chairs under a bright painting",
+       "eyebrow": "Dining, for two to ten",
+       "heading": "Room at the table",
+       "text": "Refectory tables in four-centimetre solid oak, and chairs you can sit on all evening.",
+       "button": "Shop dining",
+       "url": "/shop/collections/dining-room/"
+      }
+     ]
+    }
+   }
+  ],
+  "mega_menus": [
+   {
+    "name": "Dovetail rooms",
+    "primary": true,
+    "data": {
+     "items": [
+      {
+       "id": "living",
+       "label": "Living room",
+       "url": "/shop/collections/living-room/",
+       "kind": "mega",
+       "panel": {
+        "columns": 5,
+        "blocks": [
+         {
+          "id": "seating",
+          "kind": "links",
+          "title": "Seating",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Sofas",
+            "url": "/shop/collections/sofas/",
+            "image": "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=900&q=80&auto=format&fit=crop",
+            "desc": "Two- and three-seaters"
+           },
+           {
+            "label": "Armchairs",
+            "url": "/shop/collections/armchairs/",
+            "image": "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=900&q=80&auto=format&fit=crop",
+            "desc": "Lounge chairs and wingbacks"
+           },
+           {
+            "label": "Corner sofas",
+            "url": "/shop/collections/sofas/",
+            "image": "https://images.unsplash.com/photo-1550581190-9c1c48d21d6c?w=900&q=80&auto=format&fit=crop",
+            "desc": "Room for five"
+           }
+          ]
+         },
+         {
+          "id": "tables",
+          "kind": "links",
+          "title": "Tables",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Coffee tables",
+            "url": "/shop/collections/tables/",
+            "image": "https://images.unsplash.com/photo-1631679706909-1844bbd07221?w=900&q=80&auto=format&fit=crop",
+            "desc": "Round, oval and nesting"
+           },
+           {
+            "label": "Side tables",
+            "url": "/shop/collections/tables/",
+            "image": "https://images.unsplash.com/photo-1611486212557-88be5ff6f941?w=900&q=80&auto=format&fit=crop",
+            "desc": "Beside the sofa or bed"
+           }
+          ]
+         },
+         {
+          "id": "storage",
+          "kind": "links",
+          "title": "Storage",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Media units",
+            "url": "/shop/collections/storage/",
+            "image": "https://images.unsplash.com/photo-1594026112284-02bb6f3352fe?w=900&q=80&auto=format&fit=crop",
+            "desc": "Low, long, cable-tidy"
+           },
+           {
+            "label": "Bookcases",
+            "url": "/shop/collections/storage/",
+            "image": "https://images.unsplash.com/photo-1594620302200-9a762244a156?w=900&q=80&auto=format&fit=crop",
+            "desc": "Shelves that never bow"
+           }
+          ]
+         },
+         {
+          "id": "stage",
+          "kind": "image",
+          "span": 2,
+          "image": "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=900&q=80&auto=format&fit=crop",
+          "alt": "",
+          "title": "The living room",
+          "caption": "Sofas, chairs and tables in solid wood",
+          "url": "/shop/collections/living-room/"
+         }
+        ],
+        "footer_text": "Free delivery and assembly on orders over $999",
+        "footer_label": "Shop the living room",
+        "footer_url": "/shop/collections/living-room/"
+       }
+      },
+      {
+       "id": "bedroom",
+       "label": "Bedroom",
+       "url": "/shop/collections/bedroom/",
+       "kind": "mega",
+       "panel": {
+        "columns": 5,
+        "blocks": [
+         {
+          "id": "beds",
+          "kind": "links",
+          "title": "Beds",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "All beds",
+            "url": "/shop/collections/beds/",
+            "image": "https://images.unsplash.com/photo-1617325247661-675ab4b64ae2?w=900&q=80&auto=format&fit=crop",
+            "desc": "Queen and king"
+           },
+           {
+            "label": "Upholstered beds",
+            "url": "/shop/products/kestrel-upholstered-bed/",
+            "image": "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=900&q=80&auto=format&fit=crop",
+            "desc": "Soft headboards"
+           },
+           {
+            "label": "Storage beds",
+            "url": "/shop/products/haven-storage-bed/",
+            "image": "https://images.unsplash.com/photo-1586105251261-72a756497a11?w=900&q=80&auto=format&fit=crop",
+            "desc": "Lift-up bases"
+           }
+          ]
+         },
+         {
+          "id": "store",
+          "kind": "links",
+          "title": "Storage",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Wardrobes",
+            "url": "/shop/collections/storage/",
+            "image": "https://images.unsplash.com/photo-1558997519-83ea9252edf8?w=900&q=80&auto=format&fit=crop",
+            "desc": "Built in your room"
+           },
+           {
+            "label": "Chests of drawers",
+            "url": "/shop/collections/storage/",
+            "image": "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?w=900&q=80&auto=format&fit=crop",
+            "desc": "Dovetailed drawers"
+           },
+           {
+            "label": "Bedside tables",
+            "url": "/shop/collections/tables/",
+            "image": "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=900&q=80&auto=format&fit=crop",
+            "desc": "Soft-close drawers"
+           }
+          ]
+         },
+         {
+          "id": "help",
+          "kind": "links",
+          "title": "Help choosing",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Bed size guide",
+            "url": "/buying-guide/",
+            "image": "",
+            "desc": ""
+           },
+           {
+            "label": "Delivery and assembly",
+            "url": "/delivery/",
+            "image": "",
+            "desc": ""
+           },
+           {
+            "label": "Warranty",
+            "url": "/warranty/",
+            "image": "",
+            "desc": ""
+           }
+          ]
+         },
+         {
+          "id": "stage",
+          "kind": "image",
+          "span": 2,
+          "image": "https://images.unsplash.com/photo-1615874959474-d609969a20ed?w=900&q=80&auto=format&fit=crop",
+          "alt": "",
+          "title": "The bedroom",
+          "caption": "Beds that never creak",
+          "url": "/shop/collections/bedroom/"
+         }
+        ],
+        "footer_text": "Every bed takes a standard mattress",
+        "footer_label": "Shop the bedroom",
+        "footer_url": "/shop/collections/bedroom/"
+       }
+      },
+      {
+       "id": "dining",
+       "label": "Dining",
+       "url": "/shop/collections/dining-room/",
+       "kind": "mega",
+       "panel": {
+        "columns": 5,
+        "blocks": [
+         {
+          "id": "tables",
+          "kind": "links",
+          "title": "Tables",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Dining tables",
+            "url": "/shop/collections/dining-tables/",
+            "image": "https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?w=900&q=80&auto=format&fit=crop",
+            "desc": "Seats four to ten"
+           },
+           {
+            "label": "Round tables",
+            "url": "/shop/products/juno-round-table/",
+            "image": "https://images.unsplash.com/photo-1533090481720-856c6e3c1fdc?w=900&q=80&auto=format&fit=crop",
+            "desc": "For kitchen corners"
+           }
+          ]
+         },
+         {
+          "id": "seats",
+          "kind": "links",
+          "title": "Seating and storage",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Dining chairs",
+            "url": "/shop/collections/chairs/",
+            "image": "https://images.unsplash.com/photo-1592078615290-033ee584e267?w=900&q=80&auto=format&fit=crop",
+            "desc": "Sold one at a time"
+           },
+           {
+            "label": "Sideboards",
+            "url": "/shop/products/cane-sideboard/",
+            "image": "https://images.unsplash.com/photo-1618219908412-a29a1bb7b86e?w=900&q=80&auto=format&fit=crop",
+            "desc": "Cane and solid wood"
+           }
+          ]
+         },
+         {
+          "id": "plan",
+          "kind": "cta",
+          "span": 1,
+          "tone": "tinted",
+          "title": "Free planning",
+          "heading": "How big a table?",
+          "text": "60 cm of edge per person, 90 cm behind each chair.",
+          "button": "Read the guide",
+          "url": "/buying-guide/"
+         },
+         {
+          "id": "stage",
+          "kind": "image",
+          "span": 2,
+          "image": "https://images.unsplash.com/photo-1604578762246-41134e37f9cc?w=900&q=80&auto=format&fit=crop",
+          "alt": "",
+          "title": "The dining room",
+          "caption": "Room at the table",
+          "url": "/shop/collections/dining-room/"
+         }
+        ]
+       }
+      },
+      {
+       "id": "rooms",
+       "label": "Rooms",
+       "url": "/shop/collections/",
+       "kind": "mega",
+       "panel": {
+        "columns": 4,
+        "blocks": [
+         {
+          "id": "all",
+          "kind": "links",
+          "title": "",
+          "list_style": "photos",
+          "span": 4,
+          "links": [
+           {
+            "label": "Living room",
+            "url": "/shop/collections/living-room/",
+            "image": "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=900&q=80&auto=format&fit=crop",
+            "desc": "Sofas, chairs, tables"
+           },
+           {
+            "label": "Bedroom",
+            "url": "/shop/collections/bedroom/",
+            "image": "https://images.unsplash.com/photo-1615874959474-d609969a20ed?w=900&q=80&auto=format&fit=crop",
+            "desc": "Beds and storage"
+           },
+           {
+            "label": "Dining room",
+            "url": "/shop/collections/dining-room/",
+            "image": "https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?w=900&q=80&auto=format&fit=crop",
+            "desc": "Tables and chairs"
+           },
+           {
+            "label": "Workspace",
+            "url": "/shop/collections/workspace/",
+            "image": "https://images.unsplash.com/photo-1611269154421-4e27233ac5c7?w=900&q=80&auto=format&fit=crop",
+            "desc": "Desks and shelves"
+           }
+          ]
+         }
+        ],
+        "footer_text": "Every piece is on a showroom floor",
+        "footer_label": "Find a showroom",
+        "footer_url": "/showrooms/"
+       }
+      },
+      {
+       "id": "offer",
+       "label": "On offer",
+       "url": "/shop/?sort=price_asc",
+       "kind": "link",
+       "badge": "Sale",
+       "badge_tone": "hot"
+      },
+      {
+       "id": "journal",
+       "label": "Journal",
+       "url": "/journal/",
+       "kind": "link"
+      }
+     ],
+     "settings": {
+      "look": "showroom",
+      "trigger": "hover",
+      "delay": 90,
+      "animation": "fade",
+      "width": "container",
+      "align_to": "header",
+      "mobile": "accordion",
+      "colors": "theme",
+      "radius": 4,
+      "shadow": "soft",
+      "top_hover": "underline",
+      "indicator": true,
+      "overlay": true,
+      "max_width": 1240
+     }
+    }
+   }
+  ],
+  "menus": [
+   {
+    "name": "Footer: the company",
+    "slug": "footer-company",
+    "items": [
+     {
+      "label": "About Dovetail",
+      "url": "/about/"
+     },
+     {
+      "label": "Our workshop",
+      "url": "/about/"
+     },
+     {
+      "label": "Journal",
+      "url": "/journal/"
+     },
+     {
+      "label": "Careers",
+      "url": "/about/"
+     }
+    ]
+   },
+   {
+    "name": "Footer: need help",
+    "slug": "footer-help",
+    "items": [
+     {
+      "label": "Delivery and assembly",
+      "url": "/delivery/"
+     },
+     {
+      "label": "Warranty",
+      "url": "/warranty/"
+     },
+     {
+      "label": "Buying guide",
+      "url": "/buying-guide/"
+     },
+     {
+      "label": "Track an order",
+      "url": "/shop/dashboard/"
+     },
+     {
+      "label": "Find a showroom",
+      "url": "/showrooms/"
+     }
+    ]
+   },
+   {
+    "name": "Footer: more",
+    "slug": "footer-more",
+    "items": [
+     {
+      "label": "Living room",
+      "url": "/shop/collections/living-room/"
+     },
+     {
+      "label": "Bedroom",
+      "url": "/shop/collections/bedroom/"
+     },
+     {
+      "label": "Dining room",
+      "url": "/shop/collections/dining-room/"
+     },
+     {
+      "label": "Workspace",
+      "url": "/shop/collections/workspace/"
+     },
+     {
+      "label": "All rooms",
+      "url": "/shop/collections/"
+     }
+    ]
+   }
+  ]
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1764950400000,
+    "version": "5.0.0"
+   },
+   "data": {
+    "tags": [
+     {
+      "id": "t1",
+      "name": "Buying guides",
+      "slug": "buying-guides"
+     },
+     {
+      "id": "t2",
+      "name": "Workshop",
+      "slug": "workshop"
+     },
+     {
+      "id": "t3",
+      "name": "Room plans",
+      "slug": "room-plans"
+     }
+    ],
+    "posts": [
+     {
+      "id": "p1",
+      "title": "Made by people who make furniture",
+      "slug": "about",
+      "type": "page",
+      "status": "published",
+      "html": "<p>Dovetail started as a two-person workshop that repaired other people's furniture. Taking apart a hundred stapled sofas taught us what fails, so we build the opposite: kiln-dried hardwood frames, glued and jointed, with cushions you can re-fill and covers you can replace.</p><h2>Why the name</h2><p>A dovetail is the interlocking joint at the corner of a well-made drawer. It needs no nails and only tightens with use. Every drawer we make has them.</p><h2>Five years on every frame</h2><p>If a frame or joint fails in five years of ordinary use, we repair or replace it, including the visit.</p>",
+      "custom_excerpt": "A workshop that learned what fails by repairing it.",
+      "custom_template": "",
+      "feature_image": "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=2000&q=80&auto=format&fit=crop",
+      "published_at": "2026-11-01T09:00:00.000Z"
+     },
+     {
+      "id": "p2",
+      "title": "Showrooms",
+      "slug": "showrooms",
+      "type": "page",
+      "status": "published",
+      "html": "<p>Every piece in the store is on a showroom floor. Bring your measurements and a photo of the room; we will bring fabric swatches and wood samples.</p><h2>Portland</h2><p>1220 SE Water Ave. Open Monday to Saturday, 10 a.m. to 7 p.m.; Sunday 11 a.m. to 5 p.m.</p><h2>Seattle</h2><p>410 Occidental Ave S. Open daily, 10 a.m. to 6 p.m.</p><h2>Book a visit</h2><p>Call +1 (503) 555 0142 to book an hour with a designer. It is free and there is no obligation to buy.</p>",
+      "custom_excerpt": "Sit on it before you buy it.",
+      "custom_template": "",
+      "feature_image": "",
+      "published_at": "2026-11-01T09:00:00.000Z"
+     },
+     {
+      "id": "p3",
+      "title": "Delivery and assembly",
+      "slug": "delivery",
+      "type": "page",
+      "status": "published",
+      "html": "<p>Two people bring your furniture to the room you choose, assemble it, place it, and take every piece of packaging away.</p><h2>When</h2><p>Pieces in stock arrive in 5 to 10 working days. We call two days ahead with a two-hour slot.</p><h2>Cost</h2><p>Free on orders over $999. Below that, a flat $79 per order.</p><h2>Before we come</h2><p>Measure doors, stairwells and lifts. On any product page, “Will it fit?” checks the narrowest door for you.</p>",
+      "custom_excerpt": "",
+      "custom_template": "",
+      "feature_image": "",
+      "published_at": "2026-11-01T09:00:00.000Z"
+     },
+     {
+      "id": "p4",
+      "title": "Warranty",
+      "slug": "warranty",
+      "type": "page",
+      "status": "published",
+      "html": "<p>Every Dovetail frame and joint is guaranteed for five years of ordinary home use. Upholstery fabrics and leather are guaranteed for one year against manufacturing faults.</p><h2>Not covered</h2><p>Wear and tear, sun fading, pets, and damage from moving the piece yourself.</p><h2>Making a claim</h2><p>Email a photo and your order number. We reply within two working days.</p>",
+      "custom_excerpt": "",
+      "custom_template": "",
+      "feature_image": "",
+      "published_at": "2026-11-01T09:00:00.000Z"
+     },
+     {
+      "id": "p5",
+      "title": "Buying guide: measuring for furniture",
+      "slug": "buying-guide",
+      "type": "page",
+      "status": "published",
+      "html": "<h3>Sofas</h3><p>Allow 75 cm in front of a sofa to walk past, and 40 to 45 cm between sofa and coffee table. The table should be about two-thirds the length of the sofa.</p><h3>Beds</h3><p>A queen mattress is 153 × 203 cm; a king is 193 × 203 cm. Leave at least 60 cm on each side you get out of bed.</p><h3>Dining tables</h3><p>Give each person 60 cm of table edge, and leave 90 cm behind every chair so people can stand up.</p><h3>Getting it in</h3><p>Measure the narrowest door, turn and stairwell on the way. A piece goes through a door on its narrowest side, usually its depth or height.</p>",
+      "custom_excerpt": "How much room furniture really needs, with the numbers.",
+      "custom_template": "",
+      "feature_image": "",
+      "published_at": "2026-11-01T09:00:00.000Z"
+     },
+     {
+      "id": "p6",
+      "title": "Journal",
+      "slug": "journal",
+      "type": "page",
+      "status": "published",
+      "html": "<p>Room plans, buying guides and notes from the workshop.</p>",
+      "custom_excerpt": "Room plans, buying guides and notes from the workshop.",
+      "custom_template": "page-journal",
+      "feature_image": "",
+      "published_at": "2026-11-01T09:00:00.000Z"
+     },
+     {
+      "id": "j1",
+      "title": "How big a sofa does your room need?",
+      "slug": "how-to-choose-a-sofa-size",
+      "type": "post",
+      "status": "published",
+      "html": "<p>Measure the wall first, then subtract at least 30 cm at each end so the sofa does not look squeezed.</p><h2>The two-thirds rule</h2><p>A coffee table about two-thirds the length of the sofa looks right and keeps both ends within reach.</p><h2>The walkway</h2><p>Leave 75 cm in front of the sofa where people walk past, and 40 to 45 cm to the coffee table.</p>",
+      "custom_excerpt": "The 75 cm rule, the two-thirds rule, and why corner sofas look smaller than they are.",
+      "feature_image": "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=1800&q=80&auto=format&fit=crop",
+      "published_at": "2026-11-28T08:00:00.000Z"
+     },
+     {
+      "id": "j2",
+      "title": "Solid wood or veneer: what you are paying for",
+      "slug": "solid-wood-vs-veneer",
+      "type": "post",
+      "status": "published",
+      "html": "<p>Solid wood can be sanded and refinished many times; veneer is a thin layer of real wood over a stable core that will not warp in a wide panel.</p><h2>Where we use each</h2><p>Frames, legs and drawer boxes are always solid. Wide doors and wardrobe sides are veneered over ply, because a solid panel that wide would move with the seasons.</p>",
+      "custom_excerpt": "Both can last decades. Here is where each one belongs, and how to tell them apart.",
+      "feature_image": "https://images.unsplash.com/photo-1595428774223-ef52624120d2?w=1800&q=80&auto=format&fit=crop",
+      "published_at": "2026-11-21T08:00:00.000Z"
+     },
+     {
+      "id": "j3",
+      "title": "A plan for a 3 × 3.5 metre bedroom",
+      "slug": "a-small-bedroom-plan",
+      "type": "post",
+      "status": "published",
+      "html": "<p>In a 3 × 3.5 m room, put the bed's head against the 3 m wall. That leaves 75 cm either side for bedside tables and getting up.</p><p>The wardrobe goes on the opposite wall, where its doors can swing open past the end of the bed.</p>",
+      "custom_excerpt": "A queen bed, two bedside tables and a wardrobe, with room to open every door.",
+      "feature_image": "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?w=1800&q=80&auto=format&fit=crop",
+      "published_at": "2026-11-14T08:00:00.000Z"
+     },
+     {
+      "id": "j4",
+      "title": "Caring for oiled oak",
+      "slug": "caring-for-oiled-oak",
+      "type": "post",
+      "status": "published",
+      "html": "<p>Oiled wood is easy to repair: a scratch can be sanded lightly and re-oiled, and it disappears.</p><p>Once a year, clean the surface with a damp cloth, let it dry, then wipe on a thin coat of furniture oil and buff off the excess after twenty minutes.</p>",
+      "custom_excerpt": "One cloth, one tin of oil, once a year.",
+      "feature_image": "https://images.unsplash.com/photo-1532372320572-cda25653a26d?w=1800&q=80&auto=format&fit=crop",
+      "published_at": "2026-11-07T08:00:00.000Z"
+     }
+    ],
+    "posts_tags": [
+     {
+      "post_id": "j1",
+      "tag_id": "t1",
+      "sort_order": 0
+     },
+     {
+      "post_id": "j2",
+      "tag_id": "t2",
+      "sort_order": 0
+     },
+     {
+      "post_id": "j3",
+      "tag_id": "t3",
+      "sort_order": 0
+     },
+     {
+      "post_id": "j4",
+      "tag_id": "t2",
+      "sort_order": 0
+     }
+    ],
+    "users": [],
+    "posts_authors": [],
+    "posts_meta": [],
+    "settings": [
+     {
+      "key": "navigation",
+      "value": "[{\"label\": \"Living room\", \"url\": \"/shop/collections/living-room/\"}, {\"label\": \"Bedroom\", \"url\": \"/shop/collections/bedroom/\"}, {\"label\": \"Dining\", \"url\": \"/shop/collections/dining-room/\"}, {\"label\": \"Workspace\", \"url\": \"/shop/collections/workspace/\"}, {\"label\": \"Journal\", \"url\": \"/journal/\"}]"
+     },
+     {
+      "key": "secondary_navigation",
+      "value": "[{\"label\": \"Delivery\", \"url\": \"/delivery/\"}, {\"label\": \"Warranty\", \"url\": \"/warranty/\"}, {\"label\": \"Showrooms\", \"url\": \"/showrooms/\"}]"
+     }
+    ]
+   }
+  }
+ ]
+}

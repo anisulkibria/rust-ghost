@@ -1,0 +1,38 @@
+{{!< default}}
+{{!-- A collection. A department (one with collections under it, like
+     Kids) opens with a banner and its collections as tiles, then
+     everything in it; any other collection is a listing. See
+     partials/listing.hbs. Data: shop, collection (with `parent`),
+     children, siblings, collections, products, query, sort, sorts, total,
+     pagination. --}}
+<main id="main" class="kt-cat{{#if children}} kt-cat--dept{{/if}}" data-kt-catalogue>
+{{#if children}}
+  <section class="kt-banner{{#unless collection.feature_image}} kt-banner--plain{{/unless}}" aria-labelledby="kt-cat-h">
+    {{#if collection.feature_image}}<img class="kt-banner__img" src="{{collection.feature_image}}" alt="" fetchpriority="high">{{/if}}
+    <div class="kt-wrap kt-banner__in">
+      <nav class="kt-crumbs kt-crumbs--light" aria-label="Breadcrumb"><ol><li><a href="{{@site.url}}">Home</a></li><li><span aria-current="page">{{collection.title}}</span></li></ol></nav>
+      <h1 class="kt-banner__h" id="kt-cat-h">{{collection.title}}</h1>
+      {{#if collection.description}}<p class="kt-banner__p">{{collection.description}}</p>{{/if}}
+    </div>
+  </section>
+
+  <section class="kt-sec kt-subs" aria-labelledby="kt-subs-h">
+    <div class="kt-wrap">
+      <header class="kt-sec__head kt-sec__head--center"><h2 class="kt-h2" id="kt-subs-h">Shop {{collection.title}} by category</h2></header>
+      <ul class="kt-subs__grid">
+        {{#foreach children}}
+        <li class="kt-sub">
+          <a href="{{url}}">
+            <span class="kt-sub__pic">{{#if feature_image}}<img src="{{feature_image}}" alt="" loading="lazy">{{/if}}</span>
+            <span class="kt-sub__name">{{title}}</span>
+            <span class="kt-sub__count">{{plural product_count empty="Coming soon" singular="% piece" plural="% pieces"}}</span>
+          </a>
+        </li>
+        {{/foreach}}
+      </ul>
+    </div>
+  </section>
+{{/if}}
+{{> "listing"}}
+</main>
+<script src="{{shop.script_url}}" defer></script>

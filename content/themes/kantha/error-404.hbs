@@ -1,0 +1,16 @@
+{{!< default}}
+<main id="main" class="kt-error">
+  <div class="kt-wrap kt-error__in">
+    <p class="kt-error__code">404</p>
+    <h1 class="kt-h1">This page has gone</h1>
+    <p>The link may be old, or the piece sold out for good. Search, or start from a department.</p>
+    {{#if shop.url}}
+    <form class="kt-find" role="search" method="get" action="{{shop.url}}">
+      <label class="kt-sr" for="kt-q404">Search the store</label>
+      <input id="kt-q404" type="search" name="q" placeholder="Search the store">
+      <button type="submit" aria-label="Search"><svg class="kt-i" aria-hidden="true"><use href="#k-search"/></svg></button>
+    </form>
+    {{/if}}
+    <a class="kt-btn kt-btn--ink" href="{{@site.url}}">Back to the homepage</a>
+  </div>
+</main>

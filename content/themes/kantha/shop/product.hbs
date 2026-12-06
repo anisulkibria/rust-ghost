@@ -1,0 +1,154 @@
+{{!< default}}
+{{!-- One product. Data: shop, product (card fields plus description,
+     options, variants, variant, variants_json, button_label, available,
+     max_quantity, added, schema), collection (the most specific, with its
+     department as `parent`), related.
+
+     The buy form keeps the store's hooks (.vs-buy, .vs-opt, .vs-pill,
+     #vs-variant, #vs-add, #vs-stock, #vs-price-row, #vs-main-img,
+     .vs-thumb), so the store's script switches variant, price, stock and
+     photo. Product tags written key:value fill the details: code, fabric,
+     care, fit, model (what the model wears), craft, maker, region. The
+     page with the slug `size-guide` opens as the size guide. --}}
+<main id="main" class="kt-pdp" data-kt-product
+  data-handle="{{product.handle}}" data-title="{{product.title}}" data-url="{{product.url}}"
+  data-image="{{product.feature_image}}" data-price="{{lookup product "price"}}">
+  <div class="kt-wrap">
+    <nav class="kt-crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="{{@site.url}}">Home</a></li>
+        {{#if collection.parent}}<li><a href="{{collection.parent.url}}">{{collection.parent.title}}</a></li>{{/if}}
+        {{#if collection}}<li><a href="{{collection.url}}">{{collection.title}}</a></li>{{else if shop.url}}<li><a href="{{shop.url}}">Shop</a></li>{{/if}}
+        <li><span aria-current="page">{{product.title}}</span></li>
+      </ol>
+    </nav>
+
+    <div class="kt-pdp__top">
+      <section class="kt-gallery" aria-label="Photos of {{product.title}}">
+        {{#if product.images.[1]}}
+        <div class="kt-gallery__thumbs" role="group" aria-label="Choose a photo">
+          {{#foreach product.images}}<button type="button" class="vs-thumb kt-thumb{{#if @first}} on{{/if}}" data-src="{{this}}" aria-label="Photo {{@number}} of {{length ../product.images}}"><img src="{{this}}" alt="" loading="lazy"></button>{{/foreach}}
+        </div>
+        {{/if}}
+        <figure class="kt-gallery__main" data-kt-zoom>
+          {{#if product.feature_image}}
+          <img id="vs-main-img" src="{{#if product.variant.feature_image}}{{product.variant.feature_image}}{{else}}{{product.feature_image}}{{/if}}" alt="{{product.title}}" fetchpriority="high">
+          <button type="button" class="kt-icon kt-icon--float kt-gallery__expand" data-kt-lightbox aria-label="Open photos full screen"><svg class="kt-i" aria-hidden="true"><use href="#k-expand"/></svg></button>
+          {{else}}<span class="kt-card__blank">{{product.product_type}}</span>{{/if}}
+          {{#if product.save_percent}}<span class="kt-flag kt-flag--sale kt-gallery__flag">{{product.save_percent}}% off</span>{{/if}}
+        </figure>
+      </section>
+
+      <section class="kt-buy" aria-labelledby="kt-pdp-title">
+        {{#if product.vendor}}<p class="kt-buy__brand">{{product.vendor}}</p>{{/if}}
+        <h1 class="kt-buy__title" id="kt-pdp-title">{{product.title}}</h1>
+        <div class="kt-buy__price">
+          <span id="vs-price-row"><span class="vs-price vs-price-lg">{{#if product.free}}Free{{else}}{{lookup product.variant "price"}}{{/if}}</span>{{#if product.variant.compare_at}} <s class="vs-was">{{product.variant.compare_at}}</s> <span class="vs-tag">Sale</span>{{/if}}</span>
+          {{#if shop.tax_note}}<span class="kt-buy__tax">{{shop.tax_note}}</span>{{/if}}
+        </div>
+        {{#if product.meta.code}}<p class="kt-buy__code">Product code {{product.meta.code}}</p>{{/if}}
+
+        {{#if product.purchase_url}}
+        <a class="kt-btn kt-btn--ink kt-btn--wide" href="{{product.purchase_url}}" rel="noopener">Buy now</a>
+        {{else}}
+        <form class="vs-buy kt-config" method="post" action="{{shop.add_url}}" data-variants="{{product.variants_json}}">
+          {{#foreach product.options}}
+          <fieldset class="vs-opt kt-opt" data-index="{{index}}" data-name="{{name}}">
+            <legend class="kt-opt__legend"><span>{{name}}: <b data-chosen>{{chosen}}</b></span>{{#match name "Size"}}{{#get "pages" filter="slug:size-guide" limit="1" as |guide|}}{{#foreach guide}}<button type="button" class="kt-link kt-opt__guide" data-kt-guide-open><svg class="kt-i" aria-hidden="true"><use href="#k-ruler"/></svg>Size guide</button>{{/foreach}}{{/get}}{{/match}}</legend>
+            <div class="kt-opt__values">
+              {{#foreach values}}<label class="vs-pill kt-pill"><input type="radio" name="{{input}}" value="{{value}}"{{#if selected}} checked{{/if}}><span class="kt-pill__face" data-sw="{{value}}"><span class="kt-pill__text">{{value}}</span></span></label>{{/foreach}}
+            </div>
+          </fieldset>
+          {{/foreach}}
+          <label class="vs-variant-select kt-opt"{{#unless product.has_variants}} hidden{{/unless}}>
+            <span class="kt-opt__legend">Option</span>
+            <select name="variant_id" id="vs-variant" class="kt-select">
+              {{#foreach product.variants}}<option value="{{id}}"{{#if selected}} selected{{/if}}{{#unless available}} disabled{{/unless}}>{{this.title}}, {{lookup this "price"}}{{#unless available}} (sold out){{/unless}}</option>{{/foreach}}
+            </select>
+          </label>
+          <p class="kt-stock" id="vs-stock" aria-live="polite">{{product.variant.stock_line}}</p>
+          <input type="hidden" name="back" value="{{#if product.get_free}}checkout{{else}}product{{/if}}" data-kt-back>
+          <div class="kt-buy__row">
+            {{#if product.free}}<input type="hidden" name="qty" value="1">{{else}}
+            <div class="kt-qty" data-kt-qty>
+              <button type="button" data-step="-1" aria-label="One fewer">−</button>
+              <input type="number" name="qty" value="1" min="1" max="{{product.max_quantity}}" inputmode="numeric" aria-label="Quantity">
+              <button type="button" data-step="1" aria-label="One more">+</button>
+            </div>{{/if}}
+            <button class="kt-btn kt-btn--ink kt-buy__add" id="vs-add" type="submit"{{#unless product.available}} disabled{{/unless}}>{{#if product.available}}Add to bag{{else}}{{product.button_label}}{{/if}}</button>
+            <button type="button" class="kt-buy__wish" data-kt-wish-toggle aria-pressed="false" aria-label="Add {{product.title}} to wishlist"><svg class="kt-i" aria-hidden="true"><use href="#k-heart"/></svg></button>
+          </div>
+          {{#unless product.get_free}}<button type="submit" class="kt-btn kt-btn--line kt-btn--wide" data-kt-buynow{{#unless product.available}} disabled{{/unless}}>Buy it now</button>{{/unless}}
+        </form>
+        {{/if}}
+        {{#if product.added}}<p class="kt-added" role="status">Added to your bag. <a href="{{shop.cart_url}}">View bag</a> or <a href="{{shop.checkout_url}}">check out</a>.</p>{{/if}}
+
+        <ul class="kt-assure">
+          <li><svg class="kt-i" aria-hidden="true"><use href="#k-truck"/></svg><span>{{#if @custom.announcement}}{{@custom.announcement}}{{else}}Delivered to your door{{/if}}</span></li>
+          {{#foreach shop.policies}}{{#match title "~" "Refund"}}<li><svg class="kt-i" aria-hidden="true"><use href="#k-return"/></svg><span><a href="{{url}}">Exchanges and returns</a></span></li>{{/match}}{{/foreach}}
+          {{#if @custom.stores_url}}<li><svg class="kt-i" aria-hidden="true"><use href="#k-store"/></svg><span><a href="{{@custom.stores_url}}">Find it in a store near you</a></span></li>{{/if}}
+        </ul>
+        <p class="kt-buy__tools"><button type="button" class="kt-link" data-kt-share><svg class="kt-i" aria-hidden="true"><use href="#k-share"/></svg>Share</button>{{#if @custom.contact_email}}<a class="kt-link" href="mailto:{{@custom.contact_email}}?subject={{encode product.title}}"><svg class="kt-i" aria-hidden="true"><use href="#k-mail"/></svg>Ask about this piece</a>{{/if}}</p>
+      </section>
+    </div>
+
+    <section class="kt-details" aria-label="About {{product.title}}">
+      <div class="kt-details__col">
+        <h2 class="kt-details__h">The piece</h2>
+        {{#if product.description}}<div class="kt-details__body gh-content">{{{product.description}}}</div>{{else if product.excerpt}}<p>{{product.excerpt}}</p>{{/if}}
+      </div>
+      <div class="kt-details__col">
+        <h2 class="kt-details__h">Fabric and care</h2>
+        <dl class="kt-specs">
+          {{#if product.meta.fabric}}<div><dt>Fabric</dt><dd>{{product.meta.fabric}}</dd></div>{{/if}}
+          {{#if product.meta.care}}<div><dt>Care</dt><dd>{{product.meta.care}}</dd></div>{{/if}}
+          {{#if product.meta.fit}}<div><dt>Fit</dt><dd>{{product.meta.fit}}</dd></div>{{/if}}
+          {{#if product.meta.model}}<div><dt>Model</dt><dd>{{product.meta.model}}</dd></div>{{/if}}
+          {{#if product.product_type}}<div><dt>Type</dt><dd>{{product.product_type}}</dd></div>{{/if}}
+          {{#if product.meta.code}}<div><dt>Code</dt><dd>{{product.meta.code}}</dd></div>{{/if}}
+        </dl>
+      </div>
+      {{#if product.meta.craft}}
+      <aside class="kt-thread" aria-labelledby="kt-thread-h">
+        <svg class="kt-i kt-thread__ic" aria-hidden="true"><use href="#k-needle"/></svg>
+        <h2 class="kt-thread__h" id="kt-thread-h">The maker's thread</h2>
+        <p class="kt-thread__craft">{{product.meta.craft}}</p>
+        {{#if product.meta.maker}}<p>{{product.meta.maker}}{{#if product.meta.region}}, {{product.meta.region}}{{/if}}</p>{{else if product.meta.region}}<p>Made in {{product.meta.region}}</p>{{/if}}
+        {{#get "pages" filter="slug:our-makers" limit="1" as |makers|}}{{#foreach makers}}<a class="kt-link" href="{{url}}">Meet our makers</a>{{/foreach}}{{/get}}
+      </aside>
+      {{/if}}
+    </section>
+
+    {{#if related}}
+    <section class="kt-sec kt-related" aria-labelledby="kt-rel-h">
+      <header class="kt-sec__head"><h2 class="kt-h2" id="kt-rel-h">Complete the look</h2></header>
+      <div class="kt-grid">{{#foreach related limit="4"}}{{> "product-card" add=../shop.add_url}}{{/foreach}}</div>
+    </section>
+    {{/if}}
+
+    <section class="kt-sec kt-recent" aria-labelledby="kt-recent-h" data-kt-recent hidden>
+      <header class="kt-sec__head"><h2 class="kt-h2" id="kt-recent-h">Recently viewed</h2></header>
+      <ul class="kt-recent__list" data-kt-recent-list></ul>
+    </section>
+  </div>
+
+  {{#get "pages" filter="slug:size-guide" limit="1" as |guide|}}
+  {{#foreach guide}}
+  <dialog class="kt-guide" data-kt-guide aria-labelledby="kt-guide-h">
+    <div class="kt-guide__head"><h2 id="kt-guide-h">{{title}}</h2><button type="button" class="kt-icon" data-kt-close aria-label="Close"><svg class="kt-i" aria-hidden="true"><use href="#k-close"/></svg></button></div>
+    <div class="kt-guide__body gh-content">{{content}}</div>
+  </dialog>
+  {{/foreach}}
+  {{/get}}
+
+  <dialog class="kt-lightbox" data-kt-lightbox-box aria-label="Photos of {{product.title}}">
+    <button type="button" class="kt-icon kt-lightbox__close" data-kt-close aria-label="Close"><svg class="kt-i" aria-hidden="true"><use href="#k-close"/></svg></button>
+    <button type="button" class="kt-icon kt-lightbox__prev" data-kt-lb-step="-1" aria-label="Previous photo"><svg class="kt-i" aria-hidden="true"><use href="#k-left"/></svg></button>
+    <img src="" alt="{{product.title}}" data-kt-lb-img>
+    <button type="button" class="kt-icon kt-lightbox__next" data-kt-lb-step="1" aria-label="Next photo"><svg class="kt-i" aria-hidden="true"><use href="#k-right"/></svg></button>
+    <p class="kt-lightbox__count" data-kt-lb-count></p>
+    <template data-kt-lb-list>{{#foreach product.images}}<i data-src="{{this}}"></i>{{/foreach}}</template>
+  </dialog>
+</main>
+<script type="application/ld+json">{{{product.schema}}}</script>
+<script src="{{shop.script_url}}" defer></script>

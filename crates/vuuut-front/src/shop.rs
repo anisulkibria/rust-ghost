@@ -304,7 +304,34 @@ fn collection_json(c: &repo::Collection) -> Value {
         "description": c.description,
         "feature_image": if c.image.is_empty() { Value::Null } else { json!(c.image) },
         "url": link(&format!("/shop/collections/{}/", c.handle)),
+        "top_level": c.parent_id.is_empty(),
     })
+}
+
+/// A collection with its department as `parent` (null at the top level).
+fn collection_in(c: &repo::Collection, all: &[repo::Collection]) -> Value {
+    let mut j = collection_json(c);
+    j["parent"] = all.iter().find(|p| !c.parent_id.is_empty() && p.id == c.parent_id).map(collection_json).unwrap_or(Value::Null);
+    j
+}
+
+/// Collections as tiles: each with `feature_image` (its own, else its first
+/// product's) and `product_count`.
+async fn collection_tiles(state: &AppState, list: &[&repo::Collection]) -> Vec<Value> {
+    let mut out = Vec::new();
+    for c in list {
+        let ids = repo::collection_product_ids(&state.db, c, true).await;
+        let image = if c.image.is_empty() {
+            repo::products_by_ids(&state.db, &ids.iter().take(1).cloned().collect::<Vec<_>>()).await.first().and_then(|p| p.first_image()).unwrap_or_default()
+        } else {
+            c.image.clone()
+        };
+        let mut j = collection_json(c);
+        j["feature_image"] = if image.is_empty() { Value::Null } else { json!(image) };
+        j["product_count"] = json!(ids.len());
+        out.push(j);
+    }
+    out
 }
 
 /// Render one of the theme's store templates.
@@ -484,15 +511,28 @@ async fn listing(state: AppState, headers: HeaderMap, q: HashMap<String, String>
     let page_title = coll.as_ref().map(|c| if c.seo_title.is_empty() { c.title.clone() } else { c.seo_title.clone() }).unwrap_or_else(|| title.clone());
 
     // The theme's `shop/collection.hbs` (falling back to `shop/shop.hbs`)
-    // or `shop/shop.hbs`: `products`, `collection` (on a collection),
-    // `collections` (each with `current`), `query`, `sort`, `sorts`,
-    // `heading`, `intro`, `total` and `pagination`.
+    // or `shop/shop.hbs`: `products`, `collection` (on a collection, with
+    // its department as `parent`), `children` (the collections under it, as
+    // tiles), `siblings` (the others in its department, or the departments),
+    // `collections` (each with `current`, `top_level`), `query`, `sort`,
+    // `sorts`, `heading`, `intro`, `total` and `pagination`.
     let names: &[&str] = if coll.is_some() { &["shop/collection", "shop/shop"] } else { &["shop/shop"] };
     let templates = theme_templates(&state, names).await;
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
         data.insert("products".into(), Value::Array(products.iter().map(|p| product_card(p, vs.get(&p.id).map(Vec::as_slice).unwrap_or(&[]), &s)).collect()));
-        data.insert("collection".into(), coll.as_ref().map(collection_json).unwrap_or(Value::Null));
+        data.insert("collection".into(), coll.as_ref().map(|c| collection_in(c, &colls)).unwrap_or(Value::Null));
+        let children: Vec<&repo::Collection> = match &coll {
+            Some(c) => colls.iter().filter(|x| x.parent_id == c.id).collect(),
+            None => Vec::new(),
+        };
+        data.insert("children".into(), Value::Array(collection_tiles(&state, &children).await));
+        let level = coll.as_ref().map(|c| c.parent_id.clone()).unwrap_or_default();
+        data.insert("siblings".into(), Value::Array(colls.iter().filter(|x| x.parent_id == level).map(|c| {
+            let mut j = collection_json(c);
+            j["current"] = json!(coll.as_ref().is_some_and(|x| x.id == c.id));
+            j
+        }).collect()));
         data.insert("collections".into(), Value::Array(colls.iter().map(|c| {
             let mut j = collection_json(c);
             j["current"] = json!(coll.as_ref().is_some_and(|x| x.id == c.id));
@@ -577,7 +617,7 @@ async fn collections_index(State(state): State<AppState>, headers: HeaderMap) ->
         } else {
             c.image.clone()
         };
-        let mut j = collection_json(c);
+        let mut j = collection_in(c, &colls);
         j["feature_image"] = if image.is_empty() { Value::Null } else { json!(image) };
         j["product_count"] = json!(ids.len());
         listed.push(j);
@@ -782,7 +822,11 @@ async fn product(State(state): State<AppState>, headers: HeaderMap, Path(handle)
         product["course"] = course.as_ref().map(|c| c.json.clone()).unwrap_or(Value::Null);
         let mut data = serde_json::Map::new();
         data.insert("product".into(), product);
-        data.insert("collection".into(), collections.first().map(collection_json).unwrap_or(Value::Null));
+        // The most specific collection (Girls 8Y–15Y over Kids), with its
+        // department, for the breadcrumb.
+        let all_colls = repo::collections(&state.db).await;
+        let best = collections.iter().find(|c| !c.parent_id.is_empty()).or_else(|| collections.first());
+        data.insert("collection".into(), best.map(|c| collection_in(c, &all_colls)).unwrap_or(Value::Null));
         data.insert("related".into(), Value::Array(related.iter().map(|r| product_card(r, rvs.get(&r.id).map(Vec::as_slice).unwrap_or(&[]), &s)).collect()));
         return theme_page(&state, &headers, &path, &page_title, &excerpt, images.first().cloned(), templates, data, "shop-product").await;
     }

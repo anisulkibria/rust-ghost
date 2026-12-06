@@ -1,0 +1,10 @@
+{{!-- A journal story in a grid. --}}
+<article class="dt-post {{post_class}}">
+  <a class="dt-post__media" href="{{url}}" tabindex="-1" aria-hidden="true">
+    {{#if feature_image}}<img src="{{img_url feature_image size="m"}}" srcset="{{img_url feature_image size="s"}} 400w, {{img_url feature_image size="m"}} 800w" sizes="(max-width: 700px) 100vw, 400px" alt="" loading="lazy">{{/if}}
+  </a>
+  {{#primary_tag}}<p class="dt-post__tag"><a href="{{url}}">{{name}}</a></p>{{/primary_tag}}
+  <h3 class="dt-post__title"><a href="{{url}}">{{title}}</a></h3>
+  {{#if custom_excerpt}}<p class="dt-post__excerpt">{{custom_excerpt}}</p>{{else}}<p class="dt-post__excerpt">{{excerpt words="22"}}</p>{{/if}}
+  <p class="dt-post__meta"><time datetime="{{date format="YYYY-MM-DD"}}">{{date format="D MMM YYYY"}}</time>, {{reading_time}}</p>
+</article>

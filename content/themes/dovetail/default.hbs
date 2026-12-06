@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="{{@site.locale}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{meta_title}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,300..800;1,400&family=Young+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{asset "css/screen.css"}}">
+{{ghost_head}}
+</head>
+<body class="{{body_class}}">
+<a class="dt-skip" href="#main">Skip to content</a>
+{{> "header"}}
+{{{body}}}
+{{> "footer"}}
+{{> "quickview"}}
+<div class="dt-toast" role="status" aria-live="polite" hidden></div>
+<div hidden data-dt-config data-units="{{@custom.units}}" data-emi="{{@custom.emi_months}}" data-emi-note="{{@custom.emi_note}}" data-currency="{{shop.currency}}" data-locale="{{@site.locale}}"></div>
+<script src="{{asset "js/dovetail.js"}}" defer></script>
+{{ghost_foot}}
+</body>
+</html>

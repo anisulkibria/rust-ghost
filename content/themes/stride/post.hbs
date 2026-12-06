@@ -1,0 +1,30 @@
+{{!< default}}
+{{#post}}
+<main id="main" class="st-article">
+  <article class="{{post_class}}">
+    <header class="st-article__head st-wrap">
+      <nav class="st-crumbs" aria-label="Breadcrumb"><ol><li><a href="{{@site.url}}">Home</a></li>{{#primary_tag}}<li><a href="{{url}}">{{name}}</a></li>{{/primary_tag}}</ol></nav>
+      <h1 class="st-h1">{{title}}</h1>
+      {{#if custom_excerpt}}<p class="st-article__lede">{{custom_excerpt}}</p>{{/if}}
+      <p class="st-post__meta">{{#foreach authors}}<a href="{{url}}">{{name}}</a>{{#unless @last}}, {{/unless}}{{/foreach}}, <time datetime="{{date format="YYYY-MM-DD"}}">{{date format="D MMMM YYYY"}}</time>, {{reading_time}}</p>
+    </header>
+    {{#if feature_image}}
+    <figure class="st-article__img">
+      <img src="{{img_url feature_image size="xl"}}" srcset="{{img_url feature_image size="m"}} 800w, {{img_url feature_image size="l"}} 1200w, {{img_url feature_image size="xl"}} 1800w" sizes="100vw" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}">
+      {{#if feature_image_caption}}<figcaption>{{feature_image_caption}}</figcaption>{{/if}}
+    </figure>
+    {{/if}}
+    <div class="st-prose gh-content">{{content}}</div>
+  </article>
+  {{#get "products" filter="featured:true" limit="4" as |shopit|}}
+  {{#if shopit}}
+  <section class="st-sec" aria-labelledby="st-shopit-h">
+    <div class="st-wrap">
+      <header class="st-sec__head"><h2 class="st-h2" id="st-shopit-h">Shop the story</h2></header>
+      <div class="st-grid">{{#foreach shopit}}{{> "product-card"}}{{/foreach}}</div>
+    </div>
+  </section>
+  {{/if}}
+  {{/get}}
+</main>
+{{/post}}

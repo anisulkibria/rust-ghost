@@ -1,0 +1,66 @@
+{{!-- The header: a slim help bar; then the logo, the menu (`{{navigation}}`,
+     so a mega menu from Tools → Navigations & Menus takes its place; with
+     none, the departments), an always-open search and your things; then
+     the announcement. On phones the menu is a drawer and search drops
+     under the logo. --}}
+<div class="st-util">
+  <div class="st-wrap st-util__in">
+    <span class="st-util__brand">{{@site.title}}</span>
+    <ul class="st-util__links">
+      {{#if @custom.stores_url}}<li><a href="{{@custom.stores_url}}">Find a store</a></li>{{/if}}
+      {{#get "pages" filter="slug:help" limit="1" as |help|}}{{#foreach help}}<li><a href="{{url}}">Help</a></li>{{/foreach}}{{/get}}
+      {{#if shop.dashboard_url}}<li><a href="{{shop.dashboard_url}}">Track an order</a></li>{{/if}}
+      {{#if @site.members_enabled}}<li><a href="#/portal/signup" data-portal="signup">Join us</a></li>{{/if}}
+    </ul>
+  </div>
+</div>
+
+<header class="st-head" data-st-head>
+  <div class="st-wrap st-head__row">
+    <button type="button" class="st-icon st-head__burger" aria-controls="st-menu" aria-expanded="false" data-st-menu-toggle>
+      <svg class="st-i" aria-hidden="true"><use href="#s-menu"/></svg><span class="st-sr">Menu</span>
+    </button>
+    <a class="st-logo" href="{{@site.url}}">{{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">{{else}}<span>{{@site.title}}</span>{{/if}}</a>
+
+    <div class="st-menu" id="st-menu" data-st-menu>
+      <div class="st-menu__top">
+        <span class="st-menu__title">Menu</span>
+        <button type="button" class="st-icon" data-st-menu-toggle aria-label="Close menu"><svg class="st-i" aria-hidden="true"><use href="#s-close"/></svg></button>
+      </div>
+      {{#if @site.mega_menu}}
+      {{navigation}}
+      {{else if @site.navigation}}
+      {{navigation}}
+      {{else}}
+      {{#get "collections" filter="children_count:>0" limit="6" as |depts|}}
+      {{#if depts}}<ul class="nav">{{#foreach depts}}<li><a href="{{url}}">{{title}}</a></li>{{/foreach}}</ul>{{/if}}
+      {{/get}}
+      {{/if}}
+    </div>
+
+    {{#if shop.url}}
+    <form class="st-search" role="search" method="get" action="{{shop.url}}">
+      <svg class="st-i" aria-hidden="true"><use href="#s-search"/></svg>
+      <label class="st-sr" for="st-q">Search</label>
+      <input id="st-q" type="search" name="q" placeholder="Search" autocomplete="off">
+    </form>
+    {{/if}}
+
+    <nav class="st-head__mine" aria-label="Your things">
+      <button type="button" class="st-icon" data-st-wish-open aria-label="Favourites">
+        <svg class="st-i" aria-hidden="true"><use href="#s-heart"/></svg>
+        <span class="st-badge" data-st-wish-count hidden></span>
+      </button>
+      {{#if shop.cart_url}}
+      <a class="st-icon" href="{{shop.cart_url}}" data-vs-cart-link="Bag" aria-label="Bag">
+        <svg class="st-i" aria-hidden="true"><use href="#s-bag"/></svg>
+        <span class="st-badge" data-vs-cart-count{{#unless shop.cart_count}} hidden{{/unless}}>{{shop.cart_count}}</span>
+      </a>
+      {{/if}}
+    </nav>
+  </div>
+  <div class="st-scrim" data-st-menu-toggle hidden></div>
+</header>
+{{#if @custom.announcement}}<p class="st-announce">{{@custom.announcement}}</p>{{/if}}
+
+{{> "icons"}}

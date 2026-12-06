@@ -1,0 +1,26 @@
+{{!< default}}
+{{!-- Every collection as a tile, in the admin's order, each under-a-
+     department one with its department's name above its own. Data: shop,
+     collections (each with `parent`, `top_level`, `feature_image`,
+     `product_count`). --}}
+<main id="main" class="kt-cat">
+  <div class="kt-wrap">
+    <nav class="kt-crumbs" aria-label="Breadcrumb"><ol><li><a href="{{@site.url}}">Home</a></li><li><span aria-current="page">Collections</span></li></ol></nav>
+    <header class="kt-listing__head"><h1 class="kt-h1">Collections</h1>{{#if shop.url}}<p class="kt-count"><a class="kt-more" href="{{shop.url}}">Or see everything</a></p>{{/if}}</header>
+    {{#if collections}}
+    <ul class="kt-subs__grid kt-subs__grid--all">
+      {{#foreach collections}}
+      <li class="kt-sub{{#if top_level}} kt-sub--dept{{/if}}">
+        <a href="{{url}}">
+          <span class="kt-sub__pic">{{#if feature_image}}<img src="{{feature_image}}" alt="" loading="lazy">{{/if}}</span>
+          <span class="kt-sub__name">{{#if parent}}<small>{{parent.title}}</small>{{/if}}{{title}}</span>
+          <span class="kt-sub__count">{{plural product_count empty="Coming soon" singular="% piece" plural="% pieces"}}</span>
+        </a>
+      </li>
+      {{/foreach}}
+    </ul>
+    {{else}}
+    <div class="kt-empty"><h2 class="kt-h2">No collections yet</h2><p>Group your products in Tools → E-commerce → Collections.</p></div>
+    {{/if}}
+  </div>
+</main>

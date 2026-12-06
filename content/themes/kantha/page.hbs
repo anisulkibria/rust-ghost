@@ -1,0 +1,17 @@
+{{!< default}}
+{{!-- A page. The store's cart, checkout and account also arrive here, as
+     a `.vs` block that gets the full width and Kantha's colours. --}}
+{{#post}}
+<main id="main" class="kt-article kt-page">
+  <article>
+    {{#match @page.show_title_and_feature_image}}
+    <header class="kt-article__head kt-wrap">
+      <h1 class="kt-h1">{{title}}</h1>
+      {{#if custom_excerpt}}<p class="kt-article__lede">{{custom_excerpt}}</p>{{/if}}
+    </header>
+    {{#if feature_image}}<figure class="kt-article__img"><img src="{{img_url feature_image size="xl"}}" alt="{{title}}"></figure>{{/if}}
+    {{/match}}
+    <div class="kt-prose gh-content">{{content}}</div>
+  </article>
+</main>
+{{/post}}

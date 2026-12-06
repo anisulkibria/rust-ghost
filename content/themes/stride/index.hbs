@@ -1,0 +1,11 @@
+{{!< default}}
+{{!-- The journal's later pages (the store owns /), and any list of posts. --}}
+<main id="main" class="st-journal">
+  <div class="st-wrap">
+    <header class="st-listing__head"><h1 class="st-h1">Journal</h1></header>
+    <div class="st-stories__grid st-stories__grid--list">
+      {{#foreach posts}}{{> "post-card"}}{{/foreach}}
+    </div>
+    {{pagination}}
+  </div>
+</main>

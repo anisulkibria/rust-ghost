@@ -1,0 +1,17 @@
+{{!< default}}
+{{!-- A page. The store's cart, checkout and account also arrive here, as
+     a `.vs` block that gets the full width and Dovetail's colours. --}}
+{{#post}}
+<main id="main" class="dt-article dt-page">
+  <article>
+    {{#match @page.show_title_and_feature_image}}
+    <header class="dt-article__head dt-wrap">
+      <h1 class="dt-h1">{{title}}</h1>
+      {{#if custom_excerpt}}<p class="dt-article__lede">{{custom_excerpt}}</p>{{/if}}
+    </header>
+    {{#if feature_image}}<figure class="dt-article__img"><img src="{{img_url feature_image size="xl"}}" alt="{{title}}"></figure>{{/if}}
+    {{/match}}
+    <div class="dt-prose gh-content">{{content}}</div>
+  </article>
+</main>
+{{/post}}

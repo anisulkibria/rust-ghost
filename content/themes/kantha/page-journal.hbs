@@ -1,0 +1,24 @@
+{{!< default}}
+{{!-- The journal's front page: a page with the slug `journal` using this
+     template. Its own text sits above the newest stories. --}}
+{{#post}}
+<main id="main" class="kt-journal">
+  <div class="kt-wrap">
+    <header class="kt-listing__head">
+      <div>
+        <h1 class="kt-h1">{{title}}</h1>
+        {{#if custom_excerpt}}<p class="kt-listing__intro">{{custom_excerpt}}</p>{{/if}}
+      </div>
+    </header>
+    {{#get "tags" limit="8" filter="visibility:public" as |topics|}}
+    {{#if topics}}<nav class="kt-chips" aria-label="Topics"><ul>{{#foreach topics}}<li><a class="kt-chip" href="{{url}}">{{name}}</a></li>{{/foreach}}</ul></nav>{{/if}}
+    {{/get}}
+    {{#get "posts" limit="12" include="tags" as |stories pages|}}
+    <div class="kt-stories__grid kt-stories__grid--list">
+      {{#foreach stories}}{{> "post-card"}}{{/foreach}}
+    </div>
+    {{#match pages.pages ">" 1}}<p class="kt-more-pages"><a class="kt-btn kt-btn--line" href="{{@site.url}}/page/2/">Older stories</a></p>{{/match}}
+    {{/get}}
+  </div>
+</main>
+{{/post}}

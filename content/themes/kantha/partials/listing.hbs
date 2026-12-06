@@ -1,0 +1,97 @@
+{{!-- The product listing for a collection, the whole store and search.
+
+     Under a department banner it is "Everything in Kids"; on its own it has
+     the breadcrumb (Home / Kids / Girls 8Y–15Y), the title and the other
+     collections of the same department as chips.
+
+     The filter bar is built in the browser from the products on the page:
+     a tab per product type with its count, and Colour, Size, Fabric, Price
+     and Availability as pop-overs. "Show more" brings the next page into
+     the grid and the filters cover it too. Sort and search are the
+     store's. --}}
+<div class="kt-wrap kt-listing">
+  {{#if children}}
+  <header class="kt-sec__head kt-listing__head--dept"><h2 class="kt-h2">Everything in {{collection.title}}</h2><p class="kt-count"><span data-kt-shown>{{length products}}</span> of {{plural total empty="0 pieces" singular="% piece" plural="% pieces"}}</p></header>
+  {{else}}
+  <nav class="kt-crumbs" aria-label="Breadcrumb">
+    <ol>
+      <li><a href="{{@site.url}}">Home</a></li>
+      {{#if collection}}
+      {{#if collection.parent}}<li><a href="{{collection.parent.url}}">{{collection.parent.title}}</a></li>{{/if}}
+      <li><span aria-current="page">{{collection.title}}</span></li>
+      {{else if query}}
+      {{#if shop.url}}<li><a href="{{shop.url}}">Shop</a></li>{{/if}}
+      <li><span aria-current="page">Search</span></li>
+      {{else}}
+      <li><span aria-current="page">Shop</span></li>
+      {{/if}}
+    </ol>
+  </nav>
+  <header class="kt-listing__head">
+    <div>
+      <h1 class="kt-h1">{{#if collection}}{{collection.title}}{{else if query}}Results for “{{query}}”{{else}}Everything{{/if}}</h1>
+      {{#if collection.description}}<p class="kt-listing__intro">{{collection.description}}</p>{{/if}}
+    </div>
+    <p class="kt-count"><span data-kt-shown>{{length products}}</span> of {{plural total empty="0 pieces" singular="% piece" plural="% pieces"}}</p>
+  </header>
+  {{#if collection.parent}}
+  <nav class="kt-chips" aria-label="More in {{collection.parent.title}}">
+    <ul>
+      <li><a class="kt-chip" href="{{collection.parent.url}}">All {{collection.parent.title}}</a></li>
+      {{#foreach siblings}}<li><a class="kt-chip{{#if current}} is-on{{/if}}" href="{{url}}"{{#if current}} aria-current="page"{{/if}}>{{title}}</a></li>{{/foreach}}
+    </ul>
+  </nav>
+  {{/if}}
+  {{/if}}
+
+  <form class="kt-bar" method="get" action="{{#if collection}}{{collection.url}}{{else}}{{shop.url}}{{/if}}" data-kt-bar>
+    {{#if query}}<input type="hidden" name="q" value="{{query}}">{{/if}}
+    <div class="kt-types" role="tablist" aria-label="Product types" data-kt-types hidden></div>
+    <div class="kt-bar__row">
+      <div class="kt-filters" data-kt-filters hidden>
+        <div class="kt-pop" data-facet="colors"><button type="button" class="kt-pop__btn" aria-expanded="false">Colour<span class="kt-pop__n" hidden></span><svg class="kt-i" aria-hidden="true"><use href="#k-down"/></svg></button><div class="kt-pop__panel kt-pop__panel--swatch" data-opts></div></div>
+        <div class="kt-pop" data-facet="sizes"><button type="button" class="kt-pop__btn" aria-expanded="false">Size<span class="kt-pop__n" hidden></span><svg class="kt-i" aria-hidden="true"><use href="#k-down"/></svg></button><div class="kt-pop__panel kt-pop__panel--sizes" data-opts></div></div>
+        <div class="kt-pop" data-facet="fabric"><button type="button" class="kt-pop__btn" aria-expanded="false">Fabric<span class="kt-pop__n" hidden></span><svg class="kt-i" aria-hidden="true"><use href="#k-down"/></svg></button><div class="kt-pop__panel" data-opts></div></div>
+        <div class="kt-pop" data-facet="price"><button type="button" class="kt-pop__btn" aria-expanded="false">Price<span class="kt-pop__n" hidden></span><svg class="kt-i" aria-hidden="true"><use href="#k-down"/></svg></button><div class="kt-pop__panel" data-opts></div></div>
+        <label class="kt-switch"><input type="checkbox" data-kt-instock><span>In stock</span></label>
+        <button type="button" class="kt-link" data-kt-clear hidden>Clear all</button>
+      </div>
+      <label class="kt-sort">
+        <span>Sort by</span>
+        <select name="sort" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
+          {{#foreach sorts}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/foreach}}
+        </select>
+      </label>
+      <noscript><button type="submit" class="kt-btn kt-btn--line kt-btn--sm">Sort</button></noscript>
+    </div>
+  </form>
+
+  {{#if products}}
+  <div class="kt-grid" data-kt-grid>
+    {{#foreach products}}{{> "product-card" add=../shop.add_url}}{{/foreach}}
+  </div>
+  <div class="kt-nomatch" data-kt-nomatch hidden>
+    <p>Nothing on this page matches those filters.</p>
+    <button type="button" class="kt-btn kt-btn--line" data-kt-clear>Clear filters</button>
+  </div>
+  {{#match pagination.pages ">" 1}}
+  <nav class="kt-more-pages" aria-label="More products" data-kt-pager>
+    <p>You've seen <span data-kt-shown>{{length products}}</span> of {{total}}</p>
+    <span class="kt-progress" aria-hidden="true"><i data-kt-progress style="--p:{{length products}};--t:{{total}}"></i></span>
+    {{#if pagination.next_url}}<a class="kt-btn kt-btn--line" href="{{pagination.next_url}}" data-kt-next>Show more</a>{{/if}}
+    <p class="kt-more-pages__pages">{{#if pagination.prev_url}}<a href="{{pagination.prev_url}}" rel="prev">Previous page</a>{{/if}} <span>Page {{pagination.page}} of {{pagination.pages}}</span></p>
+  </nav>
+  {{/match}}
+  {{else}}
+  <div class="kt-empty">
+    {{#if query}}
+    <h2 class="kt-h2">Nothing found for “{{query}}”</h2>
+    <p>Try a single word, like saree, kurta or earrings, or start from a department.</p>
+    {{else}}
+    <h2 class="kt-h2">Nothing here yet</h2>
+    <p>New pieces are on their way to this collection.</p>
+    {{/if}}
+    {{#if shop.collections_url}}<a class="kt-btn kt-btn--ink" href="{{shop.collections_url}}">Browse collections</a>{{/if}}
+  </div>
+  {{/if}}
+</div>

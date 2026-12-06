@@ -1,0 +1,57 @@
+{{!-- The footer: newsletter, then the brand and three link columns from
+     extra menus (Tools → Navigations & Menus: footer-help, footer-company,
+     footer-more; headings in the theme settings), then the secondary
+     navigation. A column with no menu is left out. --}}
+<footer class="st-foot">
+  {{#if @site.members_enabled}}
+  <section class="st-news" aria-labelledby="st-news-h">
+    <div class="st-wrap st-news__in">
+      <div>
+        <h2 class="st-news__h" id="st-news-h">Become a member</h2>
+        <p>Early access to drops, free returns for life, and a birthday code.</p>
+      </div>
+      <form class="st-news__form" data-members-form="subscribe">
+        <label class="st-sr" for="st-news-email">Email address</label>
+        <input id="st-news-email" data-members-email type="email" placeholder="Your email address" required>
+        <button type="submit" class="st-btn st-btn--ink">Join free</button>
+        <p class="st-news__ok">Check your inbox to confirm.</p>
+        <p class="st-news__err" data-members-error></p>
+      </form>
+    </div>
+  </section>
+  {{/if}}
+
+  <div class="st-wrap st-foot__grid">
+    <section class="st-foot__brand" aria-label="{{@site.title}}">
+      <a class="st-logo st-logo--foot" href="{{@site.url}}">{{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">{{else}}<span>{{@site.title}}</span>{{/if}}</a>
+      {{#if @site.description}}<p>{{@site.description}}</p>{{/if}}
+      <ul class="st-foot__contact">
+        {{#if @custom.address}}<li><svg class="st-i" aria-hidden="true"><use href="#s-pin"/></svg>{{#if @custom.stores_url}}<a href="{{@custom.stores_url}}">{{@custom.address}}</a>{{else}}{{@custom.address}}{{/if}}</li>{{/if}}
+        {{#if @custom.phone}}<li><svg class="st-i" aria-hidden="true"><use href="#s-phone"/></svg><a href="tel:{{@custom.phone}}">{{@custom.phone}}</a></li>{{/if}}
+        {{#if @custom.contact_email}}<li><svg class="st-i" aria-hidden="true"><use href="#s-mail"/></svg><a href="mailto:{{@custom.contact_email}}">{{@custom.contact_email}}</a></li>{{/if}}
+      </ul>
+    </section>
+    <nav class="st-foot__col" aria-label="{{@custom.footer_col1}}"><h2 class="st-foot__h">{{@custom.footer_col1}}</h2>{{navigation type="footer-help"}}</nav>
+    <nav class="st-foot__col" aria-label="{{@custom.footer_col2}}"><h2 class="st-foot__h">{{@custom.footer_col2}}</h2>{{navigation type="footer-company"}}</nav>
+    <nav class="st-foot__col" aria-label="{{@custom.footer_col3}}"><h2 class="st-foot__h">{{@custom.footer_col3}}</h2>{{navigation type="footer-more"}}</nav>
+  </div>
+
+  <div class="st-wrap st-foot__base">
+    <p>© {{date format="YYYY"}} {{@site.title}}</p>
+    <ul class="st-foot__social">
+      {{#if @site.facebook}}<li><a href="{{social_url type="facebook"}}" rel="noopener">Facebook</a></li>{{/if}}
+      {{#if @site.twitter}}<li><a href="{{social_url type="twitter"}}" rel="noopener">X</a></li>{{/if}}
+    </ul>
+    {{#if @site.secondary_navigation}}<nav aria-label="Policies">{{navigation type="secondary"}}</nav>{{/if}}
+  </div>
+</footer>
+
+{{!-- The wishlist lives in this browser (localStorage), drawn by stride.js. --}}
+<dialog class="st-drawer" data-st-wish aria-labelledby="st-wish-h">
+  <div class="st-drawer__head">
+    <h2 id="st-wish-h">Favourites</h2>
+    <button type="button" class="st-icon" data-st-close aria-label="Close"><svg class="st-i" aria-hidden="true"><use href="#s-close"/></svg></button>
+  </div>
+  <ul class="st-drawer__list" data-st-wish-list></ul>
+  <p class="st-drawer__empty">Tap the heart on any shoe to keep it here, on this device, while you decide.</p>
+</dialog>

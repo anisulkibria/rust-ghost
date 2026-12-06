@@ -1,0 +1,134 @@
+{{!< default}}
+{{!-- The homepage, built from the store. Top to bottom: the full-screen
+     slider (Tools → Slider & Carousel, handle in `hero_slider`); what every
+     order includes; the first six collections as rooms; featured pieces;
+     the workshop story; new and reduced pieces; ideas from the journal; a
+     showroom invitation. A block with nothing to show is left out. --}}
+<main id="main" class="dt-home">
+
+  <section class="dt-hero" aria-label="Featured">
+    {{slider @custom.hero_slider}}
+  </section>
+
+  <section class="dt-promise" aria-label="With every order">
+    <ul class="dt-wrap dt-promise__list">
+      <li><svg class="dt-i" aria-hidden="true"><use href="#i-truck"/></svg><span><b>Delivery and assembly</b>{{#if @custom.delivery_note}}{{@custom.delivery_note}}{{else}}Brought in and set up{{/if}}</span></li>
+      <li><svg class="dt-i" aria-hidden="true"><use href="#i-shield"/></svg><span><b>{{#if @custom.warranty_years}}{{@custom.warranty_years}}-year{{else}}Frame{{/if}} warranty</b>On every solid-wood frame</span></li>
+      {{#match @custom.emi_months "!=" "0"}}{{#if @custom.emi_months}}<li><svg class="dt-i" aria-hidden="true"><use href="#i-card"/></svg><span><b>Pay monthly</b>Spread it over {{@custom.emi_months}} months</span></li>{{/if}}{{/match}}
+      <li><svg class="dt-i" aria-hidden="true"><use href="#i-ruler"/></svg><span><b>Will it fit?</b>Check any piece against your room</span></li>
+    </ul>
+  </section>
+
+  {{#get "collections" limit="6" filter="product_count:>0" as |rooms|}}
+  {{#if rooms}}
+  <section class="dt-sec dt-rooms" aria-labelledby="dt-rooms-h">
+    <div class="dt-wrap">
+      <header class="dt-sec__head">
+        <h2 class="dt-h2" id="dt-rooms-h">{{#if @custom.rooms_heading}}{{@custom.rooms_heading}}{{else}}Shop by room{{/if}}</h2>
+        {{#if ../shop.collections_url}}<a class="dt-more" href="{{../shop.collections_url}}">All rooms and categories</a>{{/if}}
+      </header>
+      <ul class="dt-rooms__grid">
+        {{#foreach rooms}}
+        <li class="dt-room">
+          <a href="{{url}}">
+            {{#if feature_image}}<img src="{{feature_image}}" alt="" loading="lazy">{{/if}}
+            <span class="dt-room__label"><span class="dt-room__name">{{title}}</span><span class="dt-room__count">{{plural product_count empty="" singular="% piece" plural="% pieces"}}</span></span>
+          </a>
+        </li>
+        {{/foreach}}
+      </ul>
+    </div>
+  </section>
+  {{/if}}
+  {{/get}}
+
+  {{#get "products" filter="featured:true" limit="12" as |loved|}}
+  {{#if loved}}
+  <section class="dt-sec dt-loved" aria-labelledby="dt-loved-h">
+    <div class="dt-wrap">
+      <header class="dt-sec__head">
+        <h2 class="dt-h2" id="dt-loved-h">Most loved this season</h2>
+        <div class="dt-rail__nav">
+          <button type="button" class="dt-iconbtn dt-iconbtn--ring" data-dt-rail-prev aria-label="Previous pieces"><svg class="dt-i" aria-hidden="true"><use href="#i-left"/></svg></button>
+          <button type="button" class="dt-iconbtn dt-iconbtn--ring" data-dt-rail-next aria-label="Next pieces"><svg class="dt-i" aria-hidden="true"><use href="#i-right"/></svg></button>
+        </div>
+      </header>
+      <div class="dt-rail" data-dt-rail tabindex="0" aria-label="Most loved pieces">
+        {{#foreach loved}}{{> "product-card"}}{{/foreach}}
+      </div>
+    </div>
+  </section>
+  {{/if}}
+  {{/get}}
+
+  {{#if @custom.story_heading}}
+  <section class="dt-story" aria-labelledby="dt-story-h">
+    <div class="dt-story__media">
+      {{#if @custom.story_image}}<img src="{{img_url @custom.story_image size="xl"}}" alt="" loading="lazy">{{/if}}
+    </div>
+    <div class="dt-story__text">
+      <h2 class="dt-h2" id="dt-story-h">{{@custom.story_heading}}</h2>
+      {{#if @custom.story_text}}<p>{{@custom.story_text}}</p>{{/if}}
+      <svg class="dt-story__joint" viewBox="0 0 240 64" aria-hidden="true"><path d="M0 40h40l12-24h36l12 24h40l12-24h36l12 24h40"/><path d="M0 40h40l12 24M88 16l12 24h40l12-24M188 16l12 24h40" opacity=".35"/></svg>
+      {{#if @custom.story_url}}<a class="dt-btn dt-btn--line dt-btn--light" href="{{@custom.story_url}}">How we make it</a>{{/if}}
+    </div>
+  </section>
+  {{/if}}
+
+  {{#get "products" order="newest" limit="8" as |fresh|}}
+  {{#if fresh}}
+  <section class="dt-sec dt-tabs" aria-labelledby="dt-new-tab" data-dt-tabs>
+    <div class="dt-wrap">
+      <header class="dt-sec__head">
+        <div class="dt-tabs__list" role="tablist">
+          <button type="button" role="tab" class="dt-tab" id="dt-new-tab" aria-selected="true" aria-controls="dt-new-panel">New in</button>
+          {{#get "products" filter="on_sale:true" limit="8" as |offer|}}{{#if offer}}<button type="button" role="tab" class="dt-tab" id="dt-offer-tab" aria-selected="false" aria-controls="dt-offer-panel" tabindex="-1">On offer</button>{{/if}}{{/get}}
+        </div>
+        {{#if ../shop.url}}<a class="dt-more" href="{{../shop.url}}?sort=newest">See everything new</a>{{/if}}
+      </header>
+      <div class="dt-grid" role="tabpanel" id="dt-new-panel" aria-labelledby="dt-new-tab">
+        {{#foreach fresh}}{{> "product-card"}}{{/foreach}}
+      </div>
+      {{#get "products" filter="on_sale:true" limit="8" as |offer|}}
+      {{#if offer}}
+      <div class="dt-grid" role="tabpanel" id="dt-offer-panel" aria-labelledby="dt-offer-tab" hidden>
+        {{#foreach offer}}{{> "product-card"}}{{/foreach}}
+      </div>
+      {{/if}}
+      {{/get}}
+    </div>
+  </section>
+  {{/if}}
+  {{/get}}
+
+  {{#get "posts" limit="3" include="tags" as |ideas|}}
+  {{#if ideas}}
+  <section class="dt-sec dt-ideas" aria-labelledby="dt-ideas-h">
+    <div class="dt-wrap">
+      <header class="dt-sec__head">
+        <h2 class="dt-h2" id="dt-ideas-h">Ideas and buying guides</h2>
+        {{#get "pages" filter="slug:journal" limit="1" as |journal|}}{{#foreach journal}}<a class="dt-more" href="{{url}}">Read the journal</a>{{/foreach}}{{/get}}
+      </header>
+      <div class="dt-ideas__grid">
+        {{#foreach ideas}}{{> "post-card"}}{{/foreach}}
+      </div>
+    </div>
+  </section>
+  {{/if}}
+  {{/get}}
+
+  {{#if @custom.showroom_url}}
+  <section class="dt-visit" aria-labelledby="dt-visit-h">
+    <div class="dt-wrap dt-visit__in">
+      <div>
+        <h2 class="dt-h2" id="dt-visit-h">Sit on it before you buy it</h2>
+        <p>Every piece in this store is on a showroom floor. Bring your measurements; we will bring the fabric swatches.</p>
+      </div>
+      <div class="dt-visit__actions">
+        <a class="dt-btn dt-btn--mustard" href="{{@custom.showroom_url}}">Find a showroom</a>
+        {{#if @custom.phone}}<a class="dt-btn dt-btn--line dt-btn--light" href="tel:{{@custom.phone}}">Call {{@custom.phone}}</a>{{/if}}
+      </div>
+    </div>
+  </section>
+  {{/if}}
+</main>

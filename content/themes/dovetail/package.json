@@ -1,0 +1,141 @@
+{
+    "name": "dovetail",
+    "description": "A furniture store theme for Vuuut, drawn to scale. Full-screen hero slider, a mega menu by room, filterable categories with to-scale footprints on every card, and a product page with measured drawings, EMI, and a 'Will it fit?' room planner.",
+    "demo": "https://vuuut.com/themes/dovetail",
+    "version": "1.0.0",
+    "engines": {
+        "ghost": ">=5.0.0"
+    },
+    "license": "MIT",
+    "scripts": {
+        "zip": "mkdir -p dist && rm -f dist/$npm_package_name.zip && zip -rq dist/$npm_package_name.zip . -x 'dist/*' 'node_modules/*' '.*' '*/.*' '*.zip' && echo \"dist/$npm_package_name.zip\""
+    },
+    "author": {
+        "name": "Vuuut",
+        "email": "themes@vuuut.com",
+        "url": "https://vuuut.com"
+    },
+    "keywords": [
+        "vuuut",
+        "vuuut-theme",
+        "ghost-theme",
+        "shop",
+        "ecommerce",
+        "furniture",
+        "interior"
+    ],
+    "config": {
+        "posts_per_page": 9,
+        "image_sizes": {
+            "s": { "width": 400 },
+            "m": { "width": 800 },
+            "l": { "width": 1200 },
+            "xl": { "width": 1800 },
+            "xxl": { "width": 2400 }
+        },
+        "card_assets": true,
+        "custom": {
+            "announcement": {
+                "type": "text",
+                "default": "Free delivery and assembly on orders over $999",
+                "description": "The line in the bar above the header. Empty hides it."
+            },
+            "phone": {
+                "type": "text",
+                "default": "+1 (503) 555 0142",
+                "description": "Customer care number for the header, product help box and footer."
+            },
+            "contact_email": {
+                "type": "text",
+                "default": "care@dovetail.example",
+                "description": "Customer care email for the product help box and footer."
+            },
+            "address": {
+                "type": "text",
+                "default": "Flagship showroom, 1220 SE Water Ave, Portland",
+                "description": "Showroom address in the footer."
+            },
+            "showroom_url": {
+                "type": "text",
+                "default": "/showrooms/",
+                "description": "Where 'Find a showroom' links go. Empty hides those links."
+            },
+            "emi_months": {
+                "type": "text",
+                "default": "12",
+                "description": "Months for the monthly-payment line on cards and products. 0 hides it."
+            },
+            "emi_note": {
+                "type": "text",
+                "default": "0% interest with eligible cards",
+                "description": "Small print after the monthly price on the product page."
+            },
+            "delivery_note": {
+                "type": "text",
+                "default": "Delivered and assembled in 5–10 days",
+                "description": "Delivery promise on the product page."
+            },
+            "warranty_years": {
+                "type": "text",
+                "default": "5",
+                "description": "Years of frame warranty on the product page, unless a product says otherwise."
+            },
+            "units": {
+                "type": "select",
+                "options": ["cm", "in"],
+                "default": "cm",
+                "description": "Unit product sizes are written in (the width:, depth:, height: tags)."
+            },
+            "hero_slider": {
+                "type": "text",
+                "default": "dovetail-hero",
+                "group": "homepage",
+                "description": "Handle of the full-screen slider from Tools → Slider & Carousel."
+            },
+            "rooms_heading": {
+                "type": "text",
+                "default": "Shop by room",
+                "group": "homepage",
+                "description": "Heading above the room tiles (your first six collections)."
+            },
+            "story_heading": {
+                "type": "text",
+                "default": "Cut, jointed and finished in our own workshop",
+                "group": "homepage",
+                "description": "Heading of the workshop story band."
+            },
+            "story_text": {
+                "type": "text",
+                "default": "Every frame is solid hardwood held with dovetail and mortise joints, not staples. That is why we can put five years on it.",
+                "group": "homepage",
+                "description": "Paragraph of the workshop story band."
+            },
+            "story_image": {
+                "type": "image",
+                "group": "homepage",
+                "description": "Photograph for the workshop story band."
+            },
+            "story_url": {
+                "type": "text",
+                "default": "/about/",
+                "group": "homepage",
+                "description": "Where the story band's link goes."
+            },
+            "footer_col1": {
+                "type": "text",
+                "default": "The company",
+                "description": "Heading over the footer-company menu (Tools → Navigations & Menus)."
+            },
+            "footer_col2": {
+                "type": "text",
+                "default": "Need help?",
+                "description": "Heading over the footer-help menu."
+            },
+            "footer_col3": {
+                "type": "text",
+                "default": "More from us",
+                "description": "Heading over the footer-more menu."
+            }
+        }
+    }
+}

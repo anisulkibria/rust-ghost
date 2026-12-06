@@ -612,9 +612,11 @@ async fn browse_products(
 
 /// `{{#get "collections"}}`: the store's published collections in their
 /// admin order, each with `title`, `handle`/`slug`, `description`, `url`,
-/// `feature_image` (its own, else its first product's) and `product_count`.
-/// Nothing while the store is off. `filter` is NQL over those fields, e.g.
-/// `product_count:>0` or `slug:[chairs,lighting]`.
+/// `feature_image` (its own, else its first product's), `product_count`,
+/// `parent` (its department's handle, '' at the top), `top_level` and
+/// `children_count`. Nothing while the store is off. `filter` is NQL over
+/// those fields, e.g. `product_count:>0`, `top_level:true` (departments
+/// only) or `parent:kids` (the collections under Kids).
 async fn browse_collections(
     deps: &HelperDeps,
     filter: Option<&vuuut_nql::Expr>,
@@ -633,7 +635,8 @@ async fn browse_collections(
     }
     let paths = rules::Paths::from_settings(&settings);
     let mut items = Vec::new();
-    for c in repo::collections(&deps.pool).await.into_iter().filter(|c| c.published != 0) {
+    let all: Vec<repo::Collection> = repo::collections(&deps.pool).await.into_iter().filter(|c| c.published != 0).collect();
+    for c in all.iter() {
         let ids = repo::collection_product_ids(&deps.pool, &c, true).await;
         let image = if c.image.is_empty() {
             let first: Vec<String> = ids.iter().take(1).cloned().collect();
@@ -650,6 +653,9 @@ async fn browse_collections(
             "feature_image": if image.is_empty() { Value::Null } else { json!(image) },
             "product_count": ids.len(),
             "url": vuuut_core::url::base(&paths.public_path(&format!("/shop/collections/{}/", c.handle))),
+            "parent": all.iter().find(|p| !c.parent_id.is_empty() && p.id == c.parent_id).map(|p| p.handle.clone()).unwrap_or_default(),
+            "top_level": c.parent_id.is_empty(),
+            "children_count": all.iter().filter(|x| x.parent_id == c.id).count(),
         }));
     }
     if let Some(f) = filter {

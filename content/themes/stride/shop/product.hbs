@@ -1,0 +1,153 @@
+{{!< default}}
+{{!-- One product. Data: shop, product (card fields — colorways, size_run,
+     sizes — plus description, options, variants, variant, variants_json,
+     button_label, available, max_quantity, added, schema), collection (the
+     most specific, with its department as `parent`), related.
+
+     The buy form keeps the store's hooks (.vs-buy, .vs-opt, .vs-pill,
+     #vs-variant, #vs-add, #vs-stock, #vs-price-row, #vs-main-img,
+     .vs-thumb). Product tags written key:value fill the page: subtitle,
+     use, cushion, weight, drop, upper, outsole, fit ("runs small" or "runs
+     large" moves the fit finder's answer by half a size), code. The page
+     with the slug `size-guide` opens as the size guide. --}}
+<main id="main" class="st-pdp" data-st-product
+  data-handle="{{product.handle}}" data-title="{{product.title}}" data-url="{{product.url}}"
+  data-image="{{product.feature_image}}" data-price="{{lookup product "price"}}" data-fit="{{product.meta.fit}}"
+  data-ways="{{#foreach product.colorways}}{{name}}::{{#with image}}{{this}}{{/with}}||{{/foreach}}">
+  <div class="st-wrap">
+    <nav class="st-crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="{{@site.url}}">Home</a></li>
+        {{#if collection.parent}}<li><a href="{{collection.parent.url}}">{{collection.parent.title}}</a></li>{{/if}}
+        {{#if collection}}<li><a href="{{collection.url}}">{{collection.title}}</a></li>{{else if shop.url}}<li><a href="{{shop.url}}">Shop</a></li>{{/if}}
+        <li><span aria-current="page">{{product.title}}</span></li>
+      </ol>
+    </nav>
+
+    <div class="st-pdp__top">
+      <div class="st-pdp__left">
+        <section class="st-gallery" aria-label="Photos of {{product.title}}">
+          {{#if product.images.[1]}}
+          <div class="st-gallery__thumbs" role="group" aria-label="Choose a photo">
+            {{#foreach product.images}}<button type="button" class="vs-thumb st-thumb{{#if @first}} on{{/if}}" data-src="{{this}}" aria-label="Photo {{@number}} of {{length ../product.images}}"><img src="{{this}}" alt="" loading="lazy"></button>{{/foreach}}
+          </div>
+          {{/if}}
+          <figure class="st-gallery__main" data-st-zoom>
+            {{#if product.feature_image}}
+            <img id="vs-main-img" src="{{#if product.variant.feature_image}}{{product.variant.feature_image}}{{else}}{{product.feature_image}}{{/if}}" alt="{{product.title}}" fetchpriority="high">
+            <button type="button" class="st-icon st-icon--float st-gallery__expand" data-st-lightbox aria-label="Open photos full screen"><svg class="st-i" aria-hidden="true"><use href="#s-expand"/></svg></button>
+            {{else}}<span class="st-card__blank">{{product.product_type}}</span>{{/if}}
+            <p class="st-gallery__flags">{{#foreach product.tags}}{{#match this "best-seller"}}<span class="st-flag st-flag--gum">Best seller</span>{{/match}}{{/foreach}}{{#if product.save_percent}}<span class="st-flag st-flag--sale">−{{product.save_percent}}%</span>{{/if}}</p>
+          </figure>
+        </section>
+
+        {{#if product.meta.use}}
+        <dl class="st-specs" aria-label="At a glance">
+          <div><svg class="st-i" aria-hidden="true"><use href="#s-target"/></svg><dt>Made for</dt><dd>{{product.meta.use}}</dd></div>
+          {{#if product.meta.cushion}}<div><svg class="st-i" aria-hidden="true"><use href="#s-cushion"/></svg><dt>Cushioning</dt><dd>{{product.meta.cushion}}</dd></div>{{/if}}
+          {{#if product.meta.weight}}<div><svg class="st-i" aria-hidden="true"><use href="#s-weight"/></svg><dt>Weight</dt><dd>{{product.meta.weight}}</dd></div>{{/if}}
+          {{#if product.meta.drop}}<div><svg class="st-i" aria-hidden="true"><use href="#s-drop"/></svg><dt>Heel-to-toe drop</dt><dd>{{product.meta.drop}}</dd></div>{{/if}}
+        </dl>
+        {{/if}}
+
+        {{#if product.description}}
+        <section class="st-story-copy" aria-label="About {{product.title}}">
+          <div class="gh-content">{{{product.description}}}</div>
+          {{#if product.meta.upper}}
+          <ul class="st-build">
+            <li><b>Upper</b>{{product.meta.upper}}</li>
+            {{#if product.meta.outsole}}<li><b>Outsole</b>{{product.meta.outsole}}</li>{{/if}}
+            {{#if product.meta.code}}<li><b>Style</b>{{product.meta.code}}</li>{{/if}}
+          </ul>
+          {{/if}}
+        </section>
+        {{/if}}
+      </div>
+
+      <section class="st-buy" aria-labelledby="st-pdp-title">
+        {{#if product.vendor}}<p class="st-buy__label">{{product.vendor}}</p>{{/if}}
+        <h1 class="st-buy__title" id="st-pdp-title">{{product.title}}</h1>
+        <p class="st-buy__sub">{{#if product.meta.subtitle}}{{product.meta.subtitle}}{{else}}{{product.product_type}}{{/if}}</p>
+        <div class="st-buy__price">
+          <span id="vs-price-row"><span class="vs-price vs-price-lg">{{#if product.free}}Free{{else}}{{lookup product.variant "price"}}{{/if}}</span>{{#if product.variant.compare_at}} <s class="vs-was">{{product.variant.compare_at}}</s> <span class="vs-tag">Sale</span>{{/if}}</span>
+          {{#if shop.tax_note}}<span class="st-buy__tax">{{shop.tax_note}}</span>{{/if}}
+        </div>
+
+        {{#if product.purchase_url}}
+        <a class="st-btn st-btn--ink st-btn--wide" href="{{product.purchase_url}}" rel="noopener">Buy now</a>
+        {{else}}
+        <form class="vs-buy st-config" method="post" action="{{shop.add_url}}" data-variants="{{product.variants_json}}">
+          {{#foreach product.options}}
+          <fieldset class="vs-opt st-opt" data-index="{{index}}" data-name="{{name}}">
+            <legend class="st-opt__legend">
+              <span>{{#match name "Size"}}Select size{{else}}{{name}}: <b data-chosen>{{chosen}}</b>{{/match}}</span>
+              {{#match name "Size"}}<span class="st-opt__tools"><button type="button" class="st-link" data-st-finder-open><svg class="st-i" aria-hidden="true"><use href="#s-ruler"/></svg>Find my size</button>{{#get "pages" filter="slug:size-guide" limit="1" as |guide|}}{{#foreach guide}}<button type="button" class="st-link" data-st-guide-open>Size guide</button>{{/foreach}}{{/get}}</span>{{/match}}
+            </legend>
+            <div class="st-opt__values">
+              {{#foreach values}}<label class="vs-pill st-pill"><input type="radio" name="{{input}}" value="{{value}}"{{#if selected}} checked{{/if}}><span class="st-pill__face" data-sw="{{value}}"><span class="st-pill__text">{{value}}</span></span></label>{{/foreach}}
+            </div>
+            {{#match name "Size"}}
+            <div class="st-finder" data-st-finder hidden>
+              <label class="st-finder__in"><span>Your foot, heel to longest toe</span><span class="st-finder__field"><input type="number" min="10" max="35" step="0.1" inputmode="decimal" placeholder="26.5" data-st-foot><span>cm</span></span></label>
+              <p class="st-finder__out" data-st-finder-out aria-live="polite">Stand on a sheet of paper, mark your heel and longest toe, and measure the gap.</p>
+            </div>
+            {{#if ../product.meta.fit}}<p class="st-opt__fit"><svg class="st-i" aria-hidden="true"><use href="#s-shoe"/></svg>{{../product.meta.fit}}</p>{{/if}}
+            {{/match}}
+          </fieldset>
+          {{/foreach}}
+          <label class="vs-variant-select st-opt"{{#unless product.has_variants}} hidden{{/unless}}>
+            <span class="st-opt__legend">Option</span>
+            <select name="variant_id" id="vs-variant" class="st-select">
+              {{#foreach product.variants}}<option value="{{id}}"{{#if selected}} selected{{/if}}{{#unless available}} disabled{{/unless}}>{{this.title}}, {{lookup this "price"}}{{#unless available}} (sold out){{/unless}}</option>{{/foreach}}
+            </select>
+          </label>
+          <p class="st-stock" id="vs-stock" aria-live="polite">{{product.variant.stock_line}}</p>
+          <input type="hidden" name="back" value="{{#if product.get_free}}checkout{{else}}product{{/if}}" data-st-back>
+          <input type="hidden" name="qty" value="1">
+          <button class="st-btn st-btn--ink st-btn--wide st-buy__add" id="vs-add" type="submit"{{#unless product.available}} disabled{{/unless}}>{{#if product.available}}Add to bag{{else}}{{product.button_label}}{{/if}}</button>
+          <button type="button" class="st-btn st-btn--line st-btn--wide st-buy__fav" data-st-wish-toggle aria-pressed="false"><span data-st-fav-label>Favourite</span><svg class="st-i" aria-hidden="true"><use href="#s-heart"/></svg></button>
+        </form>
+        {{/if}}
+        {{#if product.added}}<p class="st-added" role="status">Added to your bag. <a href="{{shop.cart_url}}">View bag</a> or <a href="{{shop.checkout_url}}">check out</a>.</p>{{/if}}
+
+        <ul class="st-assure">
+          <li><svg class="st-i" aria-hidden="true"><use href="#s-truck"/></svg><span>{{#if @custom.announcement}}{{@custom.announcement}}{{else}}Delivered to your door{{/if}}</span></li>
+          {{#foreach shop.policies}}{{#match title "~" "Refund"}}<li><svg class="st-i" aria-hidden="true"><use href="#s-return"/></svg><span><a href="{{url}}">Returns and exchanges</a></span></li>{{/match}}{{/foreach}}
+          {{#if @custom.stores_url}}<li><svg class="st-i" aria-hidden="true"><use href="#s-store"/></svg><span><a href="{{@custom.stores_url}}">Try it on in a store</a></span></li>{{/if}}
+        </ul>
+        <p class="st-buy__tools"><button type="button" class="st-link" data-st-share><svg class="st-i" aria-hidden="true"><use href="#s-share"/></svg>Share</button>{{#if product.meta.code}}<span class="st-buy__code">Style {{product.meta.code}}</span>{{/if}}</p>
+      </section>
+    </div>
+
+    {{#if related}}
+    <section class="st-sec st-related" aria-labelledby="st-rel-h">
+      <header class="st-sec__head"><h2 class="st-h2" id="st-rel-h">Complete the look</h2></header>
+      <div class="st-grid">{{#foreach related limit="4"}}{{> "product-card" add=../shop.add_url}}{{/foreach}}</div>
+    </section>
+    {{/if}}
+    <section class="st-sec st-recent" aria-labelledby="st-recent-h" data-st-recent hidden>
+      <header class="st-sec__head"><h2 class="st-h2" id="st-recent-h">Recently viewed</h2></header>
+      <ul class="st-recent__list" data-st-recent-list></ul>
+    </section>
+  </div>
+
+  {{#get "pages" filter="slug:size-guide" limit="1" as |guide|}}
+  {{#foreach guide}}
+  <dialog class="st-guide" data-st-guide aria-labelledby="st-guide-h">
+    <div class="st-guide__head"><h2 id="st-guide-h">{{title}}</h2><button type="button" class="st-icon" data-st-close aria-label="Close"><svg class="st-i" aria-hidden="true"><use href="#s-close"/></svg></button></div>
+    <div class="st-guide__body gh-content">{{content}}</div>
+  </dialog>
+  {{/foreach}}
+  {{/get}}
+
+  <dialog class="st-lightbox" data-st-lightbox-box aria-label="Photos of {{product.title}}">
+    <button type="button" class="st-icon st-lightbox__close" data-st-close aria-label="Close"><svg class="st-i" aria-hidden="true"><use href="#s-close"/></svg></button>
+    <button type="button" class="st-icon st-lightbox__prev" data-st-lb-step="-1" aria-label="Previous photo"><svg class="st-i" aria-hidden="true"><use href="#s-left"/></svg></button>
+    <img src="" alt="{{product.title}}" data-st-lb-img>
+    <button type="button" class="st-icon st-lightbox__next" data-st-lb-step="1" aria-label="Next photo"><svg class="st-i" aria-hidden="true"><use href="#s-right"/></svg></button>
+    <p class="st-lightbox__count" data-st-lb-count></p>
+    <template data-st-lb-list>{{#foreach product.images}}<i data-src="{{this}}"></i>{{/foreach}}</template>
+  </dialog>
+</main>
+<script type="application/ld+json">{{{product.schema}}}</script>
+<script src="{{shop.script_url}}" defer></script>

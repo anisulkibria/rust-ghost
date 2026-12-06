@@ -10,7 +10,10 @@
  *   - hover intent with a delay, click, touch, Escape, arrow keys, click
  *     outside, and one panel open at a time;
  *   - the mobile form below the menu's breakpoint: an accordion, or a
- *     drawer with its own button.
+ *     drawer with its own button;
+ *   - the stage: a panel's image block shows the picture of the link under
+ *     the pointer (links with a picture carry data-img), with its label as
+ *     the caption, and goes back when the pointer leaves the panel.
  */
 (function () {
   'use strict';
@@ -198,6 +201,7 @@
       place(item);
       setOpen(item, true);
       if (overlay && scrim && !mobile() && item.querySelector(':scope > .vmm-panel')) {
+        dimFrom(item);
         scrim.hidden = false;
         requestAnimationFrame(function () { scrim.classList.add('on'); });
       }
@@ -212,7 +216,26 @@
         setTimeout(function () { if (!scrim.classList.contains('on')) scrim.hidden = true; }, 250);
       }
     }
+    // The page dims from the panel's top edge down, so the header the
+    // menu lives in stays as it is.
+    function dimFrom(item) {
+      var panel = scrim && sub(item);
+      if (!panel) return;
+      scrim.style.top = Math.max(0, Math.round(panel.getBoundingClientRect().top)) + 'px';
+    }
     function toggle(item) { item.classList.contains('is-open') ? hide(item) : show(item); }
+
+    // Whether the pointer's last move went down (> 0) rather than flat along
+    // the bar: panels span the width under the bar, so any real downward
+    // drift is toward one.
+    var lastX = null, lastY = null, heading = 0;
+    nav.addEventListener('mousemove', function (e) {
+      if (lastY !== null) {
+        var dx = e.clientX - lastX, dy = e.clientY - lastY;
+        if (dx || dy) heading = dy > 0 && dy >= Math.abs(dx) * 0.15 ? 1 : 0;
+      }
+      lastX = e.clientX; lastY = e.clientY;
+    }, { passive: true });
 
     items().forEach(function (item) {
       controls(item).forEach(function (b) {
@@ -223,8 +246,14 @@
         if (mobile() || !hoverable.matches) return;
         clearTimeout(closeTimer);
         clearTimeout(openTimer);
-        // Moving between items of an open menu switches at once.
-        if (open && open !== item) return show(item);
+        // Moving between items of an open menu switches at once, unless
+        // the pointer is heading down into the open panel: then a short
+        // wait, so cutting diagonally across a neighbour to reach the panel
+        // does not swap it (entering the panel cancels the wait).
+        if (open && open !== item) {
+          if (heading > 0) { openTimer = setTimeout(function () { show(item); }, 180); return; }
+          return show(item);
+        }
         openTimer = setTimeout(function () { show(item); }, delay);
       });
       item.addEventListener('mouseleave', function () {
@@ -313,7 +342,8 @@
     }
     if (mq) (mq.addEventListener ? mq.addEventListener('change', layout) : mq.addListener(layout));
     window.addEventListener('resize', function () { if (open) place(open); }, { passive: true });
-    window.addEventListener('scroll', function () { if (open && !mobile()) place(open); }, { passive: true });
+    window.addEventListener('scroll', function () { if (open && !mobile()) { place(open); if (overlay) dimFrom(open); } }, { passive: true });
+    nav.querySelectorAll('.vmm-panel').forEach(stage);
     layout();
 
     // The theme may restyle itself after load — a light/dark switch, a
@@ -331,6 +361,67 @@
       var it = nav.querySelector('.vmm-item[data-id="' + pinned.replace(/"/g, '') + '"]');
       if (it && it.classList.contains('vmm-has-sub')) { setTimeout(function () { show(it); }, 60); }
     }
+  }
+
+  // A panel's image block as a stage for its links' pictures. Two layers
+  // over the block's own picture take turns, so moving from link to link
+  // crossfades instead of flashing back to the original.
+  function stage(panel) {
+    var fig = panel.querySelector('.vmm-b-image .vmm-img');
+    var links = panel.querySelectorAll('a[data-img]');
+    if (!fig || !links.length || !fig.querySelector('img')) return;
+    var cap = fig.querySelector('.vmm-img-cap');
+    var b = cap && cap.querySelector('b'), sm = cap && cap.querySelector('small');
+    var orig = { b: b ? b.textContent : '', s: sm ? sm.textContent : '', href: fig.getAttribute('href') };
+    var layers = [0, 1].map(function () {
+      var im = document.createElement('img');
+      im.className = 'vmm-img-next'; im.alt = ''; im.setAttribute('aria-hidden', 'true'); im.decoding = 'async';
+      fig.insertBefore(im, cap || null);
+      return im;
+    });
+    var cur = null, top = 0, warmed = false;
+    function warm() {
+      if (warmed) return;
+      warmed = true;
+      links.forEach(function (a) { var i = new Image(); i.src = a.getAttribute('data-img'); });
+    }
+    function words(a) {
+      var l = a.querySelector('.vmm-l-label'), d = a.querySelector('.vmm-l-text small');
+      if (b) b.textContent = l ? l.textContent : a.textContent;
+      if (sm) sm.textContent = d ? d.textContent : '';
+    }
+    function to(a) {
+      if (a === cur) return;
+      cur = a;
+      if (!a) {
+        layers.forEach(function (im) { im.classList.remove('is-on'); });
+        if (b) b.textContent = orig.b;
+        if (sm) sm.textContent = orig.s;
+        if (orig.href) fig.setAttribute('href', orig.href);
+        return;
+      }
+      var next = layers[1 - top], prev = layers[top];
+      var show = function () {
+        if (cur !== a) return;
+        next.classList.add('is-on'); prev.classList.remove('is-on');
+        // the newest picture always on top
+        fig.insertBefore(next, cap || null);
+        top = 1 - top;
+      };
+      next.onload = show;
+      next.src = a.getAttribute('data-img');
+      if (next.complete && next.naturalWidth) show();
+      words(a);
+      if (fig.tagName === 'A') fig.setAttribute('href', a.getAttribute('href'));
+    }
+    panel.addEventListener('mouseenter', warm);
+    panel.addEventListener('focusin', warm);
+    links.forEach(function (a) {
+      a.addEventListener('mouseenter', function () { to(a); });
+      a.addEventListener('focus', function () { to(a); });
+    });
+    panel.addEventListener('mouseleave', function () { to(null); });
+    panel.addEventListener('focusout', function (e) { if (!panel.contains(e.relatedTarget)) to(null); });
   }
 
   function init() { document.querySelectorAll('[data-vmm]').forEach(setup); }

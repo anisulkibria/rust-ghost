@@ -1,0 +1,21 @@
+{{!-- Quick view, filled by kantha.js from the card that opened it. One
+     variant goes straight to the bag; anything with sizes or colours links
+     to its page. --}}
+<dialog class="kt-qv" data-kt-qv aria-labelledby="kt-qv-title">
+  <button type="button" class="kt-icon kt-qv__close" data-kt-close aria-label="Close"><svg class="kt-i" aria-hidden="true"><use href="#k-close"/></svg></button>
+  <div class="kt-qv__media"><img data-qv-img src="" alt=""><div class="kt-qv__thumbs" data-qv-thumbs></div></div>
+  <div class="kt-qv__info">
+    <p class="kt-qv__type" data-qv-type></p>
+    <h2 class="kt-qv__title" id="kt-qv-title" data-qv-title></h2>
+    <p class="kt-qv__price"><span data-qv-price></span> <s data-qv-compare></s></p>
+    <p class="kt-qv__excerpt" data-qv-excerpt></p>
+    <p class="kt-qv__sizes" data-qv-sizes></p>
+    <form class="kt-qv__buy" method="post" data-qv-form>
+      <input type="hidden" name="variant_id" value="" data-qv-variant>
+      <input type="hidden" name="qty" value="1">
+      <input type="hidden" name="back" value="product">
+      <button type="submit" class="kt-btn kt-btn--ink kt-btn--wide">Add to bag</button>
+    </form>
+    <a class="kt-btn kt-btn--line kt-btn--wide" href="#" data-qv-link>See full details</a>
+  </div>
+</dialog>

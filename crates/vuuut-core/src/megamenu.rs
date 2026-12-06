@@ -61,8 +61,19 @@ pub const BLOCK_KINDS: &[(&str, &str, &str)] = &[
     ("subscribe", "Newsletter", "Email sign-up for members"),
     ("html", "HTML", "Anything — a form, an embed, a widget"),
 ];
-pub const LINK_STYLES: &[(&str, &str)] =
-    &[("list", "Simple list"), ("rich", "Icons + descriptions"), ("icons", "Icons"), ("grid", "Tiles"), ("columns", "Two columns")];
+pub const LINK_STYLES: &[(&str, &str)] = &[
+    ("list", "Simple list"),
+    ("rich", "Icons + descriptions"),
+    ("icons", "Icons"),
+    ("grid", "Tiles"),
+    ("columns", "Two columns"),
+    ("photos", "Photo tiles"),
+];
+/// How the whole menu is drawn. `classic` is the neutral design every theme
+/// has had; `showroom` is a richer one for stores and studios: display-face
+/// headings, roomy lists, a photo "stage" that shows the picture of the
+/// link under the pointer, a tinted footer, and a staggered entrance.
+pub const LOOKS: &[(&str, &str)] = &[("classic", "Classic"), ("showroom", "Showroom")];
 pub const POST_LAYOUTS: &[(&str, &str)] = &[("cards", "Cards"), ("list", "List with thumbnails"), ("titles", "Titles only")];
 pub const CTA_TONES: &[(&str, &str)] = &[("accent", "Accent"), ("tinted", "Tinted"), ("dark", "Dark"), ("outline", "Outline"), ("photo", "Photo")];
 pub const PANEL_WIDTHS: &[(&str, &str)] =
@@ -122,6 +133,9 @@ pub struct Link {
     pub url: String,
     pub desc: String,
     pub icon: String,
+    /// A picture of where the link goes: drawn by the Photo tiles style,
+    /// and shown on the panel's image block while the link is pointed at.
+    pub image: String,
     pub badge: String,
     pub class: String,
     pub new_tab: bool,
@@ -232,6 +246,8 @@ impl Default for Block {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Settings {
+    /// The design: see [`LOOKS`].
+    pub look: String,
     pub trigger: String,
     /// Milliseconds the pointer must rest before a panel opens (hover).
     pub delay: i64,
@@ -264,6 +280,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Settings {
+            look: "classic".into(),
             trigger: "hover".into(),
             delay: 120,
             animation: "slide".into(),
@@ -337,6 +354,7 @@ fn clean_link(l: &mut Link, depth: usize) {
     l.url = safe_link(&l.url);
     l.desc = cap(&l.desc, 240);
     l.icon = icon_value(&l.icon);
+    l.image = safe_media(&l.image);
     l.badge = cap(&l.badge, 24);
     l.class = css_classes(&l.class);
     if depth >= 1 {
@@ -353,6 +371,7 @@ fn clean_link(l: &mut Link, depth: usize) {
 pub fn normalise(mut m: MegaMenu) -> MegaMenu {
     let d = Settings::default();
     let s = &mut m.settings;
+    s.look = pick(&s.look, LOOKS, "classic");
     s.trigger = pick(&s.trigger, TRIGGERS, "hover");
     s.delay = s.delay.clamp(0, 800);
     s.animation = pick(&s.animation, ANIMATIONS, "slide");
@@ -573,7 +592,8 @@ pub fn render(m: &MegaMenu, r: &Resolved, o: &RenderOpts<'_>) -> String {
         String::new()
     };
     format!(
-        r#"<nav class="vmm vmm-trig-{trig} vmm-anim-{anim} vmm-mob-{mob} vmm-hov-{hov} vmm-fs-{fs} vmm-sh-{sh}{custom}{noind}{overlay}" id="{dom}" data-vmm data-trigger="{trig}" data-delay="{delay}" data-bp="{bp}" data-width="{width}" data-align="{align}"{open} style="{style}" aria-label="{label}">{toggle}<ul class="vmm-bar" id="{dom}-bar">{bar}</ul><div class="vmm-scrim" hidden></div></nav>"#,
+        r#"<nav class="vmm vmm-look-{look} vmm-trig-{trig} vmm-anim-{anim} vmm-mob-{mob} vmm-hov-{hov} vmm-fs-{fs} vmm-sh-{sh}{custom}{noind}{overlay}" id="{dom}" data-vmm data-trigger="{trig}" data-delay="{delay}" data-bp="{bp}" data-width="{width}" data-align="{align}"{open} style="{style}" aria-label="{label}">{toggle}<ul class="vmm-bar" id="{dom}-bar">{bar}</ul><div class="vmm-scrim" hidden></div></nav>"#,
+        look = s.look,
         trig = s.trigger,
         anim = s.animation,
         mob = s.mobile,
@@ -675,7 +695,7 @@ fn drop_link(l: &Link, o: &RenderOpts<'_>, here: &str) -> String {
 fn panel_html(m: &MegaMenu, it: &Item, pid: &str, r: &Resolved, o: &RenderOpts<'_>, here: &str) -> String {
     let p = &it.panel;
     let width = if p.width.is_empty() { m.settings.width.as_str() } else { p.width.as_str() };
-    let blocks: String = p.blocks.iter().map(|b| block_html(it, b, r, o, here)).collect();
+    let blocks: String = p.blocks.iter().map(|b| block_html(m, it, b, r, o, here)).collect();
     let foot = if p.footer_text.is_empty() && p.footer_label.is_empty() {
         String::new()
     } else {
@@ -699,14 +719,14 @@ fn panel_html(m: &MegaMenu, it: &Item, pid: &str, r: &Resolved, o: &RenderOpts<'
     )
 }
 
-fn block_html(it: &Item, b: &Block, r: &Resolved, o: &RenderOpts<'_>, here: &str) -> String {
+fn block_html(m: &MegaMenu, it: &Item, b: &Block, r: &Resolved, o: &RenderOpts<'_>, here: &str) -> String {
     let title = if b.title.is_empty() || matches!(b.kind.as_str(), "cta" | "image") {
         String::new()
     } else {
         format!(r#"<h3 class="vmm-h">{}</h3>"#, esc(&b.title))
     };
     let body = match b.kind.as_str() {
-        "links" => links_html(b, o, here),
+        "links" => links_html(b, o, here, m.settings.look == "showroom"),
         "posts" => posts_html(b, r.posts.get(&format!("{}-{}", it.id, b.id)).map(Vec::as_slice).unwrap_or(&[])),
         "tags" => {
             let tags: String = r
@@ -780,16 +800,30 @@ fn block_html(it: &Item, b: &Block, r: &Resolved, o: &RenderOpts<'_>, here: &str
     )
 }
 
-fn links_html(b: &Block, o: &RenderOpts<'_>, here: &str) -> String {
+/// `described`: the look shows descriptions in plain lists too.
+fn links_html(b: &Block, o: &RenderOpts<'_>, here: &str, described: bool) -> String {
     let items: String = b
         .links
         .iter()
         .map(|l| {
-            let show_desc = matches!(b.list_style.as_str(), "rich" | "grid");
+            let show_desc = matches!(b.list_style.as_str(), "rich" | "grid") || (described && b.list_style == "list");
+            let photos = b.list_style == "photos";
+            let show_desc = show_desc || photos;
             let show_icon = matches!(b.list_style.as_str(), "rich" | "icons" | "grid");
             let desc = if show_desc && !l.desc.is_empty() { format!(r#"<small>{}</small>"#, esc(&l.desc)) } else { String::new() };
+            let pic = if photos {
+                if l.image.is_empty() {
+                    r#"<span class="vmm-l-pic vmm-l-nopic"></span>"#.to_string()
+                } else {
+                    format!(r#"<span class="vmm-l-pic"><img src="{}" alt="" loading="lazy" decoding="async"></span>"#, esc(&l.image))
+                }
+            } else {
+                String::new()
+            };
+            // The panel's image block shows this while the link is pointed at.
+            let img_attr = if l.image.is_empty() || photos { String::new() } else { format!(r#" data-img="{}""#, esc(&l.image)) };
             format!(
-                r#"<li{cls}><a href="{h}"{t}{cur}>{ic}<span class="vmm-l-text"><span class="vmm-l-label">{label}{badge}</span>{desc}</span></a></li>"#,
+                r#"<li{cls}><a href="{h}"{t}{cur}{img_attr}>{pic}{ic}<span class="vmm-l-text"><span class="vmm-l-label">{label}{badge}</span>{desc}</span></a></li>"#,
                 cls = if l.class.is_empty() { String::new() } else { format!(r#" class="{}""#, esc(&l.class)) },
                 h = esc(&href(if l.url.is_empty() { "#" } else { &l.url }, o)),
                 t = target(l.new_tab),
@@ -955,6 +989,13 @@ pub struct Template {
     pub showcase: &'static str,
     pub menu: MegaMenu,
 }
+
+/// The Furniture showroom template (see [`templates`]).
+pub const FURNITURE: &str = include_str!("megamenu/furniture.json");
+/// The Fashion & lifestyle template (see [`templates`]).
+pub const FASHION: &str = include_str!("megamenu/fashion.json");
+/// The Footwear template (see [`templates`]).
+pub const FOOTWEAR: &str = include_str!("megamenu/footwear.json");
 
 const PHOTOS: &[&str] = &[
     "https://images.unsplash.com/photo-1519710164239-da123dc03ef4?w=900&q=80&auto=format&fit=crop",
@@ -1188,6 +1229,35 @@ pub fn templates() -> Vec<Template> {
         });
     }
 
+    // 3b — a furniture store, in the Showroom look. The document is a file
+    // so that a theme's demo (Dovetail's) can ship exactly the same menu.
+    out.push(Template {
+        key: "furniture",
+        name: "Furniture showroom",
+        about: "Rooms as panels in the Showroom look: category photos that change the stage as you point, room photo tiles and a planning card.",
+        showcase: "living",
+        menu: parse(FURNITURE),
+    });
+
+    // 3c — a fashion and lifestyle store, also in the Showroom look; Kantha's
+    // demo ships the same document.
+    out.push(Template {
+        key: "fashion",
+        name: "Fashion & lifestyle",
+        about: "Departments as panels in the Showroom look: category photos for the stage, kids by age as photo tiles, a tailoring card and a sale badge.",
+        showcase: "women",
+        menu: parse(FASHION),
+    });
+
+    // 3d — a footwear store (Stride's demo ships the same document).
+    out.push(Template {
+        key: "footwear",
+        name: "Footwear",
+        about: "Shoes by style with photos for the stage, clothing and gear, kids and labels as photo tiles, a fit-finder card and a sale badge.",
+        showcase: "mens",
+        menu: parse(FOOTWEAR),
+    });
+
     // 4 — an agency / services
     {
         let services = mega(
@@ -1416,6 +1486,66 @@ mod tests {
             assert!(html.starts_with("<nav class=\"vmm"), "{}", t.key);
             assert!(t.menu.items.iter().any(|i| i.id == t.showcase), "{} showcases a missing item", t.key);
         }
+    }
+
+    #[test]
+    fn the_furniture_template_is_a_showroom_with_pictures_for_the_stage() {
+        let base = |u: &str| u.to_string();
+        let t = templates().into_iter().find(|t| t.key == "furniture").expect("the furniture template");
+        assert_eq!(t.menu.settings.look, "showroom");
+        assert!(t.menu.settings.overlay);
+        let html = render(&t.menu, &Resolved::default(), &opts(&base));
+        assert!(html.contains(r#"class="vmm vmm-look-showroom "#), "the look's class on the nav");
+        assert!(html.contains(r#"href="/shop/collections/sofas/" data-img="https://images.unsplash.com/"#), "links carry their picture for the stage");
+        assert!(html.contains("<small>Two- and three-seaters</small>"), "the Showroom look shows descriptions in plain lists");
+        assert!(html.contains(r#"class="vmm-links vmm-ls-photos""#) && html.contains(r#"class="vmm-l-pic"><img"#), "photo tiles draw their pictures");
+        assert!(!html.contains(r#"vmm-ls-photos"><li><a href="/shop/collections/living-room/" data-img"#), "photo tiles show the picture instead of staging it");
+    }
+
+    #[test]
+    fn the_fashion_template_is_a_showroom_with_kids_as_photo_tiles() {
+        let base = |u: &str| u.to_string();
+        let t = templates().into_iter().find(|t| t.key == "fashion").expect("the fashion template");
+        assert_eq!(t.menu.settings.look, "showroom");
+        let html = render(&t.menu, &Resolved::default(), &opts(&base));
+        assert!(html.contains(r#"href="/shop/collections/sarees/" data-img=""#));
+        assert!(html.contains(r#"vmm-ls-photos"#) && html.contains("Girls (8Y–15Y)"));
+        assert!(html.contains("vmm-badge-hot"), "the sale badge");
+    }
+
+    #[test]
+    fn the_footwear_template_stages_shoe_styles() {
+        let base = |u: &str| u.to_string();
+        let t = templates().into_iter().find(|t| t.key == "footwear").expect("the footwear template");
+        assert_eq!(t.menu.settings.look, "showroom");
+        let html = render(&t.menu, &Resolved::default(), &opts(&base));
+        assert!(html.contains(r#"href="/shop/collections/running/" data-img=""#));
+        assert!(html.contains("vmm-ls-photos") && html.contains("Halden &amp; Co."));
+    }
+
+    #[test]
+    fn looks_and_link_pictures_are_checked() {
+        let mut m = MegaMenu::default();
+        m.settings.look = "neon".into();
+        let mut it = Item { label: "Shop".into(), kind: "mega".into(), ..Default::default() };
+        it.panel.blocks.push(Block {
+            kind: "links".into(),
+            list_style: "photos".into(),
+            links: vec![
+                Link { label: "Bad".into(), url: "/a/".into(), image: "javascript:alert(1)".into(), ..Default::default() },
+                Link { label: "Good".into(), url: "/b/".into(), image: "/content/images/b.jpg".into(), ..Default::default() },
+            ],
+            ..Default::default()
+        });
+        m.items.push(it);
+        let m = normalise(m);
+        assert_eq!(m.settings.look, "classic", "an unknown look falls back");
+        let links = &m.items[0].panel.blocks[0].links;
+        assert_eq!(links[0].image, "", "a script address is not a picture");
+        assert_eq!(links[1].image, "/content/images/b.jpg");
+        assert_eq!(m.items[0].panel.blocks[0].list_style, "photos");
+        // classic: a plain list keeps its descriptions hidden
+        assert!(!links_html(&Block { links: vec![Link { label: "A".into(), desc: "about".into(), ..Default::default() }], ..Default::default() }, &opts(&|u: &str| u.to_string()), "/", false).contains("about"));
     }
 
     #[test]

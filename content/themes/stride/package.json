@@ -1,0 +1,119 @@
+{
+    "name": "stride",
+    "description": "A footwear-led store theme for Vuuut: shoes first, apparel and accessories after. Size runs and colourways on every card, a fit finder and spec strip on the product page, departments for men, women and kids, styles and labels.",
+    "demo": "https://vuuut.com/themes/stride",
+    "version": "1.0.0",
+    "engines": {
+        "ghost": ">=5.0.0"
+    },
+    "license": "MIT",
+    "scripts": {
+        "zip": "mkdir -p dist && rm -f dist/$npm_package_name.zip && zip -rq dist/$npm_package_name.zip . -x 'dist/*' 'node_modules/*' '.*' '*/.*' '*.zip' && echo \"dist/$npm_package_name.zip\""
+    },
+    "author": {
+        "name": "Vuuut",
+        "email": "themes@vuuut.com",
+        "url": "https://vuuut.com"
+    },
+    "keywords": ["vuuut", "vuuut-theme", "ghost-theme", "shop", "ecommerce", "shoes", "footwear", "sneakers", "apparel"],
+    "config": {
+        "posts_per_page": 9,
+        "image_sizes": {
+            "s": { "width": 400 },
+            "m": { "width": 800 },
+            "l": { "width": 1200 },
+            "xl": { "width": 1800 },
+            "xxl": { "width": 2400 }
+        },
+        "card_assets": true,
+        "custom": {
+            "announcement": {
+                "type": "text",
+                "default": "Free delivery over $75 and 30-day returns. Try them on at home.",
+                "description": "The line in the bar above the header. Empty hides it."
+            },
+            "contact_email": {
+                "type": "text",
+                "default": "help@stride.example",
+                "description": "Customer care email for the footer and product page."
+            },
+            "phone": {
+                "type": "text",
+                "default": "+1 (415) 555 0164",
+                "description": "Customer care number for the footer and product page."
+            },
+            "address": {
+                "type": "text",
+                "default": "Stride flagship, 210 Valencia Street, San Francisco",
+                "description": "Flagship address in the footer."
+            },
+            "stores_url": {
+                "type": "text",
+                "default": "/stores/",
+                "description": "Where 'Find a store' links go. Empty hides those links."
+            },
+            "size_system": {
+                "type": "select",
+                "options": ["EU", "US", "UK"],
+                "default": "EU",
+                "description": "Size system your shoe sizes are written in, for the fit finder."
+            },
+            "hero_slider": {
+                "type": "text",
+                "default": "stride-hero",
+                "group": "homepage",
+                "description": "Handle of the full-screen slider from Tools → Slider & Carousel."
+            },
+            "styles_collection": {
+                "type": "text",
+                "default": "styles",
+                "group": "homepage",
+                "description": "Handle of the collection whose collections are 'Shop by style'."
+            },
+            "labels_collection": {
+                "type": "text",
+                "default": "labels",
+                "group": "homepage",
+                "description": "Handle of the collection whose collections are 'Shop by label'."
+            },
+            "story_title": {
+                "type": "text",
+                "default": "Built on the track, worn everywhere else",
+                "group": "homepage",
+                "description": "Heading of the full-width story banner. Empty hides it."
+            },
+            "story_text": {
+                "type": "text",
+                "default": "Every Stride runner is tested for 500 km by our run club before it reaches the shelf.",
+                "group": "homepage",
+                "description": "Line under the story banner's heading."
+            },
+            "story_image": {
+                "type": "image",
+                "group": "homepage",
+                "description": "Photograph for the story banner."
+            },
+            "story_url": {
+                "type": "text",
+                "default": "/shop/collections/running/",
+                "group": "homepage",
+                "description": "Where the story banner links."
+            },
+            "footer_col1": {
+                "type": "text",
+                "default": "Help",
+                "description": "Heading over the footer-help menu (Tools → Navigations & Menus)."
+            },
+            "footer_col2": {
+                "type": "text",
+                "default": "Company",
+                "description": "Heading over the footer-company menu."
+            },
+            "footer_col3": {
+                "type": "text",
+                "default": "Shop",
+                "description": "Heading over the footer-more menu."
+            }
+        }
+    }
+}

@@ -1,0 +1,1203 @@
+{
+ "vuuut": {
+  "theme": "kantha",
+  "title": "Fashion and lifestyle store",
+  "description": "A fashion and lifestyle store: 49 products in seven departments with 21 collections under them, sizes, colours and the maker for each piece, a full-screen hero slider, a photo mega menu, footer menus, a size guide, store pages and a journal.",
+  "tools": [],
+  "theme_settings": {
+   "edit_one_image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=1800&q=80&auto=format&fit=crop",
+   "edit_two_image": "https://images.unsplash.com/photo-1601121141461-9d6647bca1ed?w=1800&q=80&auto=format&fit=crop",
+   "craft_image": "https://images.unsplash.com/photo-1631049035182-249067d7618e?w=1400&q=80&auto=format&fit=crop"
+  },
+  "collections": [
+   {
+    "handle": "women",
+    "title": "Women",
+    "description": "Sarees woven on pit looms, kurtas stitched in kantha, and dresses for every day of the week.",
+    "image": "https://images.unsplash.com/photo-1597983073493-88cd35cf93b0?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "women"
+     }
+    ],
+    "parent": ""
+   },
+   {
+    "handle": "men",
+    "title": "Men",
+    "description": "Block-printed shirts, tailoring finished by hand, and the tees you wear the most.",
+    "image": "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "men"
+     }
+    ],
+    "parent": ""
+   },
+   {
+    "handle": "kids",
+    "title": "Kids",
+    "description": "Clothes for climbing, celebrating and growing into, from newborn to fifteen.",
+    "image": "https://images.unsplash.com/photo-1607453998774-d533f65dac99?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "kids"
+     }
+    ],
+    "parent": ""
+   },
+   {
+    "handle": "jewellery",
+    "title": "Jewellery",
+    "description": "Silver, brass and pearl, set and chased by hand in small workshops.",
+    "image": "https://images.unsplash.com/photo-1601121141461-9d6647bca1ed?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "jewellery"
+     }
+    ],
+    "parent": ""
+   },
+   {
+    "handle": "accessories",
+    "title": "Accessories",
+    "description": "Bags in leather and woven cane.",
+    "image": "https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "accessories"
+     }
+    ],
+    "parent": ""
+   },
+   {
+    "handle": "home",
+    "title": "Home",
+    "description": "Kantha bedspreads, handwoven rugs and the cushions to go with them.",
+    "image": "https://images.unsplash.com/photo-1631049035182-249067d7618e?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "home"
+     }
+    ],
+    "parent": ""
+   },
+   {
+    "handle": "beauty",
+    "title": "Beauty",
+    "description": "Small-batch oils and soaps.",
+    "image": "https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "beauty"
+     }
+    ],
+    "parent": ""
+   },
+   {
+    "handle": "sarees",
+    "title": "Sarees",
+    "description": "Sarees from our women collection.",
+    "image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "sarees"
+     }
+    ],
+    "parent": "women"
+   },
+   {
+    "handle": "kurtas-sets",
+    "title": "Kurtas & sets",
+    "description": "Kurtas & sets from our women collection.",
+    "image": "https://images.unsplash.com/photo-1597983073493-88cd35cf93b0?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "kurtas-sets"
+     }
+    ],
+    "parent": "women"
+   },
+   {
+    "handle": "dresses",
+    "title": "Dresses",
+    "description": "Dresses from our women collection.",
+    "image": "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "dresses"
+     }
+    ],
+    "parent": "women"
+   },
+   {
+    "handle": "tops-bottoms",
+    "title": "Tops & bottoms",
+    "description": "Tops & bottoms from our women collection.",
+    "image": "https://images.unsplash.com/photo-1581044777550-4cfa60707c03?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "tops-bottoms"
+     }
+    ],
+    "parent": "women"
+   },
+   {
+    "handle": "outerwear",
+    "title": "Outerwear",
+    "description": "Outerwear from our women collection.",
+    "image": "https://images.unsplash.com/photo-1618244972963-dbee1a7edc95?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "outerwear"
+     }
+    ],
+    "parent": "women"
+   },
+   {
+    "handle": "shirts",
+    "title": "Shirts",
+    "description": "Shirts from our men collection.",
+    "image": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "shirts"
+     }
+    ],
+    "parent": "men"
+   },
+   {
+    "handle": "tees",
+    "title": "Tees",
+    "description": "Tees from our men collection.",
+    "image": "https://images.unsplash.com/photo-1622519407650-3df9883f76a5?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "tees"
+     }
+    ],
+    "parent": "men"
+   },
+   {
+    "handle": "tailoring",
+    "title": "Tailoring",
+    "description": "Tailoring from our men collection.",
+    "image": "https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "tailoring"
+     }
+    ],
+    "parent": "men"
+   },
+   {
+    "handle": "jackets",
+    "title": "Jackets",
+    "description": "Jackets from our men collection.",
+    "image": "https://images.unsplash.com/photo-1614252369475-531eba835eb1?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "jackets"
+     }
+    ],
+    "parent": "men"
+   },
+   {
+    "handle": "girls-8-15",
+    "title": "Girls (8Y–15Y)",
+    "description": "Girls (8Y–15Y) from our kids collection.",
+    "image": "https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "girls-8-15"
+     }
+    ],
+    "parent": "kids"
+   },
+   {
+    "handle": "boys-8-15",
+    "title": "Boys (8Y–15Y)",
+    "description": "Boys (8Y–15Y) from our kids collection.",
+    "image": "https://images.unsplash.com/photo-1596870230751-ebdfce98ec42?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "boys-8-15"
+     }
+    ],
+    "parent": "kids"
+   },
+   {
+    "handle": "junior-2-7",
+    "title": "Junior (2Y–7Y)",
+    "description": "Junior (2Y–7Y) from our kids collection.",
+    "image": "https://images.unsplash.com/photo-1503919545889-aef636e10ad4?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "junior-2-7"
+     }
+    ],
+    "parent": "kids"
+   },
+   {
+    "handle": "baby-0-2",
+    "title": "Baby (0–2Y)",
+    "description": "Baby (0–2Y) from our kids collection.",
+    "image": "https://images.unsplash.com/photo-1617331140180-e8262094733a?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "baby-0-2"
+     }
+    ],
+    "parent": "kids"
+   },
+   {
+    "handle": "earrings",
+    "title": "Earrings",
+    "description": "Earrings from our jewellery collection.",
+    "image": "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "earrings"
+     }
+    ],
+    "parent": "jewellery"
+   },
+   {
+    "handle": "necklaces",
+    "title": "Necklaces",
+    "description": "Necklaces from our jewellery collection.",
+    "image": "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "necklaces"
+     }
+    ],
+    "parent": "jewellery"
+   },
+   {
+    "handle": "bangles-bracelets",
+    "title": "Bangles & bracelets",
+    "description": "Bangles & bracelets from our jewellery collection.",
+    "image": "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "bangles-bracelets"
+     }
+    ],
+    "parent": "jewellery"
+   },
+   {
+    "handle": "bags",
+    "title": "Bags",
+    "description": "Bags from our accessories collection.",
+    "image": "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "bags"
+     }
+    ],
+    "parent": "accessories"
+   },
+   {
+    "handle": "bedding",
+    "title": "Bedding",
+    "description": "Bedding from our home collection.",
+    "image": "https://images.unsplash.com/photo-1631049035182-249067d7618e?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "bedding"
+     }
+    ],
+    "parent": "home"
+   },
+   {
+    "handle": "cushions",
+    "title": "Cushions",
+    "description": "Cushions from our home collection.",
+    "image": "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "cushions"
+     }
+    ],
+    "parent": "home"
+   },
+   {
+    "handle": "rugs",
+    "title": "Rugs",
+    "description": "Rugs from our home collection.",
+    "image": "https://images.unsplash.com/photo-1600166898405-da9535204843?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "rugs"
+     }
+    ],
+    "parent": "home"
+   },
+   {
+    "handle": "bath-body",
+    "title": "Bath & body",
+    "description": "Bath & body from our beauty collection.",
+    "image": "https://images.unsplash.com/photo-1584305574647-0cc949a2bb9f?w=1800&q=80&auto=format&fit=crop",
+    "sort": "manual",
+    "match_all": true,
+    "rules": [
+     {
+      "field": "tag",
+      "op": "equals",
+      "value": "bath-body"
+     }
+    ],
+    "parent": "beauty"
+   }
+  ],
+  "sliders": [
+   {
+    "name": "Kantha hero",
+    "data": {
+     "kind": "slider",
+     "layout": {
+      "height": "screen",
+      "width": "full",
+      "radius": 0
+     },
+     "motion": {
+      "effect": "fade",
+      "speed": 1000,
+      "autoplay": true,
+      "delay": 6500,
+      "pause_hover": true,
+      "looped": true,
+      "ken_burns": true
+     },
+     "nav": {
+      "arrows": "minimal",
+      "arrows_pos": "inside",
+      "dots": "lines",
+      "progress": true,
+      "keyboard": true,
+      "drag": true
+     },
+     "style": {
+      "tone": "light",
+      "accent": "#ffffff",
+      "font": "inherit",
+      "size": "xl",
+      "overlay": 38,
+      "overlay_color": "#0e0e14",
+      "overlay_kind": "left",
+      "position": "center-left",
+      "align": "left",
+      "content_width": 620
+     },
+     "slides": [
+      {
+       "id": "s1",
+       "image": "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=2400&h=1400&q=80&auto=format&fit=crop&crop=entropy",
+       "alt": "A woman in a red and gold silk saree",
+       "eyebrow": "The festive edit",
+       "heading": "Woven for the celebration",
+       "text": "Silk sarees from the pit looms of Tangail, with borders woven in real zari.",
+       "button": "Shop women",
+       "url": "/shop/collections/women/",
+       "button2": "See sarees",
+       "url2": "/shop/collections/sarees/"
+      },
+      {
+       "id": "s2",
+       "image": "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=2400&h=1400&q=80&auto=format&fit=crop&crop=entropy",
+       "alt": "A man in a blue check three-piece suit",
+       "eyebrow": "Menswear",
+       "heading": "Tailored, finished by hand",
+       "text": "Three-pieces, blazers and block-printed shirts.",
+       "button": "Shop men",
+       "url": "/shop/collections/men/"
+      },
+      {
+       "id": "s3",
+       "image": "https://images.unsplash.com/photo-1607453998774-d533f65dac99?w=2400&h=1400&q=80&auto=format&fit=crop&crop=entropy",
+       "alt": "Three children sitting together, laughing",
+       "eyebrow": "Kids",
+       "heading": "Made for growing into",
+       "text": "From newborn to fifteen, in cotton that gets softer with every wash.",
+       "button": "Shop kids",
+       "url": "/shop/collections/kids/"
+      }
+     ]
+    }
+   }
+  ],
+  "mega_menus": [
+   {
+    "name": "Kantha departments",
+    "primary": true,
+    "data": {
+     "items": [
+      {
+       "id": "women",
+       "label": "Women",
+       "url": "/shop/collections/women/",
+       "kind": "mega",
+       "panel": {
+        "columns": 5,
+        "blocks": [
+         {
+          "id": "clothing",
+          "kind": "links",
+          "title": "Clothing",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Sarees",
+            "url": "/shop/collections/sarees/",
+            "image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=900&q=80&auto=format&fit=crop",
+            "desc": "Silk and jamdani"
+           },
+           {
+            "label": "Kurtas & sets",
+            "url": "/shop/collections/kurtas-sets/",
+            "image": "https://images.unsplash.com/photo-1597983073493-88cd35cf93b0?w=900&q=80&auto=format&fit=crop",
+            "desc": "Kantha-stitched"
+           },
+           {
+            "label": "Dresses",
+            "url": "/shop/collections/dresses/",
+            "image": "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=900&q=80&auto=format&fit=crop",
+            "desc": "Day to evening"
+           }
+          ]
+         },
+         {
+          "id": "more",
+          "kind": "links",
+          "title": "More",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Tops & bottoms",
+            "url": "/shop/collections/tops-bottoms/",
+            "image": "https://images.unsplash.com/photo-1581044777550-4cfa60707c03?w=900&q=80&auto=format&fit=crop",
+            "desc": "Blouses, trousers, jeans"
+           },
+           {
+            "label": "Outerwear",
+            "url": "/shop/collections/outerwear/",
+            "image": "https://images.unsplash.com/photo-1618244972963-dbee1a7edc95?w=900&q=80&auto=format&fit=crop",
+            "desc": "Coats in wool"
+           },
+           {
+            "label": "Bags",
+            "url": "/shop/collections/bags/",
+            "image": "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=900&q=80&auto=format&fit=crop",
+            "desc": "Leather and cane"
+           }
+          ]
+         },
+         {
+          "id": "edits",
+          "kind": "links",
+          "title": "Edits",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "The wedding edit",
+            "url": "/shop/collections/sarees/",
+            "image": "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=900&q=80&auto=format&fit=crop",
+            "desc": ""
+           },
+           {
+            "label": "New this week",
+            "url": "/shop/?sort=newest",
+            "image": "",
+            "desc": ""
+           },
+           {
+            "label": "Size guide",
+            "url": "/size-guide/",
+            "image": "",
+            "desc": ""
+           }
+          ]
+         },
+         {
+          "id": "stage",
+          "kind": "image",
+          "span": 2,
+          "image": "https://images.unsplash.com/photo-1597983073493-88cd35cf93b0?w=900&q=80&auto=format&fit=crop",
+          "alt": "",
+          "title": "Women",
+          "caption": "Sarees, kurtas and dresses",
+          "url": "/shop/collections/women/"
+         }
+        ],
+        "footer_text": "Free delivery on orders over $80",
+        "footer_label": "Shop women",
+        "footer_url": "/shop/collections/women/"
+       }
+      },
+      {
+       "id": "men",
+       "label": "Men",
+       "url": "/shop/collections/men/",
+       "kind": "mega",
+       "panel": {
+        "columns": 5,
+        "blocks": [
+         {
+          "id": "wear",
+          "kind": "links",
+          "title": "Clothing",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Shirts",
+            "url": "/shop/collections/shirts/",
+            "image": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=900&q=80&auto=format&fit=crop",
+            "desc": "Block-printed handloom"
+           },
+           {
+            "label": "Tees",
+            "url": "/shop/collections/tees/",
+            "image": "https://images.unsplash.com/photo-1622519407650-3df9883f76a5?w=900&q=80&auto=format&fit=crop",
+            "desc": "Organic cotton"
+           },
+           {
+            "label": "Tailoring",
+            "url": "/shop/collections/tailoring/",
+            "image": "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=900&q=80&auto=format&fit=crop",
+            "desc": "Suits and blazers"
+           },
+           {
+            "label": "Jackets",
+            "url": "/shop/collections/jackets/",
+            "image": "https://images.unsplash.com/photo-1614252369475-531eba835eb1?w=900&q=80&auto=format&fit=crop",
+            "desc": "Leather that ages well"
+           }
+          ]
+         },
+         {
+          "id": "fit",
+          "kind": "cta",
+          "span": 2,
+          "tone": "tinted",
+          "title": "Tailoring",
+          "heading": "Finished by hand in our Dhaka workroom",
+          "text": "Book a fitting and we will take it in, let it out or shorten it, free.",
+          "button": "Find a store",
+          "url": "/stores/"
+         },
+         {
+          "id": "stage",
+          "kind": "image",
+          "span": 2,
+          "image": "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=900&q=80&auto=format&fit=crop",
+          "alt": "",
+          "title": "Men",
+          "caption": "Tailoring and shirts",
+          "url": "/shop/collections/men/"
+         }
+        ]
+       }
+      },
+      {
+       "id": "kids",
+       "label": "Kids",
+       "url": "/shop/collections/kids/",
+       "kind": "mega",
+       "panel": {
+        "columns": 4,
+        "blocks": [
+         {
+          "id": "ages",
+          "kind": "links",
+          "title": "",
+          "list_style": "photos",
+          "span": 4,
+          "links": [
+           {
+            "label": "Girls (8Y–15Y)",
+            "url": "/shop/collections/girls-8-15/",
+            "image": "https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?w=900&q=80&auto=format&fit=crop",
+            "desc": "Frocks, tops, dungarees"
+           },
+           {
+            "label": "Boys (8Y–15Y)",
+            "url": "/shop/collections/boys-8-15/",
+            "image": "https://images.unsplash.com/photo-1596870230751-ebdfce98ec42?w=900&q=80&auto=format&fit=crop",
+            "desc": "Jackets, polos, sets"
+           },
+           {
+            "label": "Junior (2Y–7Y)",
+            "url": "/shop/collections/junior-2-7/",
+            "image": "https://images.unsplash.com/photo-1503919545889-aef636e10ad4?w=900&q=80&auto=format&fit=crop",
+            "desc": "For puddles and parties"
+           },
+           {
+            "label": "Baby (0–2Y)",
+            "url": "/shop/collections/baby-0-2/",
+            "image": "https://images.unsplash.com/photo-1617331140180-e8262094733a?w=900&q=80&auto=format&fit=crop",
+            "desc": "Organic and hand-knitted"
+           }
+          ]
+         }
+        ],
+        "footer_text": "Room to grow in every size",
+        "footer_label": "Shop kids",
+        "footer_url": "/shop/collections/kids/"
+       }
+      },
+      {
+       "id": "jewellery",
+       "label": "Jewellery",
+       "url": "/shop/collections/jewellery/",
+       "kind": "mega",
+       "panel": {
+        "columns": 4,
+        "blocks": [
+         {
+          "id": "kinds",
+          "kind": "links",
+          "title": "Jewellery",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Earrings",
+            "url": "/shop/collections/earrings/",
+            "image": "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=900&q=80&auto=format&fit=crop",
+            "desc": "Drops and studs"
+           },
+           {
+            "label": "Necklaces",
+            "url": "/shop/collections/necklaces/",
+            "image": "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=900&q=80&auto=format&fit=crop",
+            "desc": "Pearl, silver, temple"
+           },
+           {
+            "label": "Bangles & bracelets",
+            "url": "/shop/collections/bangles-bracelets/",
+            "image": "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=900&q=80&auto=format&fit=crop",
+            "desc": "Filigree and gold"
+           }
+          ]
+         },
+         {
+          "id": "gift",
+          "kind": "links",
+          "title": "Gifts",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Under $100",
+            "url": "/shop/collections/jewellery/?sort=price_asc",
+            "image": "",
+            "desc": ""
+           },
+           {
+            "label": "Gift wrapping",
+            "url": "/delivery/",
+            "image": "",
+            "desc": ""
+           }
+          ]
+         },
+         {
+          "id": "stage",
+          "kind": "image",
+          "span": 2,
+          "image": "https://images.unsplash.com/photo-1601121141461-9d6647bca1ed?w=900&q=80&auto=format&fit=crop",
+          "alt": "",
+          "title": "Jewellery",
+          "caption": "Set and chased by hand",
+          "url": "/shop/collections/jewellery/"
+         }
+        ]
+       }
+      },
+      {
+       "id": "home",
+       "label": "Home & beauty",
+       "url": "/shop/collections/home/",
+       "kind": "mega",
+       "panel": {
+        "columns": 5,
+        "blocks": [
+         {
+          "id": "home",
+          "kind": "links",
+          "title": "Home",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Bedding",
+            "url": "/shop/collections/bedding/",
+            "image": "https://images.unsplash.com/photo-1631049035182-249067d7618e?w=900&q=80&auto=format&fit=crop",
+            "desc": "Kantha bedspreads"
+           },
+           {
+            "label": "Cushions",
+            "url": "/shop/collections/cushions/",
+            "image": "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=900&q=80&auto=format&fit=crop",
+            "desc": "Feather filled"
+           },
+           {
+            "label": "Rugs",
+            "url": "/shop/collections/rugs/",
+            "image": "https://images.unsplash.com/photo-1600166898405-da9535204843?w=900&q=80&auto=format&fit=crop",
+            "desc": "Handwoven"
+           }
+          ]
+         },
+         {
+          "id": "beauty",
+          "kind": "links",
+          "title": "Beauty",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Bath & body",
+            "url": "/shop/collections/bath-body/",
+            "image": "https://images.unsplash.com/photo-1584305574647-0cc949a2bb9f?w=900&q=80&auto=format&fit=crop",
+            "desc": "Oils and soaps"
+           }
+          ]
+         },
+         {
+          "id": "bags",
+          "kind": "links",
+          "title": "Accessories",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Bags",
+            "url": "/shop/collections/bags/",
+            "image": "https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=900&q=80&auto=format&fit=crop",
+            "desc": "Leather and cane"
+           }
+          ]
+         },
+         {
+          "id": "stage",
+          "kind": "image",
+          "span": 2,
+          "image": "https://images.unsplash.com/photo-1631049035182-249067d7618e?w=900&q=80&auto=format&fit=crop",
+          "alt": "",
+          "title": "Home",
+          "caption": "Made to be lived with",
+          "url": "/shop/collections/home/"
+         }
+        ]
+       }
+      },
+      {
+       "id": "sale",
+       "label": "Sale",
+       "url": "/shop/?sort=price_asc",
+       "kind": "link",
+       "badge": "Up to 15%",
+       "badge_tone": "hot"
+      },
+      {
+       "id": "journal",
+       "label": "Journal",
+       "url": "/journal/",
+       "kind": "link"
+      }
+     ],
+     "settings": {
+      "look": "showroom",
+      "trigger": "hover",
+      "delay": 90,
+      "animation": "fade",
+      "width": "container",
+      "align_to": "header",
+      "mobile": "accordion",
+      "colors": "theme",
+      "radius": 0,
+      "shadow": "soft",
+      "top_hover": "underline",
+      "indicator": false,
+      "overlay": true,
+      "max_width": 1320
+     }
+    }
+   }
+  ],
+  "menus": [
+   {
+    "name": "Footer: about us",
+    "slug": "footer-company",
+    "items": [
+     {
+      "label": "Our story",
+      "url": "/about/"
+     },
+     {
+      "label": "Our makers",
+      "url": "/our-makers/"
+     },
+     {
+      "label": "Journal",
+      "url": "/journal/"
+     },
+     {
+      "label": "Careers",
+      "url": "/about/"
+     }
+    ]
+   },
+   {
+    "name": "Footer: customer care",
+    "slug": "footer-help",
+    "items": [
+     {
+      "label": "Delivery",
+      "url": "/delivery/"
+     },
+     {
+      "label": "Exchanges and returns",
+      "url": "/exchanges/"
+     },
+     {
+      "label": "Size guide",
+      "url": "/size-guide/"
+     },
+     {
+      "label": "Track an order",
+      "url": "/shop/dashboard/"
+     },
+     {
+      "label": "Find a store",
+      "url": "/stores/"
+     }
+    ]
+   },
+   {
+    "name": "Footer: shop",
+    "slug": "footer-more",
+    "items": [
+     {
+      "label": "Women",
+      "url": "/shop/collections/women/"
+     },
+     {
+      "label": "Men",
+      "url": "/shop/collections/men/"
+     },
+     {
+      "label": "Kids",
+      "url": "/shop/collections/kids/"
+     },
+     {
+      "label": "Jewellery",
+      "url": "/shop/collections/jewellery/"
+     },
+     {
+      "label": "Accessories",
+      "url": "/shop/collections/accessories/"
+     },
+     {
+      "label": "Home",
+      "url": "/shop/collections/home/"
+     },
+     {
+      "label": "Beauty",
+      "url": "/shop/collections/beauty/"
+     }
+    ]
+   }
+  ]
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1765000000000,
+    "version": "5.0.0"
+   },
+   "data": {
+    "tags": [
+     {
+      "id": "t1",
+      "name": "Craft",
+      "slug": "craft"
+     },
+     {
+      "id": "t2",
+      "name": "Style",
+      "slug": "style"
+     },
+     {
+      "id": "t3",
+      "name": "Care",
+      "slug": "care"
+     }
+    ],
+    "posts": [
+     {
+      "id": "p1",
+      "title": "Our story",
+      "slug": "about",
+      "type": "page",
+      "status": "published",
+      "html": "<p>We began as a handful of embroiderers and a shop. Today thousands of artisans across the country make what we sell, most of them women, most of them working from their own villages.</p><h2>Fair, and close to home</h2><p>We pay for the work, not the hours: a kantha bedspread pays the same whether it took a week or three. Our centres provide the thread, the training and a place to work with others.</p>",
+      "custom_excerpt": "Thousands of hands, one shop.",
+      "custom_template": "",
+      "feature_image": "https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=2000&q=80&auto=format&fit=crop",
+      "published_at": "2026-11-01T09:00:00.000Z"
+     },
+     {
+      "id": "p2",
+      "title": "Our makers",
+      "slug": "our-makers",
+      "type": "page",
+      "status": "published",
+      "html": "<p>Every product page tells you how a piece was made and where. These are the places behind the names.</p><h2>Jessore</h2><p>Home of our kantha centre, where 400 women stitch quilts, kurtas and bedspreads.</p><h2>Tangail</h2><p>Pit-loom weavers making our silk and cotton sarees.</p><h2>Rangpur</h2><p>Floor-loom rugs and hand-knitted babywear.</p>",
+      "custom_excerpt": "The villages, workshops and cooperatives behind our pieces.",
+      "custom_template": "",
+      "feature_image": "",
+      "published_at": "2026-11-01T09:00:00.000Z"
+     },
+     {
+      "id": "p3",
+      "title": "Find a store",
+      "slug": "stores",
+      "type": "page",
+      "status": "published",
+      "html": "<p>Try it on, have it altered, or pick up an order.</p><h2>New York</h2><p>88 Orchard Street. Open daily, 11 a.m. to 8 p.m.</p><h2>London</h2><p>14 Brick Lane. Open daily, 10 a.m. to 7 p.m.</p>",
+      "custom_excerpt": "",
+      "custom_template": "",
+      "feature_image": "",
+      "published_at": "2026-11-01T09:00:00.000Z"
+     },
+     {
+      "id": "p4",
+      "title": "Size guide",
+      "slug": "size-guide",
+      "type": "page",
+      "status": "published",
+      "html": "<p>Measure over light clothing. Between two sizes, take the larger.</p><h3>Women</h3><table><thead><tr><th>Size</th><th>Bust (in)</th><th>Waist (in)</th><th>Hip (in)</th></tr></thead><tbody><tr><td>XS</td><td>32</td><td>26</td><td>35</td></tr><tr><td>S</td><td>34</td><td>28</td><td>37</td></tr><tr><td>M</td><td>36</td><td>30</td><td>39</td></tr><tr><td>L</td><td>39</td><td>33</td><td>42</td></tr><tr><td>XL</td><td>42</td><td>36</td><td>45</td></tr></tbody></table><h3>Men</h3><table><thead><tr><th>Size</th><th>Chest (in)</th><th>Waist (in)</th><th>Neck (in)</th></tr></thead><tbody><tr><td>S</td><td>36–38</td><td>30</td><td>15</td></tr><tr><td>M</td><td>39–41</td><td>32</td><td>15.5</td></tr><tr><td>L</td><td>42–44</td><td>34–35</td><td>16</td></tr><tr><td>XL</td><td>45–47</td><td>36–37</td><td>17</td></tr><tr><td>XXL</td><td>48–50</td><td>39–40</td><td>18</td></tr></tbody></table><h3>Kids</h3><table><thead><tr><th>Size</th><th>Height (cm)</th><th>Chest (cm)</th></tr></thead><tbody><tr><td>2–3Y</td><td>92–98</td><td>53</td></tr><tr><td>4–5Y</td><td>104–110</td><td>56</td></tr><tr><td>6–7Y</td><td>116–122</td><td>60</td></tr><tr><td>8–9Y</td><td>128–134</td><td>64</td></tr><tr><td>10–11Y</td><td>140–146</td><td>70</td></tr><tr><td>12–13Y</td><td>152–158</td><td>76</td></tr><tr><td>14–15Y</td><td>164–170</td><td>82</td></tr></tbody></table>",
+      "custom_excerpt": "How to find your size.",
+      "custom_template": "",
+      "feature_image": "",
+      "published_at": "2026-11-01T09:00:00.000Z"
+     },
+     {
+      "id": "p5",
+      "title": "Delivery",
+      "slug": "delivery",
+      "type": "page",
+      "status": "published",
+      "html": "<p>Free delivery on orders over $80. Below that, a flat $6. Orders leave us within two working days; you get a tracking link by email.</p>",
+      "custom_excerpt": "",
+      "custom_template": "",
+      "feature_image": "",
+      "published_at": "2026-11-01T09:00:00.000Z"
+     },
+     {
+      "id": "p6",
+      "title": "Exchanges and returns",
+      "slug": "exchanges",
+      "type": "page",
+      "status": "published",
+      "html": "<p>Exchange any unworn piece within 7 days, in any of our stores or by post. Jewellery and beauty can be returned unopened.</p>",
+      "custom_excerpt": "",
+      "custom_template": "",
+      "feature_image": "",
+      "published_at": "2026-11-01T09:00:00.000Z"
+     },
+     {
+      "id": "p7",
+      "title": "Journal",
+      "slug": "journal",
+      "type": "page",
+      "status": "published",
+      "html": "<p>Stories from the looms, the workshops and our design room.</p>",
+      "custom_excerpt": "Stories from the looms, the workshops and our design room.",
+      "custom_template": "page-journal",
+      "feature_image": "",
+      "published_at": "2026-11-01T09:00:00.000Z"
+     },
+     {
+      "id": "j1",
+      "title": "What is kantha?",
+      "slug": "what-is-kantha",
+      "type": "post",
+      "status": "published",
+      "html": "<p>Kantha began as thrift: layers of worn saris, stitched together with a simple running stitch into quilts. The stitches became patterns, and the patterns became an art.</p><p>Today our artisans use the same stitch on new cloth: kurtas, bedspreads, dupattas.</p>",
+      "custom_excerpt": "A running stitch, layers of old cotton, and a tradition that turns worn saris into heirlooms.",
+      "feature_image": "https://images.unsplash.com/photo-1631049035182-249067d7618e?w=1800&q=80&auto=format&fit=crop",
+      "published_at": "2026-11-28T08:00:00.000Z"
+     },
+     {
+      "id": "j2",
+      "title": "Six ways to drape a saree",
+      "slug": "how-to-drape-a-saree",
+      "type": "post",
+      "status": "published",
+      "html": "<p>The Nivi drape is what most people picture; the Bengali drape, with box pleats and the end over the shoulder, is ours.</p>",
+      "custom_excerpt": "From the classic Nivi to the Bengali style with a key ring at the shoulder.",
+      "feature_image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=1800&q=80&auto=format&fit=crop",
+      "published_at": "2026-11-20T08:00:00.000Z"
+     },
+     {
+      "id": "j3",
+      "title": "Caring for silk and zari",
+      "slug": "caring-for-silk",
+      "type": "post",
+      "status": "published",
+      "html": "<p>Zari tarnishes when it is folded in the same place for years: refold your silk every few months, with tissue between the layers.</p>",
+      "custom_excerpt": "Dry clean, fold with tissue, refold every few months.",
+      "feature_image": "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=1800&q=80&auto=format&fit=crop",
+      "published_at": "2026-11-12T08:00:00.000Z"
+     }
+    ],
+    "posts_tags": [
+     {
+      "post_id": "j1",
+      "tag_id": "t1",
+      "sort_order": 0
+     },
+     {
+      "post_id": "j2",
+      "tag_id": "t2",
+      "sort_order": 0
+     },
+     {
+      "post_id": "j3",
+      "tag_id": "t3",
+      "sort_order": 0
+     }
+    ],
+    "users": [],
+    "posts_authors": [],
+    "posts_meta": [],
+    "settings": [
+     {
+      "key": "navigation",
+      "value": "[{\"label\": \"Women\", \"url\": \"/shop/collections/women/\"}, {\"label\": \"Men\", \"url\": \"/shop/collections/men/\"}, {\"label\": \"Kids\", \"url\": \"/shop/collections/kids/\"}, {\"label\": \"Jewellery\", \"url\": \"/shop/collections/jewellery/\"}, {\"label\": \"Accessories\", \"url\": \"/shop/collections/accessories/\"}, {\"label\": \"Journal\", \"url\": \"/journal/\"}]"
+     },
+     {
+      "key": "secondary_navigation",
+      "value": "[{\"label\": \"Delivery\", \"url\": \"/delivery/\"}, {\"label\": \"Exchanges\", \"url\": \"/exchanges/\"}, {\"label\": \"Size guide\", \"url\": \"/size-guide/\"}]"
+     }
+    ]
+   }
+  }
+ ]
+}

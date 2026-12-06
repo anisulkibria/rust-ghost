@@ -1,0 +1,53 @@
+{{!-- One piece in a grid or rail. A second photo shows on hover. Its size
+     comes from the product's tags (width:, depth:, model:, material:,
+     seats:); the footprint is drawn to one scale for every card, so a
+     corner sofa is visibly bigger than an armchair. The data attributes
+     feed the filters, the quick view and Saved. `add` is the store's
+     add-to-cart address when the card carries none. --}}
+<article class="dt-card{{#if sold_out}} is-out{{/if}}"
+  data-dt-card
+  data-handle="{{handle}}"
+  data-title="{{title}}"
+  data-url="{{url}}"
+  data-image="{{feature_image}}"
+  data-images="{{#foreach images limit="6"}}{{this}}|{{/foreach}}"
+  data-price="{{lookup this "price"}}"
+  data-compare="{{compare_at}}"
+  data-cents="{{price_cents}}"
+  data-type="{{product_type}}"
+  data-material="{{meta.material}}"
+  data-colors="{{#foreach colors}}{{this}}|{{/foreach}}"
+  data-seats="{{meta.seats}}"
+  data-out="{{#if sold_out}}1{{else}}0{{/if}}"
+  data-model="{{meta.model}}"
+  data-excerpt="{{excerpt}}"
+  data-w="{{meta.width}}" data-d="{{meta.depth}}" data-h="{{meta.height}}"
+  data-variant="{{quick_add}}"
+  data-add="{{#if add_url}}{{add_url}}{{else}}{{add}}{{/if}}">
+  <div class="dt-card__media">
+    <a href="{{url}}" tabindex="-1" aria-hidden="true">
+      {{#if feature_image}}
+      <img class="dt-card__img" src="{{feature_image}}" alt="" loading="lazy" decoding="async">
+      {{#if images.[1]}}<img class="dt-card__img dt-card__img--alt" src="{{images.[1]}}" alt="" loading="lazy" decoding="async">{{/if}}
+      {{else}}
+      <span class="dt-card__blank">{{product_type}}</span>
+      {{/if}}
+    </a>
+    <div class="dt-card__flags">
+      {{#if sold_out}}<span class="dt-flag dt-flag--out">Sold out</span>
+      {{else if save_percent}}<span class="dt-flag dt-flag--sale">−{{save_percent}}%</span>{{/if}}
+      {{#foreach tags}}{{#match this "new"}}<span class="dt-flag dt-flag--new">New</span>{{/match}}{{/foreach}}
+    </div>
+    <button type="button" class="dt-card__wish" data-dt-wish-toggle aria-pressed="false" aria-label="Save {{title}}"><svg class="dt-i" aria-hidden="true"><use href="#i-heart"/></svg></button>
+    <button type="button" class="dt-card__quick" data-dt-quick>Quick view</button>
+  </div>
+  <div class="dt-card__body">
+    <h3 class="dt-card__title"><a href="{{url}}">{{title}}</a></h3>
+    {{#if meta.model}}<p class="dt-card__model">{{meta.model}}{{#if meta.material}}, {{meta.material}}{{/if}}</p>{{else if meta.material}}<p class="dt-card__model">{{meta.material}}</p>{{/if}}
+    <p class="dt-card__price"><strong>{{lookup this "price"}}</strong>{{#if compare_at}} <s>{{compare_at}}</s>{{/if}}</p>
+    <p class="dt-card__emi" data-dt-emi="{{price_cents}}" hidden></p>
+    {{#if meta.width}}{{#if meta.depth}}
+    <p class="dt-card__size" style="--w:{{meta.width}};--d:{{meta.depth}}"><span class="dt-fp" aria-hidden="true"></span><span data-dt-dims>{{meta.width}} × {{meta.depth}}</span></p>
+    {{/if}}{{/if}}
+  </div>
+</article>

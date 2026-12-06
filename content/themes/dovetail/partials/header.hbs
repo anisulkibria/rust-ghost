@@ -1,0 +1,91 @@
+{{!-- The header: a slim service bar, then logo / search / your things,
+     then the menu. The menu is `{{navigation}}`, so a mega menu chosen in
+     Tools → Navigations & Menus takes its place; with no menu at all the
+     store's collections stand in. On phones the menu row becomes a drawer
+     (the mega menu turns into its accordion inside it). --}}
+{{#if @custom.announcement}}
+<div class="dt-service">
+  <div class="dt-wrap dt-service__in">
+    <p class="dt-service__note">{{@custom.announcement}}</p>
+    <ul class="dt-service__links">
+      {{#if @custom.showroom_url}}<li><a href="{{@custom.showroom_url}}"><svg class="dt-i" aria-hidden="true"><use href="#i-pin"/></svg>Find a showroom</a></li>{{/if}}
+      {{#if @custom.phone}}<li><a href="tel:{{@custom.phone}}"><svg class="dt-i" aria-hidden="true"><use href="#i-phone"/></svg>{{@custom.phone}}</a></li>{{/if}}
+      {{#if shop.dashboard_url}}<li class="dt-hide-s"><a href="{{shop.dashboard_url}}">Track an order</a></li>{{/if}}
+    </ul>
+  </div>
+</div>
+{{/if}}
+
+<header class="dt-head" data-dt-head>
+  <div class="dt-wrap dt-head__row">
+    <button type="button" class="dt-iconbtn dt-head__burger" aria-controls="dt-menu" aria-expanded="false" data-dt-menu-toggle>
+      <svg class="dt-i" aria-hidden="true"><use href="#i-menu"/></svg><span class="dt-sr">Menu</span>
+    </button>
+
+    <a class="dt-logo" href="{{@site.url}}">
+      {{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">{{else}}<span>{{@site.title}}</span>{{/if}}
+    </a>
+
+    {{#if shop.url}}
+    <form class="dt-search" role="search" method="get" action="{{shop.url}}">
+      <label class="dt-sr" for="dt-q">Search furniture</label>
+      <input id="dt-q" type="search" name="q" placeholder="Search sofas, beds, dining tables…" autocomplete="off">
+      <button type="submit" aria-label="Search"><svg class="dt-i" aria-hidden="true"><use href="#i-search"/></svg></button>
+    </form>
+    {{/if}}
+
+    <nav class="dt-head__mine" aria-label="Your things">
+      <button type="button" class="dt-iconbtn" data-dt-wish-open aria-label="Saved pieces">
+        <svg class="dt-i" aria-hidden="true"><use href="#i-heart"/></svg>
+        <span class="dt-badge" data-dt-wish-count hidden></span>
+        <span class="dt-iconbtn__label">Saved</span>
+      </button>
+      {{#if shop.dashboard_url}}
+      <a class="dt-iconbtn dt-hide-s" href="{{shop.dashboard_url}}" aria-label="Your account">
+        <svg class="dt-i" aria-hidden="true"><use href="#i-user"/></svg>
+        <span class="dt-iconbtn__label">Account</span>
+      </a>
+      {{/if}}
+      {{#if shop.cart_url}}
+      <a class="dt-iconbtn" href="{{shop.cart_url}}" data-vs-cart-link="Cart" aria-label="Cart">
+        <svg class="dt-i" aria-hidden="true"><use href="#i-cart"/></svg>
+        <span class="dt-badge" data-vs-cart-count{{#unless shop.cart_count}} hidden{{/unless}}>{{shop.cart_count}}</span>
+        <span class="dt-iconbtn__label">Cart</span>
+      </a>
+      {{/if}}
+    </nav>
+  </div>
+
+  <div class="dt-menu" id="dt-menu" data-dt-menu>
+    <div class="dt-wrap dt-menu__in">
+      <div class="dt-menu__top">
+        <span class="dt-menu__title">Menu</span>
+        <button type="button" class="dt-iconbtn" data-dt-menu-toggle aria-label="Close menu"><svg class="dt-i" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      {{#if shop.url}}
+      <form class="dt-search dt-search--drawer" role="search" method="get" action="{{shop.url}}">
+        <label class="dt-sr" for="dt-q2">Search furniture</label>
+        <input id="dt-q2" type="search" name="q" placeholder="Search furniture">
+        <button type="submit" aria-label="Search"><svg class="dt-i" aria-hidden="true"><use href="#i-search"/></svg></button>
+      </form>
+      {{/if}}
+      {{#if @site.mega_menu}}
+      {{navigation}}
+      {{else if @site.navigation}}
+      {{navigation}}
+      {{else}}
+      {{#get "collections" limit="8" filter="product_count:>0" as |rooms|}}
+      {{#if rooms}}
+      <ul class="nav">
+        {{#foreach rooms}}<li><a href="{{url}}">{{title}}</a></li>{{/foreach}}
+        {{#if ../shop.collections_url}}<li><a href="{{../shop.collections_url}}">All rooms</a></li>{{/if}}
+      </ul>
+      {{/if}}
+      {{/get}}
+      {{/if}}
+    </div>
+  </div>
+  <div class="dt-scrim" data-dt-menu-toggle hidden></div>
+</header>
+
+{{> "icons"}}

@@ -1,0 +1,16 @@
+{{!< default}}
+<main id="main" class="dt-error">
+  <div class="dt-wrap dt-error__in">
+    <p class="dt-error__code">404</p>
+    <h1 class="dt-h1">This page has been moved out</h1>
+    <p>The link may be old, or the piece may be retired. Search the store or start from a room.</p>
+    {{#if shop.url}}
+    <form class="dt-search dt-search--big" role="search" method="get" action="{{shop.url}}">
+      <label class="dt-sr" for="dt-q404">Search furniture</label>
+      <input id="dt-q404" type="search" name="q" placeholder="Search furniture">
+      <button type="submit" aria-label="Search"><svg class="dt-i" aria-hidden="true"><use href="#i-search"/></svg></button>
+    </form>
+    {{/if}}
+    <a class="dt-btn dt-btn--solid" href="{{@site.url}}">Back to the homepage</a>
+  </div>
+</main>

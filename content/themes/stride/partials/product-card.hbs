@@ -1,0 +1,54 @@
+{{!-- One product. The photo sits on a concrete plate; on hover the shoe
+     lifts and its size run slides up: every size, sold-out ones struck
+     through, and a tap adds that size to the bag without leaving the page
+     (stride.js; without it the sizes link to the product). Colourway
+     thumbnails swap the photo. The data attributes feed the filters, the
+     quick view and Favourites. `add` is the store's add-to-cart address
+     when the card carries none. --}}
+<article class="st-card{{#if sold_out}} is-out{{/if}}"
+  data-st-card
+  data-handle="{{handle}}" data-title="{{title}}" data-url="{{url}}"
+  data-image="{{feature_image}}" data-images="{{#foreach images limit="6"}}{{this}}|{{/foreach}}"
+  data-price="{{lookup this "price"}}" data-compare="{{compare_at}}" data-cents="{{price_cents}}"
+  data-type="{{product_type}}" data-label="{{vendor}}" data-fabric="{{meta.upper}}"
+  data-colors="{{#foreach colors}}{{this}}|{{/foreach}}" data-sizes="{{#foreach sizes}}{{this}}|{{/foreach}}"
+  data-depts="{{#foreach collections}}{{this}}|{{/foreach}}"
+  data-featured="{{#if featured}}1{{else}}0{{/if}}" data-out="{{#if sold_out}}1{{else}}0{{/if}}"
+  data-excerpt="{{excerpt}}" data-variant="{{quick_add}}"
+  data-add="{{#if add_url}}{{add_url}}{{else}}{{add}}{{/if}}">
+  <div class="st-card__plate">
+    <a class="st-card__photo" href="{{url}}" tabindex="-1" aria-hidden="true">
+      {{#if feature_image}}
+      <img class="st-card__img" src="{{feature_image}}" alt="" loading="lazy" decoding="async" data-st-card-img>
+      {{#if images.[1]}}<img class="st-card__img st-card__img--alt" src="{{images.[1]}}" alt="" loading="lazy" decoding="async">{{/if}}
+      {{else}}<span class="st-card__blank">{{product_type}}</span>{{/if}}
+    </a>
+    <p class="st-card__flags">
+      {{#if sold_out}}<span class="st-flag st-flag--out">Sold out</span>
+      {{else if save_percent}}<span class="st-flag st-flag--sale">−{{save_percent}}%</span>{{/if}}
+      {{#foreach tags}}{{#match this "best-seller"}}<span class="st-flag st-flag--gum">Best seller</span>{{/match}}{{#match this "new"}}<span class="st-flag">Just in</span>{{/match}}{{/foreach}}
+    </p>
+    <button type="button" class="st-card__fav" data-st-wish-toggle aria-pressed="false" aria-label="Favourite {{title}}"><svg class="st-i" aria-hidden="true"><use href="#s-heart"/></svg></button>
+    {{#if size_run}}
+    <div class="st-run" data-st-run>
+      <p class="st-run__h">Add a size</p>
+      <ul class="st-run__list">
+        {{#foreach size_run}}<li><a class="st-run__size{{#unless available}} is-out{{/unless}}" href="{{../url}}?variant={{variant}}" data-variant="{{variant}}" data-size="{{size}}"{{#unless available}} aria-disabled="true" title="Sold out in {{size}}"{{/unless}}>{{size}}</a></li>{{/foreach}}
+      </ul>
+    </div>
+    {{else}}
+    <button type="button" class="st-card__quick" data-st-quick>Quick view</button>
+    {{/if}}
+  </div>
+  {{#if colorways.[1]}}
+  <ul class="st-card__ways" aria-label="{{length colorways}} colours" data-total="{{length colorways}}">
+    {{#foreach colorways limit="4"}}<li><button type="button" class="st-way{{#if @first}} on{{/if}}" data-st-way="{{#with image}}{{this}}{{/with}}" aria-label="{{name}}" title="{{name}}"><img src="{{#with image}}{{this}}{{/with}}" alt="" loading="lazy"></button></li>{{/foreach}}
+  </ul>
+  {{/if}}
+  <div class="st-card__body">
+    <h3 class="st-card__title"><a href="{{url}}">{{title}}</a></h3>
+    <p class="st-card__sub">{{#if meta.subtitle}}{{meta.subtitle}}{{else}}{{product_type}}{{/if}}</p>
+    {{#if colorways.[1]}}<p class="st-card__count">{{length colorways}} colours</p>{{/if}}
+    <p class="st-card__price"><span>{{lookup this "price"}}</span>{{#if compare_at}} <s>{{compare_at}}</s>{{/if}}</p>
+  </div>
+</article>

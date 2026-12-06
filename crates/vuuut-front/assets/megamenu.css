@@ -141,9 +141,14 @@ nav.vmm.vmm.vmm-anim-none .vmm-panel, nav.vmm.vmm.vmm-anim-none .vmm-drop{ trans
 nav.vmm.vmm .vmm-item.is-open > .vmm-panel, nav.vmm.vmm .vmm-item.is-open > .vmm-drop,
 nav.vmm.vmm:not(.vmm-js) .vmm-item:hover > .vmm-panel, nav.vmm.vmm:not(.vmm-js) .vmm-item:focus-within > .vmm-panel,
 nav.vmm.vmm:not(.vmm-js) .vmm-item:hover > .vmm-drop, nav.vmm.vmm:not(.vmm-js) .vmm-item:focus-within > .vmm-drop{
-  visibility: visible; opacity: 1; pointer-events: auto; transform: none; clip-path: inset(0 0 0 0 round var(--vmm-radius));
+  visibility: visible; opacity: 1; pointer-events: auto; transform: none; clip-path: none;
   transition-delay: 0s;
 }
+/* Open, the drop animation's clip reaches past the panel: a clip at its
+   edge would cut off the bridge above it (::before), and crossing the gap
+   from the bar would close the menu. */
+nav.vmm.vmm.vmm-anim-drop .vmm-item.is-open > :is(.vmm-panel, .vmm-drop),
+nav.vmm.vmm.vmm-anim-drop:not(.vmm-js) .vmm-item:is(:hover, :focus-within) > :is(.vmm-panel, .vmm-drop){ clip-path: inset(-80px -80px -80px -80px); }
 @media (prefers-reduced-motion: reduce) { nav.vmm.vmm .vmm-panel, nav.vmm.vmm .vmm-drop{ transition: opacity .12s, visibility 0s linear .12s !important; transform: none !important; } }
 
 nav.vmm.vmm .vmm-panel{
@@ -334,6 +339,97 @@ nav.vmm.vmm:not(.vmm-mobile) .vmm-dl:focus-within > .vmm-fly{ visibility: visibl
 nav.vmm.vmm .vmm-drop.vmm-flip-x{ left: auto; right: -8px; }
 nav.vmm.vmm.vmm-fixed:not(.vmm-mobile) .vmm-panel, nav.vmm.vmm.vmm-fixed:not(.vmm-mobile) .vmm-drop{ position: fixed; }
 
+/* ---- photo tiles (any look) ---------------------------------------------- */
+nav.vmm.vmm .vmm-ls-photos{ grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 18px; }
+nav.vmm.vmm .vmm-ls-photos a{ flex-direction: column; gap: 12px; margin: 0; padding: 0; border-radius: 0; background: none; }
+nav.vmm.vmm .vmm-ls-photos a:hover{ background: none; }
+nav.vmm.vmm .vmm-l-pic{ position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: calc(var(--vmm-radius) * .75); background: var(--vmm-soft); }
+nav.vmm.vmm .vmm-l-pic img{ width: 100%; height: 100%; object-fit: cover; transition: transform .7s var(--vmm-ease); }
+nav.vmm.vmm .vmm-ls-photos a:hover .vmm-l-pic img{ transform: scale(1.05); }
+nav.vmm.vmm .vmm-l-nopic{ background: linear-gradient(135deg, var(--vmm-accent-soft), var(--vmm-soft)); }
+nav.vmm.vmm .vmm-ls-photos .vmm-l-label{ font-weight: 600; }
+nav.vmm.vmm.vmm-mobile .vmm-ls-photos{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+nav.vmm.vmm.vmm-mobile .vmm-ls-photos .vmm-l-label{ font-size: 1em; }
+nav.vmm.vmm .vmm-ls-photos a:hover .vmm-l-label{ color: var(--vmm-accent); }
+
+/* the second picture an image block fades to while a link with a picture
+   is pointed at (megamenu.js) */
+nav.vmm.vmm .vmm-img-next{ position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s ease; }
+nav.vmm.vmm .vmm-img-next.is-on{ opacity: 1; }
+nav.vmm.vmm .vmm-img .vmm-img-cap{ z-index: 1; }
+
+/* ==========================================================================
+   Look: Showroom
+   For stores and studios. The theme's display face for headings, roomy
+   lists whose labels slide on hover, a tall photo "stage" that shows the
+   picture of the link under the pointer, a tinted footer with a button,
+   and one staggered entrance as a panel opens. Colours still come from the
+   theme (or the menu's custom colours).
+   ========================================================================== */
+nav.vmm.vmm.vmm-look-showroom{ --vmm-sr-pad: 40px; }
+nav.vmm.vmm.vmm-look-showroom .vmm-panel{ border-width: 1px 0 0; }
+nav.vmm.vmm.vmm-look-showroom .vmm-panel[data-width="container"], nav.vmm.vmm.vmm-look-showroom .vmm-panel[data-width="auto"]{ border-width: 1px; }
+nav.vmm.vmm.vmm-look-showroom:not(.vmm-mobile) .vmm-panel-in{ padding: 36px var(--vmm-sr-pad) 38px; }
+nav.vmm.vmm.vmm-look-showroom:not(.vmm-mobile) .vmm-grid{ gap: 28px 40px; align-items: stretch; }
+
+nav.vmm.vmm.vmm-look-showroom .vmm-h{
+  margin: 0 0 10px; padding: 0 0 12px; border-bottom: 1px solid var(--vmm-line);
+  font-family: var(--vmm-heading, var(--gh-font-heading, "Iowan Old Style", "Palatino Linotype", Georgia, serif)); font-size: 1.24em; font-weight: 400;
+  letter-spacing: -.005em; line-height: 1.2; text-transform: none; color: var(--vmm-fg);
+}
+
+nav.vmm.vmm.vmm-look-showroom .vmm-ls-list{ gap: 0; }
+nav.vmm.vmm.vmm-look-showroom .vmm-ls-list a{ margin: 0; padding: 9px 0; border-radius: 0; background: none; }
+nav.vmm.vmm.vmm-look-showroom .vmm-ls-list a:hover, nav.vmm.vmm.vmm-look-showroom .vmm-ls-list a[aria-current]{ background: none; }
+nav.vmm.vmm.vmm-look-showroom .vmm-ls-list .vmm-l-text{ gap: 1px; }
+nav.vmm.vmm.vmm-look-showroom .vmm-ls-list .vmm-l-label{ font-size: 1.04em; font-weight: 600; transition: color .18s, transform .3s var(--vmm-ease); }
+nav.vmm.vmm.vmm-look-showroom .vmm-ls-list .vmm-l-label::after{
+  content: "→"; display: inline-block; margin-left: .1em; color: var(--vmm-accent);
+  opacity: 0; transform: translateX(-6px); transition: opacity .18s, transform .3s var(--vmm-ease);
+}
+nav.vmm.vmm.vmm-look-showroom .vmm-ls-list a:is(:hover, :focus-visible) .vmm-l-label{ color: var(--vmm-accent); transform: translateX(3px); }
+nav.vmm.vmm.vmm-look-showroom .vmm-ls-list a:is(:hover, :focus-visible) .vmm-l-label::after{ opacity: 1; transform: none; }
+nav.vmm.vmm.vmm-look-showroom .vmm-ls-list .vmm-l-text small{ font-size: .86em; }
+
+/* the stage */
+nav.vmm.vmm.vmm-look-showroom:not(.vmm-mobile) .vmm-b-image .vmm-img{ min-height: 290px; border-radius: max(0px, calc(var(--vmm-radius) - 1px)); }
+nav.vmm.vmm.vmm-look-showroom .vmm-img > img:first-child{ position: absolute; inset: 0; }
+nav.vmm.vmm.vmm-look-showroom .vmm-img-cap{ padding: 90px 24px 22px; gap: 4px; background: linear-gradient(to top, rgba(14, 11, 8, .72), rgba(14, 11, 8, 0)); }
+nav.vmm.vmm.vmm-look-showroom .vmm-img-cap b{ font-family: var(--vmm-heading, var(--gh-font-heading, "Iowan Old Style", "Palatino Linotype", Georgia, serif)); font-size: 1.7em; font-weight: 400; line-height: 1.08; letter-spacing: -.01em; }
+nav.vmm.vmm.vmm-look-showroom .vmm-img-cap small{ font-size: .92em; opacity: .9; }
+nav.vmm.vmm.vmm-look-showroom a.vmm-img::after{
+  content: ""; position: absolute; z-index: 1; top: 16px; right: 16px; width: 40px; height: 40px; border-radius: 50%;
+  background: rgba(255, 255, 255, .92) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='%23111' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M7 17 17 7M8 7h9v9'/%3E%3C/svg%3E") center no-repeat;
+  transition: transform .3s var(--vmm-ease);
+}
+nav.vmm.vmm.vmm-look-showroom a.vmm-img:hover::after{ transform: rotate(45deg); }
+nav.vmm.vmm.vmm-look-showroom a.vmm-img:hover img{ transform: none; }
+
+nav.vmm.vmm.vmm-look-showroom:not(.vmm-mobile) .vmm-ls-photos .vmm-l-label{ font-family: var(--vmm-heading, var(--gh-font-heading, "Iowan Old Style", "Palatino Linotype", Georgia, serif)); font-size: 1.2em; font-weight: 400; }
+nav.vmm.vmm.vmm-look-showroom .vmm-ls-photos .vmm-l-pic{ aspect-ratio: 5 / 4; }
+
+nav.vmm.vmm.vmm-look-showroom .vmm-cta{ padding: 24px; gap: 22px; }
+nav.vmm.vmm.vmm-look-showroom .vmm-cta::after{ display: none; }
+nav.vmm.vmm.vmm-look-showroom .vmm-eyebrow{ text-transform: none; letter-spacing: 0; font-size: .86em; font-weight: 650; }
+nav.vmm.vmm.vmm-look-showroom .vmm-cta-h{ font-size: 1.5em; font-weight: 400; line-height: 1.12; }
+nav.vmm.vmm.vmm-look-showroom .vmm-btn{ border-radius: max(4px, calc(var(--vmm-radius) - 2px)); white-space: nowrap; }
+nav.vmm.vmm.vmm-look-showroom .vmm-badge{ text-transform: none; letter-spacing: 0; font-size: .74em; padding: .3em .6em; }
+
+nav.vmm.vmm.vmm-look-showroom:not(.vmm-mobile) .vmm-foot{
+  margin: 34px calc(-1 * var(--vmm-sr-pad)) -38px; padding: 14px var(--vmm-sr-pad);
+  border-top: 0; background: var(--vmm-tint); color: var(--vmm-fg); font-size: .94em;
+}
+nav.vmm.vmm.vmm-look-showroom .vmm-foot a{ padding: .6em 1.1em; border-radius: max(4px, calc(var(--vmm-radius) - 2px)); background: var(--vmm-accent); color: var(--vmm-on-accent); }
+
+/* one entrance: the columns rise in turn as the panel opens */
+nav.vmm.vmm.vmm-look-showroom:not(.vmm-mobile) .vmm-item.is-open .vmm-block{ animation: vmm-sr-in .5s cubic-bezier(.2, .7, .1, 1) both; animation-delay: calc(var(--vmm-i, 0) * 50ms + 40ms); }
+nav.vmm.vmm.vmm-look-showroom .vmm-block:nth-child(2){ --vmm-i: 1; }
+nav.vmm.vmm.vmm-look-showroom .vmm-block:nth-child(3){ --vmm-i: 2; }
+nav.vmm.vmm.vmm-look-showroom .vmm-block:nth-child(4){ --vmm-i: 3; }
+nav.vmm.vmm.vmm-look-showroom .vmm-block:nth-child(n+5){ --vmm-i: 4; }
+@keyframes vmm-sr-in{ from{ opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce){ nav.vmm.vmm.vmm-look-showroom .vmm-item.is-open .vmm-block{ animation: none; } }
+
 /* ---- the drawer toggle and scrim ----------------------------------------- */
 nav.vmm.vmm .vmm-toggle{
   display: none; align-items: center; gap: .55em; padding: .5em .7em; border: 0; border-radius: 9px;
@@ -347,6 +443,11 @@ nav.vmm.vmm.vmm-open .vmm-burger i:nth-child(3){ transform: translateY(-6px) rot
 nav.vmm.vmm .vmm-scrim{ position: fixed; inset: 0; z-index: 997; background: rgba(10, 12, 16, .38); opacity: 0; transition: opacity .25s; }
 nav.vmm.vmm .vmm-scrim.on{ opacity: 1; }
 nav.vmm.vmm .vmm-scrim[hidden]{ display: none; }
+/* The bar sits above the scrim. Under it, the pointer would leave the item
+   the moment the scrim appeared: the panel closed, the scrim went, the
+   pointer was over the item again and it reopened — a flicker on hover. */
+nav.vmm.vmm:not(.vmm-mobile) .vmm-bar > .vmm-item > :is(.vmm-top, .vmm-caret, .vmm-top-btn){ position: relative; z-index: 999; }
+nav.vmm.vmm.vmm-noind:not(.vmm-mobile) .vmm-bar > .vmm-item > .vmm-caret{ position: absolute; }
 
 /* ---- mobile (the runtime adds .vmm-mobile below the breakpoint) --------- */
 nav.vmm.vmm.vmm-mobile .vmm-bar{ flex-direction: column; align-items: stretch; gap: 0; width: 100%; }

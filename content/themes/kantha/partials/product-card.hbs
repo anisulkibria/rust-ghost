@@ -1,0 +1,48 @@
+{{!-- One product in a grid or rail, portrait. The second photo shows on
+     hover; colour dots and sizes come from the product's Colour and Size
+     options. The data attributes feed the filters, the type tabs, the
+     quick view and the wishlist. `add` is the store's add-to-cart address
+     when the card carries none. --}}
+<article class="kt-card{{#if sold_out}} is-out{{/if}}"
+  data-kt-card
+  data-handle="{{handle}}"
+  data-title="{{title}}"
+  data-url="{{url}}"
+  data-image="{{feature_image}}"
+  data-images="{{#foreach images limit="6"}}{{this}}|{{/foreach}}"
+  data-price="{{lookup this "price"}}"
+  data-compare="{{compare_at}}"
+  data-cents="{{price_cents}}"
+  data-type="{{product_type}}"
+  data-fabric="{{meta.fabric}}"
+  data-colors="{{#foreach colors}}{{this}}|{{/foreach}}"
+  data-sizes="{{#foreach sizes}}{{this}}|{{/foreach}}"
+  data-depts="{{#foreach collections}}{{this}}|{{/foreach}}"
+  data-out="{{#if sold_out}}1{{else}}0{{/if}}"
+  data-excerpt="{{excerpt}}"
+  data-variant="{{quick_add}}"
+  data-add="{{#if add_url}}{{add_url}}{{else}}{{add}}{{/if}}">
+  <div class="kt-card__media">
+    <a href="{{url}}" tabindex="-1" aria-hidden="true">
+      {{#if feature_image}}
+      <img class="kt-card__img" src="{{feature_image}}" alt="" loading="lazy" decoding="async">
+      {{#if images.[1]}}<img class="kt-card__img kt-card__img--alt" src="{{images.[1]}}" alt="" loading="lazy" decoding="async">{{/if}}
+      {{else}}
+      <span class="kt-card__blank">{{product_type}}</span>
+      {{/if}}
+    </a>
+    <p class="kt-card__flags">
+      {{#if sold_out}}<span class="kt-flag kt-flag--out">Sold out</span>
+      {{else if save_percent}}<span class="kt-flag kt-flag--sale">{{save_percent}}% off</span>{{/if}}
+      {{#foreach tags}}{{#match this "new"}}<span class="kt-flag">New</span>{{/match}}{{/foreach}}
+    </p>
+    <button type="button" class="kt-card__wish" data-kt-wish-toggle aria-pressed="false" aria-label="Add {{title}} to wishlist"><svg class="kt-i" aria-hidden="true"><use href="#k-heart"/></svg></button>
+    <button type="button" class="kt-card__quick" data-kt-quick>Quick view</button>
+  </div>
+  <div class="kt-card__body">
+    <h3 class="kt-card__title"><a href="{{url}}">{{title}}</a></h3>
+    <p class="kt-card__price"><span>{{lookup this "price"}}</span>{{#if compare_at}} <s>{{compare_at}}</s>{{/if}}</p>
+    {{#if colors.[1]}}<p class="kt-card__dots" aria-label="{{length colors}} colours">{{#foreach colors limit="5"}}<span class="kt-dot" data-sw="{{this}}" title="{{this}}"></span>{{/foreach}}</p>
+    {{else if sizes}}<p class="kt-card__sizes">{{#foreach sizes limit="6"}}<span>{{this}}</span>{{/foreach}}</p>{{/if}}
+  </div>
+</article>

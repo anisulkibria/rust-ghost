@@ -1,0 +1,65 @@
+{{!-- The footer. Its three link columns are extra menus from Tools →
+     Navigations & Menus with the handles footer-company, footer-help and
+     footer-more (headings in the theme settings); a column with no menu is
+     left out. The secondary navigation runs along the bottom. --}}
+<footer class="dt-foot">
+  <div class="dt-wrap">
+    <div class="dt-foot__grid">
+      <section class="dt-foot__brand" aria-label="{{@site.title}}">
+        <a class="dt-logo dt-logo--foot" href="{{@site.url}}">{{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">{{else}}<span>{{@site.title}}</span>{{/if}}</a>
+        {{#if @site.description}}<p class="dt-foot__about">{{@site.description}}</p>{{/if}}
+        <ul class="dt-foot__contact">
+          {{#if @custom.address}}<li><svg class="dt-i" aria-hidden="true"><use href="#i-pin"/></svg>{{#if @custom.showroom_url}}<a href="{{@custom.showroom_url}}">{{@custom.address}}</a>{{else}}{{@custom.address}}{{/if}}</li>{{/if}}
+          {{#if @custom.phone}}<li><svg class="dt-i" aria-hidden="true"><use href="#i-phone"/></svg><a href="tel:{{@custom.phone}}">{{@custom.phone}}</a></li>{{/if}}
+          {{#if @custom.contact_email}}<li><svg class="dt-i" aria-hidden="true"><use href="#i-mail"/></svg><a href="mailto:{{@custom.contact_email}}">{{@custom.contact_email}}</a></li>{{/if}}
+        </ul>
+        <ul class="dt-foot__social">
+          {{#if @site.facebook}}<li><a href="{{social_url type="facebook"}}" rel="noopener">Facebook</a></li>{{/if}}
+          {{#if @site.twitter}}<li><a href="{{social_url type="twitter"}}" rel="noopener">X</a></li>{{/if}}
+        </ul>
+      </section>
+
+      <nav class="dt-foot__col" aria-label="{{@custom.footer_col1}}" data-dt-foot-col>
+        <h2 class="dt-foot__h">{{@custom.footer_col1}}</h2>
+        {{navigation type="footer-company"}}
+      </nav>
+      <nav class="dt-foot__col" aria-label="{{@custom.footer_col2}}" data-dt-foot-col>
+        <h2 class="dt-foot__h">{{@custom.footer_col2}}</h2>
+        {{navigation type="footer-help"}}
+      </nav>
+      <nav class="dt-foot__col" aria-label="{{@custom.footer_col3}}" data-dt-foot-col>
+        <h2 class="dt-foot__h">{{@custom.footer_col3}}</h2>
+        {{navigation type="footer-more"}}
+      </nav>
+
+      {{#if @site.members_enabled}}
+      <section class="dt-foot__news" aria-labelledby="dt-news-h">
+        <h2 class="dt-foot__h" id="dt-news-h">New pieces, first</h2>
+        <p>One email when a collection lands. No more than that.</p>
+        <form class="dt-news" data-members-form="subscribe">
+          <label class="dt-sr" for="dt-news-email">Email address</label>
+          <input id="dt-news-email" data-members-email type="email" placeholder="you@example.com" required>
+          <button type="submit">Subscribe</button>
+          <p class="dt-news__ok">Check your inbox to confirm.</p>
+          <p class="dt-news__err" data-members-error></p>
+        </form>
+      </section>
+      {{/if}}
+    </div>
+
+    <div class="dt-foot__base">
+      <p>© {{date format="YYYY"}} {{@site.title}}</p>
+      {{#if @site.secondary_navigation}}<nav aria-label="Legal and more">{{navigation type="secondary"}}</nav>{{/if}}
+    </div>
+  </div>
+</footer>
+
+{{!-- Saved pieces live in this browser (localStorage), drawn by dovetail.js. --}}
+<dialog class="dt-drawer" data-dt-wish aria-labelledby="dt-wish-h">
+  <div class="dt-drawer__head">
+    <h2 id="dt-wish-h">Saved pieces</h2>
+    <button type="button" class="dt-iconbtn" data-dt-close aria-label="Close"><svg class="dt-i" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <ul class="dt-drawer__list" data-dt-wish-list></ul>
+  <p class="dt-drawer__empty" data-dt-wish-empty>Tap the heart on any piece to keep it here while you measure up and decide.</p>
+</dialog>

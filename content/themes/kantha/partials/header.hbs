@@ -1,0 +1,70 @@
+{{!-- The header: an announcement, then the logo, the menu and your things
+     on one line. The menu is `{{navigation}}`, so a mega menu chosen in
+     Tools → Navigations & Menus takes its place; with no menu, the store's
+     departments stand in. Search opens as a bar under the header. On
+     phones the menu becomes a drawer. --}}
+{{#if @custom.announcement}}
+<p class="kt-announce"><span>{{@custom.announcement}}</span></p>
+{{/if}}
+
+<header class="kt-head" data-kt-head>
+  <div class="kt-wrap kt-head__row">
+    <button type="button" class="kt-icon kt-head__burger" aria-controls="kt-menu" aria-expanded="false" data-kt-menu-toggle>
+      <svg class="kt-i" aria-hidden="true"><use href="#k-menu"/></svg><span class="kt-sr">Menu</span>
+    </button>
+
+    <a class="kt-logo" href="{{@site.url}}">{{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">{{else}}<span>{{@site.title}}</span>{{/if}}</a>
+
+    <div class="kt-menu" id="kt-menu" data-kt-menu>
+      <div class="kt-menu__top">
+        <span class="kt-menu__title">Menu</span>
+        <button type="button" class="kt-icon" data-kt-menu-toggle aria-label="Close menu"><svg class="kt-i" aria-hidden="true"><use href="#k-close"/></svg></button>
+      </div>
+      {{#if @site.mega_menu}}
+      {{navigation}}
+      {{else if @site.navigation}}
+      {{navigation}}
+      {{else}}
+      {{#get "collections" filter="children_count:>0" limit="8" as |depts|}}
+      {{#if depts}}<ul class="nav">{{#foreach depts}}<li><a href="{{url}}">{{title}}</a></li>{{/foreach}}</ul>
+      {{else}}{{#get "collections" filter="top_level:true+product_count:>0" limit="8" as |depts|}}{{#if depts}}<ul class="nav">{{#foreach depts}}<li><a href="{{url}}">{{title}}</a></li>{{/foreach}}</ul>{{/if}}{{/get}}{{/if}}
+      {{/get}}
+      {{/if}}
+    </div>
+
+    <nav class="kt-head__mine" aria-label="Your things">
+      {{#if shop.url}}
+      <button type="button" class="kt-icon" data-kt-search-toggle aria-controls="kt-search" aria-expanded="false" aria-label="Search">
+        <svg class="kt-i" aria-hidden="true"><use href="#k-search"/></svg>
+      </button>
+      {{/if}}
+      <button type="button" class="kt-icon" data-kt-wish-open aria-label="Wishlist">
+        <svg class="kt-i" aria-hidden="true"><use href="#k-heart"/></svg>
+        <span class="kt-badge" data-kt-wish-count hidden></span>
+      </button>
+      {{#if shop.dashboard_url}}
+      <a class="kt-icon kt-hide-s" href="{{shop.dashboard_url}}" aria-label="Your account"><svg class="kt-i" aria-hidden="true"><use href="#k-user"/></svg></a>
+      {{/if}}
+      {{#if shop.cart_url}}
+      <a class="kt-icon" href="{{shop.cart_url}}" data-vs-cart-link="Bag" aria-label="Shopping bag">
+        <svg class="kt-i" aria-hidden="true"><use href="#k-bag"/></svg>
+        <span class="kt-badge" data-vs-cart-count{{#unless shop.cart_count}} hidden{{/unless}}>{{shop.cart_count}}</span>
+      </a>
+      {{/if}}
+    </nav>
+  </div>
+
+  {{#if shop.url}}
+  <div class="kt-search" id="kt-search" data-kt-search hidden>
+    <form class="kt-wrap kt-search__in" role="search" method="get" action="{{shop.url}}">
+      <svg class="kt-i" aria-hidden="true"><use href="#k-search"/></svg>
+      <label class="kt-sr" for="kt-q">Search the store</label>
+      <input id="kt-q" type="search" name="q" placeholder="Search sarees, kurtas, silver earrings…" autocomplete="off">
+      <button type="submit" class="kt-btn kt-btn--ink kt-btn--sm">Search</button>
+    </form>
+  </div>
+  {{/if}}
+  <div class="kt-scrim" data-kt-menu-toggle hidden></div>
+</header>
+
+{{> "icons"}}

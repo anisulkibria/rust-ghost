@@ -1,0 +1,57 @@
+{{!-- The footer: newsletter, then the brand and three link columns from
+     extra menus (Tools → Navigations & Menus: footer-company, footer-help,
+     footer-more; headings in the theme settings), then the secondary
+     navigation. A column with no menu is left out. --}}
+<footer class="kt-foot">
+  {{#if @site.members_enabled}}
+  <section class="kt-news" aria-labelledby="kt-news-h">
+    <div class="kt-wrap kt-news__in">
+      <div>
+        <h2 class="kt-news__h" id="kt-news-h">New collections, first</h2>
+        <p>One letter when something new is on the loom. Nothing in between.</p>
+      </div>
+      <form class="kt-news__form" data-members-form="subscribe">
+        <label class="kt-sr" for="kt-news-email">Email address</label>
+        <input id="kt-news-email" data-members-email type="email" placeholder="Your email address" required>
+        <button type="submit" class="kt-btn kt-btn--ink">Subscribe</button>
+        <p class="kt-news__ok">Check your inbox to confirm.</p>
+        <p class="kt-news__err" data-members-error></p>
+      </form>
+    </div>
+  </section>
+  {{/if}}
+
+  <div class="kt-wrap kt-foot__grid">
+    <section class="kt-foot__brand" aria-label="{{@site.title}}">
+      <a class="kt-logo kt-logo--foot" href="{{@site.url}}">{{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">{{else}}<span>{{@site.title}}</span>{{/if}}</a>
+      {{#if @site.description}}<p>{{@site.description}}</p>{{/if}}
+      <ul class="kt-foot__contact">
+        {{#if @custom.address}}<li><svg class="kt-i" aria-hidden="true"><use href="#k-pin"/></svg>{{#if @custom.stores_url}}<a href="{{@custom.stores_url}}">{{@custom.address}}</a>{{else}}{{@custom.address}}{{/if}}</li>{{/if}}
+        {{#if @custom.phone}}<li><svg class="kt-i" aria-hidden="true"><use href="#k-phone"/></svg><a href="tel:{{@custom.phone}}">{{@custom.phone}}</a></li>{{/if}}
+        {{#if @custom.contact_email}}<li><svg class="kt-i" aria-hidden="true"><use href="#k-mail"/></svg><a href="mailto:{{@custom.contact_email}}">{{@custom.contact_email}}</a></li>{{/if}}
+      </ul>
+    </section>
+    <nav class="kt-foot__col" aria-label="{{@custom.footer_col1}}"><h2 class="kt-foot__h">{{@custom.footer_col1}}</h2>{{navigation type="footer-company"}}</nav>
+    <nav class="kt-foot__col" aria-label="{{@custom.footer_col2}}"><h2 class="kt-foot__h">{{@custom.footer_col2}}</h2>{{navigation type="footer-help"}}</nav>
+    <nav class="kt-foot__col" aria-label="{{@custom.footer_col3}}"><h2 class="kt-foot__h">{{@custom.footer_col3}}</h2>{{navigation type="footer-more"}}</nav>
+  </div>
+
+  <div class="kt-wrap kt-foot__base">
+    <p>© {{date format="YYYY"}} {{@site.title}}</p>
+    <ul class="kt-foot__social">
+      {{#if @site.facebook}}<li><a href="{{social_url type="facebook"}}" rel="noopener">Facebook</a></li>{{/if}}
+      {{#if @site.twitter}}<li><a href="{{social_url type="twitter"}}" rel="noopener">X</a></li>{{/if}}
+    </ul>
+    {{#if @site.secondary_navigation}}<nav aria-label="Policies">{{navigation type="secondary"}}</nav>{{/if}}
+  </div>
+</footer>
+
+{{!-- The wishlist lives in this browser (localStorage), drawn by kantha.js. --}}
+<dialog class="kt-drawer" data-kt-wish aria-labelledby="kt-wish-h">
+  <div class="kt-drawer__head">
+    <h2 id="kt-wish-h">Wishlist</h2>
+    <button type="button" class="kt-icon" data-kt-close aria-label="Close"><svg class="kt-i" aria-hidden="true"><use href="#k-close"/></svg></button>
+  </div>
+  <ul class="kt-drawer__list" data-kt-wish-list></ul>
+  <p class="kt-drawer__empty">Tap the heart on anything you like. It stays here, on this device, until you are ready.</p>
+</dialog>
