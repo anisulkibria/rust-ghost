@@ -315,17 +315,26 @@ fn collection_in(c: &repo::Collection, all: &[repo::Collection]) -> Value {
     j
 }
 
+/// Each collection's active products (by collection id), and the first image
+/// of every product that leads a collection without its own picture: the
+/// whole lot in a handful of queries rather than a few per collection.
+async fn membership_and_images(state: &AppState, colls: &[repo::Collection]) -> (HashMap<String, Vec<String>>, HashMap<String, String>) {
+    let in_each = repo::collections_product_ids(&state.db, colls, true).await;
+    let firsts: Vec<String> = colls.iter().filter(|c| c.image.is_empty()).filter_map(|c| in_each.get(&c.id).and_then(|ids| ids.first()).cloned()).collect();
+    let images = repo::products_by_ids(&state.db, &firsts).await.into_iter().map(|p| (p.id.clone(), p.first_image().unwrap_or_default())).collect();
+    (in_each, images)
+}
+
 /// Collections as tiles: each with `feature_image` (its own, else its first
 /// product's) and `product_count`.
 async fn collection_tiles(state: &AppState, list: &[&repo::Collection]) -> Vec<Value> {
     let mut out = Vec::new();
+    let owned: Vec<repo::Collection> = list.iter().map(|c| (*c).clone()).collect();
+    let (in_each, first_images) = membership_and_images(state, &owned).await;
+    let none: Vec<String> = Vec::new();
     for c in list {
-        let ids = repo::collection_product_ids(&state.db, c, true).await;
-        let image = if c.image.is_empty() {
-            repo::products_by_ids(&state.db, &ids.iter().take(1).cloned().collect::<Vec<_>>()).await.first().and_then(|p| p.first_image()).unwrap_or_default()
-        } else {
-            c.image.clone()
-        };
+        let ids = in_each.get(&c.id).unwrap_or(&none);
+        let image = if c.image.is_empty() { ids.first().and_then(|id| first_images.get(id)).cloned().unwrap_or_default() } else { c.image.clone() };
         let mut j = collection_json(c);
         j["feature_image"] = if image.is_empty() { Value::Null } else { json!(image) };
         j["product_count"] = json!(ids.len());
@@ -610,13 +619,11 @@ async fn collections_index(State(state): State<AppState>, headers: HeaderMap) ->
     let templates = theme_templates(&state, &["shop/collections"]).await;
     let mut listed = Vec::new();
     let mut cards = String::new();
+    let (in_each, first_images) = membership_and_images(&state, &colls).await;
+    let none: Vec<String> = Vec::new();
     for c in &colls {
-        let ids = repo::collection_product_ids(&state.db, c, true).await;
-        let image = if c.image.is_empty() {
-            repo::products_by_ids(&state.db, &ids.iter().take(1).cloned().collect::<Vec<_>>()).await.first().and_then(|p| p.first_image()).unwrap_or_default()
-        } else {
-            c.image.clone()
-        };
+        let ids = in_each.get(&c.id).unwrap_or(&none);
+        let image = if c.image.is_empty() { ids.first().and_then(|id| first_images.get(id)).cloned().unwrap_or_default() } else { c.image.clone() };
         let mut j = collection_in(c, &colls);
         j["feature_image"] = if image.is_empty() { Value::Null } else { json!(image) };
         j["product_count"] = json!(ids.len());
@@ -751,18 +758,12 @@ async fn product(State(state): State<AppState>, headers: HeaderMap, Path(handle)
             }
         )
     };
-    let collections: Vec<repo::Collection> = {
-        let mut out = Vec::new();
-        for c in repo::collections(&state.db).await.into_iter().filter(|c| c.published != 0) {
-            if repo::collection_product_ids(&state.db, &c, true).await.contains(&p.id) {
-                out.push(c);
-            }
-        }
-        out
-    };
+    let published: Vec<repo::Collection> = repo::collections(&state.db).await.into_iter().filter(|c| c.published != 0).collect();
+    let in_each = repo::collections_product_ids(&state.db, &published, true).await;
+    let collections: Vec<repo::Collection> = published.into_iter().filter(|c| in_each.get(&c.id).is_some_and(|ids| ids.contains(&p.id))).collect();
     // Related: others in the first collection, else newest.
     let related_ids: Vec<String> = match collections.first() {
-        Some(c) => repo::collection_product_ids(&state.db, c, true).await.into_iter().filter(|i| i != &p.id).take(4).collect(),
+        Some(c) => in_each.get(&c.id).cloned().unwrap_or_default().into_iter().filter(|i| i != &p.id).take(4).collect(),
         None => repo::browse_products(&state.db, &repo::ProductBrowse { status: Some("active"), sort: "newest", limit: 5, ..Default::default() }).await.map(|(r, _)| r).unwrap_or_default().into_iter().map(|x| x.id).filter(|i| i != &p.id).take(4).collect(),
     };
     let related = repo::products_by_ids(&state.db, &related_ids).await;

@@ -545,6 +545,63 @@ const INTERIOR_SERVICES: &[Svc] = &[
         body: &[P("Samples look nothing like their photos. Come and handle them in daylight, take a few home, and leave with a palette for your project.")] },
 ];
 
+fn photo_questions(cat: usize) -> Vec<rules::Question> {
+    match cat {
+        0 => vec![question("Who is the session for? (just you, a couple, a family…)", "text", true), question("Anywhere in Lisbon you'd love to be photographed?", "long", false)],
+        1 => vec![question("Your date and where you're getting married", "text", true), question("Roughly how many guests?", "text", false)],
+        _ => vec![question("How many people, and how many children?", "text", true)],
+    }
+}
+
+const PHOTO: Business = Business {
+    cats: PHOTO_CATS,
+    staff: PHOTO_STAFF,
+    services: PHOTO_SERVICES,
+    customers: CUSTOMERS,
+    address: "Rua da Rosa 112, 1200-388 Lisbon, Portugal",
+    title: "Book a session",
+    intro: "Choose a session and a time that suits you. You'll get a confirmation straight away, and a note from Maren about what to wear and where to meet.",
+    video_cats: &[1],
+    any_cats: &[2],
+    urgent_cats: &[],
+    questions: photo_questions,
+    hours: Some(r#"{"mon":"closed","tue":"09:00-19:00","wed":"09:00-19:00","thu":"09:00-19:00","fri":"09:00-19:00","sat":"08:00-20:00","sun":"08:00-13:00"}"#),
+};
+
+const PHOTO_CATS: &[(&str, &str, &str)] = &[
+    ("Portrait sessions", "amber", "Unhurried portraits in Lisbon's streets, gardens and miradouros, or in the studio."),
+    ("Wedding calls", "pink", "A free video call to talk about your day, your place and your plans."),
+    ("Mini sessions", "green", "Short, seasonal sessions on set dates — perfect for families."),
+];
+
+const PHOTO_STAFF: &[(&str, &str, &str, &str, &str, &str)] = &[
+    ("Maren Holt", "Photographer", "1554080353-a576cf803bda", "amber", r#"{"mon":"closed","tue":"09:00-13:00,15:00-19:00","wed":"09:00-13:00,15:00-19:00","thu":"09:00-13:00","fri":"15:00-19:00","sat":"08:00-11:00,17:00-20:00","sun":"08:00-11:00"}"#,
+        "Maren photographs weddings, portraits and landscapes from her studio in Príncipe Real."),
+    ("Tomás Reis", "Second photographer", "1521119989659-a83eee488004", "blue", r#"{"mon":"closed","tue":"closed","wed":"10:00-18:00","thu":"10:00-18:00","fri":"10:00-18:00","sat":"08:00-20:00","sun":"closed"}"#,
+        "Tomás shoots alongside Maren at weddings and runs the family mini sessions."),
+];
+
+const PHOTO_SERVICES: &[Svc] = &[
+    Svc { name: "Portrait session", cat: 0, image: "1544005313-94ddf0286df2", tint: "amber", minutes: 90, after: 30, price: 45000, payment: "onsite", capacity: 1, location: "Alfama or Príncipe Real, Lisbon", featured: true, staff: &[0],
+        summary: "Ninety minutes in one or two places in Lisbon, chosen for the light at that hour. Forty edited photographs.",
+        body: &[P("We meet at a café first, then walk. Most of the session is conversation; the photographs happen in between."), L(&["Book golden hour for the softest light.", "Bring a change of clothes if you like.", "Your gallery arrives within two weeks."])] },
+    Svc { name: "Headshots", cat: 0, image: "1500648767791-00dcc994a43e", tint: "amber", minutes: 45, after: 15, price: 25000, payment: "onsite", capacity: 1, location: "Studio, Rua da Rosa 112", featured: false, staff: &[0, 1],
+        summary: "Clean, honest headshots for work, in the studio against a backdrop you choose. Ten retouched photographs.",
+        body: &[P("One light, one conversation, no forced smiles. You'll see the photographs on screen as we go and choose your favourites before you leave.")] },
+    Svc { name: "Wedding consultation call", cat: 1, image: "1546032996-6dfacbacbf3f", tint: "pink", minutes: 30, after: 15, price: 0, payment: "none", capacity: 1, location: "", featured: true, staff: &[0],
+        summary: "Thirty minutes on video to talk about your day. Free, and no obligation.",
+        body: &[P("Tell me about the two of you, the place and the plan — or the lack of one. I'll tell you how I'd photograph it and what it would cost."), L(&["By video; I'll email the link.", "Bring your partner, and any questions."])] },
+    Svc { name: "Autumn mini session", cat: 2, image: "1511895426328-dc8714191300", tint: "green", minutes: 30, after: 10, price: 18000, payment: "onsite", capacity: 1, location: "Monsanto Forest Park, Lisbon", featured: false, staff: &[1, 0],
+        summary: "Thirty minutes among the autumn trees in Monsanto for families of up to six. Fifteen edited photographs.",
+        body: &[P("Short and relaxed, with time for the children to run about between photographs. Dogs welcome.")] },
+];
+
+/// The sessions behind the Silvergrain theme's demo (part of the
+/// `photo-studio` theme-demo tool). Services already on the site are skipped.
+pub async fn seed_photo_sessions(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<usize> {
+    Ok(load(db, settings, &PHOTO, usize::MAX).await?.services.len())
+}
+
 /// The consultations behind the Limewash theme's demo (part of the
 /// `interior-studio` theme-demo tool). Services already on the site are skipped.
 pub async fn seed_interior_consultations(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<usize> {

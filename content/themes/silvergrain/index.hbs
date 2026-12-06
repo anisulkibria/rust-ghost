@@ -1,0 +1,10 @@
+{{!< default}}
+{{!-- The posts index (page 2 onward of the journal, and the fallback). --}}
+<main id="main" class="sg-jpage">
+  <header class="sg-wrap sg-pagehead">
+    <h1 class="sg-h1">Journal</h1>
+    {{#if pagination.prev}}<p class="sg-lede">Page {{pagination.page}} of {{pagination.pages}}</p>{{/if}}
+  </header>
+  <div class="sg-wrap sg-posts sg-posts--all">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+  {{> "pager"}}
+</main>

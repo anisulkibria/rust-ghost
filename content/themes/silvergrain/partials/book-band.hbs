@@ -1,0 +1,15 @@
+{{!-- "Say hello", above the footer on the homepage and the portfolio pages:
+     the line from the theme settings, availability, and the two ways to
+     get in touch (the enquiry form and, with Booking on, a session). --}}
+{{#if portfolio}}
+<section class="sg-hello" aria-labelledby="sg-hello-h">
+  <div class="sg-wrap sg-hello__in">
+    <h2 class="sg-hello__h" id="sg-hello-h">{{@custom.book_heading}}</h2>
+    {{#if portfolio.availability_note}}<p class="sg-avail sg-avail--{{portfolio.availability}}"><span class="sg-avail__dot" aria-hidden="true"></span>{{portfolio.availability_note}}</p>{{/if}}
+    <p class="sg-actions">
+      {{#if portfolio.contact_url}}<a class="sg-btn" href="{{portfolio.contact_url}}">Send an enquiry</a>{{/if}}
+      {{#if booking}}<a class="sg-btn sg-btn--line" href="{{booking.url}}">{{@custom.book_label}}</a>{{/if}}
+    </p>
+  </div>
+</section>
+{{/if}}

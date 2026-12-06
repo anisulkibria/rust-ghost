@@ -1,0 +1,8 @@
+<article class="sg-post {{post_class}}">
+  <a class="sg-post__link" href="{{url}}">
+    {{#if feature_image}}<span class="sg-post__img"><img src="{{img_url feature_image size="m"}}" alt="" loading="lazy"></span>{{/if}}
+    <span class="sg-post__title">{{title}}</span>
+  </a>
+  <p class="sg-meta">{{#primary_tag}}<span>{{name}}</span>{{/primary_tag}}<span><time datetime="{{date format="YYYY-MM-DD"}}">{{date format="D MMMM YYYY"}}</time></span></p>
+  {{#if excerpt}}<p class="sg-post__ex">{{excerpt words="26"}}</p>{{/if}}
+</article>

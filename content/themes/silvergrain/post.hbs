@@ -1,0 +1,36 @@
+{{!< default}}
+{{!-- A journal post: title and date over a full-width feature image, then
+     the text in a reading column. Wide and full-width cards break out of
+     it, and every image and gallery card opens the lightbox. --}}
+{{#post}}
+<main id="main" class="sg-article">
+  <article class="{{post_class}}">
+    <header class="sg-wrap sg-article__head">
+      <p class="sg-meta">{{#primary_tag}}<a href="{{url}}">{{name}}</a>{{/primary_tag}}<span><time datetime="{{date format="YYYY-MM-DD"}}">{{date format="D MMMM YYYY"}}</time></span><span>{{reading_time}}</span></p>
+      <h1 class="sg-article__h">{{title}}</h1>
+      {{#if custom_excerpt}}<p class="sg-lede">{{custom_excerpt}}</p>{{/if}}
+    </header>
+    {{#if feature_image}}
+    <figure class="sg-article__img">
+      <img src="{{img_url feature_image size="xl"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}" fetchpriority="high">
+      {{#if feature_image_caption}}<figcaption>{{feature_image_caption}}</figcaption>{{/if}}
+    </figure>
+    {{/if}}
+    <div class="sg-prose gh-content" data-sg-gallery="{{title}}">{{content}}</div>
+    <footer class="sg-wrap sg-article__foot">
+      {{#if tags}}<p class="sg-tags">{{#foreach tags}}<a href="{{url}}">{{name}}</a>{{/foreach}}</p>{{/if}}
+      {{#primary_author}}<p class="sg-byline">{{#if profile_image}}<img src="{{img_url profile_image size="xs"}}" alt="" loading="lazy">{{/if}}<span>Written by <a href="{{url}}">{{name}}</a></span></p>{{/primary_author}}
+    </footer>
+    {{#if comments}}<div class="sg-wrap sg-comments">{{comments}}</div>{{/if}}
+  </article>
+
+  {{#get "posts" limit="3" filter="id:-{{id}}" include="tags" as |more|}}
+  {{#if more}}
+  <section class="sg-sec sg-journal" aria-labelledby="sg-more-h">
+    <header class="sg-wrap sg-sec__head"><h2 class="sg-h2" id="sg-more-h">More from the journal</h2></header>
+    <div class="sg-wrap sg-posts">{{#foreach more}}{{> "post-card"}}{{/foreach}}</div>
+  </section>
+  {{/if}}
+  {{/get}}
+</main>
+{{/post}}

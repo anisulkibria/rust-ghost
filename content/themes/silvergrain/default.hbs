@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="{{@site.locale}}" data-tone="{{#match @custom.tone "Darkroom"}}dark{{else}}light{{/match}}" data-grid="comfortable">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{meta_title}}</title>
+{{!-- A visitor's own choices from the Info drawer, applied before the first
+     paint so the page never flashes the other tone. --}}
+<script>try{var t=localStorage.getItem('sg-tone'),g=localStorage.getItem('sg-grid'),r=document.documentElement;if(t==='light'||t==='dark')r.dataset.tone=t;if(g==='dense'||g==='comfortable')r.dataset.grid=g;}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Imbue:opsz,wght@10..100,300..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{asset "css/screen.css"}}">
+{{ghost_head}}
+</head>
+<body class="{{body_class}}">
+<a class="sg-skip" href="#main">Skip to content</a>
+{{> "icons"}}
+{{> "header"}}
+{{{body}}}
+{{> "footer"}}
+{{> "drawer"}}
+{{> "lightbox"}}
+<script src="{{asset "js/silvergrain.js"}}" defer></script>
+{{ghost_foot}}
+</body>
+</html>

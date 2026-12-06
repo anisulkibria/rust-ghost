@@ -1,0 +1,10 @@
+<article class="sg-pkgrow" id="{{slug}}">
+  {{#if feature_image}}<a class="sg-pkgrow__img" href="{{url}}" tabindex="-1" aria-hidden="true"><img src="{{feature_image}}" alt="" loading="lazy"></a>{{/if}}
+  <div class="sg-pkgrow__text">
+    <h2 class="sg-pkgrow__h"><a href="{{url}}">{{name}}</a></h2>
+    {{#if price_label}}<p class="sg-pkgrow__price">{{price_label}}{{#if price_note}} <small>{{price_note}}</small>{{/if}}</p>{{/if}}
+    {{#if summary}}<p class="sg-pkgrow__sum">{{summary}}</p>{{/if}}
+    {{#if deliverables}}<ul class="sg-ticks">{{#foreach deliverables}}<li>{{this}}</li>{{/foreach}}</ul>{{/if}}
+    {{#if ../portfolio.contact_url}}<p class="sg-actions"><a class="sg-btn sg-btn--line" href="{{../portfolio.contact_url}}?project={{encode name}}">Ask about a date</a></p>{{/if}}
+  </div>
+</article>

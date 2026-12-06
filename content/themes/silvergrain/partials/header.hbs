@@ -1,0 +1,48 @@
+{{!-- The header. Over the homepage slider and a story's cover it is
+     transparent with light text, and turns solid on scroll or while a mega
+     panel is open (CSS, `body:has(.sg-over)`). The menu is `{{navigation}}`,
+     so a mega menu chosen in Tools → Navigations & Menus takes its place;
+     with no menu at all the portfolio's own pages stand in. On phones the
+     menu is a full-height panel. "Info" opens the right-hand drawer. --}}
+<header class="sg-head" data-sg-head>
+  <div class="sg-head__row">
+    <a class="sg-logo" href="{{@site.url}}">
+      {{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">{{else}}<span>{{@site.title}}</span>{{/if}}
+    </a>
+
+    <div class="sg-nav" id="sg-nav" data-sg-nav>
+      <div class="sg-nav__top">
+        <span class="sg-nav__title">Menu</span>
+        <button type="button" class="sg-iconbtn" data-sg-nav-toggle aria-label="Close the menu"><svg class="sg-i" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      {{#if @site.mega_menu}}
+      {{navigation}}
+      {{else if @site.navigation}}
+      {{navigation}}
+      {{else}}
+      <ul class="nav">
+        {{#if portfolio}}<li><a href="{{portfolio.url}}">{{portfolio.title}}</a></li>{{/if}}
+        <li><a href="{{@site.url}}/journal/">Journal</a></li>
+        {{#if portfolio}}<li><a href="{{portfolio.about_url}}">About</a></li>
+        {{#if portfolio.contact_url}}<li><a href="{{portfolio.contact_url}}">Contact</a></li>{{/if}}{{/if}}
+      </ul>
+      {{/if}}
+      <div class="sg-nav__foot">
+        {{#if booking}}<a class="sg-btn" href="{{booking.url}}">{{@custom.book_label}}</a>
+        {{else if portfolio.contact_url}}<a class="sg-btn" href="{{portfolio.contact_url}}">{{@custom.book_label}}</a>{{/if}}
+      </div>
+    </div>
+
+    <div class="sg-head__end">
+      <button type="button" class="sg-head__info" data-sg-drawer-open aria-haspopup="dialog" aria-controls="sg-drawer">
+        <span>Info</span><svg class="sg-i" aria-hidden="true"><use href="#i-lines"/></svg>
+      </button>
+      {{#if booking}}<a class="sg-btn sg-btn--head" href="{{booking.url}}">{{@custom.book_label}}</a>
+      {{else if portfolio.contact_url}}<a class="sg-btn sg-btn--head" href="{{portfolio.contact_url}}">{{@custom.book_label}}</a>{{/if}}
+      <button type="button" class="sg-iconbtn sg-head__burger" aria-controls="sg-nav" aria-expanded="false" data-sg-nav-toggle>
+        <svg class="sg-i" aria-hidden="true"><use href="#i-menu"/></svg><span class="sg-sr">Menu</span>
+      </button>
+    </div>
+  </div>
+</header>
+<div class="sg-scrim" data-sg-nav-toggle hidden></div>

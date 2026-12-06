@@ -1,0 +1,199 @@
+{
+  "settings": {
+    "look": "showroom",
+    "trigger": "hover",
+    "delay": 90,
+    "animation": "fade",
+    "width": "container",
+    "align_to": "header",
+    "mobile": "accordion",
+    "colors": "theme",
+    "radius": 0,
+    "shadow": "soft",
+    "top_hover": "underline",
+    "indicator": true,
+    "overlay": true,
+    "max_width": 1320
+  },
+  "items": [
+    {
+      "id": "work",
+      "label": "Work",
+      "url": "/portfolio/",
+      "kind": "mega",
+      "panel": {
+        "columns": 5,
+        "blocks": [
+          {
+            "id": "kinds",
+            "kind": "links",
+            "title": "By kind",
+            "list_style": "list",
+            "span": 1,
+            "links": [
+              {
+                "label": "Weddings",
+                "url": "/portfolio/category/weddings/",
+                "image": "https://images.unsplash.com/photo-1546032996-6dfacbacbf3f?w=900&q=80&auto=format&fit=crop",
+                "desc": "Whole days and elopements"
+              },
+              {
+                "label": "Portraits",
+                "url": "/portfolio/category/portraits/",
+                "image": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=900&q=80&auto=format&fit=crop",
+                "desc": "People in their own light"
+              },
+              {
+                "label": "Landscapes",
+                "url": "/portfolio/category/landscapes/",
+                "image": "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=900&q=80&auto=format&fit=crop",
+                "desc": "Early alarms, any weather"
+              },
+              {
+                "label": "Editorial",
+                "url": "/portfolio/category/editorial/",
+                "image": "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=900&q=80&auto=format&fit=crop",
+                "desc": "Fashion and brand stories"
+              },
+              {
+                "label": "Travel",
+                "url": "/portfolio/category/travel/",
+                "image": "https://images.unsplash.com/photo-1499856871958-5b9627545d1a?w=900&q=80&auto=format&fit=crop",
+                "desc": "Cities between commissions"
+              }
+            ]
+          },
+          {
+            "id": "stories",
+            "kind": "links",
+            "title": "Recent stories",
+            "list_style": "list",
+            "span": 1,
+            "links": [
+              {
+                "label": "Elena & Marc, Deià",
+                "url": "/portfolio/elena-marc-deia/",
+                "image": "https://images.unsplash.com/photo-1591604466107-ec97de577aff?w=900&q=80&auto=format&fit=crop",
+                "desc": "A cliffside wedding"
+              },
+              {
+                "label": "Faces of Alfama",
+                "url": "/portfolio/faces-of-alfama/",
+                "image": "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=900&q=80&auto=format&fit=crop",
+                "desc": "Neighbours on one hill"
+              },
+              {
+                "label": "Dolomites in October",
+                "url": "/portfolio/dolomites-in-october/",
+                "image": "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=900&q=80&auto=format&fit=crop",
+                "desc": "Ten days of fog and gold"
+              },
+              {
+                "label": "Saturated, for Loja Verde",
+                "url": "/portfolio/saturated-for-loja-verde/",
+                "image": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=900&q=80&auto=format&fit=crop",
+                "desc": "A spring campaign"
+              }
+            ]
+          },
+          {
+            "id": "stage",
+            "kind": "image",
+            "span": 3,
+            "image": "https://images.unsplash.com/photo-1546032996-6dfacbacbf3f?w=1400&q=80&auto=format&fit=crop",
+            "alt": "",
+            "title": "Elena & Marc, Deià",
+            "caption": "A pine ridge and the last hour of light",
+            "url": "/portfolio/elena-marc-deia/"
+          }
+        ],
+        "footer_text": "Eight wedding dates left for 2027",
+        "footer_label": "See all work",
+        "footer_url": "/portfolio/"
+      }
+    },
+    {
+      "id": "sessions",
+      "label": "Sessions",
+      "url": "/portfolio/services/",
+      "kind": "mega",
+      "panel": {
+        "columns": 4,
+        "blocks": [
+          {
+            "id": "packages",
+            "kind": "links",
+            "title": "Packages",
+            "list_style": "list",
+            "span": 1,
+            "links": [
+              {
+                "label": "Wedding day",
+                "url": "/portfolio/services/wedding-day/",
+                "image": "https://images.unsplash.com/photo-1583939003579-730e3918a45a?w=900&q=80&auto=format&fit=crop",
+                "desc": "From $4,800"
+              },
+              {
+                "label": "Elopements",
+                "url": "/portfolio/services/elopements/",
+                "image": "https://images.unsplash.com/photo-1532712938310-34cb3982ef74?w=900&q=80&auto=format&fit=crop",
+                "desc": "From $2,400"
+              },
+              {
+                "label": "Portrait sessions",
+                "url": "/portfolio/services/portrait-sessions/",
+                "image": "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=900&q=80&auto=format&fit=crop",
+                "desc": "$450, 90 minutes"
+              },
+              {
+                "label": "Editorial & brand",
+                "url": "/portfolio/services/editorial-brand/",
+                "image": "https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=900&q=80&auto=format&fit=crop",
+                "desc": "From $1,600 a day"
+              }
+            ]
+          },
+          {
+            "id": "book",
+            "kind": "cta",
+            "span": 1,
+            "tone": "tinted",
+            "title": "Book online",
+            "heading": "Pick a time that suits you",
+            "text": "Portraits, headshots, family mini sessions and a free wedding call.",
+            "button": "Book a session",
+            "url": "/book/"
+          },
+          {
+            "id": "stage",
+            "kind": "image",
+            "span": 2,
+            "image": "https://images.unsplash.com/photo-1583939003579-730e3918a45a?w=1400&q=80&auto=format&fit=crop",
+            "alt": "",
+            "title": "Packages and prices",
+            "caption": "Everything included, nothing hidden",
+            "url": "/portfolio/services/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "journal",
+      "label": "Journal",
+      "url": "/journal/",
+      "kind": "link"
+    },
+    {
+      "id": "about",
+      "label": "About",
+      "url": "/portfolio/about/",
+      "kind": "link"
+    },
+    {
+      "id": "contact",
+      "label": "Contact",
+      "url": "/portfolio/contact/",
+      "kind": "link"
+    }
+  ]
+}

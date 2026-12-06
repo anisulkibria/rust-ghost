@@ -280,6 +280,11 @@ pub async fn render_template(
                     m.insert("portfolio".into(), v);
                 }
             }
+            if !m.contains_key("booking") {
+                if let Some(v) = crate::booking::site_booking(state) {
+                    m.insert("booking".into(), v);
+                }
+            }
             m.insert("site".into(), site);
             m.insert("config".into(), config);
             m.insert("member".into(), rctx.member.clone());

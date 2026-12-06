@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="{{@site.locale}}" data-tone="{{#match @custom.tone "Darkroom"}}dark{{else}}light{{/match}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{statusCode}} — {{@site.title}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Imbue:opsz,wght@10..100,300..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{asset "css/screen.css"}}">
+</head>
+<body>
+<main id="main" class="sg-error">
+  <div class="sg-wrap">
+    <p class="sg-error__code">{{statusCode}}</p>
+    <h1 class="sg-h1">{{#match statusCode "500"}}Something broke on our side{{else}}{{message}}{{/match}}</h1>
+    <p class="sg-lede">Try the homepage, or come back in a minute.</p>
+    <p class="sg-actions"><a class="sg-btn" href="{{@site.url}}">Go to the homepage</a></p>
+  </div>
+</main>
+</body>
+</html>

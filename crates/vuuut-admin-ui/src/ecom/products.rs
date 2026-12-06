@@ -397,13 +397,9 @@ async fn product_editor(state: &AppState, actor: &Actor, p: Option<repo::Product
     let manual: Vec<&repo::Collection> = collections.iter().filter(|c| !c.is_smart()).collect();
     let smart_in: Vec<String> = match &p {
         Some(prod) => {
-            let mut out = Vec::new();
-            for c in collections.iter().filter(|c| c.is_smart()) {
-                if repo::collection_product_ids(&state.db, c, false).await.contains(&prod.id) {
-                    out.push(c.title.clone());
-                }
-            }
-            out
+            let smart: Vec<repo::Collection> = collections.iter().filter(|c| c.is_smart()).cloned().collect();
+            let in_each = repo::collections_product_ids(&state.db, &smart, false).await;
+            smart.iter().filter(|c| in_each.get(&c.id).is_some_and(|ids| ids.contains(&prod.id))).map(|c| c.title.clone()).collect()
         }
         None => Vec::new(),
     };

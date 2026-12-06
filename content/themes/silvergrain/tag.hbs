@@ -1,0 +1,12 @@
+{{!< default}}
+<main id="main" class="sg-jpage">
+  {{#tag}}
+  <header class="sg-wrap sg-pagehead">
+    <h1 class="sg-h1">{{name}}</h1>
+    {{#if description}}<p class="sg-lede">{{description}}</p>{{/if}}
+    <p class="sg-meta"><span>{{plural ../pagination.total empty="No posts" singular="% post" plural="% posts"}}</span></p>
+  </header>
+  {{/tag}}
+  <div class="sg-wrap sg-posts sg-posts--all">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+  {{> "pager"}}
+</main>

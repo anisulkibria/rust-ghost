@@ -1,0 +1,559 @@
+{
+ "vuuut": {
+  "theme": "silvergrain",
+  "title": "Photographer",
+  "description": "Maren Holt, a photographer in Lisbon: ten stories with long galleries, packages with prices, bookable sessions, a full-screen viewfinder slider, a mega menu with photos, footer menus and a journal.",
+  "tools": [
+   "photo-studio"
+  ],
+  "sliders": [
+   {
+    "name": "Silvergrain hero",
+    "data": {
+     "kind": "slider",
+     "layout": {
+      "height": "screen",
+      "width": "full",
+      "radius": 0
+     },
+     "motion": {
+      "effect": "fade",
+      "speed": 1100,
+      "autoplay": true,
+      "delay": 7000,
+      "pause_hover": false,
+      "looped": true,
+      "ken_burns": true
+     },
+     "nav": {
+      "arrows": "minimal",
+      "arrows_pos": "inside",
+      "dots": "lines",
+      "progress": true,
+      "keyboard": true,
+      "drag": true
+     },
+     "style": {
+      "tone": "light",
+      "accent": "#c8432b",
+      "font": "inherit",
+      "size": "xl",
+      "overlay": 30,
+      "overlay_color": "#0d0e0f",
+      "overlay_kind": "bottom",
+      "position": "bottom-left",
+      "align": "left",
+      "content_width": 1100
+     },
+     "slides": [
+      {
+       "id": "h1",
+       "image": "https://images.unsplash.com/photo-1546032996-6dfacbacbf3f?w=2400&q=80&auto=format&fit=crop",
+       "alt": "A bride and groom wrapped in her veil in a field of dry grass",
+       "eyebrow": "Deià, Mallorca | 50mm, f/1.4, 1/1000, ISO 100",
+       "heading": "Elena & Marc",
+       "text": "A pine ridge, a borrowed chapel and the last hour of light over the Balearic Sea.",
+       "button": "See the story",
+       "url": "/portfolio/elena-marc-deia/",
+       "anim": "fade-up"
+      },
+      {
+       "id": "h2",
+       "image": "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=2400&q=80&auto=format&fit=crop",
+       "alt": "A wooden rowing boat on a still green lake below grey peaks",
+       "eyebrow": "Lago di Braies, Dolomites | 24mm, f/8, 1/125, ISO 64",
+       "heading": "Dolomites in October",
+       "text": "Ten days of early alarms, three of fog and six minutes of clear sky.",
+       "button": "See the story",
+       "url": "/portfolio/dolomites-in-october/",
+       "anim": "fade-up"
+      },
+      {
+       "id": "h3",
+       "image": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=2400&q=80&auto=format&fit=crop",
+       "alt": "A woman with long brown hair in soft evening light",
+       "eyebrow": "Alfama, Lisbon | 80mm, f/1.9, 1/500, ISO 200",
+       "heading": "Faces of Alfama",
+       "text": "The neighbours of Lisbon's oldest hill, each photographed at their own front door.",
+       "button": "See the story",
+       "url": "/portfolio/faces-of-alfama/",
+       "anim": "fade-up"
+      },
+      {
+       "id": "h4",
+       "image": "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=2400&q=80&auto=format&fit=crop",
+       "alt": "A model in a long dress against a flat coloured wall",
+       "eyebrow": "Lisbon | 50mm, f/2.8, 1/640, ISO 100",
+       "heading": "Saturated",
+       "text": "A spring campaign for Loja Verde, in colour that refuses to whisper.",
+       "button": "See the story",
+       "url": "/portfolio/saturated-for-loja-verde/",
+       "anim": "fade-up"
+      },
+      {
+       "id": "h5",
+       "image": "https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?w=2400&q=80&auto=format&fit=crop",
+       "alt": "A turquoise cove between pale cliffs from above",
+       "eyebrow": "Costa Vicentina | 14mm, f/11, 1/250, ISO 100",
+       "heading": "Atlantic edges",
+       "text": "Coves and cliffs from the Algarve north, photographed over two winters.",
+       "button": "See the story",
+       "url": "/portfolio/atlantic-edges/",
+       "anim": "fade-up"
+      }
+     ]
+    }
+   }
+  ],
+  "mega_menus": [
+   {
+    "name": "Silvergrain work",
+    "primary": true,
+    "data": {
+     "settings": {
+      "look": "showroom",
+      "trigger": "hover",
+      "delay": 90,
+      "animation": "fade",
+      "width": "container",
+      "align_to": "header",
+      "mobile": "accordion",
+      "colors": "theme",
+      "radius": 0,
+      "shadow": "soft",
+      "top_hover": "underline",
+      "indicator": true,
+      "overlay": true,
+      "max_width": 1320
+     },
+     "items": [
+      {
+       "id": "work",
+       "label": "Work",
+       "url": "/portfolio/",
+       "kind": "mega",
+       "panel": {
+        "columns": 5,
+        "blocks": [
+         {
+          "id": "kinds",
+          "kind": "links",
+          "title": "By kind",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Weddings",
+            "url": "/portfolio/category/weddings/",
+            "image": "https://images.unsplash.com/photo-1546032996-6dfacbacbf3f?w=900&q=80&auto=format&fit=crop",
+            "desc": "Whole days and elopements"
+           },
+           {
+            "label": "Portraits",
+            "url": "/portfolio/category/portraits/",
+            "image": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=900&q=80&auto=format&fit=crop",
+            "desc": "People in their own light"
+           },
+           {
+            "label": "Landscapes",
+            "url": "/portfolio/category/landscapes/",
+            "image": "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=900&q=80&auto=format&fit=crop",
+            "desc": "Early alarms, any weather"
+           },
+           {
+            "label": "Editorial",
+            "url": "/portfolio/category/editorial/",
+            "image": "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=900&q=80&auto=format&fit=crop",
+            "desc": "Fashion and brand stories"
+           },
+           {
+            "label": "Travel",
+            "url": "/portfolio/category/travel/",
+            "image": "https://images.unsplash.com/photo-1499856871958-5b9627545d1a?w=900&q=80&auto=format&fit=crop",
+            "desc": "Cities between commissions"
+           }
+          ]
+         },
+         {
+          "id": "stories",
+          "kind": "links",
+          "title": "Recent stories",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Elena & Marc, Deià",
+            "url": "/portfolio/elena-marc-deia/",
+            "image": "https://images.unsplash.com/photo-1591604466107-ec97de577aff?w=900&q=80&auto=format&fit=crop",
+            "desc": "A cliffside wedding"
+           },
+           {
+            "label": "Faces of Alfama",
+            "url": "/portfolio/faces-of-alfama/",
+            "image": "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=900&q=80&auto=format&fit=crop",
+            "desc": "Neighbours on one hill"
+           },
+           {
+            "label": "Dolomites in October",
+            "url": "/portfolio/dolomites-in-october/",
+            "image": "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=900&q=80&auto=format&fit=crop",
+            "desc": "Ten days of fog and gold"
+           },
+           {
+            "label": "Saturated, for Loja Verde",
+            "url": "/portfolio/saturated-for-loja-verde/",
+            "image": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=900&q=80&auto=format&fit=crop",
+            "desc": "A spring campaign"
+           }
+          ]
+         },
+         {
+          "id": "stage",
+          "kind": "image",
+          "span": 3,
+          "image": "https://images.unsplash.com/photo-1546032996-6dfacbacbf3f?w=1400&q=80&auto=format&fit=crop",
+          "alt": "",
+          "title": "Elena & Marc, Deià",
+          "caption": "A pine ridge and the last hour of light",
+          "url": "/portfolio/elena-marc-deia/"
+         }
+        ],
+        "footer_text": "Eight wedding dates left for 2027",
+        "footer_label": "See all work",
+        "footer_url": "/portfolio/"
+       }
+      },
+      {
+       "id": "sessions",
+       "label": "Sessions",
+       "url": "/portfolio/services/",
+       "kind": "mega",
+       "panel": {
+        "columns": 4,
+        "blocks": [
+         {
+          "id": "packages",
+          "kind": "links",
+          "title": "Packages",
+          "list_style": "list",
+          "span": 1,
+          "links": [
+           {
+            "label": "Wedding day",
+            "url": "/portfolio/services/wedding-day/",
+            "image": "https://images.unsplash.com/photo-1583939003579-730e3918a45a?w=900&q=80&auto=format&fit=crop",
+            "desc": "From $4,800"
+           },
+           {
+            "label": "Elopements",
+            "url": "/portfolio/services/elopements/",
+            "image": "https://images.unsplash.com/photo-1532712938310-34cb3982ef74?w=900&q=80&auto=format&fit=crop",
+            "desc": "From $2,400"
+           },
+           {
+            "label": "Portrait sessions",
+            "url": "/portfolio/services/portrait-sessions/",
+            "image": "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=900&q=80&auto=format&fit=crop",
+            "desc": "$450, 90 minutes"
+           },
+           {
+            "label": "Editorial & brand",
+            "url": "/portfolio/services/editorial-brand/",
+            "image": "https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=900&q=80&auto=format&fit=crop",
+            "desc": "From $1,600 a day"
+           }
+          ]
+         },
+         {
+          "id": "book",
+          "kind": "cta",
+          "span": 1,
+          "tone": "tinted",
+          "title": "Book online",
+          "heading": "Pick a time that suits you",
+          "text": "Portraits, headshots, family mini sessions and a free wedding call.",
+          "button": "Book a session",
+          "url": "/book/"
+         },
+         {
+          "id": "stage",
+          "kind": "image",
+          "span": 2,
+          "image": "https://images.unsplash.com/photo-1583939003579-730e3918a45a?w=1400&q=80&auto=format&fit=crop",
+          "alt": "",
+          "title": "Packages and prices",
+          "caption": "Everything included, nothing hidden",
+          "url": "/portfolio/services/"
+         }
+        ]
+       }
+      },
+      {
+       "id": "journal",
+       "label": "Journal",
+       "url": "/journal/",
+       "kind": "link"
+      },
+      {
+       "id": "about",
+       "label": "About",
+       "url": "/portfolio/about/",
+       "kind": "link"
+      },
+      {
+       "id": "contact",
+       "label": "Contact",
+       "url": "/portfolio/contact/",
+       "kind": "link"
+      }
+     ]
+    }
+   }
+  ],
+  "menus": [
+   {
+    "name": "Footer: work",
+    "slug": "footer-work",
+    "items": [
+     {
+      "label": "Weddings",
+      "url": "/portfolio/category/weddings/"
+     },
+     {
+      "label": "Portraits",
+      "url": "/portfolio/category/portraits/"
+     },
+     {
+      "label": "Landscapes",
+      "url": "/portfolio/category/landscapes/"
+     },
+     {
+      "label": "Editorial",
+      "url": "/portfolio/category/editorial/"
+     },
+     {
+      "label": "Travel",
+      "url": "/portfolio/category/travel/"
+     }
+    ]
+   },
+   {
+    "name": "Footer: studio",
+    "slug": "footer-studio",
+    "items": [
+     {
+      "label": "About",
+      "url": "/portfolio/about/"
+     },
+     {
+      "label": "Sessions and prices",
+      "url": "/portfolio/services/"
+     },
+     {
+      "label": "Book a session",
+      "url": "/book/"
+     },
+     {
+      "label": "Journal",
+      "url": "/journal/"
+     },
+     {
+      "label": "Questions",
+      "url": "/faq/"
+     }
+    ]
+   }
+  ]
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1765065600000,
+    "version": "5.0.0"
+   },
+   "data": {
+    "tags": [
+     {
+      "id": "sgt1",
+      "name": "Weddings",
+      "slug": "wedding-notes",
+      "description": "Planning notes for couples."
+     },
+     {
+      "id": "sgt2",
+      "name": "Craft",
+      "slug": "craft",
+      "description": "Light, editing and kit."
+     },
+     {
+      "id": "sgt3",
+      "name": "Behind the stories",
+      "slug": "behind-the-stories",
+      "description": "How the series were made."
+     },
+     {
+      "id": "sgt4",
+      "name": "Lisbon",
+      "slug": "lisbon",
+      "description": "The city I work from."
+     }
+    ],
+    "posts": [
+     {
+      "id": "sg1",
+      "title": "A wedding day, hour by hour",
+      "slug": "a-wedding-day-hour-by-hour",
+      "type": "post",
+      "status": "published",
+      "html": "<p>Every couple asks me for a timeline. The honest answer is that the day is shaped by the light, not by the photographer, so here is how I'd plan one in late summer with sunset at about eight.</p><h2>Morning: getting ready</h2><p>I arrive two hours before you leave. The first hour is details and quiet — the dress on a hanger by the window, rings on a saucer. The second is people: the friend doing your hair, your mother pretending not to cry.</p><figure class=\"kg-card kg-gallery-card kg-width-wide kg-card-hascaption\"><div class=\"kg-gallery-container\"><div class=\"kg-gallery-row\"><div class=\"kg-gallery-image\" style=\"flex: 1.000 1 0%;\"><img src=\"https://images.unsplash.com/photo-1525258946800-98cfd641d0de?w=1600&h=1600&q=80&auto=format&fit=crop\" width=\"1600\" height=\"1600\" loading=\"lazy\" alt=\"\"></div><div class=\"kg-gallery-image\" style=\"flex: 1.500 1 0%;\"><img src=\"https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?w=1600&h=1067&q=80&auto=format&fit=crop\" width=\"1600\" height=\"1067\" loading=\"lazy\" alt=\"\"></div></div><div class=\"kg-gallery-row\"><div class=\"kg-gallery-image\" style=\"flex: 1.500 1 0%;\"><img src=\"https://images.unsplash.com/photo-1520854221256-17451cc331bf?w=1600&h=1067&q=80&auto=format&fit=crop\" width=\"1600\" height=\"1067\" loading=\"lazy\" alt=\"\"></div><div class=\"kg-gallery-image\" style=\"flex: 1.500 1 0%;\"><img src=\"https://images.unsplash.com/photo-1529634806980-85c3dd6d34ac?w=1600&h=1067&q=80&auto=format&fit=crop\" width=\"1600\" height=\"1067\" loading=\"lazy\" alt=\"\"></div><div class=\"kg-gallery-image\" style=\"flex: 1.000 1 0%;\"><img src=\"https://images.unsplash.com/photo-1606800052052-a08af7148866?w=1600&h=1600&q=80&auto=format&fit=crop\" width=\"1600\" height=\"1600\" loading=\"lazy\" alt=\"\"></div></div></div><figcaption>Details first, people second.</figcaption></figure><h2>Afternoon: the ceremony and everyone</h2><p>Ceremonies run late and that is fine. Family photographs take twenty minutes if someone with a loud voice has the list. Then I disappear and you go to your guests.</p><h2>The hour before dinner</h2><p>This is the hour that matters. Give me twenty minutes of it with the two of you somewhere close by, and the light will do the rest.</p><figure class=\"kg-card kg-image-card kg-width-full kg-card-hascaption\"><img src=\"https://images.unsplash.com/photo-1546032996-6dfacbacbf3f?w=2000&h=1250&q=80&auto=format&fit=crop\" class=\"kg-image\" alt=\"\" loading=\"lazy\" width=\"2000\" height=\"1250\"><figcaption>The ridge above Deià, twenty minutes before sunset.</figcaption></figure><p>After dinner I photograph the speeches, the first dance and the first hour of the party, then go home before anyone starts dancing on chairs. Unless you'd like that photographed too.</p>",
+      "custom_excerpt": "When the light is best, when to eat, and why the hour before dinner matters more than the ceremony.",
+      "feature_image": "https://images.unsplash.com/photo-1591604466107-ec97de577aff?w=2400&q=80&auto=format&fit=crop",
+      "published_at": "2026-11-28T09:00:00.000Z",
+      "featured": true
+     },
+     {
+      "id": "sg2",
+      "title": "Shooting in hard midday light",
+      "slug": "shooting-in-hard-midday-light",
+      "type": "post",
+      "status": "published",
+      "html": "<p>Portugal in July gives you light like a searchlight from eleven until four. Ceremonies happen in it anyway. These are the four things I do.</p><h3>1. Find open shade</h3><p>The edge of a shadow, with the bright ground in front of your subject, is a giant reflector you didn't have to carry.</p><h3>2. Turn them around</h3><p>Put the sun behind them, expose for the face and let the hair glow. Lens hood on.</p><figure class=\"kg-card kg-image-card kg-width-wide kg-card-hascaption\"><img src=\"https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=2000&h=1333&q=80&auto=format&fit=crop\" class=\"kg-image\" alt=\"\" loading=\"lazy\" width=\"2000\" height=\"1333\"><figcaption>Backlit at one in the afternoon, exposed for skin.</figcaption></figure><h3>3. Use a white wall</h3><p>Lisbon is full of them. Stand your subject a metre away from a sunlit white wall, facing it, and you have a soft box the size of a house.</p><h3>4. Go black and white</h3><p>Hard light makes hard shapes. Sometimes the right answer is to lean in.</p>",
+      "custom_excerpt": "Shade, backlight and the white wall trick — four ways to make noon work.",
+      "feature_image": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=2400&q=80&auto=format&fit=crop",
+      "published_at": "2026-11-14T09:00:00.000Z",
+      "featured": false
+     },
+     {
+      "id": "sg3",
+      "title": "Behind the Dolomites series",
+      "slug": "behind-the-dolomites-series",
+      "type": "post",
+      "status": "published",
+      "html": "<p>I went to the Dolomites in October for the larches and got fog instead. Three mornings in a row I stood at the edge of the Lago di Braies and saw nothing at all.</p><figure class=\"kg-card kg-gallery-card kg-width-wide kg-card-hascaption\"><div class=\"kg-gallery-container\"><div class=\"kg-gallery-row\"><div class=\"kg-gallery-image\" style=\"flex: 1.500 1 0%;\"><img src=\"https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1600&h=1067&q=80&auto=format&fit=crop\" width=\"1600\" height=\"1067\" loading=\"lazy\" alt=\"\"></div><div class=\"kg-gallery-image\" style=\"flex: 1.500 1 0%;\"><img src=\"https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1600&h=1067&q=80&auto=format&fit=crop\" width=\"1600\" height=\"1067\" loading=\"lazy\" alt=\"\"></div></div><div class=\"kg-gallery-row\"><div class=\"kg-gallery-image\" style=\"flex: 1.500 1 0%;\"><img src=\"https://images.unsplash.com/photo-1493246507139-91e8fad9978e?w=1600&h=1067&q=80&auto=format&fit=crop\" width=\"1600\" height=\"1067\" loading=\"lazy\" alt=\"\"></div><div class=\"kg-gallery-image\" style=\"flex: 1.000 1 0%;\"><img src=\"https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1600&h=1600&q=80&auto=format&fit=crop\" width=\"1600\" height=\"1600\" loading=\"lazy\" alt=\"\"></div></div></div><figcaption>Alpe di Siusi, Seceda and the Tre Cime, in the order the weather allowed.</figcaption></figure><p>On the fourth morning the fog lifted for six minutes. I took eleven frames. Two of them are in the series.</p><blockquote>The fog was the point. It's the only reason the clear frames mean anything.</blockquote><p>Kit: a Nikon Z8, a 24–70, a 100–400 for the far peaks, a polariser and a very old tripod. Everything else stayed in the car.</p>",
+      "custom_excerpt": "Ten days, three of fog, one flat tyre and the frames I almost didn't take.",
+      "feature_image": "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=2400&q=80&auto=format&fit=crop",
+      "published_at": "2026-10-30T09:00:00.000Z",
+      "featured": false
+     },
+     {
+      "id": "sg4",
+      "title": "How I edit: a light, honest grade",
+      "slug": "how-i-edit",
+      "type": "post",
+      "status": "published",
+      "html": "<p>People ask for my presets. I don't sell them, because the grade isn't a preset: it's about ten small decisions made the same way every time.</p><ol><li>Fix white balance on skin, not on the white dress.</li><li>Lift the shadows until faces read, then stop.</li><li>Pull highlights only where they distract.</li><li>Match the whole set to the frame I like best.</li><li>Leave the grain.</li></ol><p>A gallery should look like the day looked, on its best day — not like a filter. In twenty years your photographs should still look like you.</p>",
+      "custom_excerpt": "Skin first, then white balance, then nothing else. Why I don't sell presets.",
+      "feature_image": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=2400&q=80&auto=format&fit=crop",
+      "published_at": "2026-10-12T09:00:00.000Z",
+      "featured": false
+     },
+     {
+      "id": "sg5",
+      "title": "Five places in Lisbon for a portrait session",
+      "slug": "five-places-in-lisbon-for-a-portrait",
+      "type": "post",
+      "status": "published",
+      "html": "<p>Most of my portrait sessions happen within a twenty-minute walk of the studio. These are the five places I go back to.</p><h3>Miradouro de Santa Luzia, before nine</h3><p>Tiles, bougainvillea and the river, with nobody else there if you're early.</p><h3>The doorways of Alfama</h3><p>Every one a different colour. Where the Faces of Alfama series began.</p><figure class=\"kg-card kg-gallery-card kg-width-wide kg-card-hascaption\"><div class=\"kg-gallery-container\"><div class=\"kg-gallery-row\"><div class=\"kg-gallery-image\" style=\"flex: 0.800 1 0%;\"><img src=\"https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=1600&h=2000&q=80&auto=format&fit=crop\" width=\"1600\" height=\"2000\" loading=\"lazy\" alt=\"\"></div><div class=\"kg-gallery-image\" style=\"flex: 0.800 1 0%;\"><img src=\"https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=1600&h=2000&q=80&auto=format&fit=crop\" width=\"1600\" height=\"2000\" loading=\"lazy\" alt=\"\"></div><div class=\"kg-gallery-image\" style=\"flex: 0.800 1 0%;\"><img src=\"https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1600&h=2000&q=80&auto=format&fit=crop\" width=\"1600\" height=\"2000\" loading=\"lazy\" alt=\"\"></div></div></div><figcaption>Three doorways, three neighbours.</figcaption></figure><h3>Jardim do Torel</h3><p>A small garden on a hill that almost nobody visits on a weekday morning.</p><h3>Príncipe Real at golden hour</h3><p>Wide streets, pale walls and warm light bouncing everywhere.</p><h3>The studio</h3><p>For rainy days, headshots and anyone who'd rather not be photographed in public.</p>",
+      "custom_excerpt": "Miradouros, tiled doorways and a garden almost nobody visits before ten.",
+      "feature_image": "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=2400&q=80&auto=format&fit=crop",
+      "published_at": "2026-09-26T09:00:00.000Z",
+      "featured": false
+     },
+     {
+      "id": "sg6",
+      "title": "What's in my bag for a wedding",
+      "slug": "whats-in-my-bag-for-a-wedding",
+      "type": "post",
+      "status": "published",
+      "html": "<p>Less than you'd think. Weddings are long and a heavy bag makes you lazy.</p><ul><li>Two Leica M11 bodies, one with a 35mm and one with a 50mm, so I never change lenses at the wrong moment.</li><li>A Sony A7 IV with an 85mm for the ceremony, from the back.</li><li>One small flash for the dance floor.</li><li>Six batteries, four cards, and the cards are copied to two drives before I sleep.</li></ul><figure class=\"kg-card kg-image-card \"><img src=\"https://images.unsplash.com/photo-1502920917128-1aa500764cbd?w=2000&h=1333&q=80&auto=format&fit=crop\" class=\"kg-image\" alt=\"\" loading=\"lazy\" width=\"2000\" height=\"1333\"></figure><p>And comfortable shoes. Always the shoes.</p>",
+      "custom_excerpt": "Two bodies, three lenses, one flash I rarely use and a lot of spare batteries.",
+      "feature_image": "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=2400&q=80&auto=format&fit=crop",
+      "published_at": "2026-09-10T09:00:00.000Z",
+      "featured": false
+     },
+     {
+      "id": "sgp1",
+      "title": "Journal",
+      "slug": "journal",
+      "type": "page",
+      "status": "published",
+      "html": "",
+      "custom_excerpt": "Notes on light, places, kit and the stories behind the photographs.",
+      "custom_template": "page-journal",
+      "feature_image": null,
+      "published_at": "2026-09-01T09:00:00.000Z"
+     },
+     {
+      "id": "sgp2",
+      "title": "Questions people ask",
+      "slug": "faq",
+      "type": "page",
+      "status": "published",
+      "html": "<h2>How far ahead should we book?</h2><p>Most couples book nine to fourteen months ahead. Portrait sessions are usually free within a fortnight.</p><h2>Do you travel?</h2><p>Yes. Travel within Portugal is included; anywhere else is at cost, with no day rate for travel days.</p><h2>When do we get our photographs?</h2><p>A first look within a week, the full gallery within six weeks, and portraits within two.</p><h2>What if it rains?</h2><p>Then you'll have photographs of the day it rained, and they are often the best ones. I carry two clear umbrellas.</p>",
+      "custom_excerpt": "Booking, travel, galleries and what happens if it rains.",
+      "custom_template": "",
+      "feature_image": null,
+      "published_at": "2026-09-01T09:00:00.000Z"
+     },
+     {
+      "id": "sgp3",
+      "title": "Privacy",
+      "slug": "privacy",
+      "type": "page",
+      "status": "published",
+      "html": "<p>This site keeps the details you send through the contact and booking forms so that I can reply and plan your session. They are never shared or sold, and are deleted two years after your last session.</p><p>Galleries are private and shared only by link. Ask, and I'll remove any photograph of you from this website.</p>",
+      "custom_excerpt": "What this site keeps about you, and for how long.",
+      "custom_template": "",
+      "feature_image": null,
+      "published_at": "2026-09-01T09:00:00.000Z"
+     }
+    ],
+    "posts_tags": [
+     {
+      "post_id": "sg1",
+      "tag_id": "sgt1",
+      "sort_order": 0
+     },
+     {
+      "post_id": "sg2",
+      "tag_id": "sgt2",
+      "sort_order": 0
+     },
+     {
+      "post_id": "sg3",
+      "tag_id": "sgt3",
+      "sort_order": 0
+     },
+     {
+      "post_id": "sg4",
+      "tag_id": "sgt2",
+      "sort_order": 0
+     },
+     {
+      "post_id": "sg5",
+      "tag_id": "sgt4",
+      "sort_order": 0
+     },
+     {
+      "post_id": "sg6",
+      "tag_id": "sgt2",
+      "sort_order": 0
+     }
+    ],
+    "users": [],
+    "posts_authors": [],
+    "posts_meta": [],
+    "settings": [
+     {
+      "key": "navigation",
+      "value": "[{\"label\": \"Work\", \"url\": \"/portfolio/\"}, {\"label\": \"Sessions\", \"url\": \"/portfolio/services/\"}, {\"label\": \"Journal\", \"url\": \"/journal/\"}, {\"label\": \"About\", \"url\": \"/portfolio/about/\"}, {\"label\": \"Contact\", \"url\": \"/portfolio/contact/\"}]"
+     },
+     {
+      "key": "secondary_navigation",
+      "value": "[{\"label\": \"Questions\", \"url\": \"/faq/\"}, {\"label\": \"Privacy\", \"url\": \"/privacy/\"}]"
+     }
+    ]
+   }
+  }
+ ]
+}

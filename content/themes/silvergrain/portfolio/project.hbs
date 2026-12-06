@@ -1,0 +1,69 @@
+{{!< default}}
+{{!-- One story. The cover fills the screen with the title over it (the
+     header turns transparent above it), then the summary beside the facts
+     (where, when, the kit it was shot on, credits), the text, and every
+     photograph in justified rows that open the lightbox. A protected story
+     shows its cover and the password form only. --}}
+<main id="main" class="sg-proj">
+{{#project}}
+  <section class="sg-cover sg-over" aria-labelledby="sg-proj-h"{{#if accent}} style="--tint:{{accent}}"{{/if}}>
+    {{#if feature_image}}<img class="sg-cover__img" src="{{feature_image}}" alt="" fetchpriority="high">{{/if}}
+    <div class="sg-wrap sg-cover__text">
+      <p class="sg-meta sg-meta--light">{{#foreach categories}}<a href="{{url}}">{{name}}</a>{{/foreach}}{{#if location}}<span>{{location}}</span>{{/if}}{{#if year}}<span>{{year}}</span>{{/if}}</p>
+      <h1 class="sg-cover__h" id="sg-proj-h">{{title}}</h1>
+      {{#if subtitle}}<p class="sg-cover__sub">{{subtitle}}</p>{{/if}}
+    </div>
+  </section>
+
+  {{#if locked}}
+  <section class="sg-wrap sg-locked">
+    <svg class="sg-i sg-locked__i" aria-hidden="true"><use href="#i-lock"/></svg>
+    <h2 class="sg-h2">This story is private</h2>
+    <p class="sg-lede">{{#if summary}}{{summary}} {{/if}}Enter the password you were given to see the photographs.</p>
+    <div class="sg-form">{{{../forms.unlock}}}</div>
+  </section>
+  {{else}}
+  <section class="sg-wrap sg-proj__intro">
+    {{#if summary}}<p class="sg-proj__sum">{{summary}}</p>{{/if}}
+    <dl class="sg-facts">
+      {{#if role}}<div><dt>Shoot</dt><dd>{{role}}</dd></div>{{/if}}
+      {{#if client}}<div><dt>Client</dt><dd>{{#if client_url}}<a href="{{client_url}}" target="_blank" rel="noopener">{{client}}</a>{{else}}{{client}}{{/if}}</dd></div>{{/if}}
+      {{#if location}}<div><dt>Where</dt><dd>{{location}}</dd></div>{{/if}}
+      {{#if year}}<div><dt>When</dt><dd>{{year}}</dd></div>{{/if}}
+      {{#if tools}}<div><dt>Kit</dt><dd>{{#foreach tools}}{{this}}{{#unless @last}}<br>{{/unless}}{{/foreach}}</dd></div>{{/if}}
+      {{#if credits}}<div><dt>Credits</dt><dd>{{#foreach credits}}<span class="sg-credit">{{#if url}}<a href="{{url}}" target="_blank" rel="noopener">{{name}}</a>{{else}}{{name}}{{/if}} <small>{{role}}</small></span>{{/foreach}}</dd></div>{{/if}}
+    </dl>
+  </section>
+  {{#if body}}<div class="sg-wrap"><div class="sg-prose sg-proj__body">{{{body}}}</div></div>{{/if}}
+  {{#if video_embed}}<div class="sg-wrap sg-video">{{{video_embed.iframe}}}</div>{{/if}}
+
+  {{#if gallery}}
+  <section class="sg-wrap sg-gallery" aria-label="Photographs">
+    <div class="sg-gallery__head">
+      <p class="sg-meta"><span>{{plural gallery.length empty="" singular="% photograph" plural="% photographs"}}</span></p>
+      <button type="button" class="sg-link" data-sg-lb-start><svg class="sg-i" aria-hidden="true"><use href="#i-expand"/></svg>View full screen</button>
+    </div>
+    <div class="sg-jgrid sg-jgrid--photos" data-sg-jgrid data-sg-gallery="{{title}}">
+      {{#foreach gallery}}<a class="sg-jt sg-jt--photo" href="{{this}}" data-sg-zoom><span class="sg-jt__img"><img src="{{this}}" alt="" loading="lazy" data-sg-ratio></span></a>{{/foreach}}
+    </div>
+  </section>
+  {{/if}}
+
+  {{#if testimonial}}{{#with testimonial}}
+  <section class="sg-wrap sg-proj__word">
+    <figure class="sg-word sg-word--one">
+      <blockquote><p>{{quote}}</p></blockquote>
+      <figcaption>{{#if photo}}<img src="{{photo}}" alt="" loading="lazy">{{/if}}<span><b>{{./author}}</b>{{#if byline}}<span>{{byline}}</span>{{/if}}</span></figcaption>
+    </figure>
+  </section>
+  {{/with}}{{/if}}
+  {{/if}}
+{{/project}}
+
+  {{#if next}}{{#with next}}
+  <a class="sg-next" href="{{url}}">
+    {{#if feature_image}}<img src="{{feature_image}}" alt="" loading="lazy">{{/if}}
+    <span class="sg-wrap sg-next__in"><span class="sg-next__label">Next story</span><span class="sg-next__title">{{title}}</span>{{#if location}}<span class="sg-next__where">{{location}}</span>{{/if}}</span>
+  </a>
+  {{/with}}{{/if}}
+</main>

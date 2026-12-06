@@ -996,6 +996,8 @@ pub const FURNITURE: &str = include_str!("megamenu/furniture.json");
 pub const FASHION: &str = include_str!("megamenu/fashion.json");
 /// The Footwear template (see [`templates`]).
 pub const FOOTWEAR: &str = include_str!("megamenu/footwear.json");
+/// The Photographer template (see [`templates`]).
+pub const PHOTOGRAPHY: &str = include_str!("megamenu/photography.json");
 
 const PHOTOS: &[&str] = &[
     "https://images.unsplash.com/photo-1519710164239-da123dc03ef4?w=900&q=80&auto=format&fit=crop",
@@ -1258,6 +1260,16 @@ pub fn templates() -> Vec<Template> {
         menu: parse(FOOTWEAR),
     });
 
+    // 3e — a photographer's site: work by kind with photos for the stage,
+    // packages and a booking card (Silvergrain's demo ships the same file).
+    out.push(Template {
+        key: "photography",
+        name: "Photographer",
+        about: "Work by kind and recent stories with photos for the stage, packages with prices and a booking card.",
+        showcase: "work",
+        menu: parse(PHOTOGRAPHY),
+    });
+
     // 4 — an agency / services
     {
         let services = mega(
@@ -1511,6 +1523,16 @@ mod tests {
         assert!(html.contains(r#"href="/shop/collections/sarees/" data-img=""#));
         assert!(html.contains(r#"vmm-ls-photos"#) && html.contains("Girls (8Y–15Y)"));
         assert!(html.contains("vmm-badge-hot"), "the sale badge");
+    }
+
+    #[test]
+    fn the_photography_template_stages_work_and_offers_booking() {
+        let base = |u: &str| u.to_string();
+        let t = templates().into_iter().find(|t| t.key == "photography").expect("the photography template");
+        assert_eq!(t.menu.settings.look, "showroom");
+        let html = render(&t.menu, &Resolved::default(), &opts(&base));
+        assert!(html.contains(r#"href="/portfolio/category/weddings/" data-img=""#));
+        assert!(html.contains(r#"href="/book/""#), "the booking card");
     }
 
     #[test]

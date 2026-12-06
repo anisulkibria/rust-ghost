@@ -1,0 +1,24 @@
+{{!-- All work, or one kind of work: a big title, the kinds as a filter
+     bar (real links; on the index the script filters in place too) and
+     every story in justified rows. --}}
+<main id="main" class="sg-work">
+  <header class="sg-wrap sg-pagehead">
+    <h1 class="sg-h1">{{#if category}}{{category.name}}{{else}}{{portfolio.title}}{{/if}}</h1>
+    {{#if category}}{{#if category.description}}<p class="sg-lede">{{category.description}}</p>{{/if}}
+    {{else}}{{#if portfolio.intro}}<p class="sg-lede">{{portfolio.intro}}</p>{{/if}}{{/if}}
+  </header>
+
+  {{#if categories.[1]}}
+  <nav class="sg-wrap sg-filter" aria-label="Kinds of work" data-sg-filter>
+    <a href="{{portfolio.url}}" data-filter=""{{#unless category}} aria-current="page"{{/unless}}>All <span>{{projects.length}}</span></a>
+    {{#foreach categories}}<a href="{{url}}" data-filter="{{slug}}"{{#if current}} aria-current="page"{{/if}}>{{name}} <span>{{count}}</span></a>{{/foreach}}
+  </nav>
+  {{/if}}
+
+  {{#if projects}}
+  <div class="sg-wrap"><div class="sg-jgrid" data-sg-jgrid>{{#foreach projects}}{{> "work-tile"}}{{/foreach}}</div></div>
+  {{else}}
+  <p class="sg-wrap sg-empty">No stories here yet. Publish one in Tools → Portfolio and it will appear on this page.</p>
+  {{/if}}
+</main>
+{{> "book-band"}}

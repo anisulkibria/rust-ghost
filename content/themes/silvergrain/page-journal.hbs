@@ -1,0 +1,20 @@
+{{!< default}}
+{{!-- The journal's front page: a page with the slug `journal` using this
+     template. Its own title and excerpt sit above the newest posts, with
+     the topics as a filter row. --}}
+{{#post}}
+<main id="main" class="sg-jpage">
+  <header class="sg-wrap sg-pagehead">
+    <h1 class="sg-h1">{{title}}</h1>
+    {{#if custom_excerpt}}<p class="sg-lede">{{custom_excerpt}}</p>{{/if}}
+  </header>
+  {{#get "tags" limit="10" filter="visibility:public" include="count.posts" order="count.posts desc" as |topics|}}
+  {{#if topics}}<nav class="sg-wrap sg-filter" aria-label="Topics"><a href="{{@site.url}}/journal/" aria-current="page">All</a>{{#foreach topics}}<a href="{{url}}">{{name}}</a>{{/foreach}}</nav>{{/if}}
+  {{/get}}
+  {{#get "posts" limit="12" include="tags" as |notes pages|}}
+  <div class="sg-wrap sg-posts sg-posts--all">{{#foreach notes}}{{> "post-card"}}{{/foreach}}</div>
+  {{#match pages.pages ">" 1}}<nav class="sg-wrap sg-pager" aria-label="Pages"><a class="sg-btn sg-btn--line" href="{{@site.url}}/page/2/">Older posts</a></nav>{{/match}}
+  {{/get}}
+  {{#if html}}<div class="sg-wrap"><div class="sg-prose">{{content}}</div></div>{{/if}}
+</main>
+{{/post}}

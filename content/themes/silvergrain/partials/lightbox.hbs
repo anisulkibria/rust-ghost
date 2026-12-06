@@ -1,0 +1,17 @@
+{{!-- One lightbox for every gallery on the page: a story's photographs,
+     a post's gallery and image cards. silvergrain.js fills it from the
+     clicked gallery: arrow keys, swipe, a filmstrip and the frame count. --}}
+<dialog class="sg-lb" data-sg-lb aria-label="Photograph viewer">
+  <div class="sg-lb__bar">
+    <p class="sg-lb__count" aria-live="polite"><b data-sg-lb-now>1</b> / <span data-sg-lb-total>1</span></p>
+    <p class="sg-lb__title" data-sg-lb-title></p>
+    <button type="button" class="sg-iconbtn" data-sg-lb-close aria-label="Close the viewer"><svg class="sg-i" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <figure class="sg-lb__stage">
+    <img data-sg-lb-img alt="">
+    <figcaption class="sg-lb__cap" data-sg-lb-cap></figcaption>
+  </figure>
+  <button type="button" class="sg-lb__nav sg-lb__nav--prev" data-sg-lb-prev aria-label="Previous photograph"><svg class="sg-i" aria-hidden="true"><use href="#i-left"/></svg></button>
+  <button type="button" class="sg-lb__nav sg-lb__nav--next" data-sg-lb-next aria-label="Next photograph"><svg class="sg-i" aria-hidden="true"><use href="#i-right"/></svg></button>
+  <div class="sg-lb__strip" data-sg-lb-strip></div>
+</dialog>

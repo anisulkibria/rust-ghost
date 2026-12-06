@@ -1,0 +1,101 @@
+{{!< default}}
+{{!-- The homepage. Top to bottom: the full-screen slider framed as a
+     viewfinder (Tools → Slider & Carousel, handle in `hero_slider`; a
+     slide's eyebrow "Place | 35mm, f/2, 1/500, ISO 100" becomes the
+     readout); the photographer's name set across the page; a wall of
+     every story's cover; the studio band; "say hello". All of it comes
+     from Tools → Portfolio, and a part with nothing to show is left out. --}}
+<main id="main" class="sg-home">
+
+  <section class="sg-hero sg-over" data-sg-hero aria-label="Featured photographs">
+    {{slider @custom.hero_slider}}
+    <div class="sg-vf" aria-hidden="true">
+      <i class="sg-vf__c sg-vf__c--tl"></i><i class="sg-vf__c sg-vf__c--tr"></i><i class="sg-vf__c sg-vf__c--bl"></i><i class="sg-vf__c sg-vf__c--br"></i>
+      <i class="sg-vf__focus" data-sg-focus></i>
+    </div>
+    <div class="sg-readout" data-sg-readout>
+      <p class="sg-readout__count" aria-hidden="true"><b data-sg-now>01</b><span>/</span><span data-sg-total>01</span></p>
+      <p class="sg-readout__place" data-sg-place></p>
+      <dl class="sg-readout__exif" data-sg-exif></dl>
+      <div class="sg-readout__nav">
+        <button type="button" class="sg-iconbtn" data-sg-hero-prev aria-label="Previous photograph"><svg class="sg-i" aria-hidden="true"><use href="#i-left"/></svg></button>
+        <button type="button" class="sg-iconbtn" data-sg-hero-next aria-label="Next photograph"><svg class="sg-i" aria-hidden="true"><use href="#i-right"/></svg></button>
+      </div>
+    </div>
+    {{!-- With no slider, the newest featured story (or the site cover) fills the frame. --}}
+    <div class="sg-hero__still">
+      {{#get "projects" filter="featured:true" limit="1" as |lead|}}
+      {{#foreach lead}}
+      <a class="sg-still" href="{{url}}">
+        {{#if feature_image}}<img src="{{feature_image}}" alt="" fetchpriority="high">{{/if}}
+        <span class="sg-still__text"><span class="sg-still__title">{{title}}</span>{{#if subtitle}}<span class="sg-still__sub">{{subtitle}}</span>{{/if}}</span>
+      </a>
+      {{/foreach}}
+      {{#unless lead}}
+      <div class="sg-still">
+        {{#if @site.cover_image}}<img src="{{img_url @site.cover_image size="xl"}}" alt="" fetchpriority="high">{{/if}}
+        <span class="sg-still__text"><span class="sg-still__title">{{@site.title}}</span>{{#if @site.description}}<span class="sg-still__sub">{{@site.description}}</span>{{/if}}</span>
+      </div>
+      {{/unless}}
+      {{/get}}
+    </div>
+  </section>
+
+  {{!-- The name, set as wide as the page, over one line of who, what and where. --}}
+  <section class="sg-wrap sg-mast" aria-labelledby="sg-mast-h">
+    <h1 class="sg-mast__name" id="sg-mast-h" data-sg-fit><span>{{#if portfolio}}{{portfolio.name}}{{else}}{{@site.title}}{{/if}}</span></h1>
+    <div class="sg-mast__strip">
+      <p class="sg-mast__who">
+        <span>{{#if portfolio.studio}}Photography studio{{else}}Photographer{{/if}}</span>
+        {{#if portfolio.location}}<span>{{portfolio.location}}</span>{{/if}}
+      </p>
+      {{#if portfolio.intro}}<p class="sg-mast__say">{{portfolio.intro}}</p>{{else if @site.description}}<p class="sg-mast__say">{{@site.description}}</p>{{/if}}
+      {{#if portfolio.socials}}
+      <ul class="sg-mast__social">{{#foreach portfolio.socials}}<li><a href="{{url}}" target="_blank" rel="noopener">{{label}}</a></li>{{/foreach}}</ul>
+      {{/if}}
+    </div>
+  </section>
+
+  {{!-- Every story's cover as a wall of photographs, each with its title and kind. --}}
+  {{#get "projects" limit="12" as |wall pages|}}
+  {{#if wall}}
+  <section class="sg-wrap sg-wall" aria-label="{{#if ../portfolio.title}}{{../portfolio.title}}{{else}}Work{{/if}}">
+    <ul class="sg-wall__cols">
+      {{#foreach wall}}
+      {{#if feature_image}}
+      <li class="sg-ph">
+        <a href="{{url}}">
+          <span class="sg-ph__img"><img src="{{feature_image}}" alt="" loading="lazy">{{#if locked}}<span class="sg-lock"><svg class="sg-i" aria-hidden="true"><use href="#i-lock"/></svg>Private</span>{{/if}}</span>
+          <span class="sg-ph__title">{{title}}</span>
+          {{#if primary_category}}<span class="sg-ph__kind">{{primary_category}}</span>{{/if}}
+        </a>
+      </li>
+      {{/if}}
+      {{/foreach}}
+    </ul>
+    {{#if pages.next}}<p class="sg-wall__more"><a class="sg-btn sg-btn--line" href="{{../portfolio.url}}">Show more</a></p>
+    {{else if ../portfolio.url}}<p class="sg-wall__more"><a class="sg-btn sg-btn--line" href="{{../portfolio.url}}">All stories</a></p>{{/if}}
+  </section>
+
+  {{!-- The studio: a portrait, a few lines about the photographer and two figures. --}}
+  {{#if ../portfolio}}
+  <section class="sg-studio" aria-labelledby="sg-studio-h">
+    <div class="sg-wrap sg-studio__in">
+      {{#if ../portfolio.portrait}}<img class="sg-studio__img" src="{{../portfolio.portrait}}" alt="{{../portfolio.name}}" loading="lazy">{{/if}}
+      <div class="sg-studio__text">
+        <h2 class="sg-studio__h" id="sg-studio-h">{{#if ../portfolio.headline}}{{../portfolio.headline}}{{else}}{{../portfolio.name}}{{/if}}</h2>
+        {{#if ../portfolio.about_html}}<div class="sg-studio__about">{{{../portfolio.about_html}}}</div>{{/if}}
+        <dl class="sg-studio__facts">
+          <div><dt>Stories</dt><dd>{{pages.total}}</dd></div>
+          {{#if ../portfolio.founded}}<div><dt>Since</dt><dd>{{../portfolio.founded}}</dd></div>{{/if}}
+        </dl>
+        <p><a class="sg-btn sg-btn--ghost" href="{{../portfolio.about_url}}">More about {{../portfolio.name}}</a></p>
+      </div>
+    </div>
+  </section>
+  {{/if}}
+  {{/if}}
+  {{/get}}
+
+  {{> "book-band"}}
+</main>

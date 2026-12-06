@@ -1,0 +1,88 @@
+{
+  "name": "silvergrain",
+  "description": "A photography theme for Vuuut. A full-screen hero framed like a viewfinder, with the camera settings of every slide, a mega menu with photos, justified galleries that keep every frame's shape, a lightbox with a filmstrip and an info drawer with light and darkroom tones.",
+  "demo": "https://vuuut.com/themes/silvergrain",
+  "version": "1.0.0",
+  "engines": {
+    "ghost": ">=5.0.0"
+  },
+  "license": "MIT",
+  "scripts": {
+    "zip": "mkdir -p dist && rm -f dist/$npm_package_name.zip && zip -rq dist/$npm_package_name.zip . -x 'dist/*' 'node_modules/*' '.*' '*/.*' '*.zip' && echo \"dist/$npm_package_name.zip\""
+  },
+  "author": {
+    "name": "Vuuut",
+    "email": "themes@vuuut.com",
+    "url": "https://vuuut.com"
+  },
+  "keywords": [
+    "vuuut",
+    "vuuut-theme",
+    "ghost-theme",
+    "photography",
+    "photographer",
+    "portfolio",
+    "wedding",
+    "gallery",
+    "slider",
+    "mega-menu"
+  ],
+  "config": {
+    "posts_per_page": 12,
+    "image_sizes": {
+      "xs": {
+        "width": 200
+      },
+      "s": {
+        "width": 480
+      },
+      "m": {
+        "width": 960
+      },
+      "l": {
+        "width": 1600
+      },
+      "xl": {
+        "width": 2400
+      }
+    },
+    "card_assets": true,
+    "custom": {
+      "tone": {
+        "type": "select",
+        "options": [
+          "Gallery",
+          "Darkroom"
+        ],
+        "default": "Gallery",
+        "description": "Gallery is silver-white paper; Darkroom is near black. Visitors can switch in the Info drawer."
+      },
+      "hero_slider": {
+        "type": "text",
+        "default": "silvergrain-hero",
+        "group": "homepage",
+        "description": "Handle of a slider in Tools → Slider & Carousel. Slide eyebrow: Place | 35mm, f/2, 1/500, ISO 100"
+      },
+      "book_heading": {
+        "type": "text",
+        "default": "Say hello",
+        "description": "The big line in the closing section, above the footer."
+      },
+      "book_label": {
+        "type": "text",
+        "default": "Book a session",
+        "description": "The header button. It opens the booking pages, or the contact form when booking is off."
+      },
+      "footer_col1": {
+        "type": "text",
+        "default": "Work",
+        "description": "Heading over the footer-work menu (Tools → Navigations & Menus)."
+      },
+      "footer_col2": {
+        "type": "text",
+        "default": "Studio",
+        "description": "Heading over the footer-studio menu."
+      }
+    }
+  }
+}

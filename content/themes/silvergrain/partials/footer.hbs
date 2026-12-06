@@ -1,0 +1,52 @@
+{{!-- The footer, always dark. With members on, it opens with the
+     newsletter sign-up. Two link columns are extra menus from Tools → Navigations
+     & Menus with the handles footer-work and footer-studio (headings in the
+     theme settings); an empty one is hidden by CSS. The secondary
+     navigation runs along the bottom. --}}
+<footer class="sg-foot">
+  {{#if @site.members_enabled}}
+  <div class="sg-wrap sg-foot__news">
+    <h2 class="sg-foot__news-h">New stories, a few times a year</h2>
+    <form class="sg-news" data-members-form="subscribe">
+      <label class="sg-sr" for="sg-news-email">Your email address</label>
+      <div class="sg-news__row">
+        <input id="sg-news-email" data-members-email type="email" placeholder="you@example.com" autocomplete="email" required>
+        <button type="submit">Subscribe</button>
+      </div>
+      <p class="sg-news__ok">Check your inbox to confirm.</p>
+      <p class="sg-news__err" data-members-error></p>
+    </form>
+  </div>
+  {{/if}}
+  <div class="sg-wrap sg-foot__grid">
+    <section class="sg-foot__brand" aria-label="{{@site.title}}">
+      <a class="sg-foot__name" href="{{@site.url}}">{{@site.title}}</a>
+      {{#if portfolio.intro}}<p class="sg-foot__about">{{portfolio.intro}}</p>{{else if @site.description}}<p class="sg-foot__about">{{@site.description}}</p>{{/if}}
+      {{#if portfolio.socials}}
+      <ul class="sg-socials">{{#foreach portfolio.socials}}<li><a href="{{url}}" target="_blank" rel="noopener">{{label}}</a></li>{{/foreach}}</ul>
+      {{/if}}
+    </section>
+
+    <nav class="sg-foot__col" aria-label="{{@custom.footer_col1}}">
+      <h2 class="sg-foot__h">{{@custom.footer_col1}}</h2>
+      {{navigation type="footer-work"}}
+    </nav>
+    <nav class="sg-foot__col" aria-label="{{@custom.footer_col2}}">
+      <h2 class="sg-foot__h">{{@custom.footer_col2}}</h2>
+      {{navigation type="footer-studio"}}
+    </nav>
+
+    <section class="sg-foot__col sg-foot__reach" aria-labelledby="sg-reach-h">
+      <h2 class="sg-foot__h" id="sg-reach-h">Get in touch</h2>
+      <ul class="sg-contacts">
+        {{#if portfolio.email}}<li><a href="mailto:{{portfolio.email}}">{{portfolio.email}}</a></li>{{/if}}
+        {{#if portfolio.phone}}<li><a href="tel:{{portfolio.phone}}">{{portfolio.phone}}</a></li>{{/if}}
+        {{#if portfolio.location}}<li><span>{{portfolio.location}}</span></li>{{/if}}
+      </ul>
+    </section>
+  </div>
+  <div class="sg-wrap sg-foot__base">
+    <p>© {{date format="YYYY"}} {{@site.title}}. Every photograph belongs to its maker.</p>
+    {{#if @site.secondary_navigation}}<nav aria-label="Legal and more">{{navigation type="secondary"}}</nav>{{/if}}
+  </div>
+</footer>

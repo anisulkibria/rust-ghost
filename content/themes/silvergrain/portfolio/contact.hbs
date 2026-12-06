@@ -1,0 +1,25 @@
+{{!< default}}
+{{!-- Contact: a photograph and the direct ways to reach the photographer
+     on one side, the enquiry form (ready-made by Tools → Portfolio, with
+     its checks) on the other. --}}
+<main id="main" class="sg-contact">
+  <div class="sg-wrap sg-contact__grid">
+    <aside class="sg-contact__side">
+      <h1 class="sg-h1">Let's talk</h1>
+      <p class="sg-lede">Tell me about the day, the people and the place. I reply to every message myself, usually within two working days.</p>
+      {{#if portfolio.availability_label}}<p class="sg-avail sg-avail--{{portfolio.availability}}"><span class="sg-avail__dot" aria-hidden="true"></span>{{#if portfolio.availability_note}}{{portfolio.availability_note}}{{else}}{{portfolio.availability_label}}{{/if}}</p>{{/if}}
+      <ul class="sg-contacts">
+        {{#if portfolio.email}}<li><svg class="sg-i" aria-hidden="true"><use href="#i-mail"/></svg><a href="mailto:{{portfolio.email}}">{{portfolio.email}}</a></li>{{/if}}
+        {{#if portfolio.phone}}<li><svg class="sg-i" aria-hidden="true"><use href="#i-phone"/></svg><a href="tel:{{portfolio.phone}}">{{portfolio.phone}}</a></li>{{/if}}
+        {{#if portfolio.location}}<li><svg class="sg-i" aria-hidden="true"><use href="#i-pin"/></svg><span>{{portfolio.location}}</span></li>{{/if}}
+      </ul>
+      {{#if booking}}<p class="sg-contact__book">Prefer to pick a time? <a class="sg-link" href="{{booking.url}}">{{@custom.book_label}}</a></p>{{/if}}
+      {{#if portfolio.portrait}}<img class="sg-contact__img" src="{{portfolio.portrait}}" alt="" loading="lazy">{{/if}}
+    </aside>
+    <div class="sg-contact__main">
+      {{#if forms.sent}}<p class="sg-note sg-note--ok" role="status">Thank you, your message is in. I'll reply within a couple of working days.</p>{{/if}}
+      {{#if forms.error}}<p class="sg-note sg-note--err" role="alert">{{forms.error}}</p>{{/if}}
+      <div class="sg-form">{{{forms.contact}}}</div>
+    </div>
+  </div>
+</main>

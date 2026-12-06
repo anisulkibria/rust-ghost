@@ -336,6 +336,7 @@ fn theme_card(d: &ThemeDemo, active_theme: &str, loaded: bool) -> String {
             "booking-dental" => "Booking (dental practice)".to_string(),
             "booking-legal" => "Booking (law firm)".to_string(),
             "interior-studio" => "Interior studio (portfolio, booking, brief form, popup)".to_string(),
+            "photo-studio" => "Photographer (portfolio and booking)".to_string(),
             key => TOOL_CARDS.iter().find(|c| c.key == key).map(|c| c.tool.to_string()).unwrap_or_default(),
         })
         .filter(|t| !t.is_empty())
@@ -446,6 +447,7 @@ async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, key:
         "booking-dental" => (crate::booking::seed_dental_practice(db, settings).await, "the Alder Street dental practice", "services", "the dental services"),
         "booking-legal" => (crate::booking::seed_law_firm(db, settings).await, "the Halloran & Vey law firm", "consultations", "the law firm's consultations"),
         "interior-studio" => (crate::portfolio::seed_interior_studio(db, settings).await, "the Atelier Vale interior studio", "projects and consultations", "the studio's projects and consultations"),
+        "photo-studio" => (crate::portfolio::seed_photo_studio(db, settings).await, "Maren Holt's photography", "stories and sessions", "the photographer's stories and sessions"),
         "events" => (crate::events::seed_sample_events(db, settings).await, "the sample programme", "events", "events"),
         "jobs" => (crate::jobs::seed_sample_jobs(db, settings).await.map(|l| l.jobs), "the sample job board", "jobs", "the sample jobs"),
         "properties" => (crate::properties::seed_sample_properties(db, settings).await.map(|l| l.properties), "Harbor & Pine Realty", "listings", "the sample properties"),

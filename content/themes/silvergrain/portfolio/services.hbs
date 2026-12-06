@@ -1,0 +1,17 @@
+{{!< default}}
+{{!-- Packages and prices: one row per service with its photograph, the
+     starting price, what's included and a way to ask about a date. --}}
+<main id="main" class="sg-pkg">
+  <header class="sg-wrap sg-pagehead">
+    <h1 class="sg-h1">Sessions and prices</h1>
+    <p class="sg-lede">Every package starts with a conversation about the day, the place and the light. Prices include travel within Portugal.</p>
+  </header>
+  {{#if services}}
+  <div class="sg-wrap sg-pkg__list">
+    {{#foreach services}}{{> "package"}}{{/foreach}}
+  </div>
+  {{else}}
+  <p class="sg-wrap sg-empty">No packages yet. Add one in Tools → Portfolio → Services.</p>
+  {{/if}}
+</main>
+{{> "book-band"}}

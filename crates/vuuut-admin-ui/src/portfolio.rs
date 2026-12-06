@@ -33,6 +33,7 @@ mod projects;
 mod resume;
 mod sample;
 mod interior;
+mod photo;
 mod settings;
 pub(crate) use catalogue::*;
 pub(crate) use enquiries::*;
@@ -42,6 +43,7 @@ pub(crate) use resume::*;
 pub(crate) use sample::sample_load;
 pub use sample::seed_sample_portfolio;
 pub use interior::{seed_interior_studio, BRIEF_FORM};
+pub use photo::seed_photo_studio;
 pub(crate) use settings::*;
 
 const BASE: &str = "/ghost/portfolio/";

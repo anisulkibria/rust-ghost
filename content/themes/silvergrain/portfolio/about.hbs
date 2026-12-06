@@ -1,0 +1,55 @@
+{{!< default}}
+{{!-- About: the portrait beside the story, then press and awards as a
+     dated list, kind words, and the team when the portfolio is a studio. --}}
+<main id="main" class="sg-about">
+  <section class="sg-wrap sg-about__top">
+    {{#if portfolio.portrait}}<figure class="sg-about__img"><img src="{{portfolio.portrait}}" alt="{{portfolio.name}}"></figure>{{/if}}
+    <div class="sg-about__text">
+      <h1 class="sg-h1">{{portfolio.name}}</h1>
+      {{#if portfolio.headline}}<p class="sg-lede">{{portfolio.headline}}</p>{{/if}}
+      <div class="sg-prose">{{{portfolio.about_html}}}</div>
+      {{#if portfolio.availability_label}}<p class="sg-avail sg-avail--{{portfolio.availability}}"><span class="sg-avail__dot" aria-hidden="true"></span>{{#if portfolio.availability_note}}{{portfolio.availability_note}}{{else}}{{portfolio.availability_label}}{{/if}}</p>{{/if}}
+      <p class="sg-actions">
+        {{#if portfolio.contact_url}}<a class="sg-btn" href="{{portfolio.contact_url}}">Send an enquiry</a>{{/if}}
+        <a class="sg-link" href="{{portfolio.url}}">See the work</a>
+      </p>
+    </div>
+  </section>
+
+  {{#if entries}}
+  <section class="sg-sec" aria-labelledby="sg-press-h">
+    <header class="sg-wrap sg-sec__head"><h2 class="sg-h2" id="sg-press-h">Press and awards</h2></header>
+    <ul class="sg-wrap sg-press">
+      {{#foreach entries}}
+      <li><span class="sg-press__year">{{start}}</span><span class="sg-press__title">{{#if url}}<a href="{{url}}" target="_blank" rel="noopener">{{title}}</a>{{else}}{{title}}{{/if}}</span><span class="sg-press__org">{{organisation}}</span></li>
+      {{/foreach}}
+    </ul>
+  </section>
+  {{/if}}
+
+  {{#if testimonials}}
+  <section class="sg-sec sg-words" aria-labelledby="sg-about-words" data-sg-words>
+    <div class="sg-wrap">
+      <h2 class="sg-h2" id="sg-about-words">Kind words</h2>
+      <div class="sg-words__track" data-sg-words-track tabindex="0" aria-label="Kind words from clients">
+        {{#foreach testimonials}}
+        <figure class="sg-word">
+          <blockquote><p>{{quote}}</p></blockquote>
+          <figcaption>{{#if photo}}<img src="{{photo}}" alt="" loading="lazy">{{/if}}<span><b>{{./author}}</b>{{#if byline}}<span>{{byline}}</span>{{/if}}</span></figcaption>
+        </figure>
+        {{/foreach}}
+      </div>
+    </div>
+  </section>
+  {{/if}}
+
+  {{#if team}}
+  <section class="sg-sec" aria-labelledby="sg-team-h">
+    <header class="sg-wrap sg-sec__head"><h2 class="sg-h2" id="sg-team-h">The team</h2></header>
+    <ul class="sg-wrap sg-team">
+      {{#foreach team}}<li><a href="{{url}}">{{#if photo}}<img src="{{photo}}" alt="" loading="lazy">{{/if}}<b>{{name}}</b><span>{{role}}</span></a></li>{{/foreach}}
+    </ul>
+  </section>
+  {{/if}}
+</main>
+{{> "book-band"}}

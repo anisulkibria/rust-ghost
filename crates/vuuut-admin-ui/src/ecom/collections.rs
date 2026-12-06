@@ -15,8 +15,9 @@ pub(crate) async fn collections_page(State(state): State<AppState>, headers: Hea
     };
     let colls = repo::collections(&state.db).await;
     let mut rows = String::new();
+    let in_each = repo::collections_product_ids(&state.db, &colls, false).await;
     for c in &colls {
-        let n = repo::collection_product_ids(&state.db, c, false).await.len() as i64;
+        let n = in_each.get(&c.id).map_or(0, Vec::len) as i64;
         rows.push_str(&format!(
             r#"<tr><td><a class="ec-prod" href="{COLLS}{id}/">{thumb}<span><b>{t}</b><small class="muted">{public}</small></span></a></td>
 <td>{kind}</td><td>{n}</td><td>{vis}</td></tr>"#,

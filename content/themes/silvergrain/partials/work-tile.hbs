@@ -1,0 +1,7 @@
+{{!-- One story in a justified row. The tile grows with its cover's
+     proportions (`--r`, set by silvergrain.js once the image has loaded),
+     so no photograph is cropped. `data-cats` lets the filter bar hide it. --}}
+<a class="sg-jt" href="{{url}}" data-cats="{{category_slugs}}">
+  <span class="sg-jt__img">{{#if feature_image}}<img src="{{feature_image}}" alt="" loading="lazy" data-sg-ratio>{{/if}}{{#if locked}}<span class="sg-lock"><svg class="sg-i" aria-hidden="true"><use href="#i-lock"/></svg>Private</span>{{/if}}</span>
+  <span class="sg-jt__cap"><span class="sg-jt__title">{{title}}</span><span class="sg-meta">{{#if location}}<span>{{location}}</span>{{/if}}{{#if year}}<span>{{year}}</span>{{/if}}</span></span>
+</a>

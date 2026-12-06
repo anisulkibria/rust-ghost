@@ -1,0 +1,58 @@
+{{!-- The Info drawer, from the right. Who the photographer is and how to
+     reach them (Tools → Portfolio → Settings), then two viewing choices
+     kept in this browser: the page tone and how dense the galleries are.
+     silvergrain.js opens it as a modal dialog and applies the choices. --}}
+<dialog class="sg-drawer" id="sg-drawer" data-sg-drawer aria-labelledby="sg-drawer-h">
+  <div class="sg-drawer__head">
+    <h2 class="sg-drawer__h" id="sg-drawer-h">Info</h2>
+    <button type="button" class="sg-iconbtn" data-sg-drawer-close aria-label="Close"><svg class="sg-i" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+
+  <div class="sg-drawer__body">
+    {{#if portfolio}}
+    <section class="sg-who">
+      {{#if portfolio.portrait}}<img class="sg-who__img" src="{{portfolio.portrait}}" alt="" loading="lazy">{{/if}}
+      <p class="sg-who__name">{{portfolio.name}}</p>
+      {{#if portfolio.intro}}<p class="sg-who__intro">{{portfolio.intro}}</p>{{/if}}
+      {{#if portfolio.availability_label}}
+      <p class="sg-avail sg-avail--{{portfolio.availability}}"><span class="sg-avail__dot" aria-hidden="true"></span>{{#if portfolio.availability_note}}{{portfolio.availability_note}}{{else}}{{portfolio.availability_label}}{{/if}}</p>
+      {{/if}}
+    </section>
+
+    <ul class="sg-contacts">
+      {{#if portfolio.email}}<li><svg class="sg-i" aria-hidden="true"><use href="#i-mail"/></svg><a href="mailto:{{portfolio.email}}">{{portfolio.email}}</a></li>{{/if}}
+      {{#if portfolio.phone}}<li><svg class="sg-i" aria-hidden="true"><use href="#i-phone"/></svg><a href="tel:{{portfolio.phone}}">{{portfolio.phone}}</a></li>{{/if}}
+      {{#if portfolio.location}}<li><svg class="sg-i" aria-hidden="true"><use href="#i-pin"/></svg><span>{{portfolio.location}}</span></li>{{/if}}
+    </ul>
+    {{#if portfolio.socials}}
+    <ul class="sg-socials">
+      {{#foreach portfolio.socials}}<li><a href="{{url}}" target="_blank" rel="noopener">{{label}}</a></li>{{/foreach}}
+    </ul>
+    {{/if}}
+    {{else}}
+    <section class="sg-who">
+      <p class="sg-who__name">{{@site.title}}</p>
+      {{#if @site.description}}<p class="sg-who__intro">{{@site.description}}</p>{{/if}}
+    </section>
+    {{/if}}
+
+    <form class="sg-prefs" data-sg-prefs aria-label="Viewing">
+      <h3 class="sg-prefs__h">Viewing</h3>
+      <fieldset class="sg-seg">
+        <legend>Tone</legend>
+        <label><input type="radio" name="tone" value="light"><span>Gallery</span></label>
+        <label><input type="radio" name="tone" value="dark"><span>Darkroom</span></label>
+      </fieldset>
+      <fieldset class="sg-seg">
+        <legend>Galleries</legend>
+        <label><input type="radio" name="grid" value="comfortable"><span>Large</span></label>
+        <label><input type="radio" name="grid" value="dense"><span>Compact</span></label>
+      </fieldset>
+    </form>
+  </div>
+
+  <div class="sg-drawer__foot">
+    {{#if booking}}<a class="sg-btn" href="{{booking.url}}">{{@custom.book_label}}</a>{{/if}}
+    {{#if portfolio.contact_url}}<a class="sg-btn sg-btn--line" href="{{portfolio.contact_url}}">Send an enquiry</a>{{/if}}
+  </div>
+</dialog>

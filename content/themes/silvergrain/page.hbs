@@ -1,0 +1,18 @@
+{{!< default}}
+{{!-- A page. The tools' own screens (booking, store, directory, page
+     builder and portfolio pages the theme doesn't draw) arrive here too,
+     as a block that takes its own width; see `.sg-page--tool` in CSS. --}}
+{{#post}}
+<main id="main" class="sg-page">
+  <article>
+    {{#match @page.show_title_and_feature_image}}
+    <header class="sg-wrap sg-pagehead">
+      <h1 class="sg-h1">{{title}}</h1>
+      {{#if custom_excerpt}}<p class="sg-lede">{{custom_excerpt}}</p>{{/if}}
+    </header>
+    {{#if feature_image}}<figure class="sg-article__img"><img src="{{img_url feature_image size="xl"}}" alt="{{title}}"></figure>{{/if}}
+    {{/match}}
+    <div class="sg-prose gh-content" data-sg-gallery="{{title}}">{{content}}</div>
+  </article>
+</main>
+{{/post}}

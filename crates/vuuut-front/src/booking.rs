@@ -140,6 +140,13 @@ fn day_hours(d: &vuuut_core::directory::Day) -> String {
     if l.is_empty() { "Closed".into() } else { l }
 }
 
+/// `booking` on every page while booking is on (its title and address), so
+/// a theme's header can offer "Book a session" only when there is one.
+pub(crate) fn site_booking(state: &AppState) -> Option<Value> {
+    let s = settings(state);
+    s.enabled.then(|| json!({ "title": s.title, "intro": s.intro, "url": vuuut_core::url::base(&s.paths.public_path(BASE)) }))
+}
+
 fn booking_json(s: &Settings, tz: chrono_tz::Tz) -> Value {
     json!({
         "title": s.title,

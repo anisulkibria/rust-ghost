@@ -762,6 +762,49 @@ pub async fn collection_product_ids(pool: &Db, c: &Collection, only_active: bool
         .collect()
 }
 
+/// [`collection_product_ids`] for many collections at once, keyed by
+/// collection id: the products and variants are read once and the manual
+/// links in one query, instead of once per collection (a smart collection
+/// alone reads every product and variant). Use this whenever a page needs
+/// more than one collection's products.
+pub async fn collections_product_ids(pool: &Db, cols: &[Collection], only_active: bool) -> HashMap<String, Vec<String>> {
+    let mut out: HashMap<String, Vec<String>> = HashMap::new();
+    if cols.is_empty() {
+        return out;
+    }
+    let all_facts = if cols.iter().any(|c| c.is_smart()) { facts(pool, only_active).await } else { Vec::new() };
+    let mut manual: HashMap<String, Vec<String>> = HashMap::new();
+    if cols.iter().any(|c| !c.is_smart()) {
+        let sql = if only_active {
+            "SELECT cp.collection_id, cp.product_id FROM ecom_collection_products cp JOIN ecom_products p ON p.id = cp.product_id \
+             WHERE p.status = 'active' ORDER BY cp.collection_id, cp.position, cp.product_id"
+        } else {
+            "SELECT collection_id, product_id FROM ecom_collection_products ORDER BY collection_id, position, product_id"
+        };
+        let rows: Vec<(String, String)> = sqlx::query_as(sql).fetch_all(pool).await.unwrap_or_default();
+        for (cid, pid) in rows {
+            manual.entry(cid).or_default().push(pid);
+        }
+    }
+    for c in cols {
+        let ids = if c.is_smart() {
+            let rules_list = c.rule_list();
+            all_facts
+                .iter()
+                .filter(|(p, price, inv)| {
+                    let f = rules::Facts { title: &p.title, product_type: &p.product_type, vendor: &p.vendor, tags: p.tag_list(), price: *price, inventory: *inv };
+                    rules::collection_matches(&rules_list, c.match_all != 0, &f)
+                })
+                .map(|(p, _, _)| p.id.clone())
+                .collect()
+        } else {
+            manual.get(&c.id).cloned().unwrap_or_default()
+        };
+        out.insert(c.id.clone(), ids);
+    }
+    out
+}
+
 // ===========================================================================
 // customers
 // ===========================================================================

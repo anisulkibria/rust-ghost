@@ -1,0 +1,29 @@
+{{!< default}}
+<main id="main" class="sg-pkg">
+  {{#service}}
+  <header class="sg-wrap sg-pagehead">
+    <p class="sg-back"><a class="sg-link" href="{{../portfolio.services_url}}">All sessions and prices</a></p>
+    <h1 class="sg-h1">{{name}}</h1>
+    {{#if summary}}<p class="sg-lede">{{summary}}</p>{{/if}}
+  </header>
+  <div class="sg-wrap sg-pkgrow sg-pkgrow--one">
+    {{#if feature_image}}<figure class="sg-pkgrow__img"><img src="{{feature_image}}" alt=""></figure>{{/if}}
+    <div class="sg-pkgrow__text">
+      {{#if price_label}}<p class="sg-pkgrow__price">{{price_label}}{{#if price_note}} <small>{{price_note}}</small>{{/if}}</p>{{/if}}
+      <div class="sg-prose">{{{description}}}</div>
+      {{#if deliverables}}<h2 class="sg-h3">What's included</h2><ul class="sg-ticks">{{#foreach deliverables}}<li>{{this}}</li>{{/foreach}}</ul>{{/if}}
+      <p class="sg-actions">
+        {{#if ../portfolio.contact_url}}<a class="sg-btn" href="{{../portfolio.contact_url}}?project={{encode name}}">Ask about a date</a>{{/if}}
+        {{#if ../booking}}<a class="sg-link" href="{{../booking.url}}">Book a session online</a>{{/if}}
+      </p>
+    </div>
+  </div>
+  {{/service}}
+  {{#if projects}}
+  <section class="sg-sec" aria-labelledby="sg-pkg-work">
+    <header class="sg-wrap sg-sec__head"><h2 class="sg-h2" id="sg-pkg-work">Stories shot this way</h2></header>
+    <div class="sg-wrap"><div class="sg-jgrid" data-sg-jgrid>{{#foreach projects}}{{> "work-tile"}}{{/foreach}}</div></div>
+  </section>
+  {{/if}}
+</main>
+{{> "book-band"}}
