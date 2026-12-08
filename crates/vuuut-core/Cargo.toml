@@ -14,11 +14,15 @@ thiserror = { workspace = true }
 rand = { workspace = true }
 hex = { workspace = true }
 sha2 = { workspace = true }
-tracing = { workspace = true }
-unicode-segmentation = { workspace = true }
 regex = { workspace = true }
 once_cell = { workspace = true }
 slug = { workspace = true }
 html5ever = "0.40.1"
 quick-xml = { version = "0.42", default-features = false }
 comrak = { workspace = true }
+
+[dev-dependencies]
+# The database tests parse a `Target`'s URL the way the `Any` driver does, with
+# the same two crates, to prove the file is still named after that parse.
+sqlx = { workspace = true }
+url = "2"

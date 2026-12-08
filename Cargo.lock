@@ -8616,9 +8616,9 @@ dependencies = [
  "serde_yaml",
  "sha2 0.10.9",
  "slug",
+ "sqlx",
  "thiserror 2.0.21",
- "tracing",
- "unicode-segmentation",
+ "url",
 ]
 
 [[package]]
@@ -8700,7 +8700,6 @@ version = "6.75.0"
 dependencies = [
  "serde",
  "serde_json",
- "sqlx",
  "thiserror 2.0.21",
  "vuuut-core",
 ]

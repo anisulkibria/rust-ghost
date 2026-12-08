@@ -1,0 +1,7 @@
+# Checked out the same way on every machine, whatever core.autocrlf says.
+# A shell script needs LF: to bash a CR is not whitespace but part of the
+# command. The Windows scripts go the other way, because Windows PowerShell
+# 5.1 and cmd.exe are most reliable reading CRLF.
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf

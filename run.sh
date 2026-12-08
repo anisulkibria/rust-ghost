@@ -4,6 +4,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# Windows has none of what this script is written against — lsof, ps, kill,
+# python3 — so under Git Bash it hands the same commands to the PowerShell
+# counterpart next to it, rather than failing one tool at a time.
+case "$(uname -s)" in
+    CYGWIN*|MINGW*|MSYS*) exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(dirname "$0")/run.ps1" "$@" ;;
+esac
+
 # Private per-machine settings, never committed (see .env.example). Plain
 # KEY=value lines, '#' comments, optional quotes. A variable already set in the
 # shell wins over the file, so a one-off `GHOST_SERVER__PORT=2000 ./run.sh …` still works.

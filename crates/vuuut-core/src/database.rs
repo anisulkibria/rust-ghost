@@ -74,7 +74,14 @@ impl Target {
         // in the URL rather than set on an options struct, because the `Any`
         // driver reaches SQLite through `SqliteConnectOptions::from_url` and
         // discards anything not expressible as a URL parameter.
-        Target { engine: Engine::Sqlite, url: format!("sqlite://{}?mode=rwc", path.display()) }
+        //
+        // One colon, not three: the `Any` driver runs this through a URL
+        // parser before sqlx sees it, and after `://` that parser reads the
+        // text up to the next slash as the *host*. `sqlite://C:/site/ghost.db`
+        // therefore arrives as host `C` and path `/site/ghost.db`, and SQLite
+        // is asked for a relative folder called `C`, which no site has. After
+        // a single `:` the path is opaque and nothing in it is a host.
+        Target { engine: Engine::Sqlite, url: format!("sqlite:{}?mode=rwc", path.display()) }
     }
 
     /// A private SQLite database that exists only while it is open, for tests.
@@ -200,6 +207,26 @@ mod tests {
         assert_eq!(t.sqlite_path().unwrap(), PathBuf::from("content/data/ghost.db"));
     }
 
+    /// The `Any` driver parses the URL before sqlx gets it, so the file has to
+    /// still be named on the other side of that parse. It was not on Windows:
+    /// `://` made the parser read the drive as a host, and no site there could
+    /// open its database at all.
+    #[test]
+    fn the_url_still_names_its_file_once_parsed() {
+        use sqlx::ConnectOptions;
+
+        for path in [
+            "/Users/me/My Site/content/data/ghost.db",
+            "C:\\Users\\me\\My Site\\content\\data\\ghost.db",
+        ] {
+            let t = Target::sqlite_file(Path::new(path));
+            let parsed = url::Url::parse(t.url()).unwrap();
+            let opened = sqlx::sqlite::SqliteConnectOptions::from_url(&parsed).unwrap();
+            assert_eq!(opened.get_filename(), Path::new(path), "{}", t.url());
+            assert_eq!(t.sqlite_path(), Some(PathBuf::from(path)), "{}", t.url());
+        }
+    }
+
     #[test]
     fn memory_is_not_a_path() {
         assert!(Target::sqlite_memory().sqlite_path().is_none());
@@ -234,8 +261,8 @@ mod tests {
     fn a_url_with_no_credential_is_left_alone() {
         assert_eq!(redact("mysql://db.internal/g"), "mysql://db.internal/g");
         assert_eq!(
-            redact("sqlite://content/data/ghost.db?mode=rwc"),
-            "sqlite://content/data/ghost.db?mode=rwc"
+            redact("sqlite:content/data/ghost.db?mode=rwc"),
+            "sqlite:content/data/ghost.db?mode=rwc"
         );
     }
 }

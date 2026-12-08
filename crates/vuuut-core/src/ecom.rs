@@ -1450,7 +1450,7 @@ mod tests {
         assert!(a.missing(false).is_empty());
         assert_eq!(a.missing(true), vec!["phone"]);
         assert_eq!(Address::read(&a.to_json()), a);
-        assert!(a.lines().contains(&"United States".to_string()));
+        assert!(a.lines().contains(&"United States of America".to_string()));
         assert_eq!(parse_countries("us, ca  gb,xx1,US"), vec!["US", "CA", "GB"]);
     }
 
