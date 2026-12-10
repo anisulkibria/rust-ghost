@@ -178,9 +178,14 @@ async fn the_hub_lists_every_tool_with_its_state() {
     let page = get(&f.state, "/tools/", &cookie).await;
     assert_eq!(page.status, StatusCode::OK);
     for href in ["/vuuut/navigations/", "/vuuut/code-injection/", "/vuuut/announcement/",
-                 "/vuuut/routes/", "/vuuut/integrations/", "/vuuut/machine-payments/", "/vuuut/social/",
+                 "/vuuut/routes/", "/vuuut/integrations/", "/vuuut/social/",
                  "/vuuut/backups/", "/vuuut/staffs/", "/vuuut/history/"] {
         assert!(page.body.contains(&format!(r#"class="tool-card" href="{href}""#)), "{href} missing");
+    }
+    // Languages, Security and Machine payments were tools until 2026-12-10;
+    // their pages remain but none of them is offered here any more.
+    for gone in ["/vuuut/machine-payments/", "/vuuut/languages/", "/vuuut/security/"] {
+        assert!(!page.body.contains(&format!(r#"class="tool-card" href="{gone}""#)), "{gone} still a tool card");
     }
     assert!(page.body.contains("0 redirects"), "the merged card counts redirects");
     assert!(page.body.contains(r#"href="/vuuut/tools/""#), "rail links to Tools");
@@ -201,7 +206,6 @@ async fn the_moved_pages_open_at_their_new_urls_and_the_old_ones_redirect() {
         ("/settings/history/", "/vuuut/history/"),
         ("/settings/migration/", "/vuuut/backups/import/"),
         ("/migrations/", "/vuuut/backups/import/"),
-        ("/settings/machine-payments/", "/vuuut/machine-payments/"),
         ("/settings/integrations/slack/", "/vuuut/integrations/slack/"),
     ] {
         let r = get(&f.state, old, &cookie).await;
@@ -215,6 +219,23 @@ async fn the_moved_pages_open_at_their_new_urls_and_the_old_ones_redirect() {
         );
         assert!(page.body.contains(r#"class="nav-item active" href="/vuuut/tools/""#), "{new} lights Tools in the rail");
     }
+    // Machine payments was a tool until 2026-12-10; both of its old addresses
+    // land on the section of Settings → Payments it became. Languages and
+    // Security kept their pages, so their old /settings/ addresses lead to
+    // the same places they always did.
+    for (old, new) in [
+        ("/machine-payments/", "/vuuut/payments/#machine"),
+        ("/settings/machine-payments/", "/vuuut/payments/#machine"),
+        ("/settings/languages/", "/vuuut/languages/settings/"),
+        ("/settings/security/", "/vuuut/security/settings/"),
+    ] {
+        let r = get(&f.state, old, &cookie).await;
+        assert!(r.status.is_redirection(), "{old} → {}", r.status);
+        assert_eq!(r.location, new, "{old}");
+    }
+    let payments = get(&f.state, "/payments/", &cookie).await;
+    assert!(payments.body.contains(r#"<div class="section" id="machine">Machine payments</div>"#), "the machine payments section is on the Payments settings page");
+    assert!(payments.body.contains("machine-payments.js"), "its script is linked");
     let custom = get(&f.state, "/customizations/", &cookie).await;
     assert!(custom.body.contains("/edit/\">"), "Customizations links to the theme's code");
     assert!(custom.body.contains("Edit theme code"));
@@ -635,11 +656,9 @@ async fn tool_settings_open_from_their_tools_and_old_links_redirect() {
         ("cookies", "cookies"),
         ("forms", "forms"),
         ("images", "media"),
-        ("languages", "languages"),
         ("memberships", "memberships"),
         ("newsletters", "newsletters"),
         ("popups", "popups"),
-        ("security", "security"),
         ("seo", "seo"),
     ] {
         let old = format!("/settings/{group}/");
@@ -664,6 +683,20 @@ async fn tool_settings_open_from_their_tools_and_old_links_redirect() {
         // shown): anybody could write one into a link.
         let forged = get(&f.state, &format!("{old}?ok=Saved%20settings"), &cookie).await;
         assert_eq!(forged.location, href.to_string(), "{old}");
+    }
+
+    // Languages and Security are settings groups since 2026-12-10, so they
+    // are listed on the hub itself — and they kept the settings addresses
+    // they had as tools, which their old /settings/ pages still lead to.
+    for group in ["languages", "security"] {
+        let href = format!("/vuuut/{group}/settings/");
+        assert!(settings.body.contains(&format!(r#"href="{href}""#)), "{group} is on the settings hub");
+        let page = get(&f.state, &format!("/{group}/settings/"), &cookie).await;
+        assert_eq!(page.status, StatusCode::OK, "{group} settings page");
+        assert!(page.body.contains(r#"title="Back to settings""#), "{group} goes back to the hub");
+        let bookmark = get(&f.state, &format!("/settings/{group}/?tab=more"), &cookie).await;
+        assert_eq!(bookmark.status, StatusCode::PERMANENT_REDIRECT, "/settings/{group}/");
+        assert_eq!(bookmark.location, format!("{href}?tab=more"));
     }
 
     let legacy_form = post(&f.state, "/settings/newsletters/new/", &cookie, &[("name", "Test")]).await;

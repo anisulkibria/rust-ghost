@@ -42,7 +42,14 @@ impl SettingsGroup {
     pub(crate) fn path(&self) -> String {
         match self.tool {
             Some(tool) => format!("/vuuut/{tool}/settings/"),
-            None => format!("/vuuut/{}/", self.slug),
+            // These two were tools until 2026-12-10 and their settings pages
+            // keep the addresses they had there — the report screens that
+            // came with them hold `/vuuut/languages/` and `/vuuut/security/`.
+            None => match self.slug {
+                "languages" => "/vuuut/languages/settings/".to_string(),
+                "security" => "/vuuut/security/settings/".to_string(),
+                slug => format!("/vuuut/{slug}/"),
+            },
         }
     }
 }
@@ -56,12 +63,16 @@ pub(crate) const SETTINGS_GROUPS: &[SettingsGroup] = &[
     SettingsGroup { slug: "forms", tool: Some("forms"), title: "Forms", icon: "form", tint: "amber", items: &["Notifications", "Spam protection", "Privacy & retention"] },
     SettingsGroup { slug: "general", tool: None, title: "General settings", icon: "settings", tint: "pink", items: &["Name, title & description", "Brand", "Timezone", "Meta data", "Social accounts", "Admin address"] },
     SettingsGroup { slug: "images", tool: Some("media"), title: "Images", icon: "image", tint: "green", items: &["Optimisation", "Size", "Quality", "Privacy"] },
-    SettingsGroup { slug: "languages", tool: Some("languages"), title: "Languages", icon: "globe", tint: "teal", items: &["Default publication language", "Languages", "Search engines", "Navigation per language"] },
+    // Languages and Security were Tools until 2026-12-10; their settings
+    // pages keep the addresses they had there, and the report screens that
+    // came with them (the translation coverage report; the posture, sessions
+    // and firewall screens) answer to the same settings grant.
+    SettingsGroup { slug: "languages", tool: None, title: "Languages", icon: "globe", tint: "teal", items: &["Default publication language", "Languages", "Search engines", "Navigation per language"] },
     SettingsGroup { slug: "memberships", tool: Some("memberships"), title: "Membership", icon: "ghost", tint: "teal", items: &["Access", "Spam filters", "Tiers", "Signup portal", "Gift subscriptions", "Tips & donations", "Custom fields"] },
     SettingsGroup { slug: "newsletters", tool: Some("newsletters"), title: "Newsletters", icon: "send", tint: "purple", items: &["Newsletter sending", "Default recipients", "Newsletter provider", "The newsletters themselves"] },
-    SettingsGroup { slug: "payments", tool: None, title: "Payments", icon: "card", tint: "green", items: &["Currency", "Stripe", "Polar", "Gumroad", "Store payment methods", "Tips & donations"] },
+    SettingsGroup { slug: "payments", tool: None, title: "Payments", icon: "card", tint: "green", items: &["Currency", "Stripe", "Polar", "Gumroad", "Store payment methods", "Tips & donations", "Machine payments"] },
     SettingsGroup { slug: "popups", tool: Some("popups"), title: "Popups", icon: "panel-show", tint: "pink", items: &["On or off", "On phones", "Space between popups", "Consent note"] },
-    SettingsGroup { slug: "security", tool: Some("security"), title: "Security", icon: "lock", tint: "red", items: &["Sign-in", "Sessions", "Response headers", "Requests this server makes and trusts", "Spam", "Firewall"] },
+    SettingsGroup { slug: "security", tool: None, title: "Security", icon: "lock", tint: "red", items: &["Sign-in", "Sessions", "Response headers", "Requests this server makes and trusts", "Spam", "Firewall"] },
     SettingsGroup { slug: "seo", tool: Some("seo"), title: "SEO", icon: "trending", tint: "blue", items: &["Search appearance", "Crawling", "robots.txt", "IndexNow"] },
     SettingsGroup { slug: "danger", tool: None, title: "Danger zone", icon: "delete", tint: "red", items: &["Delete all content", "Delete site"] },
 ];
@@ -70,6 +81,11 @@ pub(crate) const LEGACY_SETTINGS_ALIASES: &[(&str, &str, &str)] = &[
     ("/settings/membership/", "memberships", ""),
     ("/settings/checkout/", "memberships", "checkout/"),
     ("/settings/bulkemail/", "newsletters", ""),
+    // Languages and Security became settings groups on 2026-12-10 without
+    // moving their pages, so the plain `/settings/{slug}/` redirect the
+    // tool-backed groups get does not apply to them.
+    ("/settings/languages/", "languages", ""),
+    ("/settings/security/", "security", ""),
 ];
 
 pub(crate) fn legacy_tool_settings_routes() -> Router<AppState> {

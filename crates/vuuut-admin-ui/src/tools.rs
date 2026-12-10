@@ -86,14 +86,17 @@ pub(crate) const TOOLS: &[Tool] = &[
         description: "Built-in apps, API keys for your own scripts, and webhooks." },
     Tool { key: "jobs", title: "Job Boards & Recruitment", href: "/vuuut/jobs/", icon: "badge", tint: "blue",
         description: "A job board with companies, categories and salaries; applications with CVs in a hiring pipeline; job alerts and Google for Jobs." },
-    Tool { key: "languages", title: "Languages", href: "/vuuut/languages/", icon: "globe", tint: "teal",
-        description: "Publish this site in more than one language, and keep the translations in step." },
+    // Languages moved back to Settings on 2026-12-10 — its settings page is
+    // the Settings hub's Languages group, and the coverage report keeps its
+    // own address, reached from there. Its old grant key is carried by
+    // `vuuut_core::permissions::FORMER_MODULES`.
     Tool { key: "support", title: "Live Chat & Customer Support", href: "/vuuut/support/", icon: "support", tint: "pink",
         description: "A chat widget on every page and a live team inbox: canned replies, private notes, help articles, offline messages by email, ratings and opening hours." },
     Tool { key: "lms", title: "LMS & Online Courses", href: "/vuuut/lms/", icon: "school", tint: "purple",
         description: "Sell and teach courses: lessons, video, quizzes, assignments, drip, progress, reviews and certificates." },
-    Tool { key: "machine-payments", title: "Machine payments", href: "/vuuut/machine-payments/", icon: "integrations", tint: "amber",
-        description: "Let readers and AI agents pay per article, by card or stablecoin." },
+    // Machine payments became a section of Settings → Payments on 2026-12-10;
+    // /vuuut/machine-payments/ redirects there. Its grant key lives on only
+    // as a stored exception, never offered again.
     Tool { key: "maintenance", title: "Maintenance & Coming soon", href: "/vuuut/maintenance/", icon: "lock", tint: "amber",
         description: "Close the site behind a beautiful coming-soon or maintenance page, designed in the page builder, with a countdown and a preview link." },
     Tool { key: "media", title: "Media", href: "/vuuut/media/", icon: "library", tint: "pink",
@@ -120,8 +123,9 @@ pub(crate) const TOOLS: &[Tool] = &[
         description: "How every address on the site is answered: the URLs posts, tags and authors live at, and the old addresses sent somewhere new." },
     Tool { key: "search", title: "Search and Filtering", href: "/vuuut/search/", icon: "search", tint: "pink",
         description: "Choose the site's search engine, what it can find, and how results are ranked." },
-    Tool { key: "security", title: "Security", href: "/vuuut/security/", icon: "lock", tint: "red",
-        description: "See what is holding this site shut, who is signed in, and what is not protected." },
+    // Security moved back to Settings on 2026-12-10, alongside Languages: the
+    // settings page is the Settings hub's Security group, and the posture,
+    // sessions and firewall screens keep their addresses, reached from there.
     Tool { key: "seo", title: "SEO", href: "/vuuut/seo/", icon: "trending", tint: "blue",
         description: "See what search engines read on this site, and what is stopping them." },
     Tool { key: "sliders", title: "Slider & Carousel", href: "/vuuut/sliders/", icon: "carousel", tint: "purple",
@@ -290,9 +294,6 @@ async fn tool_states(state: &AppState) -> HashMap<&'static str, (bool, String)> 
     let staff = repos::staff::list_staff(&state.db).await.unwrap_or_default();
     let active = staff.iter().filter(|s| s.status.as_deref() != Some("inactive")).count();
     out.insert("staff", (true, plural(active, "person", "people")));
-
-    let mp_on = state.settings.get_bool("machine_payments_enabled");
-    out.insert("machine-payments", (mp_on, if mp_on { "Taking payments".into() } else { "Off".into() }));
 
     let comments = state.settings.get_str("comments_enabled").unwrap_or_else(|| "off".into());
     out.insert("comments", match comments.as_str() {

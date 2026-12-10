@@ -901,9 +901,10 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/social/block/", post(social_block))
         .route("/social/enabled/", post(social_set_enabled))
         .route("/social/read/", post(social_mark_read))
-        // Machine payments was a module card before it moved in with the other
-        // payment settings; the old path keeps any bookmark working.
-        .route("/machine-payments/", get(machine_payments_page))
+        // Machine payments was a tool card before it became a section of
+        // Settings → Payments on 2026-12-10; the old path keeps any bookmark
+        // working. `payments::page` renders the section at #machine.
+        .route("/machine-payments/", get(|| async { Redirect::permanent("/vuuut/payments/#machine") }))
         .route("/memberships/settings/checkout/", get(checkout_design_page))
         .route("/members/", get(members_page).post(member_create))
         .route("/members/bulk/", post(members_bulk))
@@ -1230,7 +1231,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/analytics/settings/", get(analytics_settings_page).post(analytics_settings_save))
         .route("/features/", get(features_page).post(features_save))
         .route("/memberships/settings/", get(membership_page).post(membership_save))
-        .route("/settings/machine-payments/", get(|| async { Redirect::permanent("/vuuut/machine-payments/") }))
+        .route("/settings/machine-payments/", get(|| async { Redirect::permanent("/vuuut/payments/#machine") }))
         .route("/payments/", get(payments::page))
         .route("/payments/currency/", post(payments::save_currency))
         .route("/payments/store/", post(payments::save_store))

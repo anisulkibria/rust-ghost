@@ -169,9 +169,12 @@ namespace Vuuut
         [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
         static extern SafeFileHandle CreateFile(string name, int access, int share, ref SecurityAttributes attributes, int disposition, int flags, IntPtr templateFile);
         [DllImport("kernel32.dll", SetLastError = true)]
-        static extern int SetFilePointer(SafeFileHandle handle, int distance, int high, int method);
-        [DllImport("kernel32.dll", SetLastError = true)]
-        static extern int InitializeProcThreadAttrList(IntPtr list, int count, int flags, ref IntPtr size);
+        static extern int SetFilePointer(SafeFileHandle handle, int distance, IntPtr high, int method);
+        // Named apart from its entry point on purpose. Under Windows PowerShell
+        // the first call of an extern that carries this name itself dies with
+        // EntryPointNotFoundException; bound through EntryPoint it is found.
+        [DllImport("kernel32.dll", SetLastError = true, EntryPoint = "InitializeProcThreadAttributeList")]
+        static extern int InitProcThreadAttrList(IntPtr list, int count, int flags, ref IntPtr size);
         [DllImport("kernel32.dll", SetLastError = true)]
         static extern bool UpdateProcThreadAttribute(IntPtr list, int flags, IntPtr attribute, IntPtr value, IntPtr size, IntPtr previousValue, IntPtr returnSize);
         [DllImport("kernel32.dll")]
@@ -224,12 +227,12 @@ namespace Vuuut
                     // stays behind with it, which is what close_fds=True does for
                     // run.sh.
                     IntPtr size = IntPtr.Zero;
-                    InitializeProcThreadAttrList(IntPtr.Zero, 1, 0, ref size);
+                    InitProcThreadAttrList(IntPtr.Zero, 1, 0, ref size);
                     IntPtr list = Marshal.AllocHGlobal(size);
                     IntPtr handles = Marshal.AllocHGlobal(IntPtr.Size * 3);
                     try
                     {
-                        InitializeProcThreadAttrList(list, 1, 0, ref size);
+                        InitProcThreadAttrList(list, 1, 0, ref size);
                         Marshal.WriteIntPtr(handles, 0, startup.StartupInfo.hStdInput);
                         Marshal.WriteIntPtr(handles, IntPtr.Size, startup.StartupInfo.hStdOutput);
                         Marshal.WriteIntPtr(handles, IntPtr.Size * 2, startup.StartupInfo.hStdError);

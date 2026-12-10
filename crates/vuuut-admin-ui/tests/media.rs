@@ -810,8 +810,8 @@ async fn the_tools_hub_finds_a_tool_by_what_is_inside_it() {
     assert!(page.body.contains(r#"id="tool-find""#), "no search box");
     assert!(page.body.contains("tools-finder.js?v="), "the finder script is not linked by hash");
     assert!(page.body.contains(r#"class="tool-card" href="/vuuut/media/" data-tool="media""#), "{}", page.body);
-    // Security's card can be found by "Firewall", which is only on its screens.
-    let security = page.body.split(r#"data-tool="security""#).nth(1).unwrap().split("</a>").next().unwrap();
-    assert!(security.contains("Firewall"), "{security}");
+    // Security was a tool until 2026-12-10; its card is gone, and "Firewall"
+    // finds it through the Settings hub's search now.
+    assert!(!page.body.contains(r#"data-tool="security""#), "{}", page.body);
     assert!(!page.body.contains("module-grid"));
 }

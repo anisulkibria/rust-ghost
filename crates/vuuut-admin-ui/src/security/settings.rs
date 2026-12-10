@@ -80,7 +80,7 @@ pub async fn settings_page(
     page_for_role(
         actor.role,
         "Security",
-        "tools",
+        "settings",
         Some(&actor.user),
         &format!(
             r#"{head}{banner}

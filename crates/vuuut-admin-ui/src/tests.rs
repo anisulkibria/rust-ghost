@@ -818,7 +818,9 @@ fn settings_groups_match_ghosts_navigation() {
         .filter(|g| g.tool.is_none())
         .map(|g| g.title)
         .collect();
-    assert_eq!(titles, ["Emails", "Features", "General settings", "Payments", "Danger zone"]);
+    // Languages and Security joined the hub on 2026-12-10, when they stopped
+    // being tools and their settings pages became these two groups.
+    assert_eq!(titles, ["Emails", "Features", "General settings", "Languages", "Payments", "Security", "Danger zone"]);
     // and each hub is sorted A–Z in its own right
     let tool_titles: Vec<String> = crate::tools::TOOLS.iter().map(|t| t.title.to_lowercase()).collect();
     let mut sorted_tools = tool_titles.clone();
@@ -833,6 +835,11 @@ fn settings_groups_match_ghosts_navigation() {
     for g in SETTINGS_GROUPS {
         match g.tool {
             Some(key) => assert_eq!(g.path(), format!("{}settings/", crate::tools::tool(key).href)),
+            // Languages and Security keep the settings addresses they had as
+            // tools — their report screens hold `/vuuut/{slug}/`.
+            None if matches!(g.slug, "languages" | "security") => {
+                assert_eq!(g.path(), format!("/vuuut/{}/settings/", g.slug))
+            }
             None => assert_eq!(g.path(), format!("/vuuut/{}/", g.slug)),
         }
     }

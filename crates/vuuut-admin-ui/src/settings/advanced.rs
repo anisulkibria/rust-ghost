@@ -1454,21 +1454,8 @@ release above for its admin, Content API and theme behaviour; it is not affiliat
 }
 
 // -------------------------------------------------------------------------
-// Two settings pages whose forms are built by a script rather than server-rendered.
+// Settings pages whose forms are built by a script rather than server-rendered.
 // -------------------------------------------------------------------------
-
-pub(crate) async fn machine_payments_page(State(state):State<AppState>,headers:HeaderMap)->Response{
-    let actor=match require_role(&state,&headers,Role::Administrator).await{Ok(actor)=>actor,Err(response)=>return response};
-    page_for_role(actor.role,"Machine payments","tools",Some(&actor.user),&format!(
-        r#"{head}<div id="machine-payments"><div class="card padded"><p class="muted" role="status" style="margin:0">Loading payment settings…</p></div></div><script src="{assets}/machine-payments.js" defer></script>"#,
-        // No header Save button: the form the JS builds carries its own, and
-        // saving has to run through the JSON API rather than a form POST.
-        // The host is a bare container because the page builds its own
-        // section cards — a card around all of them nests one inside another.
-        head=crate::tools::tool_head("machine-payments",None,""),
-        assets=ASSETS,
-    ),true).into_response()
-}
 
 pub(crate) async fn checkout_design_page(State(state):State<AppState>,headers:HeaderMap)->Response {
     let actor=match require_role(&state,&headers,Role::Administrator).await {Ok(actor)=>actor,Err(response)=>return response};

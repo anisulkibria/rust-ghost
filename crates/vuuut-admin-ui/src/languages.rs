@@ -827,7 +827,7 @@ pub async fn languages_page(
     page_for_role(
         actor.role,
         "Languages",
-        "languages",
+        "settings",
         Some(&actor.user),
         &format!(
             r#"{banner}<header class="page-head rise"><div><h1>Languages</h1>
@@ -977,7 +977,7 @@ pub async fn settings_page(
     page_for_role(
         actor.role,
         "Languages",
-        "tools",
+        "settings",
         Some(&actor.user),
         &format!(
             r#"{head}{banner}

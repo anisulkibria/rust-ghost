@@ -357,7 +357,7 @@ pub async fn security_page(
     page_for_role(
         actor.role,
         "Security",
-        "security",
+        "settings",
         Some(&actor.user),
         &format!(
             r#"{head}{banner}
@@ -568,7 +568,7 @@ pub async fn sessions_page(
     page_for_role(
         actor.role,
         "Security",
-        "security",
+        "settings",
         Some(&actor.user),
         &format!(
             r#"{head}{banner}

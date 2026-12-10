@@ -287,19 +287,21 @@ async fn a_revoke_driven_from_another_site_is_refused_and_signs_nobody_out() {
 // ---------------------------------------------------------------------------
 
 #[tokio::test]
-async fn security_is_in_tools_with_its_own_settings() {
+async fn security_is_in_settings_with_its_own_report() {
+    // Security was a tool until 2026-12-10; now the Settings hub carries it
+    // and the Tools hub no longer offers it at all.
     let (_db, state, owner) = fixture().await;
     let cookie = cookie_for(&session_for(&state, &owner).await);
 
     let modules = admin(&state, "GET", "/tools/", Some(&cookie), None, None).await;
     assert!(
-        modules.body.contains(r#"href="/vuuut/security/""#),
-        "Security is not on the Tools page"
+        !modules.body.contains(r#"href="/vuuut/security/""#),
+        "Security is still on the Tools page"
     );
     let settings = admin(&state, "GET", "/settings/", Some(&cookie), None, None).await;
     assert!(
-        !settings.body.contains(r#"href="/vuuut/security/settings/""#),
-        "Security settings still appear on the Settings page"
+        settings.body.contains(r#"href="/vuuut/security/settings/""#),
+        "Security does not appear on the Settings page"
     );
 }
 

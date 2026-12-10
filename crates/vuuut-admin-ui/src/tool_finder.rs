@@ -58,8 +58,6 @@ pub(crate) const CONTENT: &[(&str, &[&str])] = &[
     ("forms", &["Fields", "Responses", "Answers", "Notifications", "Email me about new responses", "Spam protection", "Hidden decoy field", "Minimum fill time", "Rate limits", "Privacy & retention", "Keep responses for", "Export CSV", "Contact form"]),
     ("history", &["Activity", "Changes", "Who changed it", "Audit log", "Staff actions"]),
     ("integrations", &["Built-in apps", "Custom integrations", "API keys", "Content API", "Admin API", "API URL", "Webhooks", "Unsplash", "Zapier", "Slack"]),
-    ("languages", &["Default publication language", "Languages", "Translations", "Left to translate", "Language home pages", "Navigation per language", "Search engines", "hreflang", "Language prefix"]),
-    ("machine-payments", &["Pay per article", "AI agents", "Stablecoin", "Card payments", "Price", "Paywall", "HTTP 402"]),
     ("maintenance", &["Maintenance mode", "Coming soon", "Under construction", "Launch page", "Countdown", "Site closed", "503", "Retry-After", "Preview link", "Open addresses", "IP allow list", "Premade designs", "Page builder", "Reopen automatically"]),
     ("media", &["Library", "Images", "Videos", "Files", "Upload", "Used by", "Where it lives", "Alt text", "Unused media", "Optimise images"]),
     ("memberships", &["Members", "Tiers", "Offers", "Growth", "Latest arrivals", "Where they came from", "What is in the way", "Monthly revenue", "Stripe", "Signup portal", "Paid members", "Free members"]),
@@ -70,7 +68,6 @@ pub(crate) const CONTENT: &[(&str, &[&str])] = &[
     ("search", &["Engine", "Vuuut search", "Sodo search", "What can be found", "Include pages", "Members-only posts", "Search the whole post", "Full text", "Leave out posts tagged", "Ranking", "Weights", "Synonyms", "Results per search", "Placeholder", "Keyboard shortcut", "Try it", "Insights", "Most searched", "Found nothing", "Filters"]),
     ("tables", &["Table", "Tables", "TablePress", "Data table", "Pricing table", "Comparison table", "Spreadsheet", "Import CSV", "Excel", "Google Sheets", "Sort", "Search", "Pagination", "Responsive table", "Stack rows", "Merge cells", "Sticky header", "{{table}}"]),
     ("sliders", &["Slider", "Carousel", "Hero slider", "Slideshow", "Banner", "Testimonials", "Logo ticker", "Marquee", "Gallery", "Thumbnails", "Coverflow", "Card stack", "Ken Burns", "Fade", "Autoplay", "Arrows", "Dots", "Slides", "Latest posts slider", "{{slider}}"]),
-    ("security", &["Findings", "The ways in", "Signed in now", "Sessions", "Sign-in", "Two-factor", "2FA", "Firewall", "Block an address", "IP", "Rate limits", "Response headers", "HSTS", "Spam", "Disposable addresses", "Lockouts", "Shortest staff password", "Sign staff out after", "Trust proxy"]),
     ("seo", &["Search appearance", "Crawling", "robots.txt", "Sitemap", "IndexNow", "Structured data", "Meta description", "Social image", "Canonical", "Referrer policy", "What to fix first", "Site setup", "Average score", "noindex"]),
     ("social", &["Growth", "Recommendations", "Recommend publications", "Signup forms", "Embed signup form", "Vuuut Explore", "Social sharing", "Social web", "Notes", "Feed", "Followers", "Following", "Fediverse", "ActivityPub", "Publish note", "Suggested for you", "Blocked",
         "Social media", "X", "Twitter", "Bluesky", "Mastodon", "Threads", "LinkedIn", "Facebook", "Telegram", "Discord",
@@ -121,10 +118,6 @@ pub(crate) async fn things_inside(state: &AppState) -> HashMap<&'static str, Vec
     }
     for u in vuuut_db::repos::users::list(&state.db, false).await.unwrap_or_default() {
         put("staff", "Staff", u.name.as_deref().unwrap_or(""));
-    }
-    for r in vuuut_db::repos::firewall::all(&state.db).await.unwrap_or_default() {
-        let what = if r.note.trim().is_empty() { r.pattern.clone() } else { format!("{} ({})", r.pattern, r.note) };
-        put("security", "Firewall rule", &what);
     }
     for a in vuuut_db::repos::social_media::accounts(&state.db).await.unwrap_or_default() {
         let network = vuuut_core::social_media::Network::from_key(&a.network).map(|n| n.label()).unwrap_or("Account");
@@ -348,9 +341,6 @@ pub(crate) async fn former_module_states(state: &AppState) -> Vec<(&'static str,
     let forms = count("SELECT COUNT(*) FROM forms").await;
     out.push(("forms", (forms > 0, if forms == 0 { "No forms yet".into() } else { plural(forms, "form", "forms") })));
 
-    let langs = crate::site_locales(state).enabled().len() as i64;
-    out.push(("languages", (langs > 1, plural(langs, "language", "languages"))));
-
     let members = count("SELECT COUNT(*) FROM members").await;
     out.push(("memberships", (members > 0, plural(members, "member", "members"))));
 
@@ -367,9 +357,6 @@ pub(crate) async fn former_module_states(state: &AppState) -> Vec<(&'static str,
 
     let sliders = count("SELECT COUNT(*) FROM sliders WHERE status = 'active'").await;
     out.push(("sliders", (sliders > 0, if sliders == 0 { "None live".into() } else { format!("{sliders} live") })));
-
-    let rules = count("SELECT COUNT(*) FROM firewall_rules").await;
-    out.push(("security", (true, if rules == 0 { "Defaults on".into() } else { format!("Firewall · {}", plural(rules, "rule", "rules")) })));
 
     let media = count("SELECT COUNT(*) FROM media_meta").await;
     out.push(("media", (media > 0, if media == 0 { "Library".into() } else { plural(media, "described file", "described files") })));

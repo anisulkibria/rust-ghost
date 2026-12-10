@@ -8740,7 +8740,6 @@ dependencies = [
  "serde_json",
  "serde_yaml",
  "tokio",
- "tracing",
  "vuuut-core",
  "vuuut-nql",
 ]

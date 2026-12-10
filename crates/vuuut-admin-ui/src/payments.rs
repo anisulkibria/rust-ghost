@@ -370,7 +370,7 @@ pub(crate) async fn page(
 <label class="field"><textarea name="bank_details" rows="3" maxlength="600" placeholder=" ">{bank_details}</textarea><span>Bank transfer instructions</span></label>
 <button class="btn" type="submit">Save store payment methods</button>
 </form>
-{tips}"#,
+{tips}{machine}"#,
         head = group_head(SETTINGS_GROUPS.iter().find(|group| group.slug == "payments").expect("Payments settings group"), None),
         banner = flash_banner(&query),
         stripe = stripe_card(&state),
@@ -388,6 +388,7 @@ pub(crate) async fn page(
         bank_details = esc(&methods.bank_details),
         currency_settings = currency_card(&state),
         tips = tips_card(&state),
+        machine = machine_payments_section(),
     );
     page_for_role(actor.role, "Payments", "settings", Some(&actor.user), &body, true).into_response()
 }
@@ -461,6 +462,24 @@ fn provider_status(state: &AppState, method: PaymentMethod) -> &'static str {
     if providers::enabled(state, method) { "Enabled for eligible store orders" }
     else if providers::configured(state, method) { "Configured" }
     else { "Setup required" }
+}
+
+/// Machine payments: readers and AI agents paying per article, by card or
+/// stablecoin. A tool of its own until 2026-12-10, now the last section of
+/// this page. The cards are built by `machine-payments.js` — the settings
+/// save through the JSON API rather than a form POST — so the section ships
+/// only the heading and the bare host the script fills; a card around it
+/// would nest one inside another. The script draws its own subsection
+/// headings (Access, Pricing, the networks, Payment activity) beneath it.
+fn machine_payments_section() -> String {
+    static HASH: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../assets/machine-payments.js")));
+    format!(
+        r#"<div class="section" id="machine">Machine payments</div>
+<div id="machine-payments"><div class="card padded"><p class="muted" role="status" style="margin:0">Loading payment settings…</p></div></div>
+<script src="{ASSETS}/machine-payments.js?v={hash}" defer></script>"#,
+        hash = &*HASH,
+    )
 }
 
 fn checkbox(name: &str, label: &str, checked: bool) -> String {

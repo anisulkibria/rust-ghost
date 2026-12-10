@@ -92,13 +92,13 @@ const EXTRA_TOOL_PATHS: &[(&str, &[&str])] = &[
 /// How the Tools grants are grouped on the Roles screen. A tool missing here
 /// lands in "Other tools", so a new tool is never left off the screen.
 pub(crate) const TOOL_CATEGORIES: &[(&str, &str, &[&str])] = &[
-    ("content", "Content & publishing", &["builder", "fields", "media", "sliders", "tables", "newsletters", "podcast", "portfolio", "languages", "workflows", "history", "dummies"]),
+    ("content", "Content & publishing", &["builder", "fields", "media", "sliders", "tables", "newsletters", "podcast", "portfolio", "workflows", "history", "dummies"]),
     ("marketing", "Marketing & growth", &["analytics", "crm", "social", "seo", "popups", "forms", "announcement", "ads", "affiliates"]),
-    ("commerce", "Selling & bookings", &["ecom", "memberships", "booking", "events", "lms", "machine-payments"]),
+    ("commerce", "Selling & bookings", &["ecom", "memberships", "booking", "events", "lms"]),
     ("education", "Education", &["ims"]),
     ("community", "Community & support", &["comments", "communities", "forums", "support"]),
     ("listings", "Listings", &["directories", "jobs", "properties"]),
-    ("site", "Site & administration", &["navigations", "routes", "search", "code-injection", "caching", "security", "cookies", "integrations", "maintenance", "backups", "staff"]),
+    ("site", "Site & administration", &["navigations", "routes", "search", "code-injection", "caching", "cookies", "integrations", "maintenance", "backups", "staff"]),
 ];
 
 /// Keys that are deliberately not grantable.
@@ -137,13 +137,22 @@ pub(crate) fn entries(family: Family) -> Vec<Entry> {
                 // The group's former address (core pages moved out of
                 // /settings/ on 2026-12-10; tools' settings before that).
                 paths.push(format!("/settings/{}/", g.slug));
-                if g.tool.is_some() {
-                    paths.extend(
-                        crate::settings::LEGACY_SETTINGS_ALIASES.iter()
-                            .filter(|(_, group, _)| *group == g.slug)
-                            .map(|(path, _, _)| path.to_string()),
-                    );
-                }
+                paths.extend(
+                    crate::settings::LEGACY_SETTINGS_ALIASES.iter()
+                        .filter(|(_, group, _)| *group == g.slug)
+                        .map(|(path, _, _)| path.to_string()),
+                );
+                // Languages and Security keep the report screens that came
+                // with their days as tools — the coverage report; the posture,
+                // sessions and firewall screens. They answer to the same
+                // settings grant as the group's own page, so a role narrowed
+                // out of Security does not gain the firewall back.
+                let extra: &[&str] = match g.slug {
+                    "languages" => &["/languages/"],
+                    "security" => &["/security/"],
+                    _ => &[],
+                };
+                paths.extend(extra.iter().map(|p| (*p).to_string()));
                 Entry { key: g.slug.to_string(), title: g.title.to_string(), detail: g.items.join(" · "), paths }
             })
             .collect(),
@@ -956,14 +965,33 @@ mod tests {
             resource_for_path("/vuuut/seo/"),
             Some(Resource::One(Family::Tool, "seo".into()))
         );
+        // Security and Languages answer to their settings grants across every
+        // screen they own, the report screens included.
         assert_eq!(
             resource_for_path("/vuuut/security/settings/"),
             Some(Resource::One(Family::Settings, "security".into()))
         );
         assert_eq!(
             resource_for_path("/vuuut/security/firewall/"),
-            Some(Resource::One(Family::Tool, "security".into()))
+            Some(Resource::One(Family::Settings, "security".into()))
         );
+        assert_eq!(
+            resource_for_path("/vuuut/security/sessions/"),
+            Some(Resource::One(Family::Settings, "security".into()))
+        );
+        assert_eq!(
+            resource_for_path("/vuuut/languages/"),
+            Some(Resource::One(Family::Settings, "languages".into()))
+        );
+        // One settings grant withdrawn covers the settings page and the
+        // screens it reaches.
+        let mut grants = rules::defaults("Administrator");
+        grants.settings.set("security", Access::None);
+        for path in ["/vuuut/security/settings/", "/vuuut/security/", "/vuuut/security/sessions/", "/vuuut/security/firewall/"] {
+            let resource = resource_for_path(path).unwrap();
+            assert_eq!(resource, Resource::One(Family::Settings, "security".into()), "{path}");
+            assert_eq!(access_to(&grants, &resource), Access::None, "{path}");
+        }
     }
 
     #[test]

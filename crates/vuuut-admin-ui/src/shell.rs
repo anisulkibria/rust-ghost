@@ -1091,8 +1091,10 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
     let active = match active {
         // Everything that was a Module is a Tool since 2026-11-21, and the
         // pages still pass their own keys, so all of them light Tools.
-        "modules" | "analytics" | "forms" | "media" | "seo" | "languages"
-        | "security" | "memberships" | "newsletters" | "popups" | "cookies" | "sliders"
+        // Languages and Security moved back to Settings on 2026-12-10 and
+        // their pages pass "settings" themselves.
+        "modules" | "analytics" | "forms" | "media" | "seo"
+        | "memberships" | "newsletters" | "popups" | "cookies" | "sliders"
         | "maintenance" | "tables" => "tools",
         // Moved to Tools on 2026-11-20: none of the four owns a settings
         // group, which is what separates a module from a tool here. The
