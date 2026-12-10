@@ -245,10 +245,10 @@ pub(crate) async fn staff_page(State(state): State<AppState>, headers: HeaderMap
         },
     );
 
-    let head = crate::tools::tool_head("staff", None, if manage { r##"<a class="btn" href="#invite">Invite people</a>"## } else { "" });
+    let head = crate::settings_head("staff", None, if manage { r##"<a class="btn" href="#invite">Invite people</a>"## } else { "" });
     page_for(
         "Staffs, Roles & Permissions",
-        "tools",
+        "settings",
         Some(&user),
         actor_role,
         &format!(
@@ -1128,7 +1128,7 @@ pub(crate) async fn profile_page(
 
     page_for(
         "Profile",
-        "tools",
+        "settings",
         Some(&user),
         viewer_role,
         &format!(

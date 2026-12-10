@@ -360,9 +360,13 @@ impl Grants {
                 }
             }
         }
+        let mut settings = Rules::from_json(map.get("settings"), defaults.settings.default);
+        carry_to_settings(&mut tools.by_key, &mut settings.by_key);
+        let settings_default = settings.default;
+        settings.by_key.retain(|_, a| *a != settings_default);
         Grants {
             tools,
-            settings: Rules::from_json(map.get("settings"), defaults.settings.default),
+            settings,
             posts: level("posts", defaults.posts),
             pages: level("pages", defaults.pages),
             tags: map
@@ -398,6 +402,38 @@ pub fn carry_merged(map: &mut BTreeMap<String, Access>) {
         if let Some(access) = map.remove(*old) {
             map.entry((*new).to_string()).or_insert(access);
         }
+    }
+}
+
+/// Tools that became Settings groups on 2026-12-10: the old tool key and the
+/// settings group that now holds its screens. Integrations and Code
+/// injection became one group, so both lead to `integrations`.
+pub const TOOLS_NOW_SETTINGS: &[(&str, &str)] = &[
+    ("languages", "languages"),
+    ("security", "security"),
+    ("integrations", "integrations"),
+    ("code-injection", "integrations"),
+    ("search", "search"),
+    ("staff", "staff"),
+];
+
+/// Move an exception saved under a tool that became a settings group onto
+/// that group — unless the settings rules already name it, which is the
+/// newer decision. Only stored exceptions move, never the tools default:
+/// a default carried on every read would come back each time somebody set
+/// the group back to the settings default, and the access could never be
+/// withdrawn. Where two tools became one group the lower access wins, so
+/// combining them never hands anybody a screen they were kept out of.
+/// The old keys are dropped, so the next save does not write them back.
+pub fn carry_to_settings(tools: &mut BTreeMap<String, Access>, settings: &mut BTreeMap<String, Access>) {
+    let mut carried: BTreeMap<&str, Access> = BTreeMap::new();
+    for (old, new) in TOOLS_NOW_SETTINGS {
+        if let Some(access) = tools.remove(*old) {
+            carried.entry(new).and_modify(|a| *a = (*a).min(access)).or_insert(access);
+        }
+    }
+    for (new, access) in carried {
+        settings.entry(new.to_string()).or_insert(access);
     }
 }
 
@@ -664,9 +700,11 @@ impl Overrides {
         let content = |k: &str| map.get(k).and_then(Value::as_str).filter(|n| Content::LADDER.iter().any(|c| c.name() == *n)).map(Content::from_name);
         let mut tools = rules("tools");
         carry_merged(&mut tools);
+        let mut settings = rules("settings");
+        carry_to_settings(&mut tools, &mut settings);
         Overrides {
             tools,
-            settings: rules("settings"),
+            settings,
             posts: content("posts"),
             pages: content("pages"),
             tags: map.get("tags").and_then(Value::as_str).filter(|n| matches!(*n, "none" | "view" | "manage")).map(Tags::from_name),
@@ -945,11 +983,11 @@ mod tests {
     #[test]
     fn a_default_covers_keys_that_did_not_exist_when_it_was_saved() {
         let stored = serde_json::json!({
-            "editor": {"tools": {"*": "view", "security": "none"}}
+            "editor": {"tools": {"*": "view", "seo": "none"}}
         });
         let editor = for_role(Some(&stored), "Editor");
         // Named exception.
-        assert_eq!(editor.tools.access("security"), Access::None);
+        assert_eq!(editor.tools.access("seo"), Access::None);
         // A module nobody has heard of yet still follows the default.
         assert_eq!(editor.tools.access("module-from-next-year"), Access::View);
     }
@@ -986,7 +1024,7 @@ mod tests {
         let mut all = read(None);
         let editor = all.get_mut("Editor").unwrap();
         editor.tools.set("seo", Access::Edit);
-        editor.tools.set("security", Access::View);
+        editor.tools.set("cookies", Access::View);
         editor.settings.set("general", Access::View);
         editor.posts = Content::EditOwn;
         editor.tags = Tags::View;
@@ -994,7 +1032,7 @@ mod tests {
         let json = write(&all);
         let back = read(Some(&json));
         assert_eq!(back["Editor"].tools.access("seo"), Access::Edit);
-        assert_eq!(back["Editor"].tools.access("security"), Access::View);
+        assert_eq!(back["Editor"].tools.access("cookies"), Access::View);
         assert_eq!(back["Editor"].tools.access("forms"), Access::None);
         assert_eq!(back["Editor"].settings.access("general"), Access::View);
         assert_eq!(back["Editor"].posts, Content::EditOwn);
@@ -1041,6 +1079,40 @@ mod tests {
     }
 
     #[test]
+    fn a_tool_grant_follows_the_tool_into_settings() {
+        // An Administrator kept out of Staff and given only a look at Code
+        // injection and the Integrations they had full access to — written
+        // while all three were tools. Search was narrowed in both families;
+        // the settings rule is the newer decision and stands.
+        let stored = serde_json::json!({
+            "administrator": {
+                "tools": {"*": "edit", "staff": "none", "code-injection": "view", "integrations": "edit", "search": "none"},
+                "settings": {"*": "edit", "search": "view"}
+            }
+        });
+        let admin = read(Some(&stored)).remove("Administrator").unwrap();
+        assert_eq!(admin.settings.access("staff"), Access::None);
+        assert_eq!(admin.settings.access("integrations"), Access::View, "the lower of the two tools it combines");
+        assert_eq!(admin.settings.access("search"), Access::View, "an explicit settings rule wins");
+        for gone in ["staff", "code-injection", "integrations", "search"] {
+            assert!(!admin.tools.by_key.contains_key(gone), "{gone} still a tool exception");
+        }
+        // Saved and read again, nothing moves; and setting the group back to
+        // the default really withdraws the exception — it is not re-carried.
+        let mut all = read(Some(&stored));
+        let again = read(Some(&write(&all))).remove("Administrator").unwrap();
+        assert_eq!(again, admin);
+        all.get_mut("Administrator").unwrap().settings.set("staff", Access::Edit);
+        let after = read(Some(&write(&all))).remove("Administrator").unwrap();
+        assert_eq!(after.settings.access("staff"), Access::Edit);
+
+        // A personal exception moves the same way.
+        let o = Overrides::from_value(Some(&serde_json::json!({"tools": {"staff": "view"}})));
+        assert_eq!(o.settings.get("staff"), Some(&Access::View));
+        assert!(o.tools.is_empty());
+    }
+
+    #[test]
     fn a_grant_saved_before_the_merge_keeps_exactly_its_access() {
         // An Editor allowed into SEO and every module by view, Security
         // refused, and one tool of their own — written by the old editor.
@@ -1053,9 +1125,10 @@ mod tests {
         let editor = read(Some(&stored)).remove("Editor").unwrap();
         assert_eq!(editor.tools.access("seo"), Access::Edit);
         assert_eq!(editor.tools.access("analytics"), Access::View, "the old modules default");
-        assert_eq!(editor.tools.access("security"), Access::None);
+        // Security went on to become a settings group; the refusal followed.
+        assert_eq!(editor.settings.access("security"), Access::None);
         assert_eq!(editor.tools.access("routes"), Access::Edit, "redirects joined routes");
-        assert_eq!(editor.tools.access("staff"), Access::None, "tools that were never modules are untouched");
+        assert_eq!(editor.tools.access("navigations"), Access::None, "tools that were never modules are untouched");
         // Saved again, `modules` is gone and nothing changed.
         let mut all = read(Some(&stored));
         let rewritten = write(&all);

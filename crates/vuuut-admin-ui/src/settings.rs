@@ -42,12 +42,14 @@ impl SettingsGroup {
     pub(crate) fn path(&self) -> String {
         match self.tool {
             Some(tool) => format!("/vuuut/{tool}/settings/"),
-            // These two were tools until 2026-12-10 and their settings pages
-            // keep the addresses they had there — the report screens that
-            // came with them hold `/vuuut/languages/` and `/vuuut/security/`.
+            // These were tools until 2026-12-10 and their pages keep the
+            // addresses they had there — the report screens that came with
+            // Languages and Security hold `/vuuut/languages/` and
+            // `/vuuut/security/`; the people screens are `/vuuut/staffs/`.
             None => match self.slug {
                 "languages" => "/vuuut/languages/settings/".to_string(),
                 "security" => "/vuuut/security/settings/".to_string(),
+                "staff" => "/vuuut/staffs/".to_string(),
                 slug => format!("/vuuut/{slug}/"),
             },
         }
@@ -63,17 +65,25 @@ pub(crate) const SETTINGS_GROUPS: &[SettingsGroup] = &[
     SettingsGroup { slug: "forms", tool: Some("forms"), title: "Forms", icon: "form", tint: "amber", items: &["Notifications", "Spam protection", "Privacy & retention"] },
     SettingsGroup { slug: "general", tool: None, title: "General settings", icon: "settings", tint: "pink", items: &["Name, title & description", "Brand", "Timezone", "Meta data", "Social accounts", "Admin address"] },
     SettingsGroup { slug: "images", tool: Some("media"), title: "Images", icon: "image", tint: "green", items: &["Optimisation", "Size", "Quality", "Privacy"] },
-    // Languages and Security were Tools until 2026-12-10; their settings
-    // pages keep the addresses they had there, and the report screens that
-    // came with them (the translation coverage report; the posture, sessions
-    // and firewall screens) answer to the same settings grant.
+    // Integrations and Code injection were two Tools until 2026-12-10; they
+    // became this one group, two tabs over the pages they always had
+    // (`/vuuut/integrations/`, `/vuuut/code-injection/`).
+    SettingsGroup { slug: "integrations", tool: None, title: "Integrations & Code injection", icon: "integrations", tint: "pink", items: &["Built-in apps", "Custom integrations", "Webhooks", "Code injection"] },
+    // Languages, Security, Search and Filtering, and Staffs, Roles &
+    // Permissions were Tools until 2026-12-10. Their pages keep the addresses
+    // they had there, and every screen that came with them (the translation
+    // coverage report; the posture, sessions and firewall screens; search's
+    // try-it and insights; a staff member's profile) answers to the same
+    // settings grant — see `permissions::entries`.
     SettingsGroup { slug: "languages", tool: None, title: "Languages", icon: "globe", tint: "teal", items: &["Default publication language", "Languages", "Search engines", "Navigation per language"] },
     SettingsGroup { slug: "memberships", tool: Some("memberships"), title: "Membership", icon: "ghost", tint: "teal", items: &["Access", "Spam filters", "Tiers", "Signup portal", "Gift subscriptions", "Tips & donations", "Custom fields"] },
     SettingsGroup { slug: "newsletters", tool: Some("newsletters"), title: "Newsletters", icon: "send", tint: "purple", items: &["Newsletter sending", "Default recipients", "Newsletter provider", "The newsletters themselves"] },
     SettingsGroup { slug: "payments", tool: None, title: "Payments", icon: "card", tint: "green", items: &["Currency", "Stripe", "Polar", "Gumroad", "Store payment methods", "Tips & donations", "Machine payments"] },
     SettingsGroup { slug: "popups", tool: Some("popups"), title: "Popups", icon: "panel-show", tint: "pink", items: &["On or off", "On phones", "Space between popups", "Consent note"] },
+    SettingsGroup { slug: "search", tool: None, title: "Search and Filtering", icon: "search", tint: "pink", items: &["Engine", "What can be found", "Ranking", "Try it", "Insights"] },
     SettingsGroup { slug: "security", tool: None, title: "Security", icon: "lock", tint: "red", items: &["Sign-in", "Sessions", "Response headers", "Requests this server makes and trusts", "Spam", "Firewall"] },
     SettingsGroup { slug: "seo", tool: Some("seo"), title: "SEO", icon: "trending", tint: "blue", items: &["Search appearance", "Crawling", "robots.txt", "IndexNow"] },
+    SettingsGroup { slug: "staff", tool: None, title: "Staffs, Roles & Permissions", icon: "person", tint: "teal", items: &["People", "Invitations", "Roles", "Permissions"] },
     SettingsGroup { slug: "danger", tool: None, title: "Danger zone", icon: "delete", tint: "red", items: &["Delete all content", "Delete site"] },
 ];
 
@@ -205,6 +215,85 @@ pub(crate) const SETTINGS_INDEX: &[(&str, &str, &str)] = &[
     ("security", "Firewall", "Open the firewall"),
     ("security", "Firewall", "Block an IP address"),
     ("security", "Firewall", "IP allowlist"),
+    // Integrations & Code injection, Search and Filtering, and Staffs, Roles &
+    // Permissions were Tools until 2026-12-10; these are the words their hub
+    // cards used to answer to, so moving them did not make them unsearchable.
+    ("integrations", "Built-in apps", "Built-in apps"),
+    ("integrations", "Built-in apps", "Zapier"),
+    ("integrations", "Built-in apps", "Slack"),
+    ("integrations", "Built-in apps", "Unsplash"),
+    ("integrations", "Built-in apps", "FirstPromoter"),
+    ("integrations", "Built-in apps", "Pintura"),
+    ("integrations", "Built-in apps", "Transistor"),
+    ("integrations", "Custom integrations", "Custom integrations"),
+    ("integrations", "Custom integrations", "Add a custom integration"),
+    ("integrations", "Custom integrations", "API keys"),
+    ("integrations", "Custom integrations", "Content API key"),
+    ("integrations", "Custom integrations", "Admin API key"),
+    ("integrations", "Custom integrations", "API URL"),
+    ("integrations", "Webhooks", "Webhooks"),
+    ("integrations", "Webhooks", "Webhook secret"),
+    ("integrations", "Webhooks", "X-Ghost-Signature"),
+    ("integrations", "Code injection", "Code injection"),
+    ("integrations", "Code injection", "Site head"),
+    ("integrations", "Code injection", "Site foot"),
+    ("integrations", "Code injection", "Site header"),
+    ("integrations", "Code injection", "Site footer"),
+    ("integrations", "Code injection", "Scripts"),
+    ("integrations", "Code injection", "Styles"),
+    ("integrations", "Code injection", "Tracking code"),
+    ("integrations", "Code injection", "Google Analytics snippet"),
+    ("search", "Engine", "Search engine"),
+    ("search", "Engine", "Vuuut search"),
+    ("search", "Engine", "Sodo search"),
+    ("search", "Engine", "Keyboard shortcut"),
+    ("search", "Engine", "Placeholder"),
+    ("search", "What can be found", "Include pages"),
+    ("search", "What can be found", "Members-only posts"),
+    ("search", "What can be found", "Search the whole post"),
+    ("search", "What can be found", "Full text"),
+    ("search", "What can be found", "Leave out posts tagged"),
+    ("search", "What can be found", "Filters"),
+    ("search", "Ranking", "Ranking"),
+    ("search", "Ranking", "Weights"),
+    ("search", "Ranking", "Synonyms"),
+    ("search", "Ranking", "Results per search"),
+    ("search", "Try it", "Try it"),
+    ("search", "Try it", "Test a search"),
+    ("search", "Insights", "Search insights"),
+    ("search", "Insights", "Most searched"),
+    ("search", "Insights", "Found nothing"),
+    ("staff", "People", "Staff"),
+    ("staff", "People", "Staffs"),
+    ("staff", "People", "Invite people"),
+    ("staff", "People", "Pending invitations"),
+    ("staff", "People", "Active people"),
+    ("staff", "People", "Remove from the team"),
+    ("staff", "People", "Password"),
+    ("staff", "People", "Email 2FA codes"),
+    ("staff", "People", "Social links"),
+    ("staff", "People", "Owner"),
+    ("staff", "Roles", "Roles"),
+    ("staff", "Roles", "User roles"),
+    ("staff", "Roles", "Custom roles"),
+    ("staff", "Roles", "New role"),
+    ("staff", "Roles", "Clone role"),
+    ("staff", "Roles", "Capabilities"),
+    ("staff", "Roles", "Assign role"),
+    ("staff", "Roles", "Administrator"),
+    ("staff", "Roles", "Editor"),
+    ("staff", "Roles", "Author"),
+    ("staff", "Roles", "Contributor"),
+    ("staff", "Permissions", "Permissions"),
+    ("staff", "Permissions", "Personal exceptions"),
+    ("staff", "Permissions", "Overrides"),
+    ("staff", "Permissions", "Effective access"),
+    ("staff", "Permissions", "Compare roles"),
+    ("staff", "Permissions", "Audit log"),
+    ("staff", "Permissions", "Export roles"),
+    ("staff", "Permissions", "Import roles"),
+    ("staff", "Permissions", "User Role Editor"),
+    ("staff", "Permissions", "PublishPress Capabilities"),
     // Danger zone. Like Forms, none of this was indexed until 2026-11-20, so
     // "delete site" found nothing at all.
     // Images. "Compress", "EXIF" and "GPS" are the words people search with;
@@ -424,8 +513,14 @@ pub(crate) fn settings_entries(dev: bool, tool: Option<&str>) -> Vec<SearchEntry
     }
     for (slug, section, field) in &fields {
         if let Some(g) = groups().find(|g| g.slug == *slug) {
+            // Code injection is the second tab of its group, with its own page.
+            let url = if *slug == "integrations" && *section == "Code injection" {
+                "/vuuut/code-injection/".to_string()
+            } else {
+                g.path()
+            };
             push(
-                g.path(),
+                url,
                 field,
                 &format!("{} · {}", g.title, section),
                 &format!("{section} {field}"),
@@ -861,6 +956,37 @@ pub(crate) fn not_found_page_for(role: Role, user: &vuuut_core::models::User, me
 /// the settings index, and an optional Save button
 /// bound to the page's form.
 pub(crate) fn group_head(g: &SettingsGroup, form_id: Option<&str>) -> String {
+    group_head_with(g, form_id, "")
+}
+
+/// [`group_head`] for a group by slug, with extra actions before Save — for
+/// the groups that were tools and still carry their own buttons ("Invite
+/// people", "Try it").
+pub(crate) fn settings_head(slug: &str, form_id: Option<&str>, extra: &str) -> String {
+    let g = SETTINGS_GROUPS.iter().find(|g| g.slug == slug).expect("known settings group");
+    group_head_with(g, form_id, extra)
+}
+
+/// Integrations & Code injection: one settings group over two pages, so
+/// both carry the same two tabs — the bar Staffs, Roles & Permissions uses.
+pub(crate) fn integrations_tabs(active: &str) -> String {
+    let tab = |k: &str, icon: &str, label: &str, href: &str| {
+        let on = k == active;
+        format!(
+            r#"<a class="tt-tab{on}" href="{href}"{current}>{ic}<span>{label}</span></a>"#,
+            on = if on { " on" } else { "" },
+            current = if on { r#" aria-current="page""# } else { "" },
+            ic = svg(icon),
+        )
+    };
+    format!(
+        r#"<nav class="tool-tabs rise" style="--i:1" aria-label="Integrations &amp; Code injection">{}{}</nav>"#,
+        tab("integrations", "integrations", "Integrations", "/vuuut/integrations/"),
+        tab("code-injection", "code", "Code injection", "/vuuut/code-injection/"),
+    )
+}
+
+fn group_head_with(g: &SettingsGroup, form_id: Option<&str>, extra: &str) -> String {
     let save = match form_id {
         Some(id) => format!(
             r#"<button class="btn" type="submit" form="{id}">{check} Save</button>"#,
@@ -880,7 +1006,7 @@ pub(crate) fn group_head(g: &SettingsGroup, form_id: Option<&str>) -> String {
     format!(
         r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="{back_href}" title="{back_title}">{back}</a>
 <div><h1>{title}</h1><p class="sub">{sub}</p></div>
-<div class="actions">{save}</div></header>"#,
+<div class="actions">{extra}{save}</div></header>"#,
         back = svg("chevron"),
         back_title = esc(&back_title),
         title = esc(&title),

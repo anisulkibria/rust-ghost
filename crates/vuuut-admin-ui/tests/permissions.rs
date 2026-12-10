@@ -283,8 +283,9 @@ async fn staffs_and_permissions_are_one_tool_and_presets_cover_the_newer_tools()
     let (_, admin_cookie) = f.staff("Administrator", "ad@example.test").await;
     let (support_id, agent) = f.staff("Contributor", "help@example.test").await;
 
-    let hub = get(&f.state, "/tools/", &owner).await;
-    assert!(hub.body.contains("Staffs, Roles &amp; Permissions"), "the card is renamed");
+    // A settings group since 2026-12-10.
+    let hub = get(&f.state, "/settings/", &owner).await;
+    assert!(hub.body.contains("Staffs, Roles &amp; Permissions"), "the group is listed");
     assert!(!hub.body.contains(r#"class="tool-card" href="/vuuut/permissions/""#), "no second card");
 
     // the Owner moves between people and roles on one tab bar

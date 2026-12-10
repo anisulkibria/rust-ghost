@@ -50,8 +50,6 @@ pub(crate) const TOOLS: &[Tool] = &[
         description: "Take appointments and class bookings online: services, staff hours, time off, payments, reminders and a calendar." },
     Tool { key: "caching", title: "Caching & Performance", href: "/vuuut/caching/", icon: "trending", tint: "green",
         description: "A page cache, browser and CDN headers, compression and faster pages — measured on this server." },
-    Tool { key: "code-injection", title: "Code injection", href: "/vuuut/code-injection/", icon: "code", tint: "slate",
-        description: "Scripts and styles added to the head and foot of every page." },
     Tool { key: "comments", title: "Comments", href: "/vuuut/comments/", icon: "comment", tint: "purple",
         description: "Moderate discussions, switch comments on or off, and choose who can comment and who can read them." },
     Tool { key: "cookies", title: "Cookie Consent & Privacy", href: "/vuuut/cookies/", icon: "cookie", tint: "amber",
@@ -82,8 +80,9 @@ pub(crate) const TOOLS: &[Tool] = &[
         description: "Everything that changed on the site, who changed it and when." },
     Tool { key: "ims", title: "Institute Management System", href: "/vuuut/ims/", icon: "school", tint: "blue",
         description: "Run a school, college or university: admissions, students and guardians, staff, timetable, attendance, exams and report cards, fees, notices, and the institute's website." },
-    Tool { key: "integrations", title: "Integrations", href: "/vuuut/integrations/", icon: "integrations", tint: "pink",
-        description: "Built-in apps, API keys for your own scripts, and webhooks." },
+    // Integrations and Code injection became one Settings group,
+    // "Integrations & Code injection", on 2026-12-10. Both pages keep their
+    // addresses and answer to that group's settings grant.
     Tool { key: "jobs", title: "Job Boards & Recruitment", href: "/vuuut/jobs/", icon: "badge", tint: "blue",
         description: "A job board with companies, categories and salaries; applications with CVs in a hiring pipeline; job alerts and Google for Jobs." },
     // Languages moved back to Settings on 2026-12-10 — its settings page is
@@ -121,8 +120,8 @@ pub(crate) const TOOLS: &[Tool] = &[
     // second tab, at /vuuut/routes/redirects/.
     Tool { key: "routes", title: "Routes & Redirects", href: "/vuuut/routes/", icon: "layout", tint: "green",
         description: "How every address on the site is answered: the URLs posts, tags and authors live at, and the old addresses sent somewhere new." },
-    Tool { key: "search", title: "Search and Filtering", href: "/vuuut/search/", icon: "search", tint: "pink",
-        description: "Choose the site's search engine, what it can find, and how results are ranked." },
+    // Search and Filtering became a Settings group on 2026-12-10; its three
+    // screens keep /vuuut/search/.
     // Security moved back to Settings on 2026-12-10, alongside Languages: the
     // settings page is the Settings hub's Security group, and the posture,
     // sessions and firewall screens keep their addresses, reached from there.
@@ -132,12 +131,10 @@ pub(crate) const TOOLS: &[Tool] = &[
         description: "Hero sliders, card carousels, testimonials, logo tickers, galleries and 3D coverflows — for posts, pages, themes and the page builder." },
     Tool { key: "communities", title: "Social Networking", href: "/vuuut/networks/", icon: "group", tint: "purple",
         description: "A social network for your members: profiles, an activity feed, groups, following, private messages and moderation." },
-    // Staffs and User Roles & Permissions were two tools until 2026-12. The
-    // permission screens keep their own /vuuut/permissions/ address: it is
-    // Owner-only and deliberately outside the grant system (see
+    // Staffs, Roles & Permissions became a Settings group on 2026-12-10. The
+    // people screens keep /vuuut/staffs/; the permission screens keep their
+    // Owner-only /vuuut/permissions/ address, outside the grant system (see
     // `permissions::UNGRANTABLE`).
-    Tool { key: "staff", title: "Staffs, Roles & Permissions", href: "/vuuut/staffs/", icon: "person", tint: "teal",
-        description: "Invite your team and set their roles, then decide exactly what each role — or one person — may reach across every tool and setting." },
     Tool { key: "tables", title: "Tables", href: "/vuuut/tables/", icon: "table", tint: "green",
         description: "Build any table — price lists, comparisons, specs, schedules, rankings — sortable, searchable, responsive, and placed in posts, pages, themes or the page builder." },
     // Owner only, and never grantable — see `crate::permissions::UNGRANTABLE`.
@@ -225,16 +222,6 @@ async fn tool_states(state: &AppState) -> HashMap<&'static str, (bool, String)> 
     let secondary = nav_items_from_setting(state.settings.get("secondary_navigation")).len();
     out.insert("navigations", (primary + secondary > 0, format!("{primary} primary · {secondary} secondary")));
 
-    let head = !state.settings.get_str("codeinjection_head").unwrap_or_default().trim().is_empty();
-    let foot = !state.settings.get_str("codeinjection_foot").unwrap_or_default().trim().is_empty();
-    let ci = match (head, foot) {
-        (true, true) => "Head and foot",
-        (true, false) => "Head only",
-        (false, true) => "Foot only",
-        (false, false) => "Nothing injected",
-    };
-    out.insert("code-injection", (head || foot, ci.to_string()));
-
     let now = vuuut_core::dates::now_db();
     let anns = vuuut_db::repos::announcements::list(&state.db).await.unwrap_or_default();
     let live = anns.iter().filter(|a| a.is_live_at(&now)).count();
@@ -259,16 +246,6 @@ async fn tool_states(state: &AppState) -> HashMap<&'static str, (bool, String)> 
         Err(_) => "routes.yaml cannot be read".into(),
     }));
 
-    let apps = [
-        vuuut_api::slack::SlackConfig::from_settings(&state.settings).is_some(),
-        state.settings.get_bool("unsplash"),
-    ]
-    .iter()
-    .filter(|on| **on)
-    .count();
-    let custom = repos::integrations::list_custom(&state.db).await.unwrap_or_default().len();
-    out.insert("integrations", (apps + custom > 0, format!("{} · {}", plural(custom, "custom integration", "custom integrations"), plural(apps, "app on", "apps on"))));
-
     let kept = vuuut_api::backups::list(state).await;
     let keep = vuuut_api::backups::keep(state);
     let schedule = vuuut_api::backups::Schedule::from_settings(state);
@@ -291,10 +268,6 @@ async fn tool_states(state: &AppState) -> HashMap<&'static str, (bool, String)> 
         .unwrap_or(0);
     let rec_on = state.settings.get_bool("recommendations_enabled");
 
-    let staff = repos::staff::list_staff(&state.db).await.unwrap_or_default();
-    let active = staff.iter().filter(|s| s.status.as_deref() != Some("inactive")).count();
-    out.insert("staff", (true, plural(active, "person", "people")));
-
     let comments = state.settings.get_str("comments_enabled").unwrap_or_else(|| "off".into());
     out.insert("comments", match comments.as_str() {
         "all" => (true, "Open to everyone".to_string()),
@@ -314,23 +287,6 @@ async fn tool_states(state: &AppState) -> HashMap<&'static str, (bool, String)> 
         1 => "1 automation live".to_string(),
         n => format!("{n} automations live"),
     }));
-
-    // How many roles the Owner has moved off the defaults. "Default access"
-    // is the honest reading of an untouched matrix.
-    let changed = vuuut_core::permissions::read(state.settings.get(vuuut_core::permissions::SETTING_KEY).as_ref())
-        .iter()
-        .filter(|(role, grants)| **grants != vuuut_core::permissions::defaults(role))
-        .count();
-    let custom_roles: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM staff_roles").fetch_one(&state.db).await.unwrap_or(0);
-    let access = match (changed, custom_roles) {
-        (0, 0) => "default access".to_string(),
-        (n, 0) => format!("{} changed", plural(n, "role", "roles")),
-        (0, c) => plural(c as usize, "custom role", "custom roles"),
-        (n, c) => format!("{} changed · {}", plural(n, "role", "roles"), plural(c as usize, "custom role", "custom roles")),
-    };
-    if let Some((_, line)) = out.get_mut("staff") {
-        *line = format!("{line} · {access}");
-    }
 
     // Growth & Social Sharing: whether the fediverse is on, and how many
     // publications are recommended.

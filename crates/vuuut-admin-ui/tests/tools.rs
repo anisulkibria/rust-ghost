@@ -177,14 +177,16 @@ async fn the_hub_lists_every_tool_with_its_state() {
     let cookie = f.session().await;
     let page = get(&f.state, "/tools/", &cookie).await;
     assert_eq!(page.status, StatusCode::OK);
-    for href in ["/vuuut/navigations/", "/vuuut/code-injection/", "/vuuut/announcement/",
-                 "/vuuut/routes/", "/vuuut/integrations/", "/vuuut/social/",
-                 "/vuuut/backups/", "/vuuut/staffs/", "/vuuut/history/"] {
+    for href in ["/vuuut/navigations/", "/vuuut/announcement/",
+                 "/vuuut/routes/", "/vuuut/social/",
+                 "/vuuut/backups/", "/vuuut/history/"] {
         assert!(page.body.contains(&format!(r#"class="tool-card" href="{href}""#)), "{href} missing");
     }
-    // Languages, Security and Machine payments were tools until 2026-12-10;
-    // their pages remain but none of them is offered here any more.
-    for gone in ["/vuuut/machine-payments/", "/vuuut/languages/", "/vuuut/security/"] {
+    // Languages, Security, Machine payments, Integrations, Code injection,
+    // Search and Staffs were tools until 2026-12-10; their pages remain but
+    // none of them is offered here any more.
+    for gone in ["/vuuut/machine-payments/", "/vuuut/languages/", "/vuuut/security/",
+                 "/vuuut/integrations/", "/vuuut/code-injection/", "/vuuut/search/", "/vuuut/staffs/"] {
         assert!(!page.body.contains(&format!(r#"class="tool-card" href="{gone}""#)), "{gone} still a tool card");
     }
     assert!(page.body.contains("0 redirects"), "the merged card counts redirects");
@@ -198,15 +200,11 @@ async fn the_moved_pages_open_at_their_new_urls_and_the_old_ones_redirect() {
     for (old, new) in [
         ("/design/", "/vuuut/customizations/"),
         ("/navigation/", "/vuuut/navigations/"),
-        ("/settings/code-injection/", "/vuuut/code-injection/"),
         ("/settings/site/", "/vuuut/announcement/"),
         ("/settings/advanced/", "/vuuut/tools/"),
-        ("/settings/staff/", "/vuuut/staffs/"),
-        ("/settings/integrations/", "/vuuut/integrations/"),
         ("/settings/history/", "/vuuut/history/"),
         ("/settings/migration/", "/vuuut/backups/import/"),
         ("/migrations/", "/vuuut/backups/import/"),
-        ("/settings/integrations/slack/", "/vuuut/integrations/slack/"),
     ] {
         let r = get(&f.state, old, &cookie).await;
         assert!(r.status.is_redirection(), "{old} → {}", r.status);
@@ -214,7 +212,7 @@ async fn the_moved_pages_open_at_their_new_urls_and_the_old_ones_redirect() {
         let page = get(&f.state, new.trim_start_matches("/vuuut"), &cookie).await;
         assert_eq!(page.status, StatusCode::OK, "{new}");
         assert!(
-            page.body.contains(r#"title="Back to tools""#) || page.body.contains(r#"title="Back to integrations""#) || new == "/vuuut/tools/",
+            page.body.contains(r#"title="Back to tools""#) || new == "/vuuut/tools/",
             "{new} goes back up the Tools tree"
         );
         assert!(page.body.contains(r#"class="nav-item active" href="/vuuut/tools/""#), "{new} lights Tools in the rail");
@@ -240,7 +238,57 @@ async fn the_moved_pages_open_at_their_new_urls_and_the_old_ones_redirect() {
     assert!(custom.body.contains("/edit/\">"), "Customizations links to the theme's code");
     assert!(custom.body.contains("Edit theme code"));
     let settings = get(&f.state, "/settings/", &cookie).await;
-    assert!(!settings.body.contains("Code injection") && !settings.body.contains("Announcement"));
+    assert!(!settings.body.contains("Announcement"));
+}
+
+#[tokio::test]
+async fn integrations_code_injection_search_and_staff_are_settings() {
+    // Tools until 2026-12-10. Every page kept its address; the old /settings/
+    // links still lead to them, and now they all sit under Settings.
+    let f = fixture().await;
+    let cookie = f.session().await;
+    let hub = get(&f.state, "/settings/", &cookie).await;
+    for (href, title) in [
+        ("/vuuut/integrations/", "Integrations &amp; Code injection"),
+        ("/vuuut/search/", "Search and Filtering"),
+        ("/vuuut/staffs/", "Staffs, Roles &amp; Permissions"),
+    ] {
+        assert!(hub.body.contains(&format!(r#"href="{href}""#)), "{href} not on the settings hub");
+        assert!(hub.body.contains(title), "{title}");
+    }
+    for (old, new) in [
+        ("/settings/code-injection/", "/vuuut/code-injection/"),
+        ("/settings/staff/", "/vuuut/staffs/"),
+        ("/settings/integrations/", "/vuuut/integrations/"),
+        ("/settings/integrations/slack/", "/vuuut/integrations/slack/"),
+    ] {
+        let r = get(&f.state, old, &cookie).await;
+        assert!(r.status.is_redirection(), "{old} → {}", r.status);
+        assert_eq!(r.location, new);
+    }
+    for (path, back) in [
+        ("/integrations/", "Back to settings"),
+        ("/code-injection/", "Back to settings"),
+        ("/search/", "Back to settings"),
+        ("/search/insights/", "Back to settings"),
+        ("/staffs/", "Back to settings"),
+        ("/integrations/slack/", "Back to integrations"),
+    ] {
+        let page = get(&f.state, path, &cookie).await;
+        assert_eq!(page.status, StatusCode::OK, "{path}");
+        assert!(page.body.contains(&format!(r#"title="{back}""#)), "{path} goes back to {back}");
+        assert!(page.body.contains(r#"class="nav-item active" href="/vuuut/settings/""#), "{path} lights Settings in the rail");
+    }
+    // Integrations and Code injection are one group: two tabs, on both pages.
+    for path in ["/integrations/", "/code-injection/"] {
+        let page = get(&f.state, path, &cookie).await;
+        assert!(page.body.contains("<h1>Integrations &amp; Code injection</h1>"), "{path}");
+        assert!(page.body.contains(r#"href="/vuuut/integrations/""#) && page.body.contains(r#"href="/vuuut/code-injection/""#), "{path} tabs");
+    }
+    // Code injection still saves where it always did.
+    let saved = post(&f.state, "/code-injection/", &cookie, &[("codeinjection_head", "<!-- hi -->"), ("codeinjection_foot", "")]).await;
+    assert!(saved.status.is_redirection(), "{}", saved.status);
+    assert_eq!(f.state.settings.get_str("codeinjection_head").as_deref(), Some("<!-- hi -->"));
 }
 
 #[tokio::test]

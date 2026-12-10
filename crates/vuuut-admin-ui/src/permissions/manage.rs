@@ -38,7 +38,7 @@ fn access_chip(a: Access) -> &'static str {
 // ---------------------------------------------------------------------------
 
 /// Ready-made custom roles: name, base, colour, what it is for, and the
-/// tools it reaches on top of its base. Created with one click, then
+/// tools (or settings groups) it reaches on top of its base. Created with one click, then
 /// adjusted on the Roles screen like any other.
 pub(crate) const PRESETS: &[(&str, &str, &str, &str, &str, &[(&str, Access)])] = &[
     ("shop-manager", "Shop manager", "Editor", "green", "Runs the store, its orders and customer questions; no site settings.",
@@ -142,8 +142,11 @@ pub(crate) async fn role_create(State(state): State<AppState>, headers: HeaderMa
     let preset = form.get("preset").and_then(|k| PRESETS.iter().find(|p| p.0 == k));
     if let Some((_, _, _, _, _, tools)) = preset {
         for (key, access) in tools.iter() {
-            if grants.tools.access(key) < *access {
-                grants.tools.set(key, *access);
+            // A preset may name a settings group too — Search and Filtering
+            // was a tool until 2026-12-10, and the SEO editor still gets it.
+            let rules = if crate::tools::TOOLS.iter().any(|t| t.key == *key) { &mut grants.tools } else { &mut grants.settings };
+            if rules.access(key) < *access {
+                rules.set(key, *access);
             }
         }
     }

@@ -1,4 +1,4 @@
-//! Tools → Search and Filtering: how the public site's search works.
+//! Settings → Search and Filtering: how the public site's search works.
 //!
 //! The rules are [`vuuut_core::site_search`]; the built-in engine, its index
 //! and the overlay visitors use are `vuuut_api::site_search`; Sodo Search's
@@ -176,7 +176,7 @@ pub(crate) async fn search_page(
     page_for_role(
         actor.role,
         "Search and Filtering",
-        "tools",
+        "settings",
         Some(&actor.user),
         &format!(
             r#"{head}{tabs}{banner}
@@ -216,7 +216,7 @@ pub(crate) async fn search_page(
 {log_row}
 </div>
 </form>"#,
-            head = crate::tools::tool_head("search", Some("search-settings"), &format!(
+            head = crate::settings_head("search", Some("search-settings"), &format!(
                 r#"<a class="btn text" href="/" target="_blank" rel="noopener">{open} View site</a>"#,
                 open = svg("open"),
             )),
@@ -390,7 +390,7 @@ pub(crate) async fn try_page(
     page_for_role(
         actor.role,
         "Try search",
-        "tools",
+        "settings",
         Some(&actor.user),
         &format!(
             r#"{head}{tabs}{note}
@@ -398,7 +398,7 @@ pub(crate) async fn try_page(
 <label class="field" style="margin:0;flex:1"><input type="search" name="q" value="{q}" placeholder=" " maxlength="{max}" autofocus autocomplete="off"><span>Search as a reader would</span></label>
 <button class="btn" type="submit">{ic} Search</button></form>
 {result}"#,
-            head = crate::tools::tool_head("search", None, ""),
+            head = crate::settings_head("search", None, ""),
             tabs = tabs("try"),
             q = esc(&query),
             max = rules::MAX_QUERY,
@@ -478,7 +478,7 @@ pub(crate) async fn insights_page(
     page_for_role(
         actor.role,
         "Search insights",
-        "tools",
+        "settings",
         Some(&actor.user),
         &format!(
             r#"{head}{tabs}{banner}{off}
@@ -488,7 +488,7 @@ pub(crate) async fn insights_page(
 <div><div class="section">Found nothing</div>{missing}
 <p class="muted" style="margin:10px 4px 0;font-size:12.5px">Readers asked for these and the site had no answer. Write it, tag it, or add a synonym that leads to what you have.</p></div>
 </div>"#,
-            head = crate::tools::tool_head("search", None, &format!(
+            head = crate::settings_head("search", None, &format!(
                 r#"<form method="post" action="{PATH}insights/clear/"><button class="btn text" type="submit"
  data-confirm="Clear search insights|Every counted search is deleted. It cannot be undone.">{del} Clear</button></form>"#,
                 del = svg("delete"),

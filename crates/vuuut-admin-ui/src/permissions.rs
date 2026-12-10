@@ -98,7 +98,7 @@ pub(crate) const TOOL_CATEGORIES: &[(&str, &str, &[&str])] = &[
     ("education", "Education", &["ims"]),
     ("community", "Community & support", &["comments", "communities", "forums", "support"]),
     ("listings", "Listings", &["directories", "jobs", "properties"]),
-    ("site", "Site & administration", &["navigations", "routes", "search", "code-injection", "caching", "cookies", "integrations", "maintenance", "backups", "staff"]),
+    ("site", "Site & administration", &["navigations", "routes", "caching", "cookies", "maintenance", "backups"]),
 ];
 
 /// Keys that are deliberately not grantable.
@@ -142,14 +142,17 @@ pub(crate) fn entries(family: Family) -> Vec<Entry> {
                         .filter(|(_, group, _)| *group == g.slug)
                         .map(|(path, _, _)| path.to_string()),
                 );
-                // Languages and Security keep the report screens that came
-                // with their days as tools — the coverage report; the posture,
-                // sessions and firewall screens. They answer to the same
-                // settings grant as the group's own page, so a role narrowed
-                // out of Security does not gain the firewall back.
+                // Groups that were tools until 2026-12-10 keep every screen
+                // that came with them — the coverage report; the posture,
+                // sessions and firewall screens; search's try-it and
+                // insights; the built-in apps, custom integrations and code
+                // injection. They answer to the same settings grant as the
+                // group's own page, so a role narrowed out of Security does
+                // not gain the firewall back.
                 let extra: &[&str] = match g.slug {
                     "languages" => &["/languages/"],
                     "security" => &["/security/"],
+                    "integrations" => &["/code-injection/", "/settings/code-injection/", "/settings/advanced/integrations/"],
                     _ => &[],
                 };
                 paths.extend(extra.iter().map(|p| (*p).to_string()));
@@ -841,7 +844,7 @@ pub(crate) fn tabs(active: &str, owner: bool) -> String {
 
 /// The header and tabs every permission screen carries.
 pub(crate) fn nav(active: &str) -> String {
-    format!("{}{}", crate::tools::tool_head("staff", None, ""), tabs(active, true))
+    format!("{}{}", crate::settings_head("staff", None, ""), tabs(active, true))
 }
 
 /// Rebuild one role's grants from the editor form, from the catalogue rather
@@ -1082,7 +1085,11 @@ mod tests {
             assert!(rules::EDITABLE_ROLES.contains(base), "{key}");
             assert!(rules::ROLE_COLORS.contains(color), "{key}");
             for (tool, _) in tools.iter() {
-                assert!(crate::tools::TOOLS.iter().any(|t| t.key == *tool), "{key} names unknown tool {tool}");
+                assert!(
+                    crate::tools::TOOLS.iter().any(|t| t.key == *tool)
+                        || crate::settings::SETTINGS_GROUPS.iter().any(|g| g.slug == *tool),
+                    "{key} names unknown tool or settings group {tool}"
+                );
             }
         }
     }

@@ -173,7 +173,7 @@ fn every_former_module_and_tool_lights_the_one_tools_entry() {
     // Modules was folded into Tools on 2026-11-21. Every page that used to
     // light Modules lights Tools, and there is no Modules rail item at all.
     for active in ["tools", "modules", "analytics", "forms", "media", "memberships", "popups", "cookies",
-                   "comments", "automations", "permissions", "social"] {
+                   "comments", "automations", "social"] {
         let nav = super::rail(active, None, super::Role::Administrator);
         assert!(nav.contains(r#"class="nav-item active" href="/vuuut/tools/""#), "{active} does not light Tools");
         assert!(!nav.contains("/vuuut/modules/"), "the rail still links Modules");
@@ -183,6 +183,10 @@ fn every_former_module_and_tool_lights_the_one_tools_entry() {
             assert!(!nav.contains(&format!(r#"href="/vuuut/{href}/""#)), "{href} has a rail item of its own");
         }
     }
+    // The permission screens are part of Staffs, Roles & Permissions, a
+    // settings group since 2026-12-10.
+    let nav = super::rail("permissions", None, super::Role::Administrator);
+    assert!(nav.contains(r#"class="nav-item active" href="/vuuut/settings/""#), "permissions does not light Settings");
     for role in [super::Role::Contributor, super::Role::Author, super::Role::Editor] {
         assert!(!super::rail("posts", None, role).contains("/vuuut/tools/"));
     }
@@ -820,7 +824,9 @@ fn settings_groups_match_ghosts_navigation() {
         .collect();
     // Languages and Security joined the hub on 2026-12-10, when they stopped
     // being tools and their settings pages became these two groups.
-    assert_eq!(titles, ["Emails", "Features", "General settings", "Languages", "Payments", "Security", "Danger zone"]);
+    // Integrations & Code injection, Search and Filtering, and Staffs, Roles &
+    // Permissions followed the same day.
+    assert_eq!(titles, ["Emails", "Features", "General settings", "Integrations & Code injection", "Languages", "Payments", "Search and Filtering", "Security", "Staffs, Roles & Permissions", "Danger zone"]);
     // and each hub is sorted A–Z in its own right
     let tool_titles: Vec<String> = crate::tools::TOOLS.iter().map(|t| t.title.to_lowercase()).collect();
     let mut sorted_tools = tool_titles.clone();
@@ -840,6 +846,7 @@ fn settings_groups_match_ghosts_navigation() {
             None if matches!(g.slug, "languages" | "security") => {
                 assert_eq!(g.path(), format!("/vuuut/{}/settings/", g.slug))
             }
+            None if g.slug == "staff" => assert_eq!(g.path(), "/vuuut/staffs/"),
             None => assert_eq!(g.path(), format!("/vuuut/{}/", g.slug)),
         }
     }

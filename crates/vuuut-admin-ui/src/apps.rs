@@ -36,7 +36,7 @@ pub(crate) async fn zapier_page(
     page_for_role(
         actor_role,
         "Zapier",
-        "tools",
+        "settings",
         Some(&user),
         &format!(
             r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/integrations/" title="Back to integrations">{back}</a>
@@ -91,7 +91,7 @@ pub(crate) async fn slack_page(
     page_for_role(
         actor_role,
         "Slack",
-        "tools",
+        "settings",
         Some(&user),
         &format!(
             r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/integrations/" title="Back to integrations">{back}</a>
@@ -180,7 +180,7 @@ pub(crate) async fn firstpromoter_page(
     page_for_role(
         actor_role,
         "FirstPromoter",
-        "tools",
+        "settings",
         Some(&user),
         &format!(
             r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/integrations/" title="Back to integrations">{back}</a>
@@ -228,7 +228,7 @@ pub(crate) async fn pintura_page(
     page_for_role(
         actor_role,
         "Pintura",
-        "tools",
+        "settings",
         Some(&user),
         &format!(
             r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/integrations/" title="Back to integrations">{back}</a>
@@ -268,7 +268,7 @@ pub(crate) async fn transistor_page(
     page_for_role(
         actor_role,
         "Transistor.fm",
-        "tools",
+        "settings",
         Some(&user),
         &format!(
             r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/integrations/" title="Back to integrations">{back}</a>
@@ -385,7 +385,7 @@ pub(crate) async fn unsplash_page(
     page_for_role(
         actor_role,
         "Unsplash",
-        "tools",
+        "settings",
         Some(&user),
         &format!(
             r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/integrations/" title="Back to integrations">{back}</a>

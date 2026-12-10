@@ -1101,7 +1101,9 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
         // social screens pass `"tools"` themselves, but the key is mapped as
         // well so a page that still says `"social"` lights the right item
         // rather than nothing.
-        "comments" | "automations" | "permissions" | "social" => "tools",
+        "comments" | "automations" | "social" => "tools",
+        // Staffs, Roles & Permissions became a settings group on 2026-12-10.
+        "permissions" => "settings",
         other => other,
     };
     // Apps' screens mostly pass "tools" (they were Tools until 2026-12-10);

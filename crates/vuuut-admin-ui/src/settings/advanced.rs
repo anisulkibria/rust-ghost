@@ -17,10 +17,10 @@ pub(crate) async fn code_injection_page(State(state): State<AppState>, headers: 
     let s = |k: &str| esc(&state.settings.get_str(k).unwrap_or_default());
     page_for_role(actor_role,
         "Code injection",
-        "tools",
+        "settings",
         Some(&user),
         &format!(
-            r#"{head}{banner}
+            r#"{head}{tabs}{banner}
 <form method="post" action="/vuuut/code-injection/" id="codeinjection-form">
 <div class="section">Site head</div>
 <div class="card rows rise" style="--i:1">
@@ -35,7 +35,8 @@ pub(crate) async fn code_injection_page(State(state): State<AppState>, headers: 
 </form>
 <p class="muted" style="margin:10px 2px 0">Styles, scripts or analytics for the whole site — pasted as-is, so tags and quotes
 stay exactly as written.</p>"#,
-            head = crate::tools::tool_head("code-injection", Some("codeinjection-form"), ""),
+            head = crate::settings_head("integrations", Some("codeinjection-form"), ""),
+            tabs = crate::integrations_tabs("code-injection"),
             banner = flash_banner(&q),
             code = svg("code"),
             cih = s("codeinjection_head"),

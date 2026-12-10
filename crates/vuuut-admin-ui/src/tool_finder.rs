@@ -51,13 +51,11 @@ pub(crate) const CONTENT: &[(&str, &[&str])] = &[
     ("backups", &["Backup now", "Automatic backups", "Restore", "Download backup", "Export content", "Schedule", "Keep backups",
         "Backups", "Migrations", "Migration", "Migrate", "Import", "Export", "WordPress", "Substack", "Medium", "Blogger", "RSS import", "Ghost import",
         "Ghost API", "One-click migration", "Export for WordPress", "Export for Ghost", "WXR", "Members CSV", "Universal import", "Tools data"]),
-    ("code-injection", &["Site header", "Site footer", "Head", "Foot", "Scripts", "Styles", "Tracking code", "Google Analytics snippet"]),
     ("comments", &["All comments", "Reported", "Reply", "Commenting", "Moderation", "Hide comment", "Spam"]),
     ("crm", &["CRM", "Contacts", "Leads", "Companies", "Accounts", "Deals", "Pipeline", "Sales", "Kanban", "Tasks", "Follow-ups", "Notes", "Calls", "Meetings", "Lifecycle stage", "Lead scoring", "Segments", "Audiences", "Journeys", "Marketing automation", "Drip campaigns", "Email sequences", "Nurture", "Workflows", "Tags", "Import contacts", "Export contacts", "Unsubscribe", "HubSpot", "Salesforce", "Pipedrive", "Zoho CRM", "ActiveCampaign", "Mailchimp", "Klaviyo", "FluentCRM", "Automations", "New automation", "Member sequences", "Welcome email", "Trigger", "Sequence", "Entries", "Exit automation", "Delay"]),
     ("cookies", &["Consent banner", "Cookie banner", "GDPR", "CCPA", "Opt-in", "Opt-out", "Consent model", "Compliance check", "Trackers found", "Found on this site", "Cookie declaration", "Add a cookie", "Consent log", "Proof of consent", "Ask everyone again", "Global Privacy Control", "Hold back embedded content", "Privacy policy link", "Delete records after"]),
     ("forms", &["Fields", "Responses", "Answers", "Notifications", "Email me about new responses", "Spam protection", "Hidden decoy field", "Minimum fill time", "Rate limits", "Privacy & retention", "Keep responses for", "Export CSV", "Contact form"]),
     ("history", &["Activity", "Changes", "Who changed it", "Audit log", "Staff actions"]),
-    ("integrations", &["Built-in apps", "Custom integrations", "API keys", "Content API", "Admin API", "API URL", "Webhooks", "Unsplash", "Zapier", "Slack"]),
     ("maintenance", &["Maintenance mode", "Coming soon", "Under construction", "Launch page", "Countdown", "Site closed", "503", "Retry-After", "Preview link", "Open addresses", "IP allow list", "Premade designs", "Page builder", "Reopen automatically"]),
     ("media", &["Library", "Images", "Videos", "Files", "Upload", "Used by", "Where it lives", "Alt text", "Unused media", "Optimise images"]),
     ("memberships", &["Members", "Tiers", "Offers", "Growth", "Latest arrivals", "Where they came from", "What is in the way", "Monthly revenue", "Stripe", "Signup portal", "Paid members", "Free members"]),
@@ -65,14 +63,12 @@ pub(crate) const CONTENT: &[(&str, &[&str])] = &[
     ("newsletters", &["Latest editions", "Delivery & measurement", "Open tracking", "Click tracking", "Newsletter sending", "Sending allowance", "Mailgun", "Retry failed edition", "Open rate", "Subscribers"]),
     ("popups", &["New popup", "Modal", "Slide-in", "Bar", "Who sees it", "What makes it appear", "Exit intent", "Scroll", "Frequency", "Leads", "Leads captured", "Collect email addresses", "Hide popups on phones", "Space between popups", "Consent note", "Lead generation"]),
     ("routes", &["Redirects", "Rules", "Test an address", "301 Permanent", "302 Temporary", "redirects.yaml", "redirects.json", "Upload", "Download", "Old address", "New address", "Collections", "Custom routes", "Taxonomies", "Tag archive", "Author archive", "Posts per page", "Template", "routes.yaml", "Permalink", "Test an address"]),
-    ("search", &["Engine", "Vuuut search", "Sodo search", "What can be found", "Include pages", "Members-only posts", "Search the whole post", "Full text", "Leave out posts tagged", "Ranking", "Weights", "Synonyms", "Results per search", "Placeholder", "Keyboard shortcut", "Try it", "Insights", "Most searched", "Found nothing", "Filters"]),
     ("tables", &["Table", "Tables", "TablePress", "Data table", "Pricing table", "Comparison table", "Spreadsheet", "Import CSV", "Excel", "Google Sheets", "Sort", "Search", "Pagination", "Responsive table", "Stack rows", "Merge cells", "Sticky header", "{{table}}"]),
     ("sliders", &["Slider", "Carousel", "Hero slider", "Slideshow", "Banner", "Testimonials", "Logo ticker", "Marquee", "Gallery", "Thumbnails", "Coverflow", "Card stack", "Ken Burns", "Fade", "Autoplay", "Arrows", "Dots", "Slides", "Latest posts slider", "{{slider}}"]),
     ("seo", &["Search appearance", "Crawling", "robots.txt", "Sitemap", "IndexNow", "Structured data", "Meta description", "Social image", "Canonical", "Referrer policy", "What to fix first", "Site setup", "Average score", "noindex"]),
     ("social", &["Growth", "Recommendations", "Recommend publications", "Signup forms", "Embed signup form", "Vuuut Explore", "Social sharing", "Social web", "Notes", "Feed", "Followers", "Following", "Fediverse", "ActivityPub", "Publish note", "Suggested for you", "Blocked",
         "Social media", "X", "Twitter", "Bluesky", "Mastodon", "Threads", "LinkedIn", "Facebook", "Telegram", "Discord",
         "Connect an account", "Auto-share", "Share a post", "Schedule a share", "Share history", "Share buttons", "Hashtags", "UTM", "Campaign tags"]),
-    ("staff", &["Staffs", "Permissions", "Roles", "User roles", "Custom roles", "New role", "Clone role", "Capabilities", "Administrator", "Editor", "Author", "Contributor", "Access", "View", "Edit", "Posts", "Pages", "Tags", "Users", "Assign role", "Personal exceptions", "Overrides", "Effective access", "Compare roles", "Activity", "Audit log", "Backup", "Export roles", "Import roles", "User Role Editor", "Members", "PublishPress Capabilities", "Invite people", "Pending invitations", "Roles", "Active people", "Password", "Email 2FA codes", "Remove from the team", "Social links", "Owner"]),
 ];
 
 /// The phrases for one tool.
@@ -112,12 +108,6 @@ pub(crate) async fn things_inside(state: &AppState) -> HashMap<&'static str, Vec
     }
     for a in vuuut_db::repos::automations::browse(&state.db, &["active", "inactive", "draft"]).await.unwrap_or_default() {
         put("crm", "Member sequence", &a.name);
-    }
-    for i in vuuut_db::repos::integrations::list_custom(&state.db).await.unwrap_or_default() {
-        put("integrations", "Integration", &i.name);
-    }
-    for u in vuuut_db::repos::users::list(&state.db, false).await.unwrap_or_default() {
-        put("staff", "Staff", u.name.as_deref().unwrap_or(""));
     }
     for a in vuuut_db::repos::social_media::accounts(&state.db).await.unwrap_or_default() {
         let network = vuuut_core::social_media::Network::from_key(&a.network).map(|n| n.label()).unwrap_or("Account");

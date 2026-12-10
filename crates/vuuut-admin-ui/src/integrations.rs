@@ -1,4 +1,6 @@
-//! Settings -> Integrations: the content API keys, custom integrations and their webhooks.
+//! Settings → Integrations & Code injection: the content API keys, custom
+//! integrations and their webhooks. Code injection is the group's second tab
+//! (`settings/advanced.rs`).
 
 use super::*;
 
@@ -122,12 +124,10 @@ pub(crate) async fn integrations_page(
     page_for_role(
         actor_role,
         "Integrations",
-        "tools",
+        "settings",
         Some(&user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/tools/" title="Back to tools">{back}</a>
-<div><h1>Integrations</h1><p class="sub">Built-in apps, API keys &amp; your own scripts</p></div>
-<div class="actions"><a class="btn text" href="https://ghost.org/integrations/" target="_blank" rel="noopener">Browse integrations</a></div></header>
+            r#"{head}{tabs}
 {banner}
 <div class="section">Built-in apps</div>
 <div class="card rows rise" style="--i:1">{apps}</div>
@@ -141,7 +141,8 @@ pub(crate) async fn integrations_page(
 <button class="btn" type="submit">{add} Add integration</button></div></form></div>
 <div class="section">Content API</div>
 <div class="card rows rise" style="--i:4">{internal}</div>"#,
-            back = svg("chevron"),
+            head = crate::settings_head("integrations", None, r#"<a class="btn text" href="https://ghost.org/integrations/" target="_blank" rel="noopener">Browse integrations</a>"#),
+            tabs = crate::integrations_tabs("integrations"),
             banner = flash_banner(&q),
             apps = apps,
             custom_rows = custom_rows,
@@ -261,7 +262,7 @@ pub(crate) async fn custom_integration_page(
     page_for_role(
         actor_role,
         &i.name,
-        "tools",
+        "settings",
         Some(&user),
         &format!(
             r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/integrations/" title="Back to integrations">{back}</a>
