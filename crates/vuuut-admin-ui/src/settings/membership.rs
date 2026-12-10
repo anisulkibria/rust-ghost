@@ -36,7 +36,7 @@ pub(crate) fn tier_flash(id: &str, kind: &str, message: &str) -> Response {
     let encoded: String = form_urlencoded::Serializer::new(String::new())
         .append_pair(kind, message)
         .finish();
-    Redirect::to(&format!("/ghost/memberships/settings/tiers/{id}/?{encoded}")).into_response()
+    Redirect::to(&format!("/vuuut/memberships/settings/tiers/{id}/?{encoded}")).into_response()
 }
 
 /// Parse a price typed as "5", "5.00" or "£5" into cents. Returns `None` for
@@ -115,7 +115,7 @@ pub(crate) async fn tier_create(State(state): State<AppState>, headers: HeaderMa
     .bind(&id).bind(&slug).bind(&currency).bind(&now).bind(&now)
     .execute(&state.db).await;
     match res {
-        Ok(_) => Redirect::to(&format!("/ghost/memberships/settings/tiers/{id}/")).into_response(),
+        Ok(_) => Redirect::to(&format!("/vuuut/memberships/settings/tiers/{id}/")).into_response(),
         Err(e) => membership_flash("error", &format!("Could not create the tier: {e}")),
     }
 }
@@ -199,11 +199,11 @@ pub(crate) async fn tier_edit_page(
         "tools",
         Some(&user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/memberships/settings/" title="Back to membership">{back}</a>
+            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/memberships/settings/" title="Back to membership">{back}</a>
 <div><h1>{name}</h1><p class="sub">{sub}</p></div>
 <div class="actions"><button class="btn" type="submit" form="tier-form">{check} Save</button></div></header>
 {banner}
-<form method="post" action="/ghost/memberships/settings/tiers/{id}/" id="tier-form">
+<form method="post" action="/vuuut/memberships/settings/tiers/{id}/" id="tier-form">
 <div class="section">Details</div>
 <div class="card rows rise" style="--i:1">
 <div class="row" style="align-items:flex-start"><span class="ic tint-teal">{ghost_ic}</span>
@@ -344,7 +344,7 @@ pub(crate) fn membership_flash(kind: &str, message: &str) -> Response {
     let encoded: String = form_urlencoded::Serializer::new(String::new())
         .append_pair(kind, message)
         .finish();
-    Redirect::to(&format!("/ghost/memberships/settings/?{encoded}")).into_response()
+    Redirect::to(&format!("/vuuut/memberships/settings/?{encoded}")).into_response()
 }
 
 /// One row of the Portal links reference: a name, and the same destination in
@@ -458,7 +458,7 @@ pub(crate) fn portal_links_card(
 {tiers}
 <h3>Account</h3>
 {account}
-<p class="muted" style="margin:18px 0 0">An offer has a link of its own, <code>{base}/&lt;offer code&gt;</code>, which sends the visitor to <code>#/portal/offers/&lt;id&gt;</code> — find it on the offer in <a href="/ghost/growth/">Settings → Growth</a>.{gift_note}</p>
+<p class="muted" style="margin:18px 0 0">An offer has a link of its own, <code>{base}/&lt;offer code&gt;</code>, which sends the visitor to <code>#/portal/offers/&lt;id&gt;</code> — find it on the offer in <a href="/vuuut/memberships/offers/">Memberships → Offers</a>.{gift_note}</p>
 </div>"#,
         seg = segmented(
             "portal_link_mode",
@@ -507,7 +507,7 @@ pub(crate) async fn membership_page(State(state): State<AppState>, headers: Head
                 format!("{} / month · {} / year", tier_price(monthly), tier_price(yearly))
             };
             tier_rows.push_str(&format!(
-                r#"<a class="row" href="/ghost/memberships/settings/tiers/{id}/"><span class="ic tint-teal">{ghost}</span>
+                r#"<a class="row" href="/vuuut/memberships/settings/tiers/{id}/"><span class="ic tint-teal">{ghost}</span>
 <div class="body"><span class="title">{name}</span><span class="detail">{price}</span></div>
 <div class="trailing">{inactive}<span class="chip tonal">{typ}</span>{chev}</div></a>"#,
                 id = esc(&id),
@@ -663,13 +663,13 @@ Changing it — including regenerating — signs out everyone who had the old on
                     .unwrap_or(0);
             let trailing = if written == 0 {
                 format!(
-                    r#"<span class="chip draft">not written</span><a class="btn tonal small" href="/ghost/automations/{id}/">Write it</a>"#,
+                    r#"<span class="chip draft">not written</span><a class="btn tonal small" href="/vuuut/crm/automations/{id}/">Write it</a>"#,
                     id = esc(id),
                 )
             } else {
                 format!(
                     r#"<span class="chip {chip}">{state_label}</span>
-<form method="post" action="/ghost/automations/{id}/status/">
+<form method="post" action="/vuuut/crm/automations/{id}/status/">
 <input type="hidden" name="status" value="{next}">
 <button class="btn tonal small" type="submit">{button}</button></form>"#,
                     id = esc(id),
@@ -681,7 +681,7 @@ Changing it — including regenerating — signs out everyone who had the old on
             };
             rows.push_str(&format!(
                 r#"<div class="row"><span class="ic tint-teal">{ic}</span>
-<div class="body"><a class="title" href="/ghost/automations/{id}/">{title}</a><span class="detail">{detail}</span></div>
+<div class="body"><a class="title" href="/vuuut/crm/automations/{id}/">{title}</a><span class="detail">{detail}</span></div>
 <div class="trailing">{trailing}</div></div>"#,
                 ic = svg("mail"),
                 id = esc(id),
@@ -700,7 +700,7 @@ Changing it — including regenerating — signs out everyone who had the old on
         format!(
             r#"<div class="card rows rise" style="--i:4">{rows}</div>
 <p class="muted" style="margin:10px 0 0 16px">Open one to write it. Signup and signin magic links are separate — they always send, using the
-transport in <a href="/ghost/settings/emails/">Settings → Emails</a>.</p>"#
+transport in <a href="/vuuut/emails/">Settings → Emails</a>.</p>"#
         )
     };
 
@@ -723,7 +723,7 @@ transport in <a href="/ghost/settings/emails/">Settings → Emails</a>.</p>"#
         field_rows.push_str(&format!(
             r#"<div class="row" style="align-items:flex-start"><span class="ic tint-purple">{ic}</span>
 <div class="body" style="width:100%">
-<form method="post" action="/ghost/memberships/settings/fields/{id}/" class="inline-form" style="align-items:flex-end">
+<form method="post" action="/vuuut/memberships/settings/fields/{id}/" class="inline-form" style="align-items:flex-end">
 <label class="field" style="flex:1;min-width:180px;margin:0"><input name="name" value="{name}" placeholder=" " maxlength="191" required><span>Name</span></label>
 <label class="field fixed" style="min-width:190px;margin:0"><select name="member_access">{access_opts}</select><span>Member access</span>{car}</label>
 <label class="field fixed" style="min-width:150px;margin:0"><select name="status">{status_opts}</select><span>Status</span>{car}</label>
@@ -732,11 +732,11 @@ transport in <a href="/ghost/settings/emails/">Settings → Emails</a>.</p>"#
 <p class="muted" style="margin:8px 0 0"><code>{identity}</code> · {type_label} · {held} member{plural} with a value</p>
 </div>
 <div class="trailing" style="align-items:flex-start">
-<form method="post" action="/ghost/memberships/settings/fields/{id}/move/"><input type="hidden" name="dir" value="up">
+<form method="post" action="/vuuut/memberships/settings/fields/{id}/move/"><input type="hidden" name="dir" value="up">
 <button class="icon-btn" style="transform:rotate(-90deg)" title="Move up" aria-label="Move up"{up_dis}>{up}</button></form>
-<form method="post" action="/ghost/memberships/settings/fields/{id}/move/"><input type="hidden" name="dir" value="down">
+<form method="post" action="/vuuut/memberships/settings/fields/{id}/move/"><input type="hidden" name="dir" value="down">
 <button class="icon-btn" style="transform:rotate(90deg)" title="Move down" aria-label="Move down"{down_dis}>{down}</button></form>
-<form method="post" action="/ghost/memberships/settings/fields/{id}/delete/" data-confirm="Delete custom field|&#8220;{name}&#8221; and the values {held} member{plural} hold for it will be deleted.">
+<form method="post" action="/vuuut/memberships/settings/fields/{id}/delete/" data-confirm="Delete custom field|&#8220;{name}&#8221; and the values {held} member{plural} hold for it will be deleted.">
 <button class="icon-btn danger" title="Delete" aria-label="Delete">{del}</button></form>
 </div></div>"#,
             ic = svg("notes"),
@@ -770,7 +770,7 @@ transport in <a href="/ghost/settings/emails/">Settings → Emails</a>.</p>"#
         r#"<div class="section">Custom fields</div>
 <div class="card rows rise" style="--i:7">{field_rows}</div>
 <div class="card padded rise" style="--i:7">
-<form method="post" action="/ghost/memberships/settings/fields/new/" class="inline-form">
+<form method="post" action="/vuuut/memberships/settings/fields/new/" class="inline-form">
 <label class="field" style="flex:1;min-width:200px;margin:0"><input name="name" placeholder=" " maxlength="191" required><span>Field name</span></label>
 <label class="field fixed" style="min-width:170px;margin:0"><select name="type">{type_opts}</select><span>Type</span>{car}</label>
 <label class="field fixed" style="min-width:190px;margin:0"><select name="member_access">{new_access_opts}</select><span>Member access</span>{car}</label>
@@ -837,7 +837,7 @@ addresses like <code>hello@spam.xyz</code>. Members who already signed up are no
 
     let tips_card = if stripe_on {
         format!(r#"<div class="section">Tips &amp; donations</div>
-<div class="card rows"><a class="row" href="/ghost/settings/payments/#tips"><span class="ic tint-green">{}</span><span class="body"><span class="title">Tip settings</span><span class="detail">Set the currency and suggested amount in Payments</span></span>{}</a></div>"#, svg("card"), svg("chevron"))
+<div class="card rows"><a class="row" href="/vuuut/payments/#tips"><span class="ic tint-green">{}</span><span class="body"><span class="title">Tip settings</span><span class="detail">Set the currency and suggested amount in Payments</span></span>{}</a></div>"#, svg("card"), svg("chevron"))
     } else {
         String::new()
     };
@@ -849,9 +849,9 @@ addresses like <code>hello@spam.xyz</code>. Members who already signed up are no
         Some(&user),
         &format!(
             r#"{head}{banner}
-<form method="post" action="/ghost/memberships/settings/" id="membership-form"></form>
+<form method="post" action="/vuuut/memberships/settings/" id="membership-form"></form>
 <div class="section">Checkout</div>
-<div class="card rows rise" style="--i:0"><a class="row" href="/ghost/memberships/settings/checkout/"><span class="ic tint-pink">{palette}</span>
+<div class="card rows rise" style="--i:0"><a class="row" href="/vuuut/memberships/settings/checkout/"><span class="ic tint-pink">{palette}</span>
 <div class="body"><span class="title">Checkout design</span><span class="detail">Colours, typography and button corners for paid signups</span></div>
 <div class="trailing">{chev}</div></a></div>
 <div class="section">Access</div>
@@ -869,13 +869,13 @@ engines and asks every visitor for one shared access code.</p>
 <p class="muted" style="margin:6px 0 0">Access used by new posts when none is set in the editor.</p>{visibility_tiers}</div></div>
 <div class="row"><span class="ic tint-teal">{comment_ic}</span>
 <div class="body"><label class="field fixed" style="margin:0;max-width:320px"><select name="comments_enabled" form="membership-form">{comment_opts}</select><span>Commenting</span>{car}</label>
-<p class="muted" style="margin:6px 0 0">Who can comment on posts. Readers always need an account to comment. Existing comments stay visible when you turn commenting off — <a href="/ghost/comments/">moderate them here</a>.</p></div></div>
+<p class="muted" style="margin:6px 0 0">Who can comment on posts. Readers always need an account to comment. Existing comments stay visible when you turn commenting off. Tiers, who can read and review live in <a href="/vuuut/comments/settings/">Comments → Settings</a>.</p></div></div>
 </div>
 {spam_card}
-<div id="stripe" class="card rows"><a class="row" href="/ghost/settings/payments/#stripe"><span class="ic tint-purple">{payment_icon}</span><span class="body"><span class="title">Stripe connection</span><span class="detail">Manage Stripe in Payments</span></span>{payment_chevron}</a></div>
+<div id="stripe" class="card rows"><a class="row" href="/vuuut/payments/#stripe"><span class="ic tint-purple">{payment_icon}</span><span class="body"><span class="title">Stripe connection</span><span class="detail">Manage Stripe in Payments</span></span>{payment_chevron}</a></div>
 <div class="section">Tiers</div>
 <div class="card rows rise" style="--i:2">{tier_rows}</div>
-<div style="padding:2px 4px 8px"><form method="post" action="/ghost/memberships/settings/tiers/new/">
+<div style="padding:2px 4px 8px"><form method="post" action="/vuuut/memberships/settings/tiers/new/">
 <button class="btn tonal small" type="submit">{add} Add tier</button></form></div>
 <p class="muted" style="margin:4px 0 0 16px">Open a tier to change its name, price, benefits and visibility. Paid tiers use the Stripe account connected in Payments.</p>
 <div class="section">Signup portal</div>
@@ -899,7 +899,7 @@ engines and asks every visitor for one shared access code.</p>
 </div></div>
 <div class="row" style="align-items:center"><span class="ic tint-teal">{mail_ic}</span>
 <div class="body"><label class="field" style="margin:0;max-width:360px"><input name="members_support_address" form="membership-form" type="email" value="{support_address}" placeholder=" "><span>Support email address</span></label>
-<p class="muted" style="margin:6px 0 0">Shown on the member's account page and used as the reply-to on member emails. Blank uses the sender address from <a href="/ghost/settings/emails/">Settings → Emails</a>.</p></div></div>
+<p class="muted" style="margin:6px 0 0">Shown on the member's account page and used as the reply-to on member emails. Blank uses the sender address from <a href="/vuuut/emails/">Settings → Emails</a>.</p></div></div>
 {gift_signup}
 {gift_account}
 </div>
@@ -911,7 +911,7 @@ engines and asks every visitor for one shared access code.</p>
 <div class="section">Newsletters</div>
 <div class="card rows rise" style="--i:5">{newsletter_rows}</div>
 {newsletter_edit}
-<p class="muted" style="margin:4px 0 0 16px">The design of each newsletter — colours, typography, header and footer — is set in <a href="/ghost/newsletters/settings/">Settings → Newsletters</a>.</p>
+<p class="muted" style="margin:4px 0 0 16px">The design of each newsletter — colours, typography, header and footer — is set in <a href="/vuuut/newsletters/settings/">Settings → Newsletters</a>.</p>
 {portal_links}
 "#,
             head = group_head(group, Some("membership-form")),

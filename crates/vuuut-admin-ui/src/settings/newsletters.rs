@@ -10,7 +10,7 @@ pub(crate) fn newsletter_flash(id: &str, kind: &str, message: &str) -> Response 
     let encoded: String = form_urlencoded::Serializer::new(String::new())
         .append_pair(kind, message)
         .finish();
-    Redirect::to(&format!("/ghost/newsletters/settings/{id}/?{encoded}")).into_response()
+    Redirect::to(&format!("/vuuut/newsletters/settings/{id}/?{encoded}")).into_response()
 }
 
 /// A colour setting, as a mode `<select>` plus a swatch for a custom value.
@@ -142,10 +142,10 @@ pub(crate) async fn newsletter_edit_page(
     };
 
     let body = format!(
-        r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/newsletters/settings/" title="Back to newsletters">{back}</a>
+        r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/newsletters/settings/" title="Back to newsletters">{back}</a>
 <div><h1>{name}</h1><p class="sub">{subscribers} subscriber{plural} · {status}</p></div></header>
 {banner}
-<form method="post" action="/ghost/newsletters/settings/{id}/">
+<form method="post" action="/vuuut/newsletters/settings/{id}/">
 <div class="settings">
 
 <div class="section">Details</div>
@@ -161,7 +161,7 @@ pub(crate) async fn newsletter_edit_page(
 <div class="card rows rise" style="--i:2">
 <div class="row" style="align-items:flex-start"><span class="ic tint-teal">{send_ic}</span>
 <div class="body" style="width:100%"><div class="grid2">{sender_name}{sender_email}</div>
-<p class="muted" style="margin:8px 0 0">Leave the name empty to send as the site title, and the address empty to use the one from <a href="/ghost/settings/emails/">Settings → Emails</a>.</p></div></div>
+<p class="muted" style="margin:8px 0 0">Leave the name empty to send as the site title, and the address empty to use the one from <a href="/vuuut/emails/">Settings → Emails</a>.</p></div></div>
 {reply_to}
 </div>
 
@@ -223,7 +223,7 @@ pub(crate) async fn newsletter_edit_page(
 <div class="section">Preview</div>
 <div class="card padded rise" style="--i:8">
 <p class="muted" style="margin:0 0 12px">Rendered with the saved settings, using your most recent post. Save to see a change here.</p>
-<iframe src="/ghost/newsletters/settings/{id}/preview/" title="Newsletter preview" style="width:100%;height:760px;border:1px solid var(--outline-variant);border-radius:16px;background:#fff"></iframe>
+<iframe src="/vuuut/newsletters/settings/{id}/preview/" title="Newsletter preview" style="width:100%;height:760px;border:1px solid var(--outline-variant);border-radius:16px;background:#fff"></iframe>
 </div>"#,
         back = svg("chevron"),
         name = esc(&n.name),
@@ -586,7 +586,7 @@ pub(crate) async fn newsletter_create(
     }
     let name = form.get("name").cloned().unwrap_or_default();
     match repos::newsletters::create(&state.db, &name).await {
-        Ok(n) => Redirect::to(&format!("/ghost/newsletters/settings/{}/", n.id)).into_response(),
+        Ok(n) => Redirect::to(&format!("/vuuut/newsletters/settings/{}/", n.id)).into_response(),
         Err(e) => settings_flash("newsletters", "error", &e.message()),
     }
 }
@@ -740,7 +740,7 @@ pub(crate) async fn newsletters_settings_page(State(state): State<AppState>, hea
             for nl in &list {
                 let count = counts.get(&nl.id).copied().unwrap_or(0);
                 newsletter_rows.push_str(&format!(
-                    r#"<a class="row" href="/ghost/newsletters/settings/{id}/"><span class="ic tint-purple">{mail}</span>
+                    r#"<a class="row" href="/vuuut/newsletters/settings/{id}/"><span class="ic tint-purple">{mail}</span>
 <div class="body"><span class="title">{name}</span><span class="detail">{count} subscriber{plural}{desc}</span></div>
 <div class="trailing"><span class="chip {chip}">{status}</span>{chev}</div></a>"#,
                     id = esc(&nl.id),
@@ -797,7 +797,7 @@ pub(crate) async fn newsletters_settings_page(State(state): State<AppState>, hea
         ck = if sending_on && !signup_closed { " checked" } else { "" },
         dis = if signup_closed { " disabled" } else { "" },
         note = if signup_closed {
-            r#"<p class="muted" style="margin:10px 2px 0">Your <a href="/ghost/memberships/settings/">subscription access</a> is set to
+            r#"<p class="muted" style="margin:10px 2px 0">Your <a href="/vuuut/memberships/settings/">subscription access</a> is set to
 &ldquo;Nobody can sign up&rdquo;, so there is no audience to email. Allow signups to turn newsletter sending back on.</p>"#
         } else {
             ""
@@ -868,18 +868,18 @@ pub(crate) async fn newsletters_settings_page(State(state): State<AppState>, hea
 {recipients_card}
 <div class="section">Newsletters</div>
 <div class="card rows rise" style="--i:2">{newsletter_rows}</div>
-<div class="card padded rise" style="--i:3"><form method="post" action="/ghost/newsletters/settings/new/" class="inline-form">
+<div class="card padded rise" style="--i:3"><form method="post" action="/vuuut/newsletters/settings/new/" class="inline-form">
 <div style="flex:1;min-width:220px">{new_name}</div>
 <button class="btn tonal" type="submit">{add} Add newsletter</button>
 </form>
 <p class="muted" style="margin:10px 0 0">A new newsletter starts from Ghost's defaults. Open it to set the design — colours, typography, header and footer.</p></div>
-<form method="post" action="/ghost/newsletters/settings/" id="newsletters-form">
+<form method="post" action="/vuuut/newsletters/settings/" id="newsletters-form">
 {managed_notice}
 <fieldset {managed_disabled} style="border:0;padding:0;margin:0;min-width:0">
 <div class="section">Newsletter provider</div>
 <div class="card padded"><label class="field fixed"><select name="newsletter_transport">{provider_opts}</select><span>Provider</span>{car}</label>
 <label class="field" style="margin:0"><input name="bulk_email_from_address" value="{bulk_from}" placeholder=" "><span>From address · defaults to the transactional one</span></label>
-<p class="muted">Credentials for both Mailgun and Amazon SES live in <a href="/ghost/settings/emails/">Settings → Emails</a>; this only picks which one newsletters go out through. Automatic uses Mailgun when configured, then Amazon SES, then the transactional relay.</p></div>
+<p class="muted">Credentials for both Mailgun and Amazon SES live in <a href="/vuuut/emails/">Settings → Emails</a>; this only picks which one newsletters go out through. Automatic uses Mailgun when configured, then Amazon SES, then the transactional relay.</p></div>
 </fieldset></form>
 <div class="banner info rise" style="--i:4">{bulb}Newsletters are sent from the editor: choose <b>Publish and email</b> when publishing a post. Without Mailgun, a configured SMTP relay is used instead, one message per subscriber.</div>"#,
             head = group_head(group, Some("newsletters-form")),

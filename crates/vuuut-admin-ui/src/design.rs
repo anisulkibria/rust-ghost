@@ -81,7 +81,7 @@ pub(crate) fn design_flash(kind: &str, message: &str) -> Response {
     let encoded: String = form_urlencoded::Serializer::new(String::new())
         .append_pair(kind, message)
         .finish();
-    Redirect::to(&format!("/ghost/customizations/?{encoded}")).into_response()
+    Redirect::to(&format!("/vuuut/customizations/?{encoded}")).into_response()
 }
 
 pub(crate) fn design_field_row(f: &CustomField, value: &serde_json::Value) -> String {
@@ -177,7 +177,7 @@ pub(crate) fn brand_image_field(key: &str, label: &str, value: &str) -> String {
 <button class="btn text small" type="button" data-image-remove hidden>Remove</button></div>
 <p class="muted" role="status" aria-live="polite" style="margin:8px 0 0"></p>
 </div></div>"#,
-        upload_url = esc(&vuuut_core::url::base("/ghost/api/admin/images/upload/")),
+        upload_url = esc(&vuuut_core::url::base("/vuuut/api/admin/images/upload/")),
         image = svg("image"),
         upload = svg("upload"),
         key = esc(key),
@@ -264,17 +264,17 @@ pub(crate) async fn design_page(State(state): State<AppState>, headers: HeaderMa
         "tools",
         Some(&user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/tools/" title="Back to tools">{back}</a>
+            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/tools/" title="Back to tools">{back}</a>
 <div><h1>Customizations</h1><p class="sub">The {name} theme's own settings</p></div>
 <div class="actions"><button class="btn text danger" type="submit" form="reset-form">Reset to defaults</button>
-<a class="btn tonal" href="/ghost/themes/{name_url}/edit/">{code_ic} Edit theme code</a>
+<a class="btn tonal" href="/vuuut/themes/{name_url}/edit/">{code_ic} Edit theme code</a>
 <button class="btn" type="submit" form="design-form">{check} Save</button></div></header>
 {banner}
-<form method="post" action="/ghost/customizations/" id="design-form" data-unsplash="{unsplash_headers}">
+<form method="post" action="/vuuut/customizations/" id="design-form" data-unsplash="{unsplash_headers}">
 <div class="card padded rise" style="--i:2"><div style="display:flex;gap:14px;align-items:center">
 <span class="ic tint-pink">{palette}</span>
 <p class="muted" style="margin:0">Accent colour, logo, icon, cover and fonts are the site's own rather than this
-theme's, so they live in <a href="/ghost/settings/general/">Settings &rarr; General</a> beside its name and
+theme's, so they live in <a href="/vuuut/general/">Settings &rarr; General</a> beside its name and
 description. What is below belongs to <b>{name}</b> and changes when the theme does.</p></div></div>
 {custom_html}
 </form>
@@ -283,7 +283,7 @@ description. What is below belongs to <b>{name}</b> and changes when the theme d
 <p role="status" hidden></p>
 <iframe title="Theme preview" sandbox="allow-scripts" style="width:100%;height:70vh;border:0;border-radius:16px;margin-top:16px"></iframe>
 </details>
-<form method="post" action="/ghost/customizations/reset/" id="reset-form" data-confirm="Reset theme settings|Custom settings for {name} go back to the theme's defaults."></form>
+<form method="post" action="/vuuut/customizations/reset/" id="reset-form" data-confirm="Reset theme settings|Custom settings for {name} go back to the theme's defaults."></form>
 <script src="{assets}/unsplash-picker.js" defer></script>"#,
             name = esc(&theme.name),
             name_url = esc(&theme.name),

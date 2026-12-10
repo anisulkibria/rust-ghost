@@ -7,7 +7,7 @@
  *   });
  *
  * One dialog for every screen that takes a picture (sliders, the page
- * builder). It reads /ghost/media/pick/ — the same walk of the content
+ * builder). It reads /vuuut/media/pick/ — the same walk of the content
  * folders as Tools → Media — so anything uploaded anywhere is here, and an
  * upload made from inside the picker lands in the library like any other.
  * Names and sizes from the server are set as text, never parsed as markup.
@@ -118,7 +118,7 @@
       var data = new FormData();
       data.append('file', f, f.name);
       var kind = opts.type === 'video' ? 'media' : 'images';
-      fetch(base() + '/ghost/api/admin/' + kind + '/upload/', {method: 'POST', body: data, credentials: 'same-origin'})
+      fetch(base() + '/vuuut/api/admin/' + kind + '/upload/', {method: 'POST', body: data, credentials: 'same-origin'})
         .then(function (r) {
           return r.json().catch(function () { return {}; }).then(function (b) {
             if (!r.ok) {
@@ -180,7 +180,7 @@
     if (p === 1) { parts.grid.textContent = ''; }
     parts.state.textContent = 'Loading…';
     parts.more.hidden = true;
-    var url = base() + '/ghost/media/pick/?type=' + encodeURIComponent(opts.type) + '&page=' + p + '&q=' + encodeURIComponent(query);
+    var url = base() + '/vuuut/media/pick/?type=' + encodeURIComponent(opts.type) + '&page=' + p + '&q=' + encodeURIComponent(query);
     fetch(url, {credentials: 'same-origin', headers: {Accept: 'application/json'}})
       .then(function (r) { if (!r.ok) { throw new Error('load'); } return r.json(); })
       .then(function (b) {

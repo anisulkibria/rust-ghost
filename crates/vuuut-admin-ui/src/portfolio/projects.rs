@@ -164,7 +164,7 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Project>, q: &H
     let linked_svcs = match &p { Some(v) => repo::project_service_ids(&state.db, &v.id).await, None => Vec::new() };
     let org = format!(
         r#"<div class="ec-sublabel">Disciplines</div><div class="dr-checks">{cats}</div>{svc_head}<div class="dr-checks">{svcs}</div>{feat}{order}"#,
-        cats = if x.categories.is_empty() { r#"<p class="muted" style="margin:0">None yet — <a href="/ghost/portfolio/disciplines/">add Branding, Web, Photography…</a></p>"#.to_string() } else { x.categories.iter().map(|c| check("category", &c.id, &c.name, linked_cats.contains(&c.id))).collect() },
+        cats = if x.categories.is_empty() { r#"<p class="muted" style="margin:0">None yet — <a href="/vuuut/portfolio/disciplines/">add Branding, Web, Photography…</a></p>"#.to_string() } else { x.categories.iter().map(|c| check("category", &c.id, &c.name, linked_cats.contains(&c.id))).collect() },
         svc_head = if x.services.is_empty() { String::new() } else { r#"<div class="ec-sublabel">Services</div>"#.into() },
         svcs = x.services.iter().map(|v| check("service", &v.id, &v.name, linked_svcs.contains(&v.id))).collect::<String>(),
         feat = check("featured", "1", "Featured — first in the grid", num(|v| v.featured, 0) != 0),
@@ -201,7 +201,7 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Project>, q: &H
         "{st}{org}{testimonial}{look}{actions}",
         st = card("Status", "eye", "green", &status_card, "pf-status"),
         org = card("Organisation", "folder", "purple", &org, "pf-org"),
-        testimonial = card("Testimonial", "comment", "amber", &format!(r#"{}<p class="muted ec-hint"><a href="/ghost/portfolio/testimonials/new/">Add a testimonial</a></p>"#, select("testimonial_id", "Quote shown with this project", &t_opts, p.as_ref().and_then(|v| v.testimonial_id.as_deref()).unwrap_or(""))), "pf-testimonial"),
+        testimonial = card("Testimonial", "comment", "amber", &format!(r#"{}<p class="muted ec-hint"><a href="/vuuut/portfolio/testimonials/new/">Add a testimonial</a></p>"#, select("testimonial_id", "Quote shown with this project", &t_opts, p.as_ref().and_then(|v| v.testimonial_id.as_deref()).unwrap_or(""))), "pf-testimonial"),
         look = card("Look", "themes", "pink", &look, "pf-look"),
         actions = if p.is_some() { format!(r#"<section class="card padded ec-card"><div class="ec-side-actions"><button class="btn text" type="submit" form="pf-duplicate">{} Duplicate</button><button class="btn text danger" type="submit" form="pf-delete">{} Delete project</button></div></section>"#, svg("copy"), svg("delete")) } else { String::new() },
     );

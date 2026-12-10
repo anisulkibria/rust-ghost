@@ -69,7 +69,7 @@ impl Fixture {
         .unwrap();
         let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
         let theme_dir =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/source");
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/atrium");
         let deps = vuuut_render::HelperDeps {
             pool: Arc::new(db.clone()),
             runtime: tokio::runtime::Handle::current(),
@@ -309,7 +309,7 @@ async fn a_public_site_serves_a_robots_txt_naming_its_sitemap() {
     assert!(reply.body.contains("User-agent: *"), "{}", reply.body);
     assert!(reply.body.contains(&format!("Sitemap: {ORIGIN}/sitemap.xml")), "{}", reply.body);
     // The admin and the machinery, and nothing that is a page.
-    assert!(reply.body.contains("Disallow: /ghost/"), "{}", reply.body);
+    assert!(reply.body.contains("Disallow: /vuuut/"), "{}", reply.body);
     assert!(!reply.body.contains("Disallow: /\n"), "no content path may be blocked: {}", reply.body);
     // A browser that opens it gets the file, not the sitemap page treatment.
     assert!(f.navigate("/robots.txt").await.body.contains("User-agent: *"));

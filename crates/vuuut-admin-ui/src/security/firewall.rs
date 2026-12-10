@@ -35,7 +35,7 @@ use super::*;
 // Firewall
 // ---------------------------------------------------------------------------
 
-const FIREWALL_PATH: &str = "/ghost/security/firewall/";
+const FIREWALL_PATH: &str = "/vuuut/security/firewall/";
 
 /// How long a temporary rule lasts. Offered values only; a rule with an
 /// expiry nobody chose is a rule that lifts at a time nobody expects.
@@ -217,7 +217,7 @@ pub async fn firewall_page(
                 format!(
                     r#"<p class="banner error" role="status" style="margin:10px 0 0">{warn}<span class="msg"><b>Allowlist mode is on.</b> Because at least one <b>allow</b> rule applies to the admin, <b>every address not covered by one is refused</b> from {ghost}. Removing the last admin allow rule opens it again.</span></p>"#,
                     warn = svg("warning"),
-                    ghost = "<code>/ghost/</code>",
+                    ghost = "<code>/vuuut/</code>",
                 )
             } else {
                 String::new()

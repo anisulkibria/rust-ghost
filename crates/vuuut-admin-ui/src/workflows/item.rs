@@ -7,7 +7,7 @@
 
 use super::*;
 
-const ITEMS: &str = "/ghost/workflows/items/";
+const ITEMS: &str = "/vuuut/workflows/items/";
 
 /// Load an entry this actor may see, or the response that says why not.
 async fn load(state: &AppState, actor: &Actor, id: &str) -> Result<(repo::Entry, Vec<String>), Response> {
@@ -230,7 +230,7 @@ pub(crate) async fn wf_item_page(
         })
         .collect();
 
-    let editor_href = format!("/ghost/editor/{}/{}/", if e.kind == "page" { "page" } else { "post" }, esc(&e.post_id));
+    let editor_href = format!("/vuuut/editor/{}/{}/", if e.kind == "page" { "page" } else { "post" }, esc(&e.post_id));
     let gate = if draft {
         rules::publish_gate(&s, e.stage.as_deref(), actor.role.is_admin())
             .map(|m| format!(r#"<div class="card padded wf-gate">{}<p>{}</p></div>"#, svg("lock"), esc(&m)))
@@ -292,7 +292,7 @@ pub(crate) async fn wf_item_page(
             comment = svg("comment"),
             no_history = if events.is_empty() { r#"<li class="muted">Nothing recorded yet.</li>"# } else { "" },
             edit_list = if actor.role.is_admin() {
-                r#"<p class="muted" style="margin:10px 0 0;font-size:12.5px"><a href="/ghost/workflows/settings/">Change the checklist</a></p>"#
+                r#"<p class="muted" style="margin:10px 0 0;font-size:12.5px"><a href="/vuuut/workflows/settings/">Change the checklist</a></p>"#
             } else {
                 ""
             },

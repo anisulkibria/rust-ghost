@@ -124,7 +124,7 @@ async fn fixture() -> Fixture {
         vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
             .unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/source");
+    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/margin");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -258,10 +258,19 @@ async fn accounts_are_for_administrators_and_composing_for_editors() {
 async fn both_halves_of_social_say_what_they_are() {
     let f = fixture().await;
     let cookie = f.session().await;
-    for (uri, current) in [("/social/", "/ghost/social/"), ("/social/media/", "/ghost/social/media/")] {
+    for (uri, current) in [
+        ("/social/", "/vuuut/social/"),
+        ("/social/media/", "/vuuut/social/media/"),
+        ("/social/recommendations/", "/vuuut/social/recommendations/"),
+        ("/social/signup-forms/", "/vuuut/social/signup-forms/"),
+        ("/social/explore/", "/vuuut/social/explore/"),
+    ] {
         let page = get(&f.state, uri, &cookie).await;
         assert_eq!(page.status, StatusCode::OK, "{uri}");
-        assert!(page.body.contains("Social web") && page.body.contains("Social media"), "{uri}");
+        assert!(page.body.contains("Growth &amp; Social Sharing"), "{uri}");
+        for section in ["Fediverse", "Social sharing", "Recommendations", "Signup forms", "Vuuut Explore"] {
+            assert!(page.body.contains(section), "{uri}: {section}");
+        }
         assert!(page.body.contains(&format!(r#"class="sm-section on" href="{current}""#)), "{uri}: {}", page.body);
     }
 }

@@ -6,7 +6,7 @@
 use super::*;
 use vuuut_core::properties as p;
 
-const SETTINGS: &str = "/ghost/properties/settings/";
+const SETTINGS: &str = "/vuuut/properties/settings/";
 
 fn switch(name: &str, on: bool) -> String {
     format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
@@ -88,7 +88,7 @@ pub(crate) async fn property_settings_page(State(state): State<AppState>, header
             per = row("layout", "blue", "Properties per page", "How many the search shows at once.", &small(p::SETTING_PER_PAGE, &s.per_page.to_string(), "Show", r#" type="number" min="1" max="96""#)),
             unit = row("house", "teal", "Area unit", "Floor and plot sizes are entered and shown in this unit.", &units),
             sold = row("check", "green", "Keep sold and let properties on the site", "Marked Sold or Let, after the available ones. Off: they leave the site when sold.", &switch(p::SETTING_SHOW_SOLD, s.show_sold)),
-            currency = row("sell", "amber", "Currency", "Set in Payments.", &format!(r#"<a href="/ghost/settings/payments/#currency">{}</a>"#, esc(&s.currency))),
+            currency = row("sell", "amber", "Currency", "Set in Payments.", &format!(r#"<a href="/vuuut/payments/#currency">{}</a>"#, esc(&s.currency))),
             b_key = p::SETTING_BASE_PATH,
             base = esc(&s.paths.base),
             site = esc(site.trim_end_matches('/')),

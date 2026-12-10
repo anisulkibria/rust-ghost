@@ -151,7 +151,7 @@ async fn fixture() -> Fixture {
         vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
             .unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/source");
+    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/atrium");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -293,7 +293,7 @@ async fn the_editor_offers_the_history_once_there_is_one() {
     f.edit(&id, "A post, revised twice", "<p>third</p>", Some(&f.owner)).await;
     let edited = get(&f.state, &format!("/posts/{id}/"), &cookie).await;
     assert!(edited.body.contains("See all 2 versions"), "{}", edited.body);
-    assert!(edited.body.contains(&format!("/ghost/posts/{id}/history/")), "{}", edited.body);
+    assert!(edited.body.contains(&format!("/vuuut/posts/{id}/history/")), "{}", edited.body);
 
     // A brand-new post has no panel at all — there is no id to have a
     // history under yet.
@@ -310,14 +310,14 @@ async fn a_page_gets_a_page_history_pointing_at_the_pages_editor() {
 
     let editor = get(&f.state, &format!("/pages/{id}/"), &cookie).await;
     assert!(editor.body.contains("Page history"), "{}", editor.body);
-    assert!(editor.body.contains(&format!("/ghost/pages/{id}/history/")), "{}", editor.body);
+    assert!(editor.body.contains(&format!("/vuuut/pages/{id}/history/")), "{}", editor.body);
 
     let screen = get(&f.state, &format!("/pages/{id}/history/"), &cookie).await;
     assert_eq!(screen.status, StatusCode::OK);
     assert!(screen.body.contains("<h1>Page history</h1>"), "{}", screen.body);
     // Every link back goes to the pages editor, never the posts one.
-    assert!(screen.body.contains(&format!(r#"href="/ghost/pages/{id}/""#)), "{}", screen.body);
-    assert!(!screen.body.contains(&format!("/ghost/posts/{id}/")), "{}", screen.body);
+    assert!(screen.body.contains(&format!(r#"href="/vuuut/pages/{id}/""#)), "{}", screen.body);
+    assert!(!screen.body.contains(&format!("/vuuut/posts/{id}/")), "{}", screen.body);
 }
 
 #[tokio::test]
@@ -365,7 +365,7 @@ async fn restoring_returns_the_text_and_is_itself_undoable() {
     let restored = post(&f.state, &format!("/posts/{id}/history/{revision}/restore/"), &cookie).await;
     assert!(restored.flash().contains("has been restored"), "{}", restored.flash());
     // Post-redirect-get, back to the editor.
-    assert!(restored.location.starts_with(&format!("/ghost/posts/{id}/?")), "{}", restored.location);
+    assert!(restored.location.starts_with(&format!("/vuuut/posts/{id}/?")), "{}", restored.location);
     assert_eq!(f.title_of(&id).await, "The first title");
 
     // The restore itself was a save, so the version it replaced is now a

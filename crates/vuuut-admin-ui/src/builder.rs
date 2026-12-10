@@ -4,11 +4,11 @@
 //! [`vuuut_db::repos::builder`]; the public site swaps a layout in for the
 //! post body in `vuuut_front::routes::post_json`. What is here:
 //!
-//! * **The tool** (`/ghost/builder/`, Administrator by default, grantable
+//! * **The tool** (`/vuuut/builder/`, Administrator by default, grantable
 //!   through Permissions like every tool) — Overview of every page that has a
 //!   layout, with on/off and remove; saved Templates; Settings (who may use
 //!   it, which posts, the global colours, widths and type).
-//! * **The visual editor** (`/ghost/posts/{id}/builder/`) — reached from the
+//! * **The visual editor** (`/vuuut/posts/{id}/builder/`) — reached from the
 //!   post editor's *Page builder* button. It sits under `/posts/` on purpose:
 //!   anyone who may edit a post may design it (subject to the *Who can use
 //!   it* setting), without also needing the tool's admin screens.
@@ -17,19 +17,19 @@
 //! ## The security contract
 //!
 //! Every handler guards first; every write is origin-checked. A layout is
-//! rebuilt by `normalise` before it is stored or rendered. Elementor source
+//! rebuilt by `normalise` before it is stored or rendered. VBuilder source
 //! metadata is kept separately for validated styling and JSON export. Editor endpoints take the body as a
 //! string and parse it after the guard, so a stranger gets the sign-in
 //! redirect rather than an extractor's 4xx.
 
 use super::*;
-use vuuut_core::builder::{self as rules, elementor, Settings, Who};
+use vuuut_core::builder::{self as rules, vbuilder, Settings, Who};
 use vuuut_db::repos::builder as repo;
 
-const BASE: &str = "/ghost/builder/";
-const TEMPLATES: &str = "/ghost/builder/templates/";
-const SETTINGS: &str = "/ghost/builder/settings/";
-const THEME: &str = "/ghost/builder/theme/";
+const BASE: &str = "/vuuut/builder/";
+const TEMPLATES: &str = "/vuuut/builder/templates/";
+const SETTINGS: &str = "/vuuut/builder/settings/";
+const THEME: &str = "/vuuut/builder/theme/";
 
 pub(crate) fn builder_settings(state: &AppState) -> Settings {
     Settings::read(|k| state.settings.get_str(k))
@@ -55,7 +55,7 @@ fn json_error(status: StatusCode, message: &str) -> Response {
 
 /// The editor's own address for a post.
 pub(crate) fn editor_href(post_id: &str) -> String {
-    format!("/ghost/posts/{}/builder/", esc(post_id))
+    format!("/vuuut/posts/{}/builder/", esc(post_id))
 }
 
 /// Whether this person may open the builder on this kind of post. Being
@@ -219,15 +219,15 @@ pub(crate) async fn builder_page(State(state): State<AppState>, headers: HeaderM
 <div class="section vb-tl-head rise" style="--i:4"><span>Layouts in your themes</span><span class="muted">One click makes a draft page you can edit</span></div>
 <div class="rise" style="--i:4">{theme_layouts}</div>
 <form class="card vb-import rise" style="--i:5" method="post" enctype="multipart/form-data" action="{BASE}import/">
-<div class="vb-import-head"><span class="ic tint-purple">{upload}</span><div><b>Import a layout file</b><p class="muted" id="vb-import-help">A Vuuut or Elementor JSON export becomes a new draft page. Nothing on the site changes until you publish it.</p></div></div>
+<div class="vb-import-head"><span class="ic tint-purple">{upload}</span><div><b>Import a layout file</b><p class="muted" id="vb-import-help">A Vuuut or VBuilder JSON export becomes a new draft page. Nothing on the site changes until you publish it.</p></div></div>
 <label class="vb-drop" for="vb-import-file">
 <input class="vb-drop-input" id="vb-import-file" name="layout" type="file" aria-describedby="vb-import-help" accept=".json,application/json" required>
 <span class="vb-drop-ic" aria-hidden="true">{upload}</span>
 <span class="vb-drop-idle"><b>Drop a layout file here</b> <span class="muted">or click to browse</span></span>
 <span class="vb-drop-ready"><b>File ready</b> <span class="muted">— press Import to create the draft</span></span>
-<span class="vb-drop-formats"><span class="chip">Vuuut .json</span><span class="chip">Elementor .json</span></span>
+<span class="vb-drop-formats"><span class="chip">Vuuut .json</span><span class="chip">VBuilder .json</span></span>
 </label>
-<details class="vb-extras"><summary><span>Elementor extras</span><span class="muted">optional — helps an Elementor kit come across complete</span></summary>
+<details class="vb-extras"><summary><span>VBuilder extras</span><span class="muted">optional — helps an VBuilder kit come across complete</span></summary>
 <div class="vb-extras-grid">
 <label class="vb-extra"><b>Companion HTML</b><span class="muted" id="vb-import-media-help">Recovers image URLs the JSON leaves out.</span><input class="vb-import-file" id="vb-import-companion" name="companion" type="file" accept=".html,.htm,text/html" aria-describedby="vb-import-media-help"></label>
 <label class="vb-extra"><b>Kit global.json</b><span class="muted" id="vb-import-kit-help">Brings the kit's shared colours and fonts.</span><input class="vb-import-file" id="vb-import-kit-settings" name="kitSettings" type="file" accept=".json,application/json" aria-describedby="vb-import-kit-help"></label>
@@ -486,26 +486,26 @@ fn default_choice(tag: &str, noun: &str) -> String {
 /// The admin screen where a `{{#get}}` resource's content is edited.
 fn block_source(resource: &str) -> Option<(&'static str, &'static str)> {
     Some(match resource {
-        "projects" => ("Portfolio → Projects", "/ghost/portfolio/projects/"),
-        "project_categories" => ("Portfolio → Disciplines", "/ghost/portfolio/disciplines/"),
-        "portfolio_services" => ("Portfolio → Services", "/ghost/portfolio/services/"),
-        "team_members" => ("Portfolio → Team", "/ghost/portfolio/team/"),
-        "testimonials" => ("Portfolio → Testimonials", "/ghost/portfolio/testimonials/"),
-        "clients" => ("Portfolio → Clients", "/ghost/portfolio/clients/"),
-        "resume" | "skills" => ("Portfolio → Résumé", "/ghost/portfolio/resume/"),
-        "services" | "service_categories" => ("Booking → Services", "/ghost/booking/services/"),
-        "booking_staff" => ("Booking → Staff", "/ghost/booking/staff/"),
-        "products" => ("Shop → Products", "/ghost/ecom/products/"),
-        "collections" => ("Shop → Collections", "/ghost/ecom/collections/"),
-        "forms" => ("Forms", "/ghost/forms/"),
-        "posts" => ("Posts", "/ghost/posts/"),
-        "pages" => ("Pages", "/ghost/pages/"),
-        "tags" => ("Tags", "/ghost/tags/"),
-        "users" | "authors" => ("Staff", "/ghost/staff/"),
-        "listing_categories" | "listing_places" => ("Directories", "/ghost/directories/"),
-        "event_calendars" => ("Events", "/ghost/events/"),
-        "podcasts" | "podcast_people" => ("Podcast", "/ghost/podcast/"),
-        "tiers" => ("Memberships", "/ghost/memberships/"),
+        "projects" => ("Portfolio → Projects", "/vuuut/portfolio/projects/"),
+        "project_categories" => ("Portfolio → Disciplines", "/vuuut/portfolio/disciplines/"),
+        "portfolio_services" => ("Portfolio → Services", "/vuuut/portfolio/services/"),
+        "team_members" => ("Portfolio → Team", "/vuuut/portfolio/team/"),
+        "testimonials" => ("Portfolio → Testimonials", "/vuuut/portfolio/testimonials/"),
+        "clients" => ("Portfolio → Clients", "/vuuut/portfolio/clients/"),
+        "resume" | "skills" => ("Portfolio → Résumé", "/vuuut/portfolio/resume/"),
+        "services" | "service_categories" => ("Booking → Services", "/vuuut/booking/services/"),
+        "booking_staff" => ("Booking → Staff", "/vuuut/booking/staff/"),
+        "products" => ("Shop → Products", "/vuuut/ecom/products/"),
+        "collections" => ("Shop → Collections", "/vuuut/ecom/collections/"),
+        "forms" => ("Forms", "/vuuut/forms/"),
+        "posts" => ("Posts", "/vuuut/posts/"),
+        "pages" => ("Pages", "/vuuut/pages/"),
+        "tags" => ("Tags", "/vuuut/tags/"),
+        "users" | "authors" => ("Staff", "/vuuut/staff/"),
+        "listing_categories" | "listing_places" => ("Directories", "/vuuut/directories/"),
+        "event_calendars" => ("Events", "/vuuut/events/"),
+        "podcasts" | "podcast_people" => ("Podcast", "/vuuut/podcast/"),
+        "tiers" => ("Memberships", "/vuuut/memberships/"),
         _ => return None,
     })
 }
@@ -529,7 +529,7 @@ fn theme_layouts(state: &AppState) -> Vec<ThemeLayout> {
                 continue;
             }
             let bytes = file.metadata().map(|m| m.len()).unwrap_or(0);
-            if bytes == 0 || bytes as usize > elementor::MAX_IMPORT_BODY {
+            if bytes == 0 || bytes as usize > vbuilder::MAX_IMPORT_BODY {
                 continue;
             }
             let (sections, widgets) = std::fs::read_to_string(file.path())
@@ -613,13 +613,13 @@ pub(crate) async fn builder_theme_layout(State(state): State<AppState>, headers:
     let Ok(raw) = tokio::fs::read_to_string(&path).await else {
         return flash_to(BASE, "error", "That layout file does not exist.");
     };
-    if raw.len() > elementor::MAX_IMPORT_BODY {
+    if raw.len() > vbuilder::MAX_IMPORT_BODY {
         return flash_to(BASE, "error", "That layout file is too large to import.");
     }
     let Ok(document) = serde_json::from_str::<serde_json::Value>(&raw) else {
         return flash_to(BASE, "error", "That layout file is not valid JSON.");
     };
-    match elementor::import_layout_with_links(&document, None, None, &[]) {
+    match vbuilder::import_layout_with_links(&document, None, None, &[]) {
         Ok(import) if import.layout["sections"].as_array().is_some_and(|sections| !sections.is_empty()) =>
             create_draft(&state, &actor, layout_title(&form.theme, &form.file), import.layout, &import.warnings).await,
         Ok(_) => flash_to(BASE, "error", "The file has no sections."),
@@ -639,7 +639,7 @@ pub(crate) async fn builder_import(State(state): State<AppState>, headers: Heade
         Ok(files) => files,
         Err(error) => return flash_to(BASE, "error", error),
     };
-    match elementor::import_layout_with_links(&upload.document, upload.companion.as_deref(), upload.kit.as_ref(), &upload.linked) {
+    match vbuilder::import_layout_with_links(&upload.document, upload.companion.as_deref(), upload.kit.as_ref(), &upload.linked) {
         Ok(import) if import.layout["sections"].as_array().is_some_and(|sections| !sections.is_empty()) =>
             create_draft(&state, &actor, import.title, import.layout, &import.warnings).await,
         Ok(_) => flash_to(BASE, "error", "The file has no sections."),
@@ -676,7 +676,7 @@ async fn read_layout_upload(mut form: axum::extract::Multipart) -> Result<Layout
     let mut companion = None;
     let mut kit = None;
     let mut linked = Vec::new();
-    let mut remaining_linked_bytes = elementor::MAX_LINKED_BYTES;
+    let mut remaining_linked_bytes = vbuilder::MAX_LINKED_BYTES;
     loop {
         let field = match form.next_field().await {
             Ok(Some(field)) => field,
@@ -685,18 +685,18 @@ async fn read_layout_upload(mut form: axum::extract::Multipart) -> Result<Layout
         };
         match field.name() {
             Some("layout") if layout.is_none() => {
-                let bytes = read_upload_field(field, elementor::MAX_UPLOAD_BYTES, "The layout JSON file exceeds 64 MiB.").await?;
+                let bytes = read_upload_field(field, vbuilder::MAX_UPLOAD_BYTES, "The layout JSON file exceeds 64 MiB.").await?;
                 let json = bytes.strip_prefix("\u{feff}".as_bytes()).unwrap_or(&bytes);
                 layout = Some(serde_json::from_slice(json).map_err(|_| "The file does not contain valid JSON.")?);
             }
             Some("companion") if companion.is_none() => {
-                let bytes = read_upload_field(field, elementor::MAX_COMPANION_BYTES, "The companion HTML file exceeds 1 MB.").await?;
+                let bytes = read_upload_field(field, vbuilder::MAX_COMPANION_BYTES, "The companion HTML file exceeds 1 MB.").await?;
                 if !bytes.is_empty() {
                     companion = Some(String::from_utf8(bytes).map_err(|_| "Choose a UTF-8 companion HTML file.")?);
                 }
             }
             Some("kitSettings") if kit.is_none() => {
-                let bytes = read_upload_field(field, elementor::MAX_KIT_SETTINGS_BYTES, "The kit settings file exceeds 1 MB.").await?;
+                let bytes = read_upload_field(field, vbuilder::MAX_KIT_SETTINGS_BYTES, "The kit settings file exceeds 1 MB.").await?;
                 if !bytes.is_empty() {
                     let json = bytes.strip_prefix("\u{feff}".as_bytes()).unwrap_or(&bytes);
                     kit = Some(serde_json::from_slice(json).map_err(|_| "The kit settings file does not contain valid JSON.")?);
@@ -705,7 +705,7 @@ async fn read_layout_upload(mut form: axum::extract::Multipart) -> Result<Layout
             Some("linkedTemplate") => {
                 let bytes = read_upload_field(field, remaining_linked_bytes, "Linked carousel files exceed 8 MiB in total.").await?;
                 if !bytes.is_empty() {
-                    if linked.len() >= elementor::MAX_LINKED_FILES {
+                    if linked.len() >= vbuilder::MAX_LINKED_FILES {
                         return Err("Choose at most 12 linked carousel files.");
                     }
                     remaining_linked_bytes -= bytes.len();
@@ -902,7 +902,7 @@ pub(crate) async fn theme_page(State(state): State<AppState>, headers: HeaderMap
     let mode = ms.effective(chrono::Utc::now());
     let maint = if mode != vuuut_core::maintenance::Mode::Off {
         format!(
-            r#"<div class="card padded vb-live vb-off rise" style="--i:2"><span class="ic tint-amber">{}</span><div><b>{} mode is on.</b><p class="muted">Visitors see one page; you see the site because you are signed in.</p></div><a class="btn" href="/ghost/maintenance/">{} Maintenance &amp; Coming soon</a></div>"#,
+            r#"<div class="card padded vb-live vb-off rise" style="--i:2"><span class="ic tint-amber">{}</span><div><b>{} mode is on.</b><p class="muted">Visitors see one page; you see the site because you are signed in.</p></div><a class="btn" href="/vuuut/maintenance/">{} Maintenance &amp; Coming soon</a></div>"#,
             svg("lock"),
             mode.label(),
             svg("settings")
@@ -1110,7 +1110,7 @@ pub(crate) async fn settings_page(State(state): State<AppState>, headers: Header
 <div class="section">Theme Builder</div>
 <div class="card rows rise" style="--i:6">{hh}{hf}</div>
 <div class="section">Coming soon and maintenance</div>
-<div class="card rows rise" style="--i:7"><a class="row" href="/ghost/maintenance/"><span class="ic tint-amber">{lock}</span><span class="body"><span class="title">Maintenance &amp; Coming soon</span><span class="detail">Close the site behind a page designed in this editor — premade designs, countdown, preview link. Its own tool now.</span></span>{chev}</a></div>
+<div class="card rows rise" style="--i:7"><a class="row" href="/vuuut/maintenance/"><span class="ic tint-amber">{lock}</span><span class="body"><span class="title">Maintenance &amp; Coming soon</span><span class="detail">Close the site behind a page designed in this editor — premade designs, countdown, preview link. Its own tool now.</span></span>{chev}</a></div>
 <p class="muted rise" style="--i:8;margin:12px 4px 0">Breakpoints: tablet up to 1024px, mobile up to 640px.</p>
 </form>
 <script>document.querySelectorAll('[data-vb-swatch]').forEach(function(i){{i.addEventListener('input',function(){{var h=i.parentNode.querySelector('[data-vb-hex]');h.textContent=i.value;var f=i.parentNode.querySelector('[name=palette_accent]');if(f)f.checked=false;}});}});</script>"#,
@@ -1203,12 +1203,12 @@ pub(crate) fn draw(state: &AppState, layout: &serde_json::Value, scope: &str, te
 }
 
 /// Bring previously imported pages up to date before serving their stored HTML.
-pub async fn refresh_elementor_layouts(state: &AppState) {
-    let layouts = match repo::stale_elementor_layouts(&state.db, elementor::STYLE_MARKER).await {
+pub async fn refresh_vbuilder_layouts(state: &AppState) {
+    let layouts = match repo::stale_vbuilder_layouts(&state.db, vbuilder::STYLE_MARKER).await {
         Ok(layouts) if layouts.is_empty() => return,
         Ok(layouts) => layouts,
         Err(error) => {
-            tracing::warn!("builder: checking Elementor layouts failed: {}", error.message());
+            tracing::warn!("builder: checking VBuilder layouts failed: {}", error.message());
             return;
         }
     };
@@ -1217,9 +1217,9 @@ pub async fn refresh_elementor_layouts(state: &AppState) {
         let Ok(value) = serde_json::from_str(&data) else { continue };
         let Ok(layout) = rules::normalise(&value) else { continue };
         let updated = draw(state, &layout, &id, &templates);
-        if updated.contains(elementor::STYLE_MARKER) {
+        if updated.contains(vbuilder::STYLE_MARKER) {
             if let Err(error) = repo::refresh_html(&state.db, &id, &data, &updated).await {
-                tracing::warn!("builder: updating Elementor layout {id} failed: {}", error.message());
+                tracing::warn!("builder: updating VBuilder layout {id} failed: {}", error.message());
             }
         }
     }
@@ -1270,7 +1270,7 @@ async fn editor_guard(state: &AppState, headers: &HeaderMap, id: &str, writes: b
         } else {
             "Your role cannot use the page builder on this site."
         };
-        return Err(if writes { json_error(StatusCode::FORBIDDEN, msg) } else { flash_to(&format!("/ghost/posts/{}/", esc(id)), "error", msg) });
+        return Err(if writes { json_error(StatusCode::FORBIDDEN, msg) } else { flash_to(&format!("/vuuut/posts/{}/", esc(id)), "error", msg) });
     }
     Ok((actor, post))
 }
@@ -1341,8 +1341,8 @@ async fn boot_common(state: &AppState, canvas_uuid: Option<String>) -> serde_jso
         "tables": tables,
         "unsplash": crate::editor::unsplash_headers(state),
         "toolUrl": BASE,
-        "layoutLimits": {"bytes": rules::spec::MAX_BYTES, "uploadBytes": elementor::MAX_UPLOAD_BYTES, "sections": rules::spec::MAX_SECTIONS, "companionBytes": elementor::MAX_COMPANION_BYTES, "kitSettingsBytes": elementor::MAX_KIT_SETTINGS_BYTES, "linkedBytes": elementor::MAX_LINKED_BYTES, "linkedFiles": elementor::MAX_LINKED_FILES},
-        "upload": "/ghost/api/admin/images/upload/",
+        "layoutLimits": {"bytes": rules::spec::MAX_BYTES, "uploadBytes": vbuilder::MAX_UPLOAD_BYTES, "sections": rules::spec::MAX_SECTIONS, "companionBytes": vbuilder::MAX_COMPANION_BYTES, "kitSettingsBytes": vbuilder::MAX_KIT_SETTINGS_BYTES, "linkedBytes": vbuilder::MAX_LINKED_BYTES, "linkedFiles": vbuilder::MAX_LINKED_FILES},
+        "upload": "/vuuut/api/admin/images/upload/",
         "themeBlocks": theme_blocks(state).await,
     })
 }
@@ -1386,7 +1386,7 @@ pub(crate) async fn editor_page(State(state): State<AppState>, headers: HeaderMa
         Some(l) => (serde_json::from_str::<serde_json::Value>(&l.data).ok().and_then(|v| rules::normalise(&v).ok()).unwrap_or_else(rules::blank), l.active, l.updated_at.clone()),
         None => (rules::normalise(&rules::starter(post.title.as_deref().unwrap_or(""), post.html.as_deref().unwrap_or(""))).unwrap_or_else(|_| rules::blank()), true, String::new()),
     };
-    let base = format!("/ghost/posts/{}/builder/", post.id);
+    let base = format!("/vuuut/posts/{}/builder/", post.id);
     let uuid = post.uuid.clone().unwrap_or_default();
     let view_url = if post.status == "published" { crate::languages::public_url(&state, &post).await } else { String::new() };
     let mut boot = boot_common(&state, (!uuid.is_empty()).then(|| uuid.clone())).await;
@@ -1394,14 +1394,14 @@ pub(crate) async fn editor_page(State(state): State<AppState>, headers: HeaderMa
         "target": {"kind": "post"},
         "post": {
             "id": post.id, "title": post.title.clone().unwrap_or_default(), "type": post.post_type, "status": post.status,
-            "showTitle": post.show_title_and_feature_image, "editUrl": format!("/ghost/posts/{}/", post.id), "viewUrl": view_url,
+            "showTitle": post.show_title_and_feature_image, "editUrl": format!("/vuuut/posts/{}/", post.id), "viewUrl": view_url,
             "previewUrl": if uuid.is_empty() { String::new() } else { vuuut_core::url::base(&format!("/p/{uuid}/")) },
         },
         "layout": layout, "active": active, "savedAt": saved_at, "isNew": existing.is_none(), "importNotice": query.get("import_notice"),
         "endpoints": {"save": format!("{base}save/"), "render": format!("{base}render/"), "import": format!("{base}import/"), "interchange": format!("{base}interchange/"), "catalogue": format!("{base}catalogue/"), "revisions": format!("{base}revisions/"), "templates": format!("{base}templates/")},
     });
     merge(&mut boot, extra);
-    editor_shell(&format!("Design · {}", post.title.as_deref().unwrap_or("Untitled")), &format!("/ghost/posts/{}/", post.id), &boot)
+    editor_shell(&format!("Design · {}", post.title.as_deref().unwrap_or("Untitled")), &format!("/vuuut/posts/{}/", post.id), &boot)
 }
 
 fn merge(a: &mut serde_json::Value, b: serde_json::Value) {
@@ -1525,11 +1525,11 @@ async fn catalogue(state: &AppState, query: CatalogueQuery) -> Response {
     }
 }
 
-async fn export_layout(state: &AppState, value: &serde_json::Value, title: &str, kind: &str) -> Result<elementor::Export, String> {
+async fn export_layout(state: &AppState, value: &serde_json::Value, title: &str, kind: &str) -> Result<vbuilder::Export, String> {
     let layout = rules::normalise(value)?;
     let settings = builder_settings(state);
     let templates = repo::templates_map(&state.db).await;
-    elementor::export(&layout, title, kind, &settings, &state.site_url(), &templates)
+    vbuilder::export(&layout, title, kind, &settings, &state.site_url(), &templates)
 }
 
 pub(crate) async fn editor_interchange(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, body: String) -> Response {
@@ -1574,23 +1574,23 @@ async fn upload_layout(form: axum::extract::Multipart) -> Response {
 }
 
 fn interchange_import(document: &serde_json::Value, companion: Option<&str>, kit: Option<&serde_json::Value>, linked: &[serde_json::Value]) -> Result<serde_json::Value, String> {
-    elementor::import_layout_with_links(document, companion, kit, linked).map(|result| serde_json::json!({
-        "layout": result.layout, "warnings": result.warnings, "elementor": document.get("content").is_some(),
+    vbuilder::import_layout_with_links(document, companion, kit, linked).map(|result| serde_json::json!({
+        "layout": result.layout, "warnings": result.warnings, "vbuilder": document.get("content").is_some(),
     }))
 }
 
 async fn interchange(state: &AppState, body: &str, title: &str, kind: &str) -> Response {
-    if body.len() > elementor::MAX_INTERCHANGE_BODY {
+    if body.len() > vbuilder::MAX_INTERCHANGE_BODY {
         return json_error(StatusCode::PAYLOAD_TOO_LARGE, "This layout is too large.");
     }
     let Ok(input) = serde_json::from_str::<serde_json::Value>(body) else {
         return json_error(StatusCode::BAD_REQUEST, "The layout could not be read.");
     };
     let response = if let Some(document) = input.get("import") {
-        if document.to_string().len() > elementor::MAX_UPLOAD_BYTES {
+        if document.to_string().len() > vbuilder::MAX_UPLOAD_BYTES {
             return json_error(StatusCode::PAYLOAD_TOO_LARGE, "The layout JSON exceeds 64 MiB.");
         }
-        if input.get("kitSettings").is_some_and(|kit| kit.to_string().len() > elementor::MAX_KIT_SETTINGS_BYTES) {
+        if input.get("kitSettings").is_some_and(|kit| kit.to_string().len() > vbuilder::MAX_KIT_SETTINGS_BYTES) {
             return json_error(StatusCode::PAYLOAD_TOO_LARGE, "The kit settings file exceeds 1 MB.");
         }
         interchange_import(document, input["companion"].as_str(), input.get("kitSettings"), &[])

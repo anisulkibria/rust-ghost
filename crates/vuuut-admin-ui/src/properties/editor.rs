@@ -294,7 +294,7 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Property>, q: &
         a = select("agent_id", "Agent", &agent_opts, &get(|p| p.agent_id.as_deref().unwrap_or(""))),
         r = field("reference", "Reference / MLS number", &get(|p| &p.reference), "text", r#" maxlength="40""#),
         links = if actor.role.is_admin() && types.is_empty() {
-            r#"<p class="muted ec-hint"><a href="/ghost/properties/types/">Add types</a> — House, Apartment, Land… — to group properties.</p>"#.to_string()
+            r#"<p class="muted ec-hint"><a href="/vuuut/properties/types/">Add types</a> — House, Apartment, Land… — to group properties.</p>"#.to_string()
         } else if agents.is_empty() {
             format!(r#"<p class="muted ec-hint"><a href="{AGENTS}new/">Add an agent</a> to show who to contact.</p>"#)
         } else {

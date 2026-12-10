@@ -3,7 +3,7 @@
 //!
 //! Three surfaces:
 //!
-//! * **`/ghost/languages/`** — what each language has, what is left to
+//! * **`/vuuut/languages/`** — what each language has, what is left to
 //!   translate, and anything the setup has made unreachable.
 //! * **Languages → Settings** — which languages the site publishes in, each
 //!   one's navigation menu, and the `hreflang` switch.
@@ -127,7 +127,7 @@ fn label_for(locales: &Locales, code: &str) -> String {
 fn editor_href(sibling: &Sibling) -> Option<String> {
     vuuut_core::ids::is_objectid(&sibling.id).then(|| {
         format!(
-            "/ghost/{}s/{}/",
+            "/vuuut/{}s/{}/",
             if sibling.post_type == "page" { "page" } else { "post" },
             sibling.id
         )
@@ -203,7 +203,7 @@ pub(crate) fn editor_panel(
     let mut forms = String::new();
     for s in siblings {
         forms.push_str(&format!(
-            r#"<form method="post" action="/ghost/{base}/{post_id}/translations/unlink/" id="xlate-unlink-{id}"
+            r#"<form method="post" action="/vuuut/{base}/{post_id}/translations/unlink/" id="xlate-unlink-{id}"
       data-confirm="Unlink this translation|&#8220;{plain}&#8221; stays exactly where it is. It just stops being listed as a translation of this {singular}."><input type="hidden" name="target" value="{id}"></form>"#,
             base = base,
             post_id = esc(post_id),
@@ -213,8 +213,8 @@ pub(crate) fn editor_panel(
         ));
     }
     forms.push_str(&format!(
-        r#"<form method="post" action="/ghost/{base}/{post_id}/translations/new/" id="xlate-new"></form>
-<form method="post" action="/ghost/{base}/{post_id}/translations/link/" id="xlate-link"></form>"#,
+        r#"<form method="post" action="/vuuut/{base}/{post_id}/translations/new/" id="xlate-new"></form>
+<form method="post" action="/vuuut/{base}/{post_id}/translations/link/" id="xlate-link"></form>"#,
         base = base,
         post_id = esc(post_id),
     ));
@@ -327,7 +327,7 @@ pub(crate) fn editor_panel(
     // makes a dropdown of candidates unusable, and the thing somebody is
     // looking for is almost always one they can name.
     let link = format!(
-        r#"<div class="lg-action lg-search" data-xlate-search="/ghost/{base}/{post_id}/translations/search/">
+        r#"<div class="lg-action lg-search" data-xlate-search="/vuuut/{base}/{post_id}/translations/search/">
 <label class="field" style="margin:0"><input name="target" form="xlate-link" autocomplete="off" spellcheck="false"
   placeholder=" " data-xlate-input><span>Or link one that exists</span></label>
 <button class="btn tonal" type="submit" form="xlate-link">{link_ic} Link</button>
@@ -432,7 +432,7 @@ fn back_to(post_type: &str, id: &str, kind: &str, message: &str) -> Response {
     let encoded: String =
         form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     let base = if post_type == "page" { "pages" } else { "posts" };
-    Redirect::to(&format!("/ghost/{base}/{id}/?{encoded}")).into_response()
+    Redirect::to(&format!("/vuuut/{base}/{id}/?{encoded}")).into_response()
 }
 
 /// Link an existing entry to this one as its translation.
@@ -627,7 +627,7 @@ pub async fn create(
                     ),
                 )
                 .finish();
-            Redirect::to(&format!("/ghost/{base}/{}/?{encoded}", copy.id)).into_response()
+            Redirect::to(&format!("/vuuut/{base}/{}/?{encoded}", copy.id)).into_response()
         }
         Ok(Err(refusal)) => back_to(&post.post_type, &id, "error", &refusal_message(&refusal)),
         Err(e) => {
@@ -714,7 +714,7 @@ pub async fn languages_page(
                 },
                 menus = if can_edit_menus {
                     let anchor = crate::navigation::language_anchor(&locales, code);
-                    format!(r#"<a class="btn text small" href="/ghost/navigations/#{anchor}">Edit menus</a>"#)
+                    format!(r#"<a class="btn text small" href="/vuuut/navigations/#{anchor}">Edit menus</a>"#)
                 } else {
                     String::new()
                 },
@@ -778,7 +778,7 @@ pub async fn languages_page(
             r#"<div class="card padded rise" style="--i:4;text-align:center">
 <p style="margin:10px 0 4px;font-size:17px;font-weight:600">One language</p>
 <p class="muted" style="margin:0 0 12px">This site publishes in {label} only. Add a language in settings and this becomes a translation checklist.</p>
-<a class="btn tonal" href="/ghost/languages/settings/">{gear} Add a language</a></div>"#,
+<a class="btn tonal" href="/vuuut/languages/settings/">{gear} Add a language</a></div>"#,
             label = esc(&crate::settings::locale_label(locales.default_locale())),
             gear = svg("settings"),
         )
@@ -832,7 +832,7 @@ pub async fn languages_page(
         &format!(
             r#"{banner}<header class="page-head rise"><div><h1>Languages</h1>
 <p class="sub">Publishing this site in more than one language.</p></div>
-<div class="actions"><a class="btn tonal" href="/ghost/languages/settings/">{gear} Language settings</a></div></header>
+<div class="actions"><a class="btn tonal" href="/vuuut/languages/settings/">{gear} Language settings</a></div></header>
 <div class="tiles rise" style="--i:1">{tiles}</div>
 <div class="section">Languages</div>
 <div class="card rows rise" style="--i:2">{rows}</div>
@@ -863,12 +863,12 @@ async fn home_pages_card(state: &AppState, locales: &Locales) -> String {
         let page = repos::posts::find_by_slug(&state.db, &slug, "page", false).await.ok().flatten();
         let detail = match &page {
             Some(p) if p.status == "published" => format!(
-                r#"Title, description and share cards from <a href="/ghost/pages/{id}/">{title}</a>."#,
+                r#"Title, description and share cards from <a href="/vuuut/pages/{id}/">{title}</a>."#,
                 id = esc(&p.id),
                 title = esc(p.title.as_deref().filter(|t| !t.trim().is_empty()).unwrap_or("(untitled)")),
             ),
             Some(p) => format!(
-                r#"<a href="/ghost/pages/{id}/">{title}</a> is a {status} — publish it to use it."#,
+                r#"<a href="/vuuut/pages/{id}/">{title}</a> is a {status} — publish it to use it."#,
                 id = esc(&p.id),
                 title = esc(p.title.as_deref().filter(|t| !t.trim().is_empty()).unwrap_or("(untitled)")),
                 status = esc(&p.status),
@@ -959,7 +959,7 @@ pub async fn settings_page(
             .iter()
             .map(|code| {
                 format!(
-                    r##"<a class="chip tonal" href="/ghost/navigations/#{anchor}">{name}</a> "##,
+                    r##"<a class="chip tonal" href="/vuuut/navigations/#{anchor}">{name}</a> "##,
                     anchor = crate::navigation::language_anchor(&locales, code),
                     name = esc(&vuuut_core::locales::native_name(code)),
                 )
@@ -967,7 +967,7 @@ pub async fn settings_page(
             .collect();
         format!(
             r#"<div class="card padded rise" style="--i:4">
-<p class="muted" style="margin:0 0 10px">Every language has its own primary and secondary menu. A language you switch on here gets both, generated from the default language's menus and pointing at their translations. Edit them, and add the language switcher, in <a href="/ghost/navigations/">Tools → Navigations &amp; Menus</a>.</p>
+<p class="muted" style="margin:0 0 10px">Every language has its own primary and secondary menu. A language you switch on here gets both, generated from the default language's menus and pointing at their translations. Edit them, and add the language switcher, in <a href="/vuuut/navigations/">Tools → Navigations &amp; Menus</a>.</p>
 <p style="margin:0">{chips}</p></div>"#
         )
     } else {
@@ -981,8 +981,8 @@ pub async fn settings_page(
         Some(&actor.user),
         &format!(
             r#"{head}{banner}
-<p class="rise" style="--i:1"><a class="btn tonal" href="/ghost/languages/">{globe} Open the Languages report</a></p>
-<form method="post" action="/ghost/languages/settings/" id="languages-settings">
+<p class="rise" style="--i:1"><a class="btn tonal" href="/vuuut/languages/">{globe} Open the Languages report</a></p>
+<form method="post" action="/vuuut/languages/settings/" id="languages-settings">
 <div class="section">Default publication language</div>
 <div class="card rows rise" style="--i:2">
 <div class="row" style="align-items:center"><span class="ic tint-teal">{globe}</span>
@@ -1194,9 +1194,9 @@ mod tests {
             assert!(forms.contains(&format!(r#"id="{id}""#)), "{id} has no form: {forms}");
         }
         // And those forms post somewhere real.
-        assert!(forms.contains(&format!("/ghost/posts/{ID}/translations/new/")), "{forms}");
-        assert!(forms.contains(&format!("/ghost/posts/{ID}/translations/link/")), "{forms}");
-        assert!(forms.contains(&format!("/ghost/posts/{ID}/translations/unlink/")), "{forms}");
+        assert!(forms.contains(&format!("/vuuut/posts/{ID}/translations/new/")), "{forms}");
+        assert!(forms.contains(&format!("/vuuut/posts/{ID}/translations/link/")), "{forms}");
+        assert!(forms.contains(&format!("/vuuut/posts/{ID}/translations/unlink/")), "{forms}");
     }
 
     #[test]
@@ -1215,7 +1215,7 @@ mod tests {
         assert!(!create.contains(r#"<option value="en">"#), "English is the entry itself: {create}");
         // The sibling is listed, openable, and unlinkable.
         assert!(panel.contains("Hallo"));
-        assert!(panel.contains(&format!("/ghost/posts/{SIB_ID}/")), "{panel}");
+        assert!(panel.contains(&format!("/vuuut/posts/{SIB_ID}/")), "{panel}");
     }
 
     /// Linking is a search box, not a dropdown: a site with a few hundred
@@ -1292,8 +1292,8 @@ mod tests {
         let locales = Locales::new("en", &["de"]);
         let (panel, forms) = editor_panel(&locales, "page", Some(ID), None, "This one", &[]);
         assert!(panel.contains("Language of this page"), "{panel}");
-        assert!(forms.contains(&format!("/ghost/pages/{ID}/translations/new/")), "{forms}");
-        assert!(!forms.contains("/ghost/posts/"), "{forms}");
+        assert!(forms.contains(&format!("/vuuut/pages/{ID}/translations/new/")), "{forms}");
+        assert!(!forms.contains("/vuuut/posts/"), "{forms}");
     }
 
     #[test]

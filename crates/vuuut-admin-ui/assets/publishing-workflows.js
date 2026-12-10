@@ -1,7 +1,7 @@
 /* Native admin controls for persistent publishing workflows. */
 (function () {
   'use strict';
-  var base = location.pathname.split('/ghost/')[0] + '/ghost/';
+  var base = location.pathname.split('/vuuut/')[0] + '/vuuut/';
   var api = base + 'api/admin/';
   async function request(path, method, value) {
     var response = await fetch(api + path, {method: method || 'GET', credentials: 'same-origin', headers: {'Content-Type':'application/json'}, body:value === undefined ? undefined : JSON.stringify(value)});

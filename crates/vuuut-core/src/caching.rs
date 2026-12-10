@@ -215,8 +215,8 @@ fn tracking(param: &str) -> bool {
 /// Paths that are never pages: the admin, APIs, previews, members, feeds of
 /// per-request data.
 fn system(path: &str) -> bool {
-    const PREFIXES: [&str; 29] = [
-        "/ghost", "/members/", "/p/", "/.ghost/", "/.well-known/", "/webmentions/",
+    const PREFIXES: [&str; 30] = [
+        "/vuuut", "/members/", "/p/", "/.ghost/", "/.well-known/", "/webmentions/",
         "/cookies/api/", "/search/api/", "/ads/api/", "/popups/api/", "/support/api/", "/forms/", "/unsubscribe",
         // The store's personal pages: a cart, a checkout, one buyer's order.
         "/shop/cart/", "/shop/checkout/", "/shop/orders/", "/shop/account/", "/shop/downloads/", "/shop/dashboard/",
@@ -233,6 +233,8 @@ fn system(path: &str) -> bool {
         "/properties",
         // The job board: flash messages, application forms, alert links.
         "/jobs",
+        // The institute: admission forms, result lookups and the portal.
+        "/institute",
         // An affiliate's dashboard is theirs alone.
         "/affiliates",
     ];
@@ -405,7 +407,7 @@ pub fn speculation_rules(mode: Speculation) -> Option<String> {
         Speculation::Eager => "eager",
     };
     Some(format!(
-        r#"<script type="speculationrules">{{"prerender":[{{"source":"document","where":{{"and":[{{"href_matches":"/*"}},{{"not":{{"href_matches":["/ghost/*","/members/*","/p/*","/*\\?*"]}}}},{{"not":{{"selector_matches":"[rel~=nofollow]"}}}}]}},"eagerness":"{eagerness}"}}]}}</script>"#
+        r#"<script type="speculationrules">{{"prerender":[{{"source":"document","where":{{"and":[{{"href_matches":"/*"}},{{"not":{{"href_matches":["/vuuut/*","/members/*","/p/*","/*\\?*"]}}}},{{"not":{{"selector_matches":"[rel~=nofollow]"}}}}]}},"eagerness":"{eagerness}"}}]}}</script>"#
     ))
 }
 
@@ -606,7 +608,7 @@ mod tests {
         assert_eq!(request_key(&s, false, "GET", "/hello/", None, "theme=dark; vuuut-members-ssr=abc"), Err(Bypass::SignedIn));
         assert_eq!(request_key(&s, false, "GET", "/hello/", None, "vuuut-members-ssr.sig=x"), Err(Bypass::SignedIn));
         assert_eq!(request_key(&s, false, "GET", "/hello/", None, "vuuut_consent=x"), Ok("/hello/".into()), "the consent cookie is not personal");
-        for path in ["/ghost/", "/members/api/member/", "/p/uuid/", "/search/api/", "/ads/api/events/"] {
+        for path in ["/vuuut/", "/members/api/member/", "/p/uuid/", "/search/api/", "/ads/api/events/"] {
             assert_eq!(request_key(&s, false, "GET", path, None, ""), Err(Bypass::System), "{path}");
         }
     }

@@ -426,11 +426,11 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             let row_sel = format!("{sel} > .vb-row");
             r.resp(m, "gap", &row_sel, |v| format!("--vb-gap:{};", px(v)));
             let row = super::render::row(r, w, &row_sel).replacen("class=\"vb-row ", "class=\"vb-row vb-inner ", 1);
-            let overlay = super::elementor::style::overlay(r, w, sel);
+            let overlay = super::vbuilder::style::overlay(r, w, sel);
             format!("{overlay}{row}")
         }
         "html" => s(m, "code").to_string(),
-        "elementor-widget" => empty(&format!("Elementor: {}", s(m, "label"))),
+        "vbuilder-widget" => empty(&format!("VBuilder: {}", s(m, "label"))),
         "video" => {
             let url = s(m, "url");
             if url.is_empty() {
@@ -1311,7 +1311,7 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
         }
         "form" => match m["form"].as_str() {
             Some(f) => format!(r#"<div class="kg-card kg-form-card" data-form-id="{}"></div>"#, esc(f)),
-            None if w["elementor"]["source"]["widgetType"] == "form" => super::elementor::style::form(r, w, sel),
+            None if w["vbuilder"]["source"]["widgetType"] == "form" => super::vbuilder::style::form(r, w, sel),
             // resolved to the form's own placeholder at request time
             // (vuuut-front's builder_site::expand), or nothing if none has it
             None if !s(m, "form_name").trim().is_empty() => format!(r#"<div class="vb-form-byname" data-form-name="{}"></div>"#, esc(s(m, "form_name").trim())),
@@ -1470,7 +1470,7 @@ fn button(r: &mut R, m: &Value, sel: &str, widget: &Value) -> String {
         _ => "",
     };
     let link = m["href"].as_str().unwrap_or("#");
-    let popup = m["video_popup"].as_bool().unwrap_or(widget["elementor"]["source"]["widgetType"] == "jkit_video_button");
+    let popup = m["video_popup"].as_bool().unwrap_or(widget["vbuilder"]["source"]["widgetType"] == "jkit_video_button");
     let dialog = if popup {
         embed_src(link, true, false, false, true, 0).map(|url| {
             r.uses_runtime = true;

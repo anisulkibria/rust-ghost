@@ -3,7 +3,7 @@
 //! The rules, renderer and templates are [`vuuut_core::megamenu`], the
 //! queries [`vuuut_db::repos::megamenus`], and the public half — swapping
 //! placeholders for menus, the runtime that adopts the theme's colours —
-//! is `vuuut_front::megamenu`. Here, under `/ghost/navigations/mega/`:
+//! is `vuuut_front::megamenu`. Here, under `/vuuut/navigations/mega/`:
 //!
 //! * **Mega menus** — every menu as a card with a live picture of it open,
 //!   which one (if any) replaces the site's primary menu, and the theme
@@ -34,7 +34,7 @@ use super::*;
 use vuuut_core::megamenu::{self as rules, MegaMenu};
 use vuuut_db::repos::megamenus as repo;
 
-const BASE: &str = "/ghost/navigations/mega/";
+const BASE: &str = "/vuuut/navigations/mega/";
 
 async fn guard(state: &AppState, headers: &HeaderMap, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, Role::Administrator).await?;
@@ -67,9 +67,9 @@ pub(crate) fn tabs(active: &str) -> String {
     };
     format!(
         r#"<div class="seg-bar mme-tabs rise" style="--i:1">{a}{b}{c}</div>"#,
-        a = tab("menus", "Menus", "menu", "/ghost/navigations/"),
+        a = tab("menus", "Menus", "menu", "/vuuut/navigations/"),
         b = tab("mega", "Mega menus", "megamenu", BASE),
-        c = tab("extra", "Extra menus", "list", "/ghost/navigations/extra/"),
+        c = tab("extra", "Extra menus", "list", "/vuuut/navigations/extra/"),
     )
 }
 
@@ -204,7 +204,7 @@ pub(crate) async fn list_page(State(state): State<AppState>, headers: HeaderMap,
     };
     let status = match rows.iter().find(|r| in_use.as_deref() == Some(r.id.as_str())) {
         Some(r) => format!(r#"<b>{}</b> replaces the primary menu on every page."#, esc(&r.name)),
-        None => r#"The site shows its <a href="/ghost/navigations/">ordinary menu</a>. Choose <b>Use as primary menu</b> on a mega menu to replace it."#.into(),
+        None => r#"The site shows its <a href="/vuuut/navigations/">ordinary menu</a>. Choose <b>Use as primary menu</b> on a mega menu to replace it."#.into(),
     };
     page_for_role(
         actor.role,
@@ -359,7 +359,7 @@ fn editor_meta(id: &str) -> serde_json::Value {
         "icons": vuuut_core::builder::ICONS.iter().map(|(k, d)| serde_json::json!([k, d])).collect::<Vec<_>>(),
         "tags": [],
         "previewUrl": vuuut_core::url::base(&format!("{BASE}{id}/preview/")),
-        "uploadUrl": vuuut_core::url::base("/ghost/api/admin/images/upload/"),
+        "uploadUrl": vuuut_core::url::base("/vuuut/api/admin/images/upload/"),
     })
 }
 
@@ -554,7 +554,7 @@ pub(crate) async fn set_primary(State(state): State<AppState>, headers: HeaderMa
         .get(header::REFERER)
         .and_then(|r| r.to_str().ok())
         .filter(|r| r.contains("/navigations/") && !r.contains("/mega/new/"))
-        .map(|r| if r.ends_with("/navigations/") || r.contains("/navigations/?") { "/ghost/navigations/" } else { BASE })
+        .map(|r| if r.ends_with("/navigations/") || r.contains("/navigations/?") { "/vuuut/navigations/" } else { BASE })
         .unwrap_or(BASE);
     if !id.is_empty() {
         if !vuuut_core::ids::is_objectid(id) || repo::find(&state.db, id).await.ok().flatten().is_none() {

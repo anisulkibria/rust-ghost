@@ -5,20 +5,20 @@
 //! three index feeds read the same settings in `vuuut_api::content`. What is
 //! here is the three screens that drive them:
 //!
-//! * **Configure** (`/ghost/search/`) — which engine answers the theme's
+//! * **Configure** (`/vuuut/search/`) — which engine answers the theme's
 //!   search button, what either engine may find, how the built-in engine
 //!   ranks, and what the box looks like.
-//! * **Try it** (`/ghost/search/try/`) — a search run through the real
+//! * **Try it** (`/vuuut/search/try/`) — a search run through the real
 //!   ranking with the saved settings, showing each result's score and the
 //!   reasons for it, so a weight or a synonym can be tuned against a query
 //!   rather than guessed at.
-//! * **Insights** (`/ghost/search/insights/`) — what visitors searched for
+//! * **Insights** (`/vuuut/search/insights/`) — what visitors searched for
 //!   over the last 30 days, and what found nothing: the content a site's
 //!   readers are asking for and not getting.
 //!
 //! Not to be confused with `search.rs`, the staff palette behind the rail's
-//! box — which lived at `/ghost/search/` until this tool took the address
-//! and now answers at `/ghost/omnisearch/`.
+//! box — which lived at `/vuuut/search/` until this tool took the address
+//! and now answers at `/vuuut/omnisearch/`.
 //!
 //! ## The security contract
 //!
@@ -32,7 +32,7 @@ use super::*;
 use vuuut_core::site_search::{self as rules, Engine, Kind, Settings};
 use vuuut_db::repos::site_search as repo;
 
-const PATH: &str = "/ghost/search/";
+const PATH: &str = "/vuuut/search/";
 
 async fn guard(state: &AppState, headers: &HeaderMap, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, Role::Administrator).await?;
@@ -53,8 +53,8 @@ fn tabs(active: &str) -> String {
     format!(
         r#"<div class="seg-bar rise" style="--i:1">{a}{b}{c}</div>"#,
         a = tab("configure", "Configure", PATH),
-        b = tab("try", "Try it", "/ghost/search/try/"),
-        c = tab("insights", "Insights", "/ghost/search/insights/"),
+        b = tab("try", "Try it", "/vuuut/search/try/"),
+        c = tab("insights", "Insights", "/vuuut/search/insights/"),
     )
 }
 
@@ -437,7 +437,7 @@ pub(crate) async fn insights_page(
             .iter()
             .map(|(query, n, results)| {
                 let try_href = format!(
-                    "/ghost/search/try/?{}",
+                    "/vuuut/search/try/?{}",
                     form_urlencoded::Serializer::new(String::new()).append_pair("q", query).finish()
                 );
                 format!(
@@ -511,10 +511,10 @@ pub(crate) async fn insights_clear(State(state): State<AppState>, headers: Heade
         return r;
     }
     match repo::clear(&state.db).await {
-        Ok(n) => crate::tools::tool_flash("/ghost/search/insights/", "ok", &format!("{} deleted.", countable(n as i64, "search"))),
+        Ok(n) => crate::tools::tool_flash("/vuuut/search/insights/", "ok", &format!("{} deleted.", countable(n as i64, "search"))),
         Err(e) => {
             tracing::error!("search: clearing insights failed: {}", e.message());
-            crate::tools::tool_flash("/ghost/search/insights/", "error", "That could not be done — check the logs.")
+            crate::tools::tool_flash("/vuuut/search/insights/", "error", "That could not be done — check the logs.")
         }
     }
 }

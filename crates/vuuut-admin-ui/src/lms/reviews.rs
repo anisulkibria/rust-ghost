@@ -13,14 +13,14 @@ pub(crate) async fn reviews_page(State(state): State<AppState>, headers: HeaderM
     let list = repo::all_reviews(&state.db, show.as_deref(), 200).await;
     let filter = [("", "All"), ("pending", "Waiting"), ("published", "Published"), ("hidden", "Hidden")]
         .iter()
-        .map(|(k, l)| format!(r#"<a class="chip{on}" href="/ghost/lms/reviews/{qs}">{l}</a>"#, on = if show.as_deref().unwrap_or("") == *k { " tonal" } else { "" }, qs = if k.is_empty() { String::new() } else { format!("?show={k}") }))
+        .map(|(k, l)| format!(r#"<a class="chip{on}" href="/vuuut/lms/reviews/{qs}">{l}</a>"#, on = if show.as_deref().unwrap_or("") == *k { " tonal" } else { "" }, qs = if k.is_empty() { String::new() } else { format!("?show={k}") }))
         .collect::<String>();
     let rows: String = list
         .iter()
         .map(|r| {
             let who = if r.name.is_empty() { r.email.clone() } else { r.name.clone() };
             let (chip, label) = match r.status.as_str() { "pending" => ("scheduled", "Waiting"), "hidden" => ("draft", "Hidden"), _ => ("published", "Published") };
-            let act = |a: &str, l: &str, cls: &str| format!(r#"<form method="post" action="/ghost/lms/reviews/{id}/"><input type="hidden" name="action" value="{a}"><button class="btn {cls} small" type="submit">{l}</button></form>"#, id = esc(&r.id));
+            let act = |a: &str, l: &str, cls: &str| format!(r#"<form method="post" action="/vuuut/lms/reviews/{id}/"><input type="hidden" name="action" value="{a}"><button class="btn {cls} small" type="submit">{l}</button></form>"#, id = esc(&r.id));
             format!(
                 r#"<section class="card padded lm-review"><div class="lm-review-head"><span class="lm-stars" aria-label="{n} of 5">{stars}</span><b>{title}</b> <span class="chip {chip}">{label}</span></div>
 <p class="lm-review-body">{body}</p><p class="muted">{who} · <a href="{COURSES}{cid}/">{course}</a> · {when}</p>
@@ -69,7 +69,7 @@ pub(crate) async fn review_action(State(state): State<AppState>, headers: Header
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    const BACK: &str = "/ghost/lms/reviews/";
+    const BACK: &str = "/vuuut/lms/reviews/";
     if !vuuut_core::ids::is_objectid(&id) {
         return flash_to(BACK, "error", "That review could not be found.");
     }

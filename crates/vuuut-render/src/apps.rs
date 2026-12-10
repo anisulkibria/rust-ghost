@@ -13,7 +13,7 @@
 //! already moved past.
 //!
 //! Both apps talk back to this server: Portal to `/members/api/*`, Sodo
-//! Search to `/ghost/api/content/search-index/*`.
+//! Search to `/vuuut/api/content/search-index/*`.
 
 /// `portal.min.js` — renders every `data-portal` / `#/portal/*` link.
 pub const PORTAL_VERSION: &str = "2.72";

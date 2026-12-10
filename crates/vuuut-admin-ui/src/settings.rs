@@ -41,8 +41,8 @@ pub(crate) struct SettingsGroup {
 impl SettingsGroup {
     pub(crate) fn path(&self) -> String {
         match self.tool {
-            Some(tool) => format!("/ghost/{tool}/settings/"),
-            None => format!("/ghost/settings/{}/", self.slug),
+            Some(tool) => format!("/vuuut/{tool}/settings/"),
+            None => format!("/vuuut/{}/", self.slug),
         }
     }
 }
@@ -234,6 +234,23 @@ pub(crate) const SETTINGS_INDEX: &[(&str, &str, &str)] = &[
     ("popups", "Consent note", "Shown under every address field"),
     ("popups", "Consent note", "GDPR consent"),
     ("popups", "Consent note", "Privacy note"),
+    // Payments became a core settings page of its own on 2026-12-10.
+    ("payments", "Currency", "Site currency"),
+    ("payments", "Stripe", "Secret key"),
+    ("payments", "Stripe", "Publishable key"),
+    ("payments", "Stripe", "Webhook signing secret"),
+    ("payments", "Polar", "Organization access token"),
+    ("payments", "Polar", "Use Polar sandbox"),
+    ("payments", "Polar", "Offer Polar at checkout"),
+    ("payments", "Polar", "Polar product ID"),
+    ("payments", "Gumroad", "Access token"),
+    ("payments", "Gumroad", "Offer Gumroad at checkout"),
+    ("payments", "Gumroad", "Gumroad product ID"),
+    ("payments", "Store payment methods", "Card payments through Stripe"),
+    ("payments", "Store payment methods", "Cash on delivery"),
+    ("payments", "Store payment methods", "Bank transfer"),
+    ("payments", "Store payment methods", "Bank transfer instructions"),
+    ("payments", "Tips & donations", "Suggested amount"),
     ("danger", "Danger zone", "Delete all content"),
     ("danger", "Danger zone", "Delete site"),
     ("danger", "Danger zone", "Reset all authentication"),
@@ -781,7 +798,7 @@ pub(crate) fn textbox(name: &str, label: &str, value: &str) -> String {
 ///
 pub(crate) fn settings_flash(group: &str, kind: &str, message: &str) -> Response {
     let path = SETTINGS_GROUPS.iter().find(|g| g.slug == group)
-        .map_or_else(|| format!("/ghost/settings/{group}/"), SettingsGroup::path);
+        .map_or_else(|| format!("/vuuut/settings/{group}/"), SettingsGroup::path);
     crate::tools::tool_flash(&path, kind, message)
 }
 
@@ -815,7 +832,7 @@ pub(crate) fn not_found_page_for(role: Role, user: &vuuut_core::models::User, me
                 r#"<header class="page-head rise"><div><h1>Not found</h1><p class="sub">{msg}</p></div></header>
 <div class="card padded rise" style="--i:1;text-align:center">
 <p class="muted" style="margin:8px 0 16px">{msg}</p>
-<a class="btn tonal" href="/ghost/settings/">Back to settings</a></div>"#,
+<a class="btn tonal" href="/vuuut/settings/">Back to settings</a></div>"#,
                 msg = esc(message),
             ),
             true,
@@ -838,11 +855,11 @@ pub(crate) fn group_head(g: &SettingsGroup, form_id: Option<&str>) -> String {
     };
     let (back_href, back_title, title) = match g.tool {
         Some(tool) => (
-            format!("/ghost/{tool}/"),
+            format!("/vuuut/{tool}/"),
             format!("Back to {}", crate::tools::tool(tool).title),
             format!("{} settings", g.title),
         ),
-        None => ("/ghost/settings/".into(), "Back to settings".into(), g.title.into()),
+        None => ("/vuuut/settings/".into(), "Back to settings".into(), g.title.into()),
     };
     format!(
         r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="{back_href}" title="{back_title}">{back}</a>
@@ -933,4 +950,12 @@ pub(crate) async fn settings_page(State(state): State<AppState>, headers: Header
         true,
     )
     .into_response()
+}
+
+/// An old `/vuuut/settings/<page>/…` address: forward it to `/vuuut/<page>/…`
+/// with its query string. 308, so an old form post arrives as a post.
+pub(crate) async fn moved(axum::extract::OriginalUri(uri): axum::extract::OriginalUri) -> Redirect {
+    let rest = uri.path().trim_start_matches("/vuuut").strip_prefix("/settings").unwrap_or("/");
+    let query = uri.query().map(|q| format!("?{q}")).unwrap_or_default();
+    Redirect::permanent(&format!("/vuuut{rest}{query}"))
 }

@@ -90,7 +90,7 @@ pub(crate) async fn task_create(State(state): State<AppState>, headers: HeaderMa
     };
     let input = repo::ActivityInput { kind: "task".into(), subject: f.get("subject"), body: String::new(), contact_id, company_id, deal_id: f.id("deal_id"), owner_id: f.id("owner_id"), due_at: due_from(&f.get("due"), "task") };
     let back = f.get("back");
-    let back = if back.starts_with("/ghost/crm/") && !back.contains("//") { back } else { TASKS.to_string() };
+    let back = if back.starts_with("/vuuut/crm/") && !back.contains("//") { back } else { TASKS.to_string() };
     match repo::add_activity(&state.db, &input, &actor.user.id).await {
         Ok(_) => flash_to(&back, "ok", "Task added."),
         Err(e) => flash_to(&back, "error", &e.message()),
@@ -103,7 +103,7 @@ pub(crate) async fn task_done(State(state): State<AppState>, headers: HeaderMap,
     }
     let f = F(form);
     let back = f.get("back");
-    let back = if back.starts_with("/ghost/crm/") && !back.contains("//") { back } else { TASKS.to_string() };
+    let back = if back.starts_with("/vuuut/crm/") && !back.contains("//") { back } else { TASKS.to_string() };
     let Some(id) = valid_id(&id) else { return flash_to(&back, "error", "That task could not be found.") };
     let done = f.get("done") == "1";
     match repo::set_task_done(&state.db, &id, done).await {

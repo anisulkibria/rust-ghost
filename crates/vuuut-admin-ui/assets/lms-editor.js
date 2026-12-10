@@ -195,7 +195,7 @@
         var data = new FormData();
         data.append('file', f, f.name);
         data.append('ref', f.name);
-        fetch(basePath() + '/ghost/api/admin/files/upload/', {method: 'POST', body: data, credentials: 'same-origin'})
+        fetch(basePath() + '/vuuut/api/admin/files/upload/', {method: 'POST', body: data, credentials: 'same-origin'})
           .then(function (r) { return r.json().then(function (b) { return {ok: r.ok, body: b}; }); })
           .then(function (res) {
             var list = res.body && (res.body.files || res.body.media || res.body.images);

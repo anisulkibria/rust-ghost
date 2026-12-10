@@ -200,7 +200,7 @@
       var before = card.nextElementSibling && card.nextElementSibling.classList.contains('crm-card') ? card.nextElementSibling.getAttribute('data-id') : '';
       var sel = $('select[name="stage"]', card);
       var body = new URLSearchParams({ stage: stage, before: before || '' });
-      fetch('/ghost/crm/deals/' + encodeURIComponent(card.getAttribute('data-id')) + '/move/', {
+      fetch('/vuuut/crm/deals/' + encodeURIComponent(card.getAttribute('data-id')) + '/move/', {
         method: 'POST', credentials: 'same-origin',
         headers: { 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
         body: body.toString()

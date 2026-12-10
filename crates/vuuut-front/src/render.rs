@@ -95,11 +95,16 @@ pub fn apply_member_tier_access(post: &mut Value, member_status: Option<&str>, m
 /// Seeding the flag fixes that, and it has to agree with the helper exactly:
 /// if the flag were the looser of the two, a theme would render the wrapper
 /// around nothing.
-fn comments_available(data: &Value, site: &Value, frontend_key: &str) -> bool {
+fn comments_available(data: &Value, site: &Value, frontend_key: &str, member: &Value) -> bool {
     if frontend_key.is_empty() {
         return false;
     }
     if matches!(site.get("comments_enabled").and_then(|v| v.as_str()), None | Some("off")) {
+        return false;
+    }
+    let visibility = site.get("comments_visibility").and_then(|v| v.as_str()).unwrap_or("everyone");
+    let status = member.get("status").and_then(|v| v.as_str());
+    if !vuuut_core::comments::may_read(visibility, status) {
         return false;
     }
     let post = data.get("post").filter(|p| p.is_object());
@@ -188,7 +193,7 @@ pub async fn render_template(
     // inside a `{{#post}}` block, where a bare `comments` resolves against
     // the post rather than the root, and handlebars-rust does not walk up to
     // find it. Source's `post.hbs` is exactly that shape.
-    let has_comments = comments_available(&data, &site, &frontend_key);
+    let has_comments = comments_available(&data, &site, &frontend_key, &rctx.member);
     if has_comments {
         for key in ["post", "page"] {
             if let Some(Value::Object(p)) = data.get_mut(key) {

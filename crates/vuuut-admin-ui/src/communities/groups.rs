@@ -5,7 +5,7 @@
 
 use super::*;
 
-const GROUPS: &str = "/ghost/networks/groups/";
+const GROUPS: &str = "/vuuut/networks/groups/";
 
 pub(crate) async fn groups_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {

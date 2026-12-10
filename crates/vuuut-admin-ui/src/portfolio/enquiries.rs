@@ -6,7 +6,7 @@
 use super::*;
 use crate::podcast::{select, textarea};
 
-const ENQUIRIES: &str = "/ghost/portfolio/enquiries/";
+const ENQUIRIES: &str = "/vuuut/portfolio/enquiries/";
 
 fn chip(status: &str) -> (&'static str, &'static str) {
     match rules::EnquiryStatus::from_key(status) {

@@ -92,9 +92,9 @@ fn section(label: &str, hits: &[Hit], more: Option<(&str, &str)>) -> String {
     )
 }
 
-/// `GET /ghost/omnisearch/?q=…` — the modal's result list, as HTML.
+/// `GET /vuuut/omnisearch/?q=…` — the modal's result list, as HTML.
 ///
-/// It was `/ghost/search/` until 2026-11-21, when that address went to
+/// It was `/vuuut/search/` until 2026-11-21, when that address went to
 /// Tools → Search and Filtering (the public site's search). The palette is
 /// staff-only chrome, so it moved rather than the tool.
 pub(crate) async fn search_results(
@@ -120,15 +120,18 @@ pub(crate) async fn search_results(
 
     let mut out = String::new();
 
-    // ---- the static half: tools and settings ----
-    // All three hubs are Administrator-only, so nobody below that is offered a
-    // door they cannot open.
+    // ---- the static half: apps, tools and settings ----
     // Only what this viewer may actually open, as the Permissions module has
     // it. A search result is a door: offering one that answers "Not allowed"
     // is the same mistake as a rail item that does.
     let grants = crate::permissions::grants_for(&state, role);
     {
-        let mut tools: Vec<Hit> = crate::tools::TOOLS
+        // Every tool this viewer may open and the query names — by title,
+        // description, or what is on its screens (the same phrases the hubs'
+        // own boxes search, `crate::tool_finder`, which also carries the
+        // names of the tools merged away in 2026-12: "migrations",
+        // "redirects", "automations", "growth", "permissions").
+        let found: Vec<&crate::tools::Tool> = crate::tools::TOOLS
             .iter()
             .filter(|t| {
                 // Owner-only and outside the matrix — see
@@ -138,22 +141,64 @@ pub(crate) async fn search_results(
                 }
                 grants.tools.access(t.key).may_read()
             })
-            // Also by what is on the tool's screens — the same phrases the
-            // Tools hub's own box searches (`crate::tool_finder`).
             .filter(|t| {
                 matches(t.title, &needle)
                     || matches(t.description, &needle)
                     || crate::tool_finder::content_of(t.key).iter().any(|p| matches(p, &needle))
             })
-            .take(PER_KIND)
-            .map(|t| Hit {
-                url: t.href.to_string(),
-                title: t.title.to_string(),
-                detail: t.description.to_string(),
-                icon: t.icon,
-                tint: t.tint,
-            })
             .collect();
+        let hit = |t: &&crate::tools::Tool| Hit {
+            url: t.href.to_string(),
+            title: t.title.to_string(),
+            detail: t.description.to_string(),
+            icon: t.icon,
+            tint: t.tint,
+        };
+        // A hub is found by its own name, ahead of what is in it.
+        let hub = |name: &str, url: &str, detail: &str, icon: &'static str, tint: &'static str| {
+            matches(name, &needle).then(|| Hit {
+                url: url.to_string(),
+                title: name.to_string(),
+                detail: detail.to_string(),
+                icon,
+                tint,
+            })
+        };
+        let (app_hits, tool_hits): (Vec<&crate::tools::Tool>, Vec<&crate::tools::Tool>) =
+            found.into_iter().partition(|t| crate::tools::is_app(t.key));
+
+        // Apps (`/vuuut/apps/`): whole applications, listed apart from Tools
+        // since 2026-12-10, in the same order as the rail.
+        let may_apps = crate::tools::APPS.iter().any(|k| grants.tools.access(k).may_read());
+        let mut apps: Vec<Hit> = Vec::new();
+        if may_apps {
+            apps.extend(hub("Apps", "/vuuut/apps/", "Every app: shop, courses, bookings, events, forums and more", "dashboard", "purple"));
+        }
+        apps.extend(app_hits.iter().take(PER_KIND).map(hit));
+        let more = (app_hits.len() > PER_KIND).then_some(("See all apps", "/vuuut/apps/"));
+        out.push_str(&section("Apps", &apps, more));
+
+        let may_tools = crate::permissions::any_readable(&grants, crate::permissions::Family::Tool)
+            || role == Role::Owner;
+        let mut tools: Vec<Hit> = Vec::new();
+        if may_tools {
+            tools.extend(hub("Tools", "/vuuut/tools/", "Every tool for building and running the site", "tune", "teal"));
+        }
+        tools.extend(tool_hits.iter().take(PER_KIND).map(hit));
+        // The permission screens are no longer a card of their own (they sit
+        // inside Staffs, Roles & Permissions) but keep their Owner-only
+        // address, so the Owner is offered the door directly.
+        if role == Role::Owner
+            && ["permissions", "user roles", "custom roles", "capabilities"].iter().any(|w| matches(w, &needle) || needle.contains(w))
+        {
+            tools.push(Hit {
+                url: "/vuuut/permissions/".to_string(),
+                title: "User roles & permissions".to_string(),
+                detail: "What each role — or one person — may reach across every tool and setting".to_string(),
+                icon: "person",
+                tint: "slate",
+            });
+        }
         tools.extend(
             crate::settings::SETTINGS_GROUPS.iter()
                 .filter(|g| g.tool.is_some() && grants.settings.access(g.slug).may_read())
@@ -171,7 +216,8 @@ pub(crate) async fn search_results(
                     tint: g.tint,
                 }),
         );
-        out.push_str(&section("Tools", &tools, None));
+        let more = (tool_hits.len() > PER_KIND).then_some(("See all tools", "/vuuut/tools/"));
+        out.push_str(&section("Tools", &tools, more));
 
         // The settings index, matched on the same haystack the settings hub's
         // own box matches — see `settings::settings_entries`.
@@ -195,7 +241,7 @@ pub(crate) async fn search_results(
         // Only when there is actually more to see: a "see all" under three
         // results is an invitation to a page that shows the same three.
         let more = (matched.len() > settings.len())
-            .then_some(("Search all settings", "/ghost/settings/"));
+            .then_some(("Search all settings", "/vuuut/settings/"));
         out.push_str(&section("Settings", &settings, more));
     }
 
@@ -203,7 +249,7 @@ pub(crate) async fn search_results(
     // An Author or Contributor sees their own entries, the same narrowing the
     // posts list and the dashboard apply.
     for (post_type, label, list_url) in
-        [("post", "Posts", "/ghost/posts/"), ("page", "Pages", "/ghost/pages/")]
+        [("post", "Posts", "/vuuut/posts/"), ("page", "Pages", "/vuuut/pages/")]
     {
         let content = if post_type == "page" { grants.pages } else { grants.posts };
         if !content.may_read() {
@@ -231,7 +277,7 @@ pub(crate) async fn search_results(
             .posts
             .iter()
             .map(|p| Hit {
-                url: format!("/ghost/{post_type}s/{}/", p.id),
+                url: format!("/vuuut/{post_type}s/{}/", p.id),
                 // An entry with no title is a real draft somebody started and
                 // has to be able to find again, so it gets a stand-in rather
                 // than being dropped from the list.
@@ -265,7 +311,7 @@ pub(crate) async fn search_results(
             })
             .take(PER_KIND)
             .map(|t| Hit {
-                url: format!("/ghost/tags/{}/", t.id),
+                url: format!("/vuuut/tags/{}/", t.id),
                 title: match t.name.as_deref().map(str::trim) {
                     Some(n) if !n.is_empty() => n.to_string(),
                     _ => t.slug.clone().unwrap_or_else(|| "(untitled)".into()),
@@ -289,7 +335,7 @@ pub(crate) async fn search_results(
         let hits: Vec<Hit> = members
             .iter()
             .map(|m| Hit {
-                url: format!("/ghost/members/{}/", m.id),
+                url: format!("/vuuut/members/{}/", m.id),
                 title: match m.name.as_deref().map(str::trim) {
                     Some(name) if !name.is_empty() => name.to_string(),
                     _ => m.email.clone(),
@@ -300,7 +346,7 @@ pub(crate) async fn search_results(
             })
             .collect();
         let more = (total > hits.len() as i64)
-            .then(|| (format!("See all {total} members"), "/ghost/members/"));
+            .then(|| (format!("See all {total} members"), "/vuuut/members/"));
         out.push_str(&section(
             "Members",
             &hits,
@@ -354,10 +400,10 @@ pub(crate) fn modal() -> String {
 <div class="omni-box">
 <label class="omni-field">{ic}
 <input type="search" id="omni-input" autocomplete="off" spellcheck="false"
- placeholder="Search posts, pages, tags, settings…" aria-label="Search the admin">
+ placeholder="Search posts, pages, apps, tools, settings…" aria-label="Search the admin">
 <kbd class="omni-esc">esc</kbd></label>
 <div class="omni-results" id="omni-results" role="listbox" aria-label="Results">
-<p class="omni-empty">Type to search posts, pages, tags, members, modules, tools and settings.</p>
+<p class="omni-empty">Type to search posts, pages, tags, members, apps, tools and settings.</p>
 </div>
 </div>
 </dialog>"#,

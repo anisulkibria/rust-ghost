@@ -249,7 +249,7 @@ pub fn segments(path: &str) -> Vec<&str> {
 /// hierarchy then has nothing left to say.
 ///
 /// The path is read from the original URI, because the middleware is attached
-/// above the `/ghost/api/admin` nest and the matched path has been stripped
+/// above the `/vuuut/api/admin` nest and the matched path has been stripped
 /// by then.
 pub async fn enforce(
     axum::extract::State(state): axum::extract::State<crate::AppState>,
@@ -265,7 +265,7 @@ pub async fn enforce(
         .map(|uri| uri.0.path().to_string())
         .unwrap_or_else(|| request.uri().path().to_string());
     // Trim the mount and any version prefix so the first segment is the
-    // resource: `/ghost/api/admin/v5/posts/` → `posts`.
+    // resource: `/vuuut/api/admin/v5/posts/` → `posts`.
     let trimmed = path
         .split("/admin")
         .nth(1)

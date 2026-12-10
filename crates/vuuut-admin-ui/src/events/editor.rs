@@ -142,7 +142,7 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Event>, q: &Has
     let mode = get(|e| &e.mode);
     let place = format!(
         r#"<div class="ev-place" data-mode="{m}">{modesel}<div data-inperson>{venue}{loc}</div><div data-online>{url}</div></div>
-<p class="muted ec-hint">The online link is shown only to people whose place is confirmed — on their registration page, in their confirmation and reminder. <a href="/ghost/events/venues/">Manage venues</a>.</p>"#,
+<p class="muted ec-hint">The online link is shown only to people whose place is confirmed — on their registration page, in their confirmation and reminder. <a href="/vuuut/events/venues/">Manage venues</a>.</p>"#,
         m = if mode.is_empty() { "in_person" } else { mode.as_str() },
         modesel = select("mode", "How people attend", &keyed(Mode::ALL, Mode::key, Mode::label), if mode.is_empty() { "in_person" } else { &mode }),
         venue = select("venue_id", "Venue", &venue_opts, &e.as_ref().and_then(|e| e.venue_id.clone()).unwrap_or_default()),
@@ -241,7 +241,7 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Event>, q: &Has
     let mut cal_opts = vec![(String::new(), "No calendar".to_string())];
     cal_opts.extend(cals.iter().map(|c| (c.id.clone(), format!("{}{}", c.name, if c.public == 0 { " (staff only)" } else { "" }))));
     let org = format!(
-        r#"{cal}<p class="muted ec-hint" style="margin:0 0 14px"><a href="/ghost/events/calendars/">Manage calendars</a></p>{on}{oe}{feat}"#,
+        r#"{cal}<p class="muted ec-hint" style="margin:0 0 14px"><a href="/vuuut/events/calendars/">Manage calendars</a></p>{on}{oe}{feat}"#,
         cal = select("calendar_id", "Calendar", &cal_opts, &e.as_ref().and_then(|e| e.calendar_id.clone()).unwrap_or_else(|| q.get("calendar").cloned().unwrap_or_default())),
         on = field("organizer_name", "Organiser (shown on the page)", &get(|e| &e.organizer_name), "text", r#" maxlength="160""#),
         oe = field("organizer_email", "Organiser's email (gets sign-up notices)", &get(|e| &e.organizer_email), "email", r#" maxlength="191""#),

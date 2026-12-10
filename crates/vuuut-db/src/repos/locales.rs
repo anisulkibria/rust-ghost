@@ -9,7 +9,7 @@
 //!   than a join table.
 //! * **Coverage** — how much of the site exists in each language, and which
 //!   entries are missing a translation. That is the report on
-//!   `/ghost/languages/`, and it is computed on demand from `posts` rather
+//!   `/vuuut/languages/`, and it is computed on demand from `posts` rather
 //!   than stored, like the SEO report.
 //!
 //! ## The invariant every write here keeps

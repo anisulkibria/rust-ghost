@@ -25,7 +25,7 @@ pub(crate) const KOENIG_VERSION: &str = koenig_version!();
 /// were separate literals and had drifted, so bumping the version no longer
 /// changed any URL and a browser kept serving the stale bridge from cache —
 /// which is the one thing the version exists to prevent.
-pub(crate) const ASSETS: &str = concat!("/ghost/assets/", koenig_version!());
+pub(crate) const ASSETS: &str = concat!("/vuuut/assets/", koenig_version!());
 
 pub(crate) const ECOM_EDITOR_JS: &str = include_str!("../assets/ecom-editor.js");
 pub(crate) const PUBLISHING_WORKFLOWS_JS: &str = include_str!("../assets/publishing-workflows.js");

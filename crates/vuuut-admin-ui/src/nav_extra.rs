@@ -20,7 +20,7 @@ use super::*;
 use crate::navigation::{apply_row_action, fix_depths, items_from_array, nav_clean, nav_list_html, NavItem};
 use vuuut_core::navmenus::{self, ExtraMenu, MAX_EXTRA};
 
-const PATH: &str = "/ghost/navigations/extra/";
+const PATH: &str = "/vuuut/navigations/extra/";
 
 /// One menu on the form.
 #[derive(Debug, Default, Clone, PartialEq)]

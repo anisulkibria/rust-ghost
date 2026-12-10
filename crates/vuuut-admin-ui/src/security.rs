@@ -1,6 +1,6 @@
 //! The Security module: what is holding this site shut, and what is not.
 //!
-//! Two screens under `/ghost/security/`, plus the switches behind them under
+//! Two screens under `/vuuut/security/`, plus the switches behind them under
 //! Settings → Security:
 //!
 //! * **Overview** — a posture score, then every finding worst-first with a
@@ -137,7 +137,7 @@ fn head(active: &str) -> String {
     format!(
         r#"<header class="page-head rise"><div><h1>Security</h1>
 <p class="sub">What is holding this site shut, and what is not.</p></div>
-<div class="actions"><a class="btn tonal" href="/ghost/security/settings/">{gear} Security settings</a></div></header>
+<div class="actions"><a class="btn tonal" href="/vuuut/security/settings/">{gear} Security settings</a></div></header>
 {tabs}"#,
         gear = svg("settings"),
         tabs = tabs(active),
@@ -161,9 +161,9 @@ fn tabs(active: &str) -> String {
     };
     format!(
         r#"<div class="seg-bar rise" style="--i:1">{overview}{sessions}{firewall}</div>"#,
-        overview = tab("overview", "Overview", "/ghost/security/", None),
-        sessions = tab("sessions", "Sessions & lockouts", "/ghost/security/sessions/", None),
-        firewall = tab("firewall", "Firewall", "/ghost/security/firewall/", None),
+        overview = tab("overview", "Overview", "/vuuut/security/", None),
+        sessions = tab("sessions", "Sessions & lockouts", "/vuuut/security/sessions/", None),
+        firewall = tab("firewall", "Firewall", "/vuuut/security/firewall/", None),
     )
 }
 
@@ -385,7 +385,7 @@ pub async fn security_page(
                 "Can change settings",
                 counts.admins.to_string(),
                 "Owner and Administrator accounts",
-                "/ghost/staffs/",
+                "/vuuut/staffs/",
                 "person",
                 "pink",
             ),
@@ -397,7 +397,7 @@ pub async fn security_page(
                 } else {
                     "Staff sessions, revocable"
                 },
-                "/ghost/security/sessions/",
+                "/vuuut/security/sessions/",
                 "lock",
                 if counts.suspended_with_sessions > 0 { "red" } else { "teal" },
             ),
@@ -405,7 +405,7 @@ pub async fn security_page(
                 "API keys",
                 format!("{} + {}", counts.admin_api_keys, counts.content_api_keys),
                 "Admin keys, then Content keys",
-                "/ghost/integrations/",
+                "/vuuut/integrations/",
                 "integrations",
                 "blue",
             ),
@@ -417,7 +417,7 @@ pub async fn security_page(
                 } else {
                     "Each one is a way to a new account"
                 },
-                "/ghost/staffs/",
+                "/vuuut/staffs/",
                 "mail",
                 if counts.expired_invites > 0 { "amber" } else { "purple" },
             ),
@@ -425,7 +425,7 @@ pub async fn security_page(
                 "Addresses waiting",
                 counts.lockouts.to_string(),
                 "Serving a brute-force lockout",
-                "/ghost/security/sessions/#lockouts",
+                "/vuuut/security/sessions/#lockouts",
                 "warning",
                 if counts.lockouts > 0 { "amber" } else { "slate" },
             ),
@@ -437,7 +437,7 @@ pub async fn security_page(
                 } else {
                     "Anyone can read the published site"
                 },
-                "/ghost/memberships/settings/",
+                "/vuuut/memberships/settings/",
                 "globe",
                 if posture.is_private { "amber" } else { "green" },
             ),
@@ -518,7 +518,7 @@ pub async fn sessions_page(
                     r#"<span class="muted" style="font-size:13px">Use Sign out</span>"#.to_string()
                 } else {
                     format!(
-                        r#"<form method="post" action="/ghost/security/sessions/revoke/" style="margin:0">
+                        r#"<form method="post" action="/vuuut/security/sessions/revoke/" style="margin:0">
 <input type="hidden" name="session_id" value="{sid}">
 <button class="btn text danger" type="submit">Revoke</button></form>"#,
                         // The full id, in a hidden field, posted back
@@ -538,7 +538,7 @@ pub async fn sessions_page(
                 r#"<div class="row"><span class="ic tint-amber">{icon}</span>
 <div class="body"><span class="title">{kind}</span>
 <span class="detail"><code>{key}</code> · {count} on record · last attempt {ago}</span></div>
-<div class="trailing"><form method="post" action="/ghost/security/lockouts/clear/" style="margin:0">
+<div class="trailing"><form method="post" action="/vuuut/security/lockouts/clear/" style="margin:0">
 <input type="hidden" name="key" value="{key_v}">
 <button class="btn text" type="submit">Clear</button></form></div></div>"#,
                 icon = svg("warning"),
@@ -584,7 +584,7 @@ pub async fn sessions_page(
 {clear_all}
 
 <div class="section" id="activity">Recent access changes</div>
-<p class="muted rise" style="--i:7;margin:0 0 10px">From the site's audit log, narrowed to the events that change who can get in — staff, invitations, API keys, integrations, webhooks and settings. Everything else the log records is under <a href="/ghost/history/">History</a>.</p>
+<p class="muted rise" style="--i:7;margin:0 0 10px">From the site's audit log, narrowed to the events that change who can get in — staff, invitations, API keys, integrations, webhooks and settings. Everything else the log records is under <a href="/vuuut/history/">History</a>.</p>
 {events_card}"#,
             head = head("sessions"),
             banner = flash_banner(&q),
@@ -598,7 +598,7 @@ pub async fn sessions_page(
             sessions_more = truncated(sessions.len(), "sessions"),
             revoke_all = if sessions.len() > 1 {
                 format!(
-                    r#"<form method="post" action="/ghost/security/sessions/revoke-all/" style="margin:12px 0 0">
+                    r#"<form method="post" action="/vuuut/security/sessions/revoke-all/" style="margin:12px 0 0">
 <button class="btn tonal danger" type="submit">{icon} Sign out every other session</button>
 <span class="muted" style="margin-left:10px;font-size:13px">Yours stays. Everyone else signs in again.</span></form>"#,
                     icon = svg("logout"),
@@ -642,7 +642,7 @@ pub async fn sessions_page(
                 )
             },
             clear_all = if lockouts.len() > 1 {
-                r#"<form method="post" action="/ghost/security/lockouts/clear-all/" style="margin:12px 0 0">
+                r#"<form method="post" action="/vuuut/security/lockouts/clear-all/" style="margin:12px 0 0">
 <button class="btn tonal danger" type="submit">Clear every lockout</button>
 <span class="muted" style="margin-left:10px;font-size:13px">Hands a fresh allowance to every address that has been guessing.</span></form>"#.to_string()
             } else {
@@ -658,7 +658,7 @@ pub async fn sessions_page(
 // the actions
 // ---------------------------------------------------------------------------
 
-const SESSIONS_PATH: &str = "/ghost/security/sessions/";
+const SESSIONS_PATH: &str = "/vuuut/security/sessions/";
 
 /// The revoke form's body.
 ///
@@ -667,7 +667,7 @@ const SESSIONS_PATH: &str = "/ghost/security/sessions/";
 /// extractor runs **before** the handler body, so a `String` field would have
 /// a stranger posting an empty body answered `422 Unprocessable Entity` by
 /// the extractor — before [`guard`] ran, and with a different answer from the
-/// `302 /ghost/signin/` they get for every other route in this module. Rule 8
+/// `302 /vuuut/signin/` they get for every other route in this module. Rule 8
 /// says every handler's first statement calls the guard; an extractor that
 /// can refuse first makes that untrue. Being lenient here and strict in the
 /// handler is what keeps the refusal the guard's to give.
@@ -889,12 +889,12 @@ mod tests {
             code: "no_https",
             title: "This site is served over http",
             detail: r#"A detail with <b>markup</b> & an ampersand"#.into(),
-            fix: Some(("General settings", "/ghost/settings/general/")),
+            fix: Some(("General settings", "/vuuut/general/")),
         };
         let html = finding_row(&f);
         assert!(!html.contains("<b>markup</b>"));
         assert!(html.contains("&lt;b&gt;markup&lt;/b&gt;"));
-        assert!(html.contains(r#"href="/ghost/settings/general/""#));
+        assert!(html.contains(r#"href="/vuuut/general/""#));
         assert!(html.contains("Critical"));
         assert!(html.contains(r#"id="finding-no_https""#));
     }
@@ -914,7 +914,7 @@ mod tests {
     fn the_overview_and_the_sessions_screen_are_one_nav_item() {
         // Rule 4: every page of the module lights the one Modules rail item.
         // Both screens pass the same nav key, which is what `rail()` maps.
-        assert!(tabs("overview").contains(r#"class="seg on" href="/ghost/security/""#));
-        assert!(tabs("sessions").contains(r#"class="seg on" href="/ghost/security/sessions/""#));
+        assert!(tabs("overview").contains(r#"class="seg on" href="/vuuut/security/""#));
+        assert!(tabs("sessions").contains(r#"class="seg on" href="/vuuut/security/sessions/""#));
     }
 }

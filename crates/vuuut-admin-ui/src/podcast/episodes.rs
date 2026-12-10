@@ -180,7 +180,7 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Episode>, q: &H
 {url}<div class="ec-grid2">{dur}{bytes}</div>
 <audio controls preload="none" id="pc-audio-preview" src="{src}"{hide}></audio></div>
 <p class="muted ec-hint">MP3 is what every app plays. Upload here, or paste the address of the MP3 where it is hosted now (Transistor, Buzzsprout, S3…). Already on Apple Podcasts? Paste the episode's Apple Podcasts link and the audio file behind it is filled in when you save. The length and size fill in from the file.</p>"#,
-        upload = esc(&vuuut_core::url::base("/ghost/api/admin/media/upload/")),
+        upload = esc(&vuuut_core::url::base("/vuuut/api/admin/media/upload/")),
         up = svg("upload"),
         status = if audio.is_empty() { "No audio yet" } else { "Audio attached" },
         url = field("audio_url", "Audio file address", &audio, "text", r#" maxlength="1000" id="pc-audio-url" inputmode="url""#),
@@ -214,10 +214,10 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Episode>, q: &H
     };
     let role_opts: Vec<(String, String)> = rules::Role::options();
     let people_card = if people.is_empty() {
-        format!(r#"<p class="muted" style="margin:0">No hosts or guests yet. <a href="/ghost/podcast/people/new/">Add someone</a> — they get a page listing every episode they're on.</p>"#)
+        format!(r#"<p class="muted" style="margin:0">No hosts or guests yet. <a href="/vuuut/podcast/people/new/">Add someone</a> — they get a page listing every episode they're on.</p>"#)
     } else {
         format!(
-            r#"<div class="pc-people">{}</div><p class="muted ec-hint">Ticked people appear on the episode and in the feed (podcast:person). <a href="/ghost/podcast/people/new/">Add someone new</a></p>"#,
+            r#"<div class="pc-people">{}</div><p class="muted ec-hint">Ticked people appear on the episode and in the feed (podcast:person). <a href="/vuuut/podcast/people/new/">Add someone new</a></p>"#,
             people.iter().map(|p| {
                 let cur = credited.iter().find(|(id, _)| id == &p.id);
                 let opts: String = role_opts.iter().map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, v = esc(v), l = esc(l), s = if cur.map(|c| c.1.as_str()).unwrap_or("guest") == v { " selected" } else { "" })).collect();
@@ -233,7 +233,7 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Episode>, q: &H
     let sponsors = repo::sponsors(&state.db).await;
     let sponsored = match &e { Some(x) => repo::episode_sponsor_ids(&state.db, &x.id).await, None => Vec::new() };
     let sponsor_card = if sponsors.is_empty() {
-        r#"<p class="muted" style="margin:0">No sponsors yet. <a href="/ghost/podcast/sponsors/">Add one</a></p>"#.to_string()
+        r#"<p class="muted" style="margin:0">No sponsors yet. <a href="/vuuut/podcast/sponsors/">Add one</a></p>"#.to_string()
     } else {
         format!(r#"<div class="dr-checks">{}</div>"#, sponsors.iter().filter(|x| x.active != 0 || sponsored.contains(&x.id)).map(|x| check("sponsor", &x.id, &x.name, sponsored.contains(&x.id))).collect::<String>())
     };

@@ -85,7 +85,7 @@
         data.append('file', file, file.name);
         data.append('purpose', 'image');
         if (preview) { preview.textContent = '…'; }
-        fetch(base + '/ghost/api/admin/images/upload/', {method: 'POST', body: data, credentials: 'same-origin'})
+        fetch(base + '/vuuut/api/admin/images/upload/', {method: 'POST', body: data, credentials: 'same-origin'})
           .then(function (r) { return r.json(); })
           .then(function (b) {
             var list = Array.isArray(b) ? b : (b && b.images);

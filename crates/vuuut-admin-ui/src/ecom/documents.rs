@@ -1,12 +1,12 @@
 //! Invoices & packing slips as PDF.
 //!
-//! * `/ghost/ecom/orders/{id}/invoice.pdf` and `…/packing-slip.pdf` — one
+//! * `/vuuut/ecom/orders/{id}/invoice.pdf` and `…/packing-slip.pdf` — one
 //!   order. The first invoice for an order gives it the next invoice number,
 //!   for good, and says so on the order's timeline.
-//! * `/ghost/ecom/orders/documents.pdf?kind=invoice|packing-slip` — many
+//! * `/vuuut/ecom/orders/documents.pdf?kind=invoice|packing-slip` — many
 //!   orders in one file: the ticked ones, or else everything in the list's
 //!   current view and search (up to [`BULK_MAX`]).
-//! * `/ghost/ecom/settings/documents/` — the letterhead, numbering, paper and
+//! * `/vuuut/ecom/settings/documents/` — the letterhead, numbering, paper and
 //!   what goes on each document; Administrator only. `…/preview.pdf` draws
 //!   the latest order without giving it a number.
 //!
@@ -16,7 +16,7 @@ use super::*;
 use vuuut_api::ecom_pdf::{self as pdf, Kind};
 use vuuut_core::ecom_docs::{self as docs, DocSettings};
 
-const DOCS: &str = "/ghost/ecom/settings/documents/";
+const DOCS: &str = "/vuuut/ecom/settings/documents/";
 const BULK_MAX: i64 = 200;
 
 fn kind_of(s: &str) -> Option<Kind> {
@@ -86,7 +86,7 @@ pub(crate) async fn orders_documents(State(state): State<AppState>, headers: Hea
         }
     }
     if orders.is_empty() {
-        return flash_to("/ghost/ecom/orders/", "error", "No orders to print.");
+        return flash_to("/vuuut/ecom/orders/", "error", "No orders to print.");
     }
     // Oldest first: the order they were placed, which is how a stack of
     // slips is packed and how invoice numbers are given.
@@ -260,7 +260,7 @@ pub(crate) async fn documents_page(State(state): State<AppState>, headers: Heade
         check = svg("check"),
         mp = crate::asset_hash(include_str!("../../assets/media-picker.js")),
     );
-    ecom_page(&actor, "Invoices & packing slips", "settings", &q, "", Some("/ghost/ecom/settings/"), &body)
+    ecom_page(&actor, "Invoices & packing slips", "settings", &q, "", Some("/vuuut/ecom/settings/"), &body)
 }
 
 pub(crate) async fn documents_save(State(state): State<AppState>, headers: HeaderMap, Form(pairs): Form<Vec<(String, String)>>) -> Response {

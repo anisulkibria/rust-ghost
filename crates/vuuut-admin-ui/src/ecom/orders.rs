@@ -7,7 +7,7 @@
 
 use super::*;
 
-const ORDERS: &str = "/ghost/ecom/orders/";
+const ORDERS: &str = "/vuuut/ecom/orders/";
 
 /// Select-all and the count above the list's PDF buttons.
 const BULK_JS: &str = r#"<script>
@@ -164,7 +164,7 @@ pub(crate) async fn order_page(State(state): State<AppState>, headers: HeaderMap
                 r#"<div class="row ec-line">{thumb}<div class="body"><span class="title">{t}</span><span class="detail">{v}{sku}</span></div><span class="ec-line-q">{u} × {q}</span><b class="ec-num">{tot}</b></div>"#,
                 thumb = thumb(&i.image),
                 t = match &i.product_id {
-                    Some(pid) if valid_id(pid) => format!(r#"<a href="/ghost/ecom/products/{}/">{}</a>"#, esc(pid), esc(&i.title)),
+                    Some(pid) if valid_id(pid) => format!(r#"<a href="/vuuut/ecom/products/{}/">{}</a>"#, esc(pid), esc(&i.title)),
                     _ => esc(&i.title),
                 },
                 v = if i.variant_title == rules::DEFAULT_VARIANT { String::new() } else { esc(&i.variant_title) },
@@ -241,7 +241,7 @@ pub(crate) async fn order_page(State(state): State<AppState>, headers: HeaderMap
         person = svg("person"),
         cust = match (&customer, &stats) {
             (Some(c), st) => format!(
-                r#"<p class="ec-p"><a href="/ghost/ecom/customers/{id}/"><b>{n}</b></a><br><span class="muted">{orders}{spent}</span></p>"#,
+                r#"<p class="ec-p"><a href="/vuuut/ecom/customers/{id}/"><b>{n}</b></a><br><span class="muted">{orders}{spent}</span></p>"#,
                 id = esc(&c.id),
                 n = esc(&c.name()),
                 orders = countable(st.as_ref().map(|s| s.orders).unwrap_or(0), "order"),

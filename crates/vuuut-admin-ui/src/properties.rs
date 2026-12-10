@@ -4,7 +4,7 @@
 //! [`vuuut_db::repos::properties`], and the public catalogue at
 //! `/properties/` is `vuuut_front::properties`. Here:
 //!
-//! * **Overview** (`/ghost/properties/`) — what is on the market, enquiries
+//! * **Overview** (`/vuuut/properties/`) — what is on the market, enquiries
 //!   over the last thirty days, the newest enquiries, the most viewed
 //!   properties.
 //! * **Properties** — every property, filtered, and the property editor
@@ -47,10 +47,10 @@ pub use sample::{seed_sample_properties, Loaded};
 pub(crate) use settings::*;
 pub(crate) use types::*;
 
-const BASE: &str = "/ghost/properties/";
-const LISTINGS: &str = "/ghost/properties/listings/";
-const ENQUIRIES: &str = "/ghost/properties/enquiries/";
-const AGENTS: &str = "/ghost/properties/agents/";
+const BASE: &str = "/vuuut/properties/";
+const LISTINGS: &str = "/vuuut/properties/listings/";
+const ENQUIRIES: &str = "/vuuut/properties/enquiries/";
+const AGENTS: &str = "/vuuut/properties/agents/";
 
 async fn guard(state: &AppState, headers: &HeaderMap, role: Role, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, role).await?;
@@ -91,9 +91,9 @@ fn tabs(active: &str, admin: bool, new_enquiries: i64) -> String {
         tab("listings", "Properties", LISTINGS, 0),
         tab("enquiries", "Enquiries", ENQUIRIES, new_enquiries),
         tab("agents", "Agents", AGENTS, 0),
-        if admin { tab("idx", "IDX & MLS", "/ghost/properties/idx/", 0) } else { String::new() },
-        if admin { tab("types", "Types", "/ghost/properties/types/", 0) } else { String::new() },
-        if admin { tab("settings", "Settings", "/ghost/properties/settings/", 0) } else { String::new() },
+        if admin { tab("idx", "IDX & MLS", "/vuuut/properties/idx/", 0) } else { String::new() },
+        if admin { tab("types", "Types", "/vuuut/properties/types/", 0) } else { String::new() },
+        if admin { tab("settings", "Settings", "/vuuut/properties/settings/", 0) } else { String::new() },
     )
 }
 
@@ -228,7 +228,7 @@ pub(crate) async fn properties_page(State(state): State<AppState>, headers: Head
 <p class="muted">Switch it on in Settings to publish your properties at {home}.</p></div>{btn}</div>"#,
             ic = svg("hide"),
             home = esc(&s.paths.public_path("/properties/")),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/ghost/properties/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/properties/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
         )
     };
 
@@ -264,7 +264,7 @@ pub(crate) async fn properties_page(State(state): State<AppState>, headers: Head
 <div class="lm-empty-actions"><a class="btn" href="{LISTINGS}new/">{add} New property</a>{sample}</div></div>"#,
             ic = svg("house"),
             add = svg("add"),
-            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/ghost/properties/sample/"><button class="btn tonal" type="submit">{} Load sample properties</button></form>"#, svg("box")) } else { String::new() },
+            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/vuuut/properties/sample/"><button class="btn tonal" type="submit">{} Load sample properties</button></form>"#, svg("box")) } else { String::new() },
         )
     } else {
         format!(r#"<div class="card rows">{}</div>"#, top.iter().map(|p| property_row(&s, p, &types, &agents)).collect::<String>())

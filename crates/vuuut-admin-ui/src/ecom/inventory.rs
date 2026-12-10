@@ -5,7 +5,7 @@
 
 use super::*;
 
-const INVENTORY: &str = "/ghost/ecom/inventory/";
+const INVENTORY: &str = "/vuuut/ecom/inventory/";
 
 pub(crate) async fn inventory_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
@@ -28,7 +28,7 @@ pub(crate) async fn inventory_page(State(state): State<AppState>, headers: Heade
                 rules::Stock::Untracked => r#"<span class="chip">Not tracked</span>"#,
             };
             format!(
-                r#"<tr><td><a class="ec-prod" href="/ghost/ecom/products/{pid}/">{thumb}<span><b>{t}</b><small class="muted">{v}</small></span></a></td><td>{sku}</td><td>{chip}</td>
+                r#"<tr><td><a class="ec-prod" href="/vuuut/ecom/products/{pid}/">{thumb}<span><b>{t}</b><small class="muted">{v}</small></span></a></td><td>{sku}</td><td>{chip}</td>
 <td>{edit}</td></tr>"#,
                 pid = esc(&r.product_id),
                 thumb = thumb(&rules::read_images(&r.images).into_iter().next().unwrap_or_default()),

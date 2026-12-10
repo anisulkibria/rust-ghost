@@ -5,7 +5,7 @@
 use super::*;
 use vuuut_core::podcast as p;
 
-const SETTINGS: &str = "/ghost/podcast/settings/";
+const SETTINGS: &str = "/vuuut/podcast/settings/";
 
 fn switch(name: &str, on: bool) -> String {
     format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })

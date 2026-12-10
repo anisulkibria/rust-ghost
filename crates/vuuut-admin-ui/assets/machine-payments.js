@@ -2,7 +2,7 @@
     'use strict';
     var host = document.getElementById('machine-payments');
     if (!host) return;
-    var base = location.pathname.split('/ghost/')[0] + '/ghost/api/admin/machine-payments/';
+    var base = location.pathname.split('/vuuut/')[0] + '/vuuut/api/admin/machine-payments/';
 
     async function request(path, method, value) {
         var response = await fetch(base + path, {method: method || 'GET', credentials: 'same-origin', cache: 'no-store', headers: {'Content-Type': 'application/json'}, body: value === undefined ? undefined : JSON.stringify(value)});

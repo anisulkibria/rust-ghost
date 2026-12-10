@@ -38,7 +38,7 @@ static SUBDIR: OnceLock<String> = OnceLock::new();
 /// First path segments the app serves itself. A base path may not collide with
 /// one, or the mount would shadow the app's own routes.
 const RESERVED: &[&str] = &[
-    "ghost", "content", "assets", "public", "members", "rss", "feed", "p", "unsubscribe",
+    "vuuut", "ghost", "content", "assets", "public", "members", "rss", "feed", "p", "unsubscribe",
     "sitemap.xml", "favicon.ico", "robots.txt",
 ];
 
@@ -467,7 +467,7 @@ mod tests {
     fn rejects_unmountable_base_paths() {
         assert!(normalize("/..").is_err());
         assert!(normalize("/a/../b").is_err());
-        assert!(normalize("/ghost").is_err());
+        assert!(normalize("/vuuut").is_err());
         assert!(normalize("/Ghost").is_err());
         assert!(normalize("/content").is_err());
         assert!(normalize("/a b").is_err());

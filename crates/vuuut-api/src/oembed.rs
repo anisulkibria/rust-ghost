@@ -1,4 +1,4 @@
-//! `/ghost/api/admin/oembed/` — what Koenig's bookmark and embed cards call.
+//! `/vuuut/api/admin/oembed/` — what Koenig's bookmark and embed cards call.
 //!
 //! Two jobs behind one endpoint, as in Ghost:
 //!

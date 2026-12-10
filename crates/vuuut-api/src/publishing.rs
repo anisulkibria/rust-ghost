@@ -464,12 +464,12 @@ async fn tool_edit_link(state: &AppState, user: &User, item: ToolItem) -> Option
     match item {
         ToolItem::Product(handle) => {
             let product = repos::ecom::product_by_handle(&state.db, &handle).await.ok()??;
-            product.is_active().then(|| ("product", format!("/ghost/ecom/products/{}/", product.id)))
+            product.is_active().then(|| ("product", format!("/vuuut/ecom/products/{}/", product.id)))
         }
         ToolItem::Listing(slug) => {
             let listing = repos::directory::by_slug(&state.db, &slug).await.ok()??;
             vuuut_core::directory::visible(&listing.status, listing.expires_at.as_deref(), &dates::now_db())
-                .then(|| ("listing", format!("/ghost/directories/listings/{}/", listing.id)))
+                .then(|| ("listing", format!("/vuuut/directories/listings/{}/", listing.id)))
         }
     }
 }
@@ -487,7 +487,7 @@ async fn post_edit_link(state: &AppState, user: &User, path: &str) -> Option<(St
     };
     permissions::post_access(state, user, &post).await.ok()?;
     let section = if post.post_type == "page" { "pages" } else { "posts" };
-    Some((post.post_type, format!("/ghost/{section}/{}/", post.id)))
+    Some((post.post_type, format!("/vuuut/{section}/{}/", post.id)))
 }
 
 async fn editor_context(
@@ -511,7 +511,7 @@ async fn editor_context(
         "edit_url": null,
     });
     if let Some((kind, url)) = target {
-        let tail = url.strip_prefix("/ghost").unwrap_or(&url);
+        let tail = url.strip_prefix("/vuuut").unwrap_or(&url);
         context["edit_url"] = json!(format!("{}{tail}", state.admin_path()));
         context["type"] = json!(kind);
     }

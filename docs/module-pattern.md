@@ -25,7 +25,7 @@ lib.rs          module declarations, the crate's public re-exports, the
 That is the shape every module from here on takes. The file must not grow back.
 
 A "module" here means a self-contained administrative feature with its own
-screens under `/ghost/<name>/`: Forms, Comments, Automations, Analytics,
+screens under `/vuuut/<name>/`: Forms, Comments, Automations, Analytics,
 Media, Memberships, Newsletters, Security, SEO, Social web. Most of them
 predate this
 document.
@@ -65,7 +65,7 @@ things in it are worth copying:
 that is *not* behind a single role. Three things in it are new:
 
 - **It is open to every signed-in role, and gates its sections instead.** It
-  is where `/ghost/` lands, so a `require_role(Administrator)` at the top
+  is where `/vuuut/` lands, so a `require_role(Administrator)` at the top
   would mean a Contributor signs in to "Not allowed". Its `guard` is
   `require_actor` alone, and each section is rendered only for a role that may
   open everything it links to — rule 8's real intent, which is that no link
@@ -106,7 +106,7 @@ depart from the three above, each deliberately:
   so there is one place to change what they mean and one name to grep.
 - **Its form extractors are `#[serde(default)]` on purpose.** An axum
   extractor runs *before* the handler, so a `String` field answers a stranger
-  `422` from the extractor rather than `302 /ghost/signin/` from `guard()` —
+  `422` from the extractor rather than `302 /vuuut/signin/` from `guard()` —
   which makes rule 8's "every handler's first statement calls the guard"
   untrue. Be lenient in the extractor and strict in the handler.
 
@@ -160,7 +160,7 @@ that is built out of features the admin already had. Four things in it are new:
   anything. The absence is documented at the guard rather than implied.
 - **It adopted another module's screen without moving it.** The members list
   was a rail item; it is now the Memberships module's Members tab, and
-  `/ghost/members/` is unchanged — thirty-odd links inside the admin point at
+  `/vuuut/members/` is unchanged — thirty-odd links inside the admin point at
   it, as does every bookmark anybody has made. Rule 5's nav mapping (4) is how
   the adoption is actually expressed: every members page now passes the nav key
   `"memberships"` and lights Modules. Settings → Design and Navigation set the
@@ -182,7 +182,7 @@ which is this admin's brand rather than a picture of a readership.
 
 **Newsletters (2026-11-16) is the sixth**, built straight after Memberships
 and to the same shape — no table, no setting, no migration, one adopted screen
-(the newsletter list, left at `/ghost/settings/newsletters/` where its design
+(the newsletter list, left at `/vuuut/settings/newsletters/` where its design
 editor lives). Three things in it are new:
 
 - **It owns exactly one verb, and that is why its `guard` has a `writes`
@@ -221,9 +221,9 @@ The firewall is also what finally gave the Security module registration 9 (its
 1,500-line limit, so it is `security.rs` plus `security/{firewall,settings}.rs`
 — the second worked example of that split after `settings.rs`.
 
-It also replaced five separate `Redirect::to("/ghost/posts/")` literals with
+It also replaced five separate `Redirect::to("/vuuut/posts/")` literals with
 one `shell::ADMIN_HOME`. Those five are the ways into the admin and they have
-to agree; before, `/ghost/` went to the posts list while the rail's brand link
+to agree; before, `/vuuut/` went to the posts list while the rail's brand link
 went to Analytics, so "home" was two screens depending on how you arrived.
 
 ## The reference: what Forms is made of
@@ -261,7 +261,7 @@ Where to look, and where a new screen goes. Everything under
 | `settings.rs` + `settings/` | the hub, then `general`, `email`, `newsletters`, `features`, `membership`, `growth`, `advanced` |
 | `themes.rs` · `design.rs` · `navigation.rs` · `staff.rs` | the remaining settings groups with screens of their own |
 | `integrations.rs` · `apps.rs` | API keys, custom integrations, and the built-in apps |
-| `dashboard.rs` | the admin home at `/ghost/dashboard/`, where `/ghost/` and every sign-in land |
+| `dashboard.rs` | the admin home at `/vuuut/dashboard/`, where `/vuuut/` and every sign-in land |
 | `analytics.rs` · `comments.rs` · `automations.rs` · `forms.rs` · `media.rs` + `media/` · `memberships.rs` + `memberships/` · `newsletters.rs` + `newsletters/` · `security.rs` + `security/` · `seo.rs` · `social.rs` · `click.rs` · `popups.rs` · `cookies.rs` | the modules proper |
 | `preview.rs` · `schedule.rs` · `rest.rs` | supporting machinery |
 | `tests.rs` | tests for the shared chrome and for screens whose handlers sit elsewhere |
@@ -334,7 +334,7 @@ beyond this list means the module is leaking into shared files.
 |---|---|---|
 | 1 | `pub mod <module>;` | `lib.rs`, with the other declarations |
 | 2 | The route block, under a comment | `lib.rs`, in `admin_ui_router` |
-| 3 | A `MODULES` entry — `("Forms", "/ghost/forms/", "form", "amber", "…")` | `modules.rs` |
+| 3 | A `MODULES` entry — `("Forms", "/vuuut/forms/", "form", "amber", "…")` | `modules.rs` |
 | 4 | The nav mapping: add the key to the `"analytics" \| "comments" \| … => "modules"` arm, so every page of the module lights the one Modules rail item | `shell.rs`, in `rail()` |
 | 5 | A `SettingsGroup` — slug, icon, section names | `settings.rs` |
 | 6 | `SETTINGS_INDEX` rows, one per searchable field | `settings.rs` |
@@ -408,7 +408,7 @@ rule 7. Editing it needs no version bump; the URL changes on its own.
   ```
 
   and request it as `{assets}/forms-builder.js?v={hash}`. Assets under
-  `/ghost/assets/<version>/` are served `immutable` for a year; a script
+  `/vuuut/assets/<version>/` are served `immutable` for a year; a script
   changed without a new URL stays stale in every open browser. The hash makes
   a changed script a new URL by construction. Use this for every new script.
   (`KOENIG_VERSION` still gates the path and still needs bumping for the
@@ -460,7 +460,7 @@ rule 7. Editing it needs no version bump; the URL changes on its own.
 ### 9. Settings live in the module, rendered with the shared chrome
 
 A module with site-wide settings owns `settings_page` / `settings_save` in its
-own file, routed at `/ghost/settings/<slug>/`, and renders with
+own file, routed at `/vuuut/settings/<slug>/`, and renders with
 `crate::group_head(group, Some("<slug>-settings"))` after looking its group up
 in `SETTINGS_GROUPS`. Redirect with `crate::settings_flash(slug, "ok"|"error",
 msg)`. Store under the module's own config table if any of it is secret —

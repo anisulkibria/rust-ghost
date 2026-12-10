@@ -292,7 +292,7 @@
       say('Uploading…');
       var data = new FormData();
       data.append('file', f, f.name);
-      fetch(basePath() + '/ghost/api/admin/images/upload/', {method: 'POST', body: data, credentials: 'same-origin'})
+      fetch(basePath() + '/vuuut/api/admin/images/upload/', {method: 'POST', body: data, credentials: 'same-origin'})
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { if (!r.ok) { throw new Error((b && b.errors && b.errors[0] && b.errors[0].message) || 'That file could not be uploaded.'); } return b; }); })
         .then(function (b) {
           var u = b && (b.url || (b.images && b.images[0] && b.images[0].url));

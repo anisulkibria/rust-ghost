@@ -1,4 +1,4 @@
-//! Tools → User Roles & Permissions end to end, through the real admin
+//! Tools → Staffs, Roles & Permissions (the permission half) end to end, through the real admin
 //! router and its enforcement middleware: the screens are the Owner's alone;
 //! a custom role widens and narrows what its holders reach, and stops
 //! applying the moment their built-in role is changed elsewhere; personal
@@ -277,6 +277,41 @@ async fn the_screens_are_the_owners_alone() {
 }
 
 #[tokio::test]
+async fn staffs_and_permissions_are_one_tool_and_presets_cover_the_newer_tools() {
+    let f = fixture().await;
+    let owner = f.session().await;
+    let (_, admin_cookie) = f.staff("Administrator", "ad@example.test").await;
+    let (support_id, agent) = f.staff("Contributor", "help@example.test").await;
+
+    let hub = get(&f.state, "/tools/", &owner).await;
+    assert!(hub.body.contains("Staffs, Roles &amp; Permissions"), "the card is renamed");
+    assert!(!hub.body.contains(r#"class="tool-card" href="/vuuut/permissions/""#), "no second card");
+
+    // the Owner moves between people and roles on one tab bar
+    let people = get(&f.state, "/staffs/", &owner).await;
+    assert_eq!(people.status, StatusCode::OK);
+    for tab in ["/vuuut/permissions/", "/vuuut/permissions/users/", "/vuuut/permissions/compare/"] {
+        assert!(people.body.contains(&format!(r#"href="{tab}""#)), "{tab}");
+    }
+    let roles = get(&f.state, "/permissions/", &owner).await;
+    assert!(roles.body.contains(r#"href="/vuuut/staffs/""#) && roles.body.contains("Selling &amp; bookings"), "grouped tools");
+    // an Administrator manages people but never sees the permission tabs
+    let theirs = get(&f.state, "/staffs/", &admin_cookie).await;
+    assert_eq!(theirs.status, StatusCode::OK);
+    assert!(!theirs.body.contains(r#"href="/vuuut/permissions/users/""#));
+
+    // a ready-made role reaches the tools it names, on top of its base
+    let new = get(&f.state, "/permissions/roles/new/", &owner).await;
+    assert!(new.body.contains(r#"name="preset" value="support-agent""#));
+    let r = post(&f.state, "/permissions/roles/new/", &owner, &[("preset", "support-agent"), ("name", "Support agent"), ("base", "Contributor"), ("color", "teal")]).await;
+    assert!(r.flash().contains("Created Support agent"), "{}", r.location);
+    let r = post(&f.state, &format!("/permissions/users/{support_id}/"), &owner, &[("action", "assign"), ("role", "custom:support-agent")]).await;
+    assert!(r.flash().contains("now Support agent"), "{}", r.location);
+    assert_eq!(get(&f.state, "/support/", &agent).await.status, StatusCode::OK, "the preset grants the help desk");
+    assert_eq!(get(&f.state, "/seo/", &agent).await.status, StatusCode::FORBIDDEN, "and nothing it did not name");
+}
+
+#[tokio::test]
 async fn a_custom_role_widens_and_narrows_and_stops_when_the_base_changes() {
     let f = fixture().await;
     let owner = f.session().await;
@@ -319,18 +354,18 @@ async fn personal_exceptions_separate_viewing_from_changing_and_never_touch_the_
     let f = fixture().await;
     let owner = f.session().await;
     let (author_id, author) = f.staff("Author", "au@example.test").await;
-    assert_eq!(get(&f.state, "/redirects/", &author).await.status, StatusCode::FORBIDDEN);
-    let r = post(&f.state, &format!("/permissions/users/{author_id}/"), &owner, &[("action", "overrides"), ("tools:redirects", "view"), ("tools:bogus key", "edit"), ("posts", "view_all"), ("note", "Covers for Sam")]).await;
+    assert_eq!(get(&f.state, "/routes/redirects/", &author).await.status, StatusCode::FORBIDDEN);
+    let r = post(&f.state, &format!("/permissions/users/{author_id}/"), &owner, &[("action", "overrides"), ("tools:routes", "view"), ("tools:bogus key", "edit"), ("posts", "view_all"), ("note", "Covers for Sam")]).await;
     assert!(r.flash().contains("Exceptions saved"), "{}", r.location);
-    assert_eq!(get(&f.state, "/redirects/", &author).await.status, StatusCode::OK, "may open it");
-    let write = admin(&f.state, "POST", "/redirects/", Some(&author), Some(ORIGIN), Some(&[("from", "/a"), ("to", "/b")])).await;
+    assert_eq!(get(&f.state, "/routes/redirects/", &author).await.status, StatusCode::OK, "may open it");
+    let write = admin(&f.state, "POST", "/routes/redirects/", Some(&author), Some(ORIGIN), Some(&[("from", "/a"), ("to", "/b")])).await;
     assert_eq!(write.status, StatusCode::FORBIDDEN, "but not change it");
     let (o, note) = repo::overrides(&f.state.db, &author_id).await;
     assert_eq!((o.count(), note.as_str()), (2, "Covers for Sam"), "the bogus key was dropped");
     let page_ = get(&f.state, &format!("/permissions/users/{author_id}/"), &owner).await;
     assert!(page_.body.contains("personal") && page_.body.contains("2 personal exceptions"));
     post(&f.state, &format!("/permissions/users/{author_id}/"), &owner, &[("action", "overrides"), ("clear", "1")]).await;
-    assert_eq!(get(&f.state, "/redirects/", &author).await.status, StatusCode::FORBIDDEN);
+    assert_eq!(get(&f.state, "/routes/redirects/", &author).await.status, StatusCode::FORBIDDEN);
 
     // The Owner: not assignable, not overridable.
     let owner_id = vuuut_db::repos::users::find_owner(&f.state.db).await.unwrap().unwrap().id;
@@ -345,7 +380,7 @@ async fn compare_shows_every_role_and_a_backup_restores_onto_another_site() {
     let owner = f.session().await;
     let (ed_id, _) = f.staff("Editor", "ed@example.test").await;
     post(&f.state, "/permissions/roles/new/", &owner, &[("name", "SEO editor"), ("base", "Editor"), ("color", "purple")]).await;
-    post(&f.state, "/permissions/", &owner, &grants_form("seo-editor", &[("tools:seo", "edit"), ("tools:redirects", "edit")])).await;
+    post(&f.state, "/permissions/", &owner, &grants_form("seo-editor", &[("tools:seo", "edit"), ("tools:routes", "edit")])).await;
     post(&f.state, &format!("/permissions/users/{ed_id}/"), &owner, &[("action", "assign"), ("role", "custom:seo-editor")]).await;
     let cmp = get(&f.state, "/permissions/compare/", &owner).await;
     assert!(cmp.body.contains("SEO editor") && cmp.body.contains("Contributor") && cmp.body.contains("pm-differs"));

@@ -6,7 +6,7 @@
 use super::*;
 use vuuut_core::forums as c;
 
-const SETTINGS: &str = "/ghost/forums/settings/";
+const SETTINGS: &str = "/vuuut/forums/settings/";
 
 fn switch(name: &str, on: bool) -> String {
     format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })

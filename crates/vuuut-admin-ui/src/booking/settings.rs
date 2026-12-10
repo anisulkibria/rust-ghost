@@ -7,7 +7,7 @@ use super::staff::week_editor;
 use super::*;
 use vuuut_core::booking as b;
 
-const SETTINGS: &str = "/ghost/booking/settings/";
+const SETTINGS: &str = "/vuuut/booking/settings/";
 
 fn switch(name: &str, on: bool) -> String {
     format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
@@ -39,10 +39,10 @@ pub(crate) async fn booking_settings_page(State(state): State<AppState>, headers
         .map(|c| {
             format!(
                 r#"<details class="dr-cat"><summary><span class="ic tint-{tint}">{ic}</span><b>{name}</b><span class="muted">{n}</span>{chev}</summary>
-<form method="post" action="/ghost/booking/categories/{id}/" class="dr-cat-form"><div class="ec-grid2"><label class="field"><input name="name" value="{name}" required maxlength="80" placeholder=" "><span>Name</span></label>{tints}</div>
+<form method="post" action="/vuuut/booking/categories/{id}/" class="dr-cat-form"><div class="ec-grid2"><label class="field"><input name="name" value="{name}" required maxlength="80" placeholder=" "><span>Name</span></label>{tints}</div>
 <label class="field"><input name="description" value="{desc}" maxlength="300" placeholder=" "><span>Description</span></label>
 <div class="dr-cat-actions"><button class="btn tonal small danger" type="submit" form="del-{id}">Delete</button><button class="btn small" type="submit">Save</button></div></form>
-<form method="post" action="/ghost/booking/categories/{id}/delete/" id="del-{id}" data-confirm="Delete {name}|Its services stay, without a category."></form></details>"#,
+<form method="post" action="/vuuut/booking/categories/{id}/delete/" id="del-{id}" data-confirm="Delete {name}|Its services stay, without a category."></form></details>"#,
                 tint = esc(&c.tint),
                 ic = svg("folder"),
                 name = esc(&c.name),
@@ -88,7 +88,7 @@ pub(crate) async fn booking_settings_page(State(state): State<AppState>, headers
 </form>
 <div class="section">Categories</div>
 <div class="dr-split dr-split-even"><div class="card padded rise" style="--i:5">{cat_list}</div>
-<form class="card padded rise" style="--i:5" method="post" action="/ghost/booking/categories/"><div class="ec-grid2"><label class="field"><input name="name" required maxlength="80" placeholder=" "><span>New category</span></label>{new_tint}</div>
+<form class="card padded rise" style="--i:5" method="post" action="/vuuut/booking/categories/"><div class="ec-grid2"><label class="field"><input name="name" required maxlength="80" placeholder=" "><span>New category</span></label>{new_tint}</div>
 <label class="field"><input name="description" maxlength="300" placeholder=" "><span>Description</span></label><div style="display:flex;justify-content:flex-end"><button class="btn" type="submit">{add} Add category</button></div></form></div>
 <script src="{ASSETS}/booking-editor.js" defer></script>"#,
             head = crate::tools::tool_head_back("booking", BASE, Some("bk-settings"), ""),

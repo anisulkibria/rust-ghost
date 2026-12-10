@@ -3,7 +3,7 @@
 
 use super::*;
 
-const CATEGORIES: &str = "/ghost/jobs/categories/";
+const CATEGORIES: &str = "/vuuut/jobs/categories/";
 const TINTS: [&str; 8] = ["blue", "teal", "green", "amber", "purple", "pink", "red", "slate"];
 
 pub(crate) async fn categories_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {

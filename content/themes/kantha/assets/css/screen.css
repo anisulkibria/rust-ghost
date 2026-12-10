@@ -141,7 +141,7 @@ dialog { color: inherit; }
 
 /* ---- hero slider (Tools → Slider & Carousel) --------------------------- */
 .kt-hero:empty { display: none; }
-.kt-hero .vsl { margin: 0; }
+.kt-hero .vsl { width: 100%; max-width: 100%; margin: 0; }
 .kt-hero .vsl-h-screen .vsl-slide { height: calc(100vh - var(--hero-off, var(--head-h))); height: calc(100svh - var(--hero-off, var(--head-h))); min-height: 520px; }
 .kt-hero .vsl .vsl-heading { font-family: var(--display); font-weight: 400; letter-spacing: -.005em; line-height: 1; }
 .kt-hero .vsl .vsl-eyebrow { font-family: var(--text); text-transform: none; letter-spacing: .02em; font-size: clamp(14px, 1.4vw, 16px); font-weight: 600; }

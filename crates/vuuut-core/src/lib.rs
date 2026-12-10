@@ -2,6 +2,7 @@
 pub mod automations;
 pub mod comments;
 pub mod config;
+pub mod content_import;
 pub mod countries;
 pub mod currency;
 pub mod custom_fields;
@@ -40,6 +41,7 @@ pub mod booking;
 pub mod events;
 pub mod community;
 pub mod forums;
+pub mod ims;
 pub mod jobs;
 pub mod affiliates;
 pub mod support;

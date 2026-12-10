@@ -30,7 +30,7 @@ impl GetHelper {
 ///
 /// And the directory's `listings`, `listing_categories` and `listing_places`
 /// (see [`browse_directory`]).
-const RESOURCES: &[&str] = &["posts", "pages", "tags", "authors", "tiers", "newsletters", "products", "collections", "listings", "listing_categories", "listing_places", "courses", "course_categories", "services", "service_categories", "booking_staff", "podcasts", "episodes", "podcast_people", "projects", "project_categories", "portfolio_services", "clients", "testimonials", "team_members", "resume", "skills", "events", "event_calendars", "jobs", "job_categories", "companies", "properties", "property_types", "agents", "property_cities", "community_posts", "community_members", "community_groups", "community_tags", "forum_topics", "forum_boards", "forum_categories", "forum_members", "forum_tags", "forms"];
+const RESOURCES: &[&str] = &["posts", "pages", "tags", "authors", "tiers", "newsletters", "products", "collections", "listings", "listing_categories", "listing_places", "courses", "course_categories", "services", "service_categories", "booking_staff", "podcasts", "episodes", "podcast_people", "projects", "project_categories", "portfolio_services", "clients", "testimonials", "team_members", "resume", "skills", "events", "event_calendars", "jobs", "job_categories", "companies", "properties", "property_types", "agents", "property_cities", "community_posts", "community_members", "community_groups", "community_tags", "forum_topics", "forum_boards", "forum_categories", "forum_members", "forum_tags", "forms", "ims_programs", "ims_departments", "ims_staff", "ims_notices", "ims_calendar"];
 
 /// Ghost's `optimization:maxLimit`. Since 6.x `limit="all"` is capped here too
 /// rather than fetching the whole table.
@@ -525,6 +525,7 @@ async fn run_get(
         "properties" | "property_types" | "agents" | "property_cities" => browse_properties(deps, resource, filter_expr.as_ref(), order, limit, page).await,
         "community_posts" | "community_members" | "community_groups" | "community_tags" => browse_community(deps, resource, filter_expr.as_ref(), order, limit, page).await,
         "forms" => browse_forms(deps, filter_expr.as_ref(), limit, page).await,
+        "ims_programs" | "ims_departments" | "ims_staff" | "ims_notices" | "ims_calendar" => browse_institute(deps, resource, filter_expr.as_ref(), limit, page).await,
         "forum_topics" | "forum_boards" | "forum_categories" | "forum_members" | "forum_tags" => browse_forums(deps, resource, filter_expr.as_ref(), order, limit, page, member_status).await,
         "podcasts" | "episodes" | "podcast_people" => browse_podcast(deps, resource, filter_expr.as_ref(), order, limit, page, member_status).await,
         "projects" | "project_categories" | "portfolio_services" | "clients" | "testimonials" | "team_members" | "resume" | "skills" => browse_portfolio(deps, resource, filter_expr.as_ref(), order, limit, page).await,
@@ -1297,6 +1298,50 @@ async fn browse_jobs(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nq
                 })
                 .collect()
         }
+    };
+    Ok(page_of(items, filter, limit, page))
+}
+
+/// The institute for themes (Apps → Institute Management System). Nothing
+/// while its website is off.
+///
+/// * `ims_programs` — public programs (`vuuut_db::repos::ims::program_json`):
+///   `name`, `code`, `level`, `duration`, `fee`, `summary`, `url`,
+///   `apply_url`, `admissions_open`, `department.slug`…
+/// * `ims_departments` — with `head`, `programs` and `staff` counts.
+/// * `ims_staff` — the listed staff, with `department.slug`.
+/// * `ims_notices` — public, published notices, pinned first.
+/// * `ims_calendar` — entries from today on, soonest first.
+async fn browse_institute(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, limit: i64, page: i64) -> vuuut_core::Result<(Value, Value)> {
+    use vuuut_db::repos::ims as repo;
+    let per_page = if limit > 0 { limit } else { 15 };
+    let stored: std::collections::HashMap<String, String> =
+        vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+    let s = vuuut_core::ims::Settings::read(|k| stored.get(k).cloned());
+    if !s.enabled {
+        return Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, per_page, 0)));
+    }
+    let departments = repo::departments(&deps.pool).await;
+    let dept = |id: Option<&str>| id.and_then(|i| departments.iter().find(|d| d.id == i));
+    let items: Vec<Value> = match resource {
+        "ims_departments" => {
+            let programs = repo::programs(&deps.pool).await;
+            let staff = repo::staff(&deps.pool).await;
+            departments
+                .iter()
+                .map(|d| {
+                    let p = programs.iter().filter(|x| x.is_public() && x.department_id.as_deref() == Some(d.id.as_str())).count() as i64;
+                    let n = staff.iter().filter(|x| x.listed() && x.department_id.as_deref() == Some(d.id.as_str())).count() as i64;
+                    let head = d.head_id.as_deref().and_then(|h| staff.iter().find(|x| x.id == h));
+                    repo::department_json(&s, d, head, p, n)
+                })
+                .collect()
+        }
+        "ims_staff" if s.show_staff => repo::staff(&deps.pool).await.iter().filter(|p| p.listed()).map(|p| repo::staff_json(&s, p, dept(p.department_id.as_deref()))).collect(),
+        "ims_staff" => Vec::new(),
+        "ims_notices" => repo::notices(&deps.pool, Some(&["public"]), 200).await.iter().map(|n| repo::notice_json(&s, n)).collect(),
+        "ims_calendar" => repo::calendar(&deps.pool, &chrono::Utc::now().format("%Y-%m-%d").to_string(), 200).await.iter().map(repo::entry_json).collect(),
+        _ => repo::programs(&deps.pool).await.iter().filter(|p| p.is_public()).map(|p| repo::program_json(&s, p, dept(p.department_id.as_deref()), 0)).collect(),
     };
     Ok(page_of(items, filter, limit, page))
 }

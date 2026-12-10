@@ -6,11 +6,11 @@
 //! visitor CSV and the swap of placeholders for tables — is
 //! `vuuut_front::tables`. Here:
 //!
-//! * **Tables** (`/ghost/tables/`) — every table as a card with a glimpse of
+//! * **Tables** (`/vuuut/tables/`) — every table as a card with a glimpse of
 //!   its first rows, its size, whether it is live, and the theme line.
-//! * **New** (`/ghost/tables/new/`) — a name and a starting point: eight
+//! * **New** (`/vuuut/tables/new/`) — a name and a starting point: eight
 //!   premade tables, or a spreadsheet file.
-//! * **The editor** (`/ghost/tables/{id}/`) — a spreadsheet grid with paste
+//! * **The editor** (`/vuuut/tables/{id}/`) — a spreadsheet grid with paste
 //!   from Excel and Google Sheets, and settings for columns, features, style
 //!   and small screens beside a live preview the server draws with the same
 //!   function the site uses (`assets/tables-editor.js`).
@@ -33,7 +33,7 @@ use vuuut_core::table_import as import;
 use vuuut_core::tables::{self as rules, Column, Row, Table};
 use vuuut_db::repos::tables as repo;
 
-pub(crate) const BASE: &str = "/ghost/tables/";
+pub(crate) const BASE: &str = "/vuuut/tables/";
 /// Biggest upload or fetched file read: an `.xlsx` of a few thousand rows is
 /// well under this.
 pub(crate) const MAX_IMPORT_BYTES: usize = 12 * 1024 * 1024;
@@ -627,7 +627,7 @@ pub(crate) async fn fetch(url: &str) -> Result<(String, Vec<u8>), String> {
     Err("That address redirected too many times.".into())
 }
 
-/// `POST /ghost/tables/{id}/import/` — rows from a file, pasted text or an
+/// `POST /vuuut/tables/{id}/import/` — rows from a file, pasted text or an
 /// address, for the editor to put into the grid. Nothing is saved here.
 pub(crate) async fn table_import(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, mut mp: Multipart) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {

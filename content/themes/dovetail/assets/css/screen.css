@@ -159,7 +159,7 @@ dialog { color: inherit; }
 /* ---- hero slider (Tools → Slider & Carousel) --------------------------- */
 .dt-hero { background: var(--walnut); }
 .dt-hero:empty { display: none; }
-.dt-hero .vsl { margin: 0; }
+.dt-hero .vsl { width: 100%; max-width: 100%; margin: 0; }
 .dt-hero .vsl-h-screen .vsl-slide { height: calc(100vh - var(--hero-off, var(--head-h))); height: calc(100svh - var(--hero-off, var(--head-h))); min-height: 480px; }
 .dt-hero .vsl .vsl-heading { font-family: var(--serif); font-weight: 400; letter-spacing: -.012em; line-height: 1.02; }
 .dt-hero .vsl .vsl-eyebrow { font-family: var(--sans); text-transform: none; letter-spacing: 0; font-size: clamp(14px, 1.6vw, 17px); font-weight: 600; }

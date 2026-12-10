@@ -123,7 +123,7 @@ async fn editor(state: &AppState, actor: &Actor, sh: Option<repo::Show>, q: &Has
     let hosts: Vec<(String, String)> = match &sh { Some(x) => repo::credits(&state.db, "show", &x.id).await.into_iter().map(|(p, r)| (p.id, r)).collect(), None => Vec::new() };
     let host_roles: Vec<(String, String)> = rules::Role::options().into_iter().filter(|(k, _)| k != "guest").collect();
     let hosts_card = if people.is_empty() {
-        r#"<p class="muted" style="margin:0">Add the hosts under <a href="/ghost/podcast/people/new/">Hosts &amp; guests</a> first, then tick them here.</p>"#.to_string()
+        r#"<p class="muted" style="margin:0">Add the hosts under <a href="/vuuut/podcast/people/new/">Hosts &amp; guests</a> first, then tick them here.</p>"#.to_string()
     } else {
         format!(r#"<div class="pc-people">{}</div>"#, people.iter().map(|p| {
             let cur = hosts.iter().find(|(id, _)| id == &p.id);

@@ -668,7 +668,7 @@ pub(crate) fn navigation_flash(kind: &str, message: &str) -> Response {
     let encoded: String = form_urlencoded::Serializer::new(String::new())
         .append_pair(kind, message)
         .finish();
-    Redirect::to(&format!("/ghost/navigations/?{encoded}")).into_response()
+    Redirect::to(&format!("/vuuut/navigations/?{encoded}")).into_response()
 }
 
 fn row_buttons(kind: &str, i: usize, nests: bool) -> String {
@@ -909,13 +909,13 @@ pub(crate) fn navigation_form_html(form: &NavForm, locales: &Locales, banner: &s
     }
     let intro = if multilingual {
         format!(
-            r#"<p class="muted rise" style="--i:1;margin:0 0 6px">Every language has its own menus, shown on that language's pages. A new language's menus are generated from the {default} ones, pointing at their translations; after that they are yours to edit — or switch a language to <b>use the {default} menus</b> instead. Languages are chosen in <a href="/ghost/languages/settings/">Language settings</a>.</p>
+            r#"<p class="muted rise" style="--i:1;margin:0 0 6px">Every language has its own menus, shown on that language's pages. A new language's menus are generated from the {default} ones, pointing at their translations; after that they are yours to edit — or switch a language to <b>use the {default} menus</b> instead. Languages are chosen in <a href="/vuuut/languages/settings/">Language settings</a>.</p>
 <p class="rise" style="--i:1;margin:0 0 4px">{jump}</p>"#,
             default = esc(&locales::native_name(locales.default_locale())),
             jump = jump,
         )
     } else {
-        r#"<p class="muted"><a href="/ghost/languages/settings/">Add a publication language</a> to give it its own menus.</p>"#.to_string()
+        r#"<p class="muted"><a href="/vuuut/languages/settings/">Add a publication language</a> to give it its own menus.</p>"#.to_string()
     };
 
     format!(
@@ -923,8 +923,8 @@ pub(crate) fn navigation_form_html(form: &NavForm, locales: &Locales, banner: &s
 {tabs}
 {banner}
 {intro}
-<p class="muted rise nav-help" style="--i:1">Use the <b>sub-item</b> buttons to put a link under the one above it — themes draw these as dropdowns — and give any item a <b>CSS class</b> to style it on its own. For full-width panels with columns, posts and images, build a <a href="/ghost/navigations/mega/">mega menu</a>.</p>
-<form method="post" action="/ghost/navigations/" id="nav-form">
+<p class="muted rise nav-help" style="--i:1">Use the <b>sub-item</b> buttons to put a link under the one above it — themes draw these as dropdowns — and give any item a <b>CSS class</b> to style it on its own. For full-width panels with columns, posts and images, build a <a href="/vuuut/navigations/mega/">mega menu</a>.</p>
+<form method="post" action="/vuuut/navigations/" id="nav-form">
 <button type="submit" name="action" value="save" hidden></button>
 {body}
 </form>

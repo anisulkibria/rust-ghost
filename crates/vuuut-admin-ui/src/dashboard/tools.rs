@@ -72,7 +72,7 @@ pub(super) fn queues(q: &ToolQueues, out_of_stock: i64) -> Vec<Queue> {
         true,
         vec![(q.chats_waiting, counted(q.chats_waiting, "chat waiting for a reply", "chats waiting for a reply"))],
         "A visitor wrote in through live chat and nobody has answered yet.",
-        "/ghost/support/inbox/?status=open",
+        "/vuuut/support/inbox/?status=open",
     );
     push(
         "ecom",
@@ -82,21 +82,21 @@ pub(super) fn queues(q: &ToolQueues, out_of_stock: i64) -> Vec<Queue> {
             (out_of_stock, counted(out_of_stock, "product out of stock", "products out of stock")),
         ],
         "Customers have paid and are waiting for their order.",
-        "/ghost/ecom/orders/?view=unfulfilled",
+        "/vuuut/ecom/orders/?view=unfulfilled",
     );
     push(
         "booking",
         false,
         vec![(q.booking_requests, counted(q.booking_requests, "booking to confirm", "bookings to confirm"))],
         "Somebody asked for a time and has not heard back.",
-        "/ghost/booking/bookings/?status=pending",
+        "/vuuut/booking/bookings/?status=pending",
     );
     push(
         "events",
         false,
         vec![(q.event_requests, counted(q.event_requests, "registration to approve", "registrations to approve"))],
         "These people signed up for an event that asks you to approve each place.",
-        "/ghost/events/registrations/?status=pending",
+        "/vuuut/events/registrations/?status=pending",
     );
     push(
         "jobs",
@@ -106,49 +106,56 @@ pub(super) fn queues(q: &ToolQueues, out_of_stock: i64) -> Vec<Queue> {
             (q.jobs_pending, counted(q.jobs_pending, "job post to approve", "job posts to approve")),
         ],
         "Candidates and employers are waiting on a reply.",
-        "/ghost/jobs/applications/?status=new",
+        "/vuuut/jobs/applications/?status=new",
+    );
+    push(
+        "ims",
+        false,
+        vec![(q.admissions_new, counted(q.admissions_new, "new admission application", "new admission applications"))],
+        "Families applied to the institute and are waiting to hear back.",
+        "/vuuut/ims/admissions/?status=new",
     );
     push(
         "lms",
         false,
         vec![(q.submissions_to_grade, counted(q.submissions_to_grade, "assignment to grade", "assignments to grade"))],
         "Students handed these in and cannot move on until they are graded.",
-        "/ghost/lms/grading/",
+        "/vuuut/lms/grading/",
     );
     push(
         "crm",
         false,
         vec![(q.crm_overdue, counted(q.crm_overdue, "overdue CRM task", "overdue CRM tasks"))],
         "Follow-ups that were due and have not been done.",
-        "/ghost/crm/tasks/?view=overdue",
+        "/vuuut/crm/tasks/?view=overdue",
     );
     push(
         "properties",
         false,
         vec![(q.property_enquiries, counted(q.property_enquiries, "new property enquiry", "new property enquiries"))],
         "Somebody asked about a listing.",
-        "/ghost/properties/enquiries/?status=new",
+        "/vuuut/properties/enquiries/?status=new",
     );
     push(
         "portfolio",
         false,
         vec![(q.portfolio_enquiries, counted(q.portfolio_enquiries, "new portfolio enquiry", "new portfolio enquiries"))],
         "A possible client got in touch through your portfolio.",
-        "/ghost/portfolio/enquiries/?status=new",
+        "/vuuut/portfolio/enquiries/?status=new",
     );
     push(
         "podcast",
         false,
         vec![(q.podcast_requests, counted(q.podcast_requests, "new listener request", "new listener requests"))],
         "Questions, topic ideas and guest pitches from listeners.",
-        "/ghost/podcast/requests/?status=new",
+        "/vuuut/podcast/requests/?status=new",
     );
     push(
         "directories",
         false,
         vec![(q.listings_pending, counted(q.listings_pending, "listing to review", "listings to review"))],
         "Sent in from the site and not live until somebody approves them.",
-        "/ghost/directories/listings/?status=pending",
+        "/vuuut/directories/listings/?status=pending",
     );
     push(
         "affiliates",
@@ -158,7 +165,7 @@ pub(super) fn queues(q: &ToolQueues, out_of_stock: i64) -> Vec<Queue> {
             (q.referrals_pending, counted(q.referrals_pending, "referral to approve", "referrals to approve")),
         ],
         "Partners waiting to be let in, or to be told what they are owed.",
-        "/ghost/affiliates/list/?status=pending",
+        "/vuuut/affiliates/list/?status=pending",
     );
     push(
         "communities",
@@ -168,7 +175,7 @@ pub(super) fn queues(q: &ToolQueues, out_of_stock: i64) -> Vec<Queue> {
             (q.community_pending, counted(q.community_pending, "post to moderate", "posts to moderate")),
         ],
         "Members flagged something, or posted into a group that holds posts for review.",
-        if q.community_reports > 0 { "/ghost/networks/reports/" } else { "/ghost/networks/activity/?status=pending" },
+        if q.community_reports > 0 { "/vuuut/networks/reports/" } else { "/vuuut/networks/activity/?status=pending" },
     );
     push(
         "forums",
@@ -178,7 +185,7 @@ pub(super) fn queues(q: &ToolQueues, out_of_stock: i64) -> Vec<Queue> {
             (q.forum_pending, counted(q.forum_pending, "forum post to moderate", "forum posts to moderate")),
         ],
         "Flagged or held posts are not seen by anyone until they are dealt with.",
-        if q.forum_reports > 0 { "/ghost/forums/reports/" } else { "/ghost/forums/queue/" },
+        if q.forum_reports > 0 { "/vuuut/forums/reports/" } else { "/vuuut/forums/queue/" },
     );
 
     // Stable: equal counts keep the order above, which is roughly how much
@@ -234,6 +241,7 @@ pub(super) fn short_name(key: &str) -> &'static str {
         "booking" => "Bookings",
         "events" => "Events",
         "jobs" => "Jobs",
+        "ims" => "Institute",
         "lms" => "Courses",
         "crm" => "CRM",
         "properties" => "Properties",
@@ -307,8 +315,8 @@ pub(super) async fn agenda(state: &AppState, role: Role, timezone: &str, now: ch
                 .copied()
                 .unwrap_or(0);
             let href = match vuuut_core::ids::is_objectid(&event.id) {
-                true => format!("/ghost/events/{}/attendees/", event.id),
-                false => "/ghost/events/".to_string(),
+                true => format!("/vuuut/events/{}/attendees/", event.id),
+                false => "/vuuut/events/".to_string(),
             };
             out.push(Agenda {
                 start: session.start,
@@ -342,8 +350,8 @@ fn booking_entry(b: &Booked, start: chrono::DateTime<chrono::Utc>, now: chrono::
         title: format!("{service} with {who}"),
         detail: agenda_when(start, now, timezone),
         href: match vuuut_core::ids::is_objectid(&b.id) {
-            true => format!("/ghost/booking/bookings/{}/", b.id),
-            false => "/ghost/booking/bookings/".to_string(),
+            true => format!("/vuuut/booking/bookings/{}/", b.id),
+            false => "/vuuut/booking/bookings/".to_string(),
         },
         chip: match b.status.as_str() {
             "pending" => "To confirm".to_string(),
@@ -379,8 +387,8 @@ pub(super) fn agenda_card(entries: &[Agenda], role: Role) -> String {
         })
         .collect();
     let more = match (may(role, "booking"), may(role, "events")) {
-        (true, _) => format!(r#"<a class="dash-more" href="/ghost/booking/calendar/">Calendar {}</a>"#, svg("chevron")),
-        (false, true) => format!(r#"<a class="dash-more" href="/ghost/events/calendar/">Calendar {}</a>"#, svg("chevron")),
+        (true, _) => format!(r#"<a class="dash-more" href="/vuuut/booking/calendar/">Calendar {}</a>"#, svg("chevron")),
+        (false, true) => format!(r#"<a class="dash-more" href="/vuuut/events/calendar/">Calendar {}</a>"#, svg("chevron")),
         _ => String::new(),
     };
     format!(
@@ -417,29 +425,29 @@ pub(super) fn figures(a: &ToolActivity, revenue: Option<(String, i64, i64)>, pip
                 label: "Shop sales",
                 value: vuuut_core::ecom::format_money(now, &currency),
                 change: Ok((now, before)),
-                href: "/ghost/ecom/analytics/",
+                href: "/vuuut/ecom/analytics/",
             });
         }
     }
-    out.extend(count("ecom", "Orders", a.products, a.orders_now, a.orders_before, "/ghost/ecom/orders/"));
-    out.extend(count("booking", "Bookings made", a.services, a.bookings_now, a.bookings_before, "/ghost/booking/bookings/"));
-    out.extend(count("events", "Event sign-ups", a.events, a.registrations_now, a.registrations_before, "/ghost/events/registrations/"));
-    out.extend(count("lms", "Course enrolments", a.courses, a.enrolments_now, a.enrolments_before, "/ghost/lms/students/"));
-    out.extend(count("jobs", "Job applications", a.jobs, a.applications_now, a.applications_before, "/ghost/jobs/applications/"));
-    out.extend(count("support", "Chats", a.chats, a.chats_now, a.chats_before, "/ghost/support/inbox/?status=all"));
-    out.extend(count("podcast", "Podcast downloads", a.episodes, a.downloads_now, a.downloads_before, "/ghost/podcast/analytics/"));
-    out.extend(count("communities", "Community posts", a.discussions, a.discussions_now, a.discussions_before, "/ghost/networks/activity/"));
-    out.extend(count("crm", "New contacts", a.contacts, a.contacts_now, a.contacts_before, "/ghost/crm/contacts/"));
+    out.extend(count("ecom", "Orders", a.products, a.orders_now, a.orders_before, "/vuuut/ecom/orders/"));
+    out.extend(count("booking", "Bookings made", a.services, a.bookings_now, a.bookings_before, "/vuuut/booking/bookings/"));
+    out.extend(count("events", "Event sign-ups", a.events, a.registrations_now, a.registrations_before, "/vuuut/events/registrations/"));
+    out.extend(count("lms", "Course enrolments", a.courses, a.enrolments_now, a.enrolments_before, "/vuuut/lms/students/"));
+    out.extend(count("jobs", "Job applications", a.jobs, a.applications_now, a.applications_before, "/vuuut/jobs/applications/"));
+    out.extend(count("support", "Chats", a.chats, a.chats_now, a.chats_before, "/vuuut/support/inbox/?status=all"));
+    out.extend(count("podcast", "Podcast downloads", a.episodes, a.downloads_now, a.downloads_before, "/vuuut/podcast/analytics/"));
+    out.extend(count("communities", "Community posts", a.discussions, a.discussions_now, a.discussions_before, "/vuuut/networks/activity/"));
+    out.extend(count("crm", "New contacts", a.contacts, a.contacts_now, a.contacts_before, "/vuuut/crm/contacts/"));
     if let Some((currency, value, deals)) = pipeline {
         out.push(Figure {
             tool: "crm",
             label: "Open pipeline",
             value: vuuut_core::ecom::format_money(value, &currency),
             change: Err(format!("across {}", countable(deals, "open deal"))),
-            href: "/ghost/crm/deals/",
+            href: "/vuuut/crm/deals/",
         });
     }
-    out.extend(count("affiliates", "Referrals", a.affiliates, a.referrals_now, a.referrals_before, "/ghost/affiliates/referrals/"));
+    out.extend(count("affiliates", "Referrals", a.affiliates, a.referrals_now, a.referrals_before, "/vuuut/affiliates/referrals/"));
     out
 }
 
@@ -559,12 +567,13 @@ mod tests {
             podcast_requests: 1,
             submissions_to_grade: 1,
             crm_overdue: 1,
+            admissions_new: 1,
         };
         let items = queues(&q, 1);
-        assert_eq!(items.len(), 14);
+        assert_eq!(items.len(), 15);
         for item in &items {
             assert!(crate::tools::TOOLS.iter().any(|t| t.key == item.tool), "{}", item.tool);
-            assert!(item.href.starts_with("/ghost/"), "{}", item.href);
+            assert!(item.href.starts_with("/vuuut/"), "{}", item.href);
             assert!(!short_name(item.tool).is_empty());
         }
     }
@@ -588,7 +597,7 @@ mod tests {
         assert!(shown[0].value.contains("123.45"), "{}", shown[0].value);
         let html = business_card(&shown);
         assert!(html.contains("Your business"), "{html}");
-        assert!(html.contains("/ghost/ecom/analytics/"), "{html}");
+        assert!(html.contains("/vuuut/ecom/analytics/"), "{html}");
     }
 
     #[test]
@@ -618,7 +627,7 @@ mod tests {
             service: Some("Haircut".into()),
         };
         let entry = booking_entry(&b, now, now, "Etc/UTC");
-        assert_eq!(entry.href, "/ghost/booking/bookings/", "a malformed id is not linked");
+        assert_eq!(entry.href, "/vuuut/booking/bookings/", "a malformed id is not linked");
         let html = agenda_card(&[entry], Role::Administrator);
         assert!(!html.contains("<script>"), "{html}");
         assert!(html.contains("To confirm"), "{html}");

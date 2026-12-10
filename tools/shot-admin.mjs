@@ -1,7 +1,7 @@
 // Screenshot admin screens as a browser renders them, signed in.
 //
 // Run against a scratch instance (see docs/module-pattern.md and the dev
-// notes): the first visit completes `/ghost/setup/` if the site has no owner,
+// notes): the first visit completes `/vuuut/setup/` if the site has no owner,
 // so a fresh database is all this needs.
 //
 //   node tools/shot-admin.mjs [baseUrl] [outDir] [paths…]
@@ -19,16 +19,16 @@ const OWNER = { name: 'Ada Lovelace', email: 'owner@example.com', password: 'pol
 const pages = argPaths.length
   ? argPaths.map((p) => [p.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'root', p])
   : [
-      ['dashboard', '/ghost/dashboard/'],
-      ['posts', '/ghost/posts/'],
-      ['modules', '/ghost/modules/'],
-      ['settings', '/ghost/settings/'],
+      ['dashboard', '/vuuut/dashboard/'],
+      ['posts', '/vuuut/posts/'],
+      ['modules', '/vuuut/modules/'],
+      ['settings', '/vuuut/settings/'],
     ];
 
 const browser = await chromium.launch({ executablePath });
 
 async function signIn(page) {
-  await page.goto(base + '/ghost/', { waitUntil: 'load' });
+  await page.goto(base + '/vuuut/', { waitUntil: 'load' });
   if (page.url().includes('/setup')) {
     await page.fill('input[name="name"]', OWNER.name);
     await page.fill('input[name="email"]', OWNER.email);

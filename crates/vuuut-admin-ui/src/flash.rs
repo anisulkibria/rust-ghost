@@ -3,7 +3,7 @@
 //! A save or an action answers with a redirect whose address carries the
 //! outcome — `?ok=Saved.` or `?error=…` — and the page it lands on shows that
 //! text in a banner. Read from the address alone, anybody could make the
-//! admin say anything: a link to `/ghost/themes/?ok=Your+site+was+hacked`
+//! admin say anything: a link to `/vuuut/themes/?ok=Your+site+was+hacked`
 //! would show it as the admin's own word.
 //!
 //! So [`guard`] signs every outgoing redirect that carries a message
@@ -156,14 +156,14 @@ mod tests {
 
     #[test]
     fn a_signed_message_is_kept() {
-        let loc = sign_location(KEY, "/ghost/themes/?ok=Theme+%27atrium%27+is+now+active.", 1_000).unwrap();
-        assert!(loc.starts_with("/ghost/themes/?ok=Theme+%27atrium%27+is+now+active.&fs=1000."), "{loc}");
+        let loc = sign_location(KEY, "/vuuut/themes/?ok=Theme+%27atrium%27+is+now+active.", 1_000).unwrap();
+        assert!(loc.starts_with("/vuuut/themes/?ok=Theme+%27atrium%27+is+now+active.&fs=1000."), "{loc}");
         assert_eq!(checked_query(KEY, query_of(&loc), 1_030), None);
     }
 
     #[test]
     fn an_edited_invented_or_old_message_is_dropped() {
-        let loc = sign_location(KEY, "/ghost/themes/?tab=installed&ok=Saved.", 1_000).unwrap();
+        let loc = sign_location(KEY, "/vuuut/themes/?tab=installed&ok=Saved.", 1_000).unwrap();
         // edited
         let edited = query_of(&loc).replace("Saved.", "Your+site+was+hacked");
         assert_eq!(checked_query(KEY, &edited, 1_001).as_deref(), Some("tab=installed"));
@@ -182,14 +182,14 @@ mod tests {
 
     #[test]
     fn addresses_without_a_message_are_left_alone() {
-        assert_eq!(sign_location(KEY, "/ghost/themes/", 1), None);
-        assert_eq!(sign_location(KEY, "/ghost/posts/?tab=drafts", 1), None);
+        assert_eq!(sign_location(KEY, "/vuuut/themes/", 1), None);
+        assert_eq!(sign_location(KEY, "/vuuut/posts/?tab=drafts", 1), None);
         assert_eq!(checked_query(KEY, "tab=web&range=30", 1), None);
     }
 
     #[test]
     fn a_fragment_and_an_old_signature_are_handled() {
-        let loc = sign_location(KEY, "/ghost/settings/?ok=Saved.&fs=1.bogus#billing", 5).unwrap();
+        let loc = sign_location(KEY, "/vuuut/settings/?ok=Saved.&fs=1.bogus#billing", 5).unwrap();
         assert!(loc.ends_with("#billing") && loc.matches("fs=").count() == 1, "{loc}");
         let q = query_of(loc.split('#').next().unwrap());
         assert_eq!(checked_query(KEY, q, 6), None);

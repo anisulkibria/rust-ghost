@@ -51,7 +51,7 @@ impl Fixture {
         .unwrap();
         let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
         let theme_dir =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/source");
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/atrium");
         let deps = vuuut_render::HelperDeps {
             pool: Arc::new(db.clone()),
             runtime: tokio::runtime::Handle::current(),

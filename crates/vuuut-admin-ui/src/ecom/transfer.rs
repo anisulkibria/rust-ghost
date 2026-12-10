@@ -11,8 +11,8 @@
 use super::*;
 use vuuut_core::shopify_csv as csv_fmt;
 
-const PRODUCTS: &str = "/ghost/ecom/products/";
-const IMPORT: &str = "/ghost/ecom/products/import/";
+const PRODUCTS: &str = "/vuuut/ecom/products/";
+const IMPORT: &str = "/vuuut/ecom/products/import/";
 
 pub(crate) async fn products_import_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {

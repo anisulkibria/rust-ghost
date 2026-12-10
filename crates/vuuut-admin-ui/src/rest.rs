@@ -9,7 +9,7 @@
 //! points at it and the handler answers with JSON when the caller asked for
 //! JSON; there is no second copy of the import, the validation or the file
 //! writing to drift from the first. The router is merged into the Admin API
-//! nest by the binary, so everything lands at `/ghost/api/admin/…` beside
+//! nest by the binary, so everything lands at `/vuuut/api/admin/…` beside
 //! its siblings in `vuuut-api`.
 use crate::{require_role, AppState, Role};
 use axum::{
@@ -595,7 +595,7 @@ async fn browse_exports(State(state): State<AppState>, headers: HeaderMap) -> Re
                 "created_at": created_at,
                 "finished_at": finished_at,
                 // The path to collect it from, once there is something there.
-                "download_url": filename.as_ref().map(|_| format!("/ghost/api/admin/exports/{id}/download/")),
+                "download_url": filename.as_ref().map(|_| format!("/vuuut/api/admin/exports/{id}/download/")),
             })
         })
         .collect();

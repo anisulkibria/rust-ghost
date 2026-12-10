@@ -61,7 +61,7 @@ pub const COOKIE: &str = "vuuut-aff";
 /// the other tools' public roots.
 const TAKEN_ROOTS: &[&str] = &[
     "ghost", "vuuut", "members", "content", "assets", "public", "p", "rss", "sitemap.xml", "robots.txt", "shop", "directory", "courses", "book", "events",
-    "community", "network", "forums", "properties", "jobs", "podcast", "portfolio", "search", "tag", "author", "page", "email", "unsubscribe", "webmentions", "forms", "cookies",
+    "community", "network", "forums", "properties", "jobs", "institute", "podcast", "portfolio", "search", "tag", "author", "page", "email", "unsubscribe", "webmentions", "forms", "cookies",
 ];
 
 /// Where the portal lives on the site; `affiliates` unless changed.

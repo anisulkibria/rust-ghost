@@ -37,6 +37,28 @@ fn access_chip(a: Access) -> &'static str {
 // custom roles
 // ---------------------------------------------------------------------------
 
+/// Ready-made custom roles: name, base, colour, what it is for, and the
+/// tools it reaches on top of its base. Created with one click, then
+/// adjusted on the Roles screen like any other.
+pub(crate) const PRESETS: &[(&str, &str, &str, &str, &str, &[(&str, Access)])] = &[
+    ("shop-manager", "Shop manager", "Editor", "green", "Runs the store, its orders and customer questions; no site settings.",
+        &[("ecom", Access::Edit), ("support", Access::Edit), ("crm", Access::View), ("memberships", Access::View), ("analytics", Access::View)]),
+    ("marketing-manager", "Marketing manager", "Editor", "pink", "Campaigns, contacts, journeys, social sharing, popups and forms.",
+        &[("crm", Access::Edit), ("social", Access::Edit), ("newsletters", Access::Edit), ("popups", Access::Edit), ("forms", Access::Edit), ("announcement", Access::Edit), ("ads", Access::Edit), ("affiliates", Access::Edit), ("seo", Access::Edit), ("analytics", Access::View)]),
+    ("seo-editor", "SEO editor", "Editor", "blue", "Edits every post, plus SEO, routes and redirects, and site search.",
+        &[("seo", Access::Edit), ("routes", Access::Edit), ("search", Access::Edit), ("analytics", Access::View)]),
+    ("moderator", "Community moderator", "Author", "purple", "Comments, forums, social networking and the help desk — not the store.",
+        &[("comments", Access::Edit), ("forums", Access::Edit), ("communities", Access::Edit), ("support", Access::View)]),
+    ("support-agent", "Support agent", "Contributor", "teal", "Answers tickets; reads contacts, orders and members to help customers.",
+        &[("support", Access::Edit), ("crm", Access::View), ("ecom", Access::View), ("memberships", Access::View)]),
+    ("bookings-coordinator", "Bookings & events coordinator", "Editor", "amber", "Appointments, classes and events, and the contacts who book them.",
+        &[("booking", Access::Edit), ("events", Access::Edit), ("crm", Access::View)]),
+    ("instructor", "Course instructor", "Author", "slate", "Builds and runs courses and their media.",
+        &[("lms", Access::Edit), ("media", Access::Edit)]),
+    ("producer", "Media producer", "Author", "red", "Podcast episodes, portfolio work, sliders and the media library.",
+        &[("podcast", Access::Edit), ("portfolio", Access::Edit), ("sliders", Access::Edit), ("media", Access::Edit)]),
+];
+
 pub(crate) async fn role_new_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
@@ -50,10 +72,10 @@ pub(crate) async fn role_new_page(State(state): State<AppState>, headers: Header
         .collect();
     let bases: String = rules::EDITABLE_ROLES.iter().map(|b| format!(r#"<option value="{b}"{s}>{b}</option>"#, s = if *b == "Editor" { " selected" } else { "" })).collect();
     let colors: String = rules::ROLE_COLORS.iter().map(|t| format!(r#"<option value="{t}">{t}</option>"#)).collect();
-    let ideas = [("Shop manager", "Editor", "Runs the store and its orders; no site settings."), ("SEO editor", "Editor", "Edits every post, plus the SEO and Redirects tools."), ("Moderator", "Author", "Comments, forums and community — not the store."), ("Support agent", "Contributor", "Reads members and orders to answer customers.")];
+    let taken: Vec<String> = custom.iter().map(|c| c.slug.clone()).collect();
     let body = format!(
         r#"{nav}{banner}
-<div class="dr-split"><form class="card padded rise" style="--i:2" method="post" action="/ghost/permissions/roles/new/">
+<div class="dr-split"><form class="card padded rise" style="--i:2" method="post" action="/vuuut/permissions/roles/new/">
 <div class="section" style="margin-top:0">New role</div>
 <label class="field"><input name="name" required maxlength="80" placeholder=" " value="{name}"><span>Name — e.g. Shop manager</span></label>
 <label class="field"><input name="description" maxlength="300" placeholder=" "><span>What it is for (only staff see this)</span></label>
@@ -62,15 +84,30 @@ pub(crate) async fn role_new_page(State(state): State<AppState>, headers: Header
 <label class="field fixed"><select name="clone">{clones}</select><span>Starting access</span>{car}</label>
 <p class="muted ec-hint">The <b>base</b> is the built-in role its holders really have underneath — it decides everything this tool does not, like who can manage staff or use the Admin API. Pick the closest one; this role then sets exactly which tools, settings and content they reach.</p>
 <div class="pr-form-actions"><button class="btn" type="submit">{add} Create role</button></div></form>
-<div class="rise" style="--i:3"><div class="section" style="margin-top:0">Common roles</div><div class="card rows">{ideas}</div></div></div>"#,
+<div class="rise" style="--i:3"><div class="section" style="margin-top:0">Start from a ready-made role</div><div class="card rows pm-presets">{ideas}</div>
+<p class="muted ec-hint" style="margin:10px 4px 0">Each one is created with the tools listed, on top of its base role. Adjust anything afterwards.</p></div></div>"#,
         nav = nav("roles"),
         banner = flash_banner(&q),
         name = esc(q.get("name").map(String::as_str).unwrap_or("")),
         car = SELECT_CARET,
         add = svg("add"),
-        ideas = ideas
+        ideas = PRESETS
             .iter()
-            .map(|(n, b, d)| format!(r#"<div class="row"><div class="body"><span class="title">{n}</span><span class="detail">{d} Based on {b}.</span></div></div>"#))
+            .map(|(key, n, b, color, d, tools)| {
+                let names: Vec<String> = tools
+                    .iter()
+                    .filter_map(|(k, a)| crate::tools::TOOLS.iter().find(|t| t.key == *k).map(|t| format!("{}{}", t.title, if *a == Access::View { " (view)" } else { "" })))
+                    .collect();
+                let exists = taken.iter().any(|t| rules::role_slug(n).as_deref() == Some(t.as_str()));
+                format!(
+                    r#"<form class="row" method="post" action="/vuuut/permissions/roles/new/"><span class="pm-dot tint-{color} pm-preset-dot"></span>
+<div class="body"><span class="title">{n} <span class="chip tonal">{b}</span></span><span class="detail">{d}</span><span class="detail pm-preset-tools">{tools}</span></div>
+<input type="hidden" name="preset" value="{key}"><input type="hidden" name="name" value="{n}"><input type="hidden" name="description" value="{d}"><input type="hidden" name="base" value="{b}"><input type="hidden" name="color" value="{color}">
+<div class="trailing">{button}</div></form>"#,
+                    n = esc(n), d = esc(d), b = esc(b), tools = esc(&names.join(" · ")),
+                    button = if exists { r#"<span class="chip published">Added</span>"#.to_string() } else { format!(r#"<button class="btn tonal small" type="submit">{} Add</button>"#, svg("add")) },
+                )
+            })
             .collect::<String>(),
     );
     page_for_role(actor.role, "New role", "permissions", Some(&actor.user), &body, true).into_response()
@@ -81,7 +118,7 @@ pub(crate) async fn role_create(State(state): State<AppState>, headers: HeaderMa
         Ok(a) => a,
         Err(r) => return r,
     };
-    let back = "/ghost/permissions/roles/new/";
+    let back = "/vuuut/permissions/roles/new/";
     let input = match rules::RoleInput::from_form(|k| form.get(k).cloned()) {
         Ok(i) => i,
         Err(m) => return go(back, "error", &m),
@@ -100,6 +137,16 @@ pub(crate) async fn role_create(State(state): State<AppState>, headers: HeaderMa
     } else {
         rules::defaults(&input.base)
     };
+    // A ready-made role: its tools on top of whatever it started from.
+    let mut grants = grants;
+    let preset = form.get("preset").and_then(|k| PRESETS.iter().find(|p| p.0 == k));
+    if let Some((_, _, _, _, _, tools)) = preset {
+        for (key, access) in tools.iter() {
+            if grants.tools.access(key) < *access {
+                grants.tools.set(key, *access);
+            }
+        }
+    }
     match repo::create(&state.db, &input, &grants).await {
         Ok(()) => {
             repo::log(&state.db, &actor.user.id, actor.user.name.as_deref().unwrap_or(""), "role.create", &input.name, &format!("Based on {}{}", input.base, if clone.is_empty() { String::new() } else { format!(", copied from {}", clone.split(':').nth(1).unwrap_or("")) })).await;
@@ -188,7 +235,7 @@ pub(crate) async fn users_page(State(state): State<AppState>, headers: HeaderMap
             let reach_settings = settings.iter().filter(|e| g.settings.access(&e.key).may_read()).count();
             let initial = m.name.as_deref().and_then(|n| n.chars().next()).map(|c| c.to_uppercase().to_string()).unwrap_or_default();
             format!(
-                r#"<a class="row dr-listing pm-user" href="/ghost/permissions/users/{id}/"><span class="lm-avatar">{initial}</span>
+                r#"<a class="row dr-listing pm-user" href="/vuuut/permissions/users/{id}/"><span class="lm-avatar">{initial}</span>
 <div class="body"><span class="title">{name} {role}{stale}{ov}{suspended}</span><span class="detail">{email}</span></div>
 <div class="trailing af-nums"><span>{t}<small>tools</small></span><span>{s}<small>settings</small></span><span>{posts}<small>posts</small></span></div></a>"#,
                 id = esc(&m.id),
@@ -280,7 +327,7 @@ pub(crate) async fn user_page(State(state): State<AppState>, headers: HeaderMap,
         String::new()
     } else {
         format!(
-            r#"<form class="card padded rise" style="--i:2" method="post" action="/ghost/permissions/users/{id}/"><input type="hidden" name="action" value="assign">
+            r#"<form class="card padded rise" style="--i:2" method="post" action="/vuuut/permissions/users/{id}/"><input type="hidden" name="action" value="assign">
 <div class="section" style="margin-top:0">Role</div>
 <label class="field fixed"><select name="role">{opts}</select><span>Role</span>{car}</label>
 <p class="muted ec-hint">A custom role also sets their built-in role to its base.</p>
@@ -334,7 +381,7 @@ pub(crate) async fn user_page(State(state): State<AppState>, headers: HeaderMap,
         String::new()
     } else {
         format!(
-            r#"<form method="post" action="/ghost/permissions/users/{id}/" id="pm-overrides"><input type="hidden" name="action" value="overrides">
+            r#"<form method="post" action="/vuuut/permissions/users/{id}/" id="pm-overrides"><input type="hidden" name="action" value="overrides">
 <div class="pm-savebar"><p class="muted pm-intro">Personal exceptions for <b>{name}</b> on top of their role. “As role” follows the role, including later changes to it.</p>
 <span><button class="btn text" type="submit" name="clear" value="1" data-confirm="Clear {name}'s exceptions|They go back to exactly what their role allows.">{undo} Clear all</button><button class="btn" type="submit">{check} Save exceptions</button></span></div>
 <div class="section">Content</div><div class="card rows">{content_rows}</div>
@@ -375,9 +422,9 @@ pub(crate) async fn user_save(State(state): State<AppState>, headers: HeaderMap,
         Ok(a) => a,
         Err(r) => return r,
     };
-    let back = format!("/ghost/permissions/users/{id}/");
+    let back = format!("/vuuut/permissions/users/{id}/");
     let staff = staff_repo::list_staff(&state.db).await.unwrap_or_default();
-    let Some(m) = staff.iter().find(|s| s.id == id).cloned() else { return go("/ghost/permissions/users/", "error", "That staff member could not be found.") };
+    let Some(m) = staff.iter().find(|s| s.id == id).cloned() else { return go("/vuuut/permissions/users/", "error", "That staff member could not be found.") };
     if m.role == "Owner" {
         return go(&back, "error", "The Owner's access cannot be changed.");
     }
@@ -558,8 +605,8 @@ pub(crate) async fn backup_page(State(state): State<AppState>, headers: HeaderMa
         r#"{nav}{banner}
 <div class="dr-split"><div class="card padded rise" style="--i:2"><div class="section" style="margin-top:0">Back up</div>
 <p class="muted">Every role's access, your custom roles, who holds them and everyone's exceptions, as one JSON file. People are named by email, so it restores onto another site too.</p>
-<a class="btn" href="/ghost/permissions/export.json">{dl} Download backup</a></div>
-<form class="card padded rise" style="--i:3" method="post" action="/ghost/permissions/import/"><div class="section" style="margin-top:0">Restore</div>
+<a class="btn" href="/vuuut/permissions/export.json">{dl} Download backup</a></div>
+<form class="card padded rise" style="--i:3" method="post" action="/vuuut/permissions/import/"><div class="section" style="margin-top:0">Restore</div>
 <label class="field"><textarea name="backup" rows="8" required placeholder=" " spellcheck="false"></textarea><span>Paste a backup file's contents</span></label>
 <label class="ec-check"><input type="checkbox" name="confirm" value="1" required> Replace the built-in roles' access and update custom roles with the backup's</label>
 <p class="muted ec-hint">Custom roles not in the backup are kept. Assignments and exceptions are applied to staff whose email matches; the Owner is never changed.</p>
@@ -592,7 +639,7 @@ pub(crate) async fn import_json(State(state): State<AppState>, headers: HeaderMa
         Ok(a) => a,
         Err(r) => return r,
     };
-    let back = "/ghost/permissions/backup/";
+    let back = "/vuuut/permissions/backup/";
     if form.get("confirm").map(String::as_str) != Some("1") {
         return go(back, "error", "Tick the box to confirm the restore.");
     }

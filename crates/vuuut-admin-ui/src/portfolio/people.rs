@@ -4,8 +4,8 @@
 use super::*;
 use crate::podcast::{card, check, field, media_box, select, textarea};
 
-const TEAM: &str = "/ghost/portfolio/team/";
-const TESTIMONIALS: &str = "/ghost/portfolio/testimonials/";
+const TEAM: &str = "/vuuut/portfolio/team/";
+const TESTIMONIALS: &str = "/vuuut/portfolio/testimonials/";
 
 fn photo_from(pairs: &[(String, String)], name: &str) -> Vec<(String, String)> {
     let mut all: Vec<(String, String)> = pairs.iter().filter(|(k, _)| k != "image" && k != name).cloned().collect();

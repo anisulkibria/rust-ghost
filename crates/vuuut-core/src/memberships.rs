@@ -189,11 +189,11 @@ pub fn audit(f: &Funnel) -> Vec<Gap> {
         gaps.push(Gap { code, severity, title, detail, fix });
     };
 
-    const ACCESS: (&str, &str) = ("Open signups", "/ghost/memberships/settings/#access");
-    const PORTAL: (&str, &str) = ("Signup portal", "/ghost/memberships/settings/#portal");
-    const STRIPE: (&str, &str) = ("Connect Stripe", "/ghost/settings/payments/#stripe");
-    const TIERS: (&str, &str) = ("Tiers", "/ghost/memberships/tiers/");
-    const OFFERS: (&str, &str) = ("Offers", "/ghost/memberships/offers/");
+    const ACCESS: (&str, &str) = ("Open signups", "/vuuut/memberships/settings/#access");
+    const PORTAL: (&str, &str) = ("Signup portal", "/vuuut/memberships/settings/#portal");
+    const STRIPE: (&str, &str) = ("Connect Stripe", "/vuuut/payments/#stripe");
+    const TIERS: (&str, &str) = ("Tiers", "/vuuut/memberships/tiers/");
+    const OFFERS: (&str, &str) = ("Offers", "/vuuut/memberships/offers/");
 
     // 1. The door.
     match f.signup_access.as_str() {
@@ -290,7 +290,7 @@ pub fn audit(f: &Funnel) -> Vec<Gap> {
             "Members have no way to be sent anything, so a signup is the end of the \
              relationship rather than the start of it."
                 .into(),
-            Some(("Newsletters", "/ghost/newsletters/settings/")),
+            Some(("Newsletters", "/vuuut/newsletters/settings/")),
         );
     }
     if f.email_disabled > 0 {
@@ -303,7 +303,7 @@ pub fn audit(f: &Funnel) -> Vec<Gap> {
                  and stop hearing from you.",
                 countable(f.email_disabled, "member"),
             ),
-            Some(("Members", "/ghost/members/?filter=all")),
+            Some(("Members", "/vuuut/members/?filter=all")),
         );
     }
 
@@ -327,7 +327,7 @@ pub fn audit(f: &Funnel) -> Vec<Gap> {
             "Stripe is connected, so one-off support costs nothing to switch on and reaches \
              readers who will not take a subscription."
                 .into(),
-            Some(("Tips & donations", "/ghost/memberships/settings/#tips")),
+            Some(("Tips & donations", "/vuuut/memberships/settings/#tips")),
         );
     }
     if f.comments_enabled == "off" {
@@ -338,7 +338,7 @@ pub fn audit(f: &Funnel) -> Vec<Gap> {
             "Members cannot reply to anything they are sent, which is one of the few reasons \
              a free member comes back."
                 .into(),
-            Some(("Comments", "/ghost/memberships/settings/#commenting")),
+            Some(("Comments", "/vuuut/memberships/settings/#commenting")),
         );
     }
 
@@ -696,7 +696,7 @@ mod tests {
         };
         for gap in audit(&f) {
             if let Some((_, path)) = gap.fix {
-                assert!(path.starts_with("/ghost/"), "{} links to {path}", gap.code);
+                assert!(path.starts_with("/vuuut/"), "{} links to {path}", gap.code);
                 assert!(!path.starts_with("//"), "{} links to {path}", gap.code);
             }
         }

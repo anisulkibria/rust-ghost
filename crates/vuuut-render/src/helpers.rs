@@ -1967,7 +1967,7 @@ pub fn members_helper(site: &serde_json::Value, origin: &str, frontend_key: &str
         ("i18n", "true".into()),
         ("ghost", origin.to_string()),
         ("key", frontend_key.to_string()),
-        ("api", format!("{origin}/ghost/api/content/")),
+        ("api", format!("{origin}/vuuut/api/content/")),
         ("locale", locale.to_string()),
     ]);
     let mut out = format!(
@@ -1988,12 +1988,13 @@ pub fn members_helper(site: &serde_json::Value, origin: &str, frontend_key: &str
 
 /// The Sodo Search script — the overlay behind every `data-ghost-search`
 /// button and `#/search` link. It builds a client-side FlexSearch index from
-/// `/ghost/api/content/search-index/{posts,authors,tags}/`, so the key here
+/// `/vuuut/api/content/search-index/{posts,authors,tags}/`, so the key here
 /// must be a Content API key.
 ///
-/// `admin_origin` is an origin, not a path: Sodo Search appends
-/// `/ghost/api/content/...` to it itself, so passing this port's `admin_url()`
-/// (which already ends in `/ghost`) would produce a doubled `/ghost/ghost/`.
+/// `admin_origin` is an origin, not a path: the upstream Sodo Search script
+/// appends `/ghost/api/content/...` to it itself (served by the `/ghost/api`
+/// alias), so passing `admin_url()` (which ends in `/vuuut`) would produce
+/// `/vuuut/ghost/api/...`.
 fn search_helper(site: &serde_json::Value, admin_origin: &str, frontend_key: &str) -> String {
     let locale = site.get("locale").and_then(|l| l.as_str()).unwrap_or("en");
     let attrs = data_attributes(&[
@@ -3182,7 +3183,7 @@ impl HelperDef for CommentCount {
 /// setting it needs off the `data-*` attributes here. Which means this
 /// helper's whole job is to emit those attributes correctly: the widget talks
 /// to `/members/api/comments/*` on the site origin and to
-/// `/ghost/api/admin/comments/*` through the auth frame, and it finds both
+/// `/vuuut/api/admin/comments/*` through the auth frame, and it finds both
 /// from `data-ghost-comments` and `data-admin`.
 ///
 /// Three gates, all Ghost's:
@@ -3232,6 +3233,13 @@ impl HelperDef for CommentsHelper {
         if enabled == "off" {
             return Ok(());
         }
+        // Tools → Comments can keep the thread for members, or paid members.
+        let member = root_get(rc, ctx, "member");
+        let status = member.get("status").and_then(|v| v.as_str());
+        let visibility = site.get("comments_visibility").and_then(|v| v.as_str()).unwrap_or("everyone");
+        if !vuuut_core::comments::may_read(visibility, status) {
+            return Ok(());
+        }
 
         // Without a Content API key the widget loads but every request it
         // makes 401s, so emit nothing rather than a tag that cannot work —
@@ -3267,8 +3275,8 @@ impl HelperDef for CommentsHelper {
         let attrs = data_attributes_keep_empty(&[
             ("locale", site.get("locale").and_then(|v| v.as_str()).unwrap_or("en").to_string()),
             ("ghost-comments", format!("{origin}{subdir}/")),
-            ("api", format!("{origin}{subdir}/ghost/api/content/")),
-            ("admin", format!("{}/", site["admin_url"].as_str().unwrap_or(&format!("{origin}{subdir}/ghost")).trim_end_matches('/'))),
+            ("api", format!("{origin}{subdir}/vuuut/api/content/")),
+            ("admin", format!("{}/", site["admin_url"].as_str().unwrap_or(&format!("{origin}{subdir}/vuuut")).trim_end_matches('/'))),
             ("key", frontend_key),
             ("title", title),
             ("count", count.to_string()),
@@ -3538,7 +3546,7 @@ impl HelperDef for ContentApi {
         }
         // the Content API URL is absolute unless the theme says otherwise
         let relative = h.hash_get("absolute").is_some() && !hash_flag(h, "absolute");
-        let path = "/ghost/api/content/";
+        let path = "/vuuut/api/content/";
         if relative {
             return write_out(rc, out, path, false);
         }

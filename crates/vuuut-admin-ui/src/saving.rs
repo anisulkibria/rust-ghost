@@ -494,7 +494,7 @@ pub(crate) async fn editor_create_impl(state: &AppState, headers: &HeaderMap, mu
             }
             // Straight back into the editor, now that it has somewhere to
             // save to — the same place Ghost leaves you.
-            let editor = format!("{}{}/", if post_type == "page" { "/ghost/pages/" } else { "/ghost/posts/" }, post.id);
+            let editor = format!("{}{}/", if post_type == "page" { "/vuuut/pages/" } else { "/vuuut/posts/" }, post.id);
             match schedule {
                 Scheduling::Undated => {
                     if json_mode {
@@ -537,7 +537,7 @@ pub(crate) async fn page_create(State(state): State<AppState>, headers: HeaderMa
 
 /// Redirect back to the posts list with a one-shot banner.
 pub(crate) fn posts_flash(kind: &str, message: &str) -> Response {
-    Redirect::to(&with_flash("/ghost/posts/", kind, message)).into_response()
+    Redirect::to(&with_flash("/vuuut/posts/", kind, message)).into_response()
 }
 
 /// A path carrying a one-shot banner for the page it lands on.
@@ -1699,7 +1699,7 @@ pub(crate) async fn editor_save(State(state): State<AppState>, Path(id): Path<St
                 crate::social_media::auto_share(&state, &post).await;
                 announce_published(&state, &post).await;
             }
-            let list = if post_type == "page" { "/ghost/pages/" } else { "/ghost/posts/" };
+            let list = if post_type == "page" { "/vuuut/pages/" } else { "/vuuut/posts/" };
             // What the script's banner should say, if anything: only a change
             // in the post's standing is worth interrupting the writing for.
             let note = |post: &vuuut_core::models::Post| match post.status.as_str() {
@@ -1777,7 +1777,7 @@ pub(crate) async fn delete_impl(state: &AppState, headers: &HeaderMap, id: &str,
     if let Some(p) = doomed {
         fire_post_webhooks(state, post_type, &p, "deleted", p.status == "published");
     }
-    Redirect::to(if post_type == "page" { "/ghost/pages/" } else { "/ghost/posts/" }).into_response()
+    Redirect::to(if post_type == "page" { "/vuuut/pages/" } else { "/vuuut/posts/" }).into_response()
 }
 
 pub(crate) async fn post_delete(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap) -> Response {
@@ -1843,7 +1843,7 @@ pub(crate) async fn bulk_impl(state: &AppState, headers: &HeaderMap, form: &Bulk
         Ok(a) => a,
         Err(r) => return r,
     };
-    let base = if post_type == "page" { "/ghost/pages/" } else { "/ghost/posts/" };
+    let base = if post_type == "page" { "/vuuut/pages/" } else { "/vuuut/posts/" };
     let (word, plural) = if post_type == "page" { ("page", "pages") } else { ("post", "posts") };
     if form.ids.is_empty() {
         return Redirect::to(&with_flash(base, "error", "Nothing was selected.")).into_response();

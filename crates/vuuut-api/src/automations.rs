@@ -1,4 +1,4 @@
-//! The Admin API's automation endpoints (`/ghost/api/admin/automations/*`).
+//! The Admin API's automation endpoints (`/vuuut/api/admin/automations/*`).
 //!
 //! Paths, payload shapes and error messages follow Ghost 6.72's
 //! `core/server/web/api/endpoints/admin/routes.js` and

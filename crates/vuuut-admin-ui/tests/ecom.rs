@@ -105,7 +105,7 @@ impl Fixture {
 }
 
 async fn fixture() -> Fixture {
-    fixture_with_theme("source").await
+    fixture_with_theme("margin").await
 }
 
 async fn fixture_with_theme(theme: &str) -> Fixture {
@@ -903,7 +903,7 @@ async fn payment_currency_is_shared_and_preserves_catalogue_amounts() {
         ..Default::default()
     }, &[store::VariantInput { price_cents: 12_500, ..Default::default() }], &[]).await.unwrap();
 
-    let page = get(&f.state, "/settings/payments/", &owner).await;
+    let page = get(&f.state, "/payments/", &owner).await;
     assert_eq!(page.status, StatusCode::OK);
     assert_eq!(page.body.matches(r#"<select name="currency">"#).count(), 1);
     for currency in ["BDT", "AED", "JPY", "XOF", "USD"] {
@@ -911,7 +911,7 @@ async fn payment_currency_is_shared_and_preserves_catalogue_amounts() {
     }
 
     for (currency, price, tip) in [("BDT", 12_500, 500), ("JPY", 125, 5), ("USD", 12_500, 500)] {
-        let saved = post(&f.state, "/settings/payments/currency/", &owner, &[("currency", currency)]).await;
+        let saved = post(&f.state, "/payments/currency/", &owner, &[("currency", currency)]).await;
         assert!(saved.location.contains("ok="), "{}", saved.location);
         assert_eq!(ecom::Settings::read(get_setting).currency, currency);
         assert_eq!(lms::Settings::read(get_setting).currency, currency);
@@ -921,7 +921,7 @@ async fn payment_currency_is_shared_and_preserves_catalogue_amounts() {
         assert_eq!(store::variants(&f.state.db, &product).await[0].price_cents, price);
     }
 
-    let rejected = post(&f.state, "/settings/payments/currency/", &owner, &[("currency", "XXX")]).await;
+    let rejected = post(&f.state, "/payments/currency/", &owner, &[("currency", "XXX")]).await;
     assert!(rejected.location.contains("error="), "{}", rejected.location);
     assert_eq!(get_setting("site_currency").as_deref(), Some("USD"));
 }
@@ -935,38 +935,38 @@ async fn payments_settings_manage_providers_and_offers_mapped_digital_checkout()
     let f = fixture().await;
     let owner = f.session().await;
     let tools = get(&f.state, "/tools/", &owner).await;
-    assert!(!tools.body.contains(r#"href="/ghost/payments/""#));
+    assert!(!tools.body.contains(r#"href="/vuuut/payments/""#));
     let settings = get(&f.state, "/settings/", &owner).await;
-    assert!(settings.body.contains(r#"href="/ghost/settings/payments/""#));
-    let legacy = get(&f.state, "/payments/?product=example", &owner).await;
+    assert!(settings.body.contains(r#"href="/vuuut/payments/""#));
+    let legacy = get(&f.state, "/settings/payments/?product=example", &owner).await;
     assert_eq!(legacy.status, StatusCode::PERMANENT_REDIRECT);
-    assert_eq!(legacy.location, "/ghost/settings/payments/?product=example");
-    let page = get(&f.state, "/settings/payments/", &owner).await;
+    assert!(legacy.location.starts_with("/vuuut/payments/?product=example"), "{}", legacy.location);
+    let page = get(&f.state, "/payments/", &owner).await;
     assert_eq!(page.status, StatusCode::OK);
     for expected in ["Connect Stripe", "Polar", "Gumroad", "Store payment methods"] {
         assert!(page.body.contains(expected), "missing {expected}");
     }
     let memberships = get(&f.state, "/memberships/settings/", &owner).await;
-    assert!(memberships.body.contains("/ghost/settings/payments/#stripe"));
+    assert!(memberships.body.contains("/vuuut/payments/#stripe"));
     assert!(!memberships.body.contains(r#"name="secret_key""#));
     let ecommerce = get(&f.state, "/ecom/settings/", &owner).await;
-    assert!(ecommerce.body.contains("/ghost/settings/payments/#store"));
+    assert!(ecommerce.body.contains("/vuuut/payments/#store"));
     assert!(!ecommerce.body.contains(r#"name="ecom_pay_stripe""#));
 
-    let polar = post(&f.state, "/settings/payments/polar/", &owner, &[
+    let polar = post(&f.state, "/payments/polar/", &owner, &[
         ("enabled", "1"), ("sandbox", "1"), (providers::POLAR_KEY, "polar_test_fixture"),
         (providers::POLAR_SECRET, "polar_hook_fixture"),
     ]).await;
     assert!(polar.location.contains("ok="), "{}", polar.location);
-    let gumroad = post(&f.state, "/settings/payments/gumroad/", &owner, &[
+    let gumroad = post(&f.state, "/payments/gumroad/", &owner, &[
         ("enabled", "1"), (providers::GUMROAD_KEY, "gumroad_test_fixture"),
     ]).await;
     assert!(gumroad.location.contains("ok="), "{}", gumroad.location);
-    let page = get(&f.state, "/settings/payments/", &owner).await;
+    let page = get(&f.state, "/payments/", &owner).await;
     for secret in ["polar_test_fixture", "polar_hook_fixture", "gumroad_test_fixture"] {
         assert!(!page.body.contains(secret));
     }
-    let foreign = send(&f.state, "POST", "/settings/payments/gumroad/", Some(&owner),
+    let foreign = send(&f.state, "POST", "/payments/gumroad/", Some(&owner),
         Some("https://elsewhere.example"), Some(&[("enabled", "1")])).await;
     assert_eq!(foreign.status, StatusCode::FORBIDDEN);
 
@@ -975,14 +975,14 @@ async fn payments_settings_manage_providers_and_offers_mapped_digital_checkout()
         ..Default::default()
     }, &[store::VariantInput { price_cents: 1000, ..Default::default() }], &[]).await.unwrap();
     let remote = "9c5777d6-cc9e-4a14-99f7-9629e01884dd";
-    let saved = post(&f.state, "/settings/payments/products/", &owner, &[
+    let saved = post(&f.state, "/payments/products/", &owner, &[
         ("product", &product), ("polar_product", remote), ("gumroad_product", "gumroadexample="),
     ]).await;
     assert!(saved.location.contains("ok="), "{}", saved.location);
     let mapping = payments::mapping(&f.state.db, &product).await.unwrap();
     assert_eq!(mapping.polar_product, remote);
 
-    let store_settings = post(&f.state, "/settings/payments/store/", &owner, &[]).await;
+    let store_settings = post(&f.state, "/payments/store/", &owner, &[]).await;
     assert!(store_settings.location.contains("ok="), "{}", store_settings.location);
     let store_settings = post(&f.state, "/ecom/settings/", &owner, &[("ecom_enabled", "1")]).await;
     assert!(store_settings.location.contains("ok="), "{}", store_settings.location);

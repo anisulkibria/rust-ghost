@@ -1,4 +1,4 @@
-//! Settings -> Growth: signup forms, recommendations and offers.
+//! Growth & Social Sharing → Recommendations, Signup forms and Vuuut Explore; plus the offer editor (Memberships → Offers).
 
 use super::*;
 
@@ -104,81 +104,177 @@ pub(crate) fn icon_at_192(url: &str) -> String {
     format!("{head}size/w192h192/{rest}")
 }
 
-pub(crate) async fn growth_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+/// A colour as `#rrggbb`, the only form `<input type="color">` accepts;
+/// `#rgb` is widened and anything else falls back.
+pub(crate) fn hex6(raw: &str, fallback: &str) -> String {
+    let h = raw.trim().trim_start_matches('#');
+    let ok = h.chars().all(|c| c.is_ascii_hexdigit());
+    match h.len() {
+        6 if ok => format!("#{}", h.to_ascii_lowercase()),
+        3 if ok => format!("#{}", h.chars().flat_map(|c| [c, c]).collect::<String>().to_ascii_lowercase()),
+        _ => fallback.to_string(),
+    }
+}
+
+/// The page shell the Growth & Social Sharing sections share.
+fn growth_shell(actor_role: Role, user: &vuuut_core::models::User, title: &str, active: &str, banner: String, body: String) -> Response {
+    page_for_role(
+        actor_role,
+        title,
+        "tools",
+        Some(user),
+        &format!("{}{banner}{body}", crate::social_media::section_switch(active, true)),
+        true,
+    )
+    .into_response()
+}
+
+/// The old Growth page: its sections are tabs of Social & Growth now.
+pub(crate) async fn growth_page(Query(q): Query<HashMap<String, String>>) -> Response {
+    let to = if q.keys().any(|k| k.starts_with("sf_")) { "/vuuut/social/signup-forms/" } else { "/vuuut/social/recommendations/" };
+    let query: String = form_urlencoded::Serializer::new(String::new()).extend_pairs(q.iter()).finish();
+    Redirect::permanent(&if query.is_empty() { to.to_string() } else { format!("{to}?{query}") }).into_response()
+}
+
+/// Social & Growth → Recommendations.
+pub(crate) async fn recommendations_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
     };
-    // Each row is its own editing form, the way the custom-fields list works:
-    // a recommendation is three short fields, so a separate page would be more
-    // navigation than content.
-    let mut rec_rows = String::new();
-    if let Ok(recs) = sqlx::query_as::<_, (String, String, String, Option<String>, i64, Option<String>)>(
+    let favicon_mark = |favicon: Option<&str>| match favicon.filter(|f| f.starts_with("http")) {
+        // The publication's own favicon, when it had one, so this list
+        // shows what a member will actually see.
+        Some(favicon) => format!(
+            r#"<span class="ic sg-fav"><img src="{}" alt="" width="22" height="22" loading="lazy" onerror="this.closest('.ic').innerHTML='{}'"></span>"#,
+            esc(favicon),
+            svg("globe").replace('\'', "&#39;").replace('\n', ""),
+        ),
+        None => format!(r#"<span class="ic tint-slate">{}</span>"#, svg("globe")),
+    };
+    let host = |url: &str| url.trim_start_matches("https://").trim_start_matches("http://").trim_end_matches('/').to_string();
+
+    let recs = sqlx::query_as::<_, (String, String, String, Option<String>, i64, Option<String>)>(
         "SELECT id, url, title, description, one_click_subscribe, favicon FROM recommendations \
          ORDER BY featured DESC, created_at DESC",
     )
     .fetch_all(&state.db)
     .await
-    {
-        if recs.is_empty() {
-            rec_rows = r#"<div class="row"><div class="body"><span class="muted">No recommended sites yet — add one below.</span></div></div>"#.into();
-        }
-        for (id, url, title, description, one_click, favicon) in recs {
-            // The publication's own favicon, when it had one, so this list
-            // shows what a member will actually see.
-            let mark = match favicon.as_deref().filter(|f| f.starts_with("http")) {
-                Some(favicon) => format!(
-                    r#"<span class="ic"><img src="{}" alt="" width="20" height="20" style="border-radius:4px" loading="lazy" onerror="this.closest('.ic').innerHTML='{}'"></span>"#,
-                    esc(favicon),
-                    svg("globe").replace('\'', "&#39;").replace('\n', ""),
-                ),
-                None => format!(r#"<span class="ic tint-slate">{}</span>"#, svg("globe")),
-            };
-            rec_rows.push_str(&format!(
-                r#"<div class="row" style="align-items:flex-start">{mark}
-<div class="body" style="width:100%">
-<form method="post" action="/ghost/growth/recommendations/{id}/" class="inline-form" style="align-items:flex-end">
-<label class="field" style="flex:1;min-width:160px;margin:0"><input name="title" value="{title}" placeholder=" " maxlength="191" required><span>Title</span></label>
-<label class="field" style="flex:1.4;min-width:200px;margin:0"><input name="url" value="{url}" placeholder=" " maxlength="2000" required><span>URL</span></label>
-<button class="btn tonal small" type="submit">Save</button>
+    .unwrap_or_default();
+    let mut rec_rows = String::new();
+    for (id, url, title, description, one_click, favicon) in &recs {
+        // Read first, edit on demand: the row says what members see, and the
+        // form opens in place under it.
+        rec_rows.push_str(&format!(
+            r#"<details class="row sg-rec">
+<summary>{mark}<div class="body"><span class="title">{title}</span><span class="detail">{host}{desc_line}</span></div>
+<div class="trailing">{oc_chip}<span class="btn text small">{edit} Edit</span></div></summary>
+<div class="sg-rec-edit">
+<form method="post" action="/vuuut/social/recommendations/{id}/">
+<div class="sg-grid2">
+<label class="field"><input name="title" value="{title}" placeholder=" " maxlength="191" required><span>Title</span></label>
+<label class="field"><input name="url" value="{url}" placeholder=" " maxlength="2000" required><span>URL</span></label></div>
+<label class="field"><input name="description" value="{desc}" placeholder=" " maxlength="2000"><span>Short description · why you recommend it</span></label>
+<div class="sg-rec-actions"><label class="fchip"><input type="checkbox" name="one_click_subscribe" value="1"{oc}><span class="ck">{check}</span>One-click subscribe</label>
+<span style="flex:1"></span>
+<button class="btn text small danger" type="submit" form="rec-del-{id}">{del} Remove</button>
+<button class="btn tonal small" type="submit">{check} Save</button></div>
 </form>
-<label class="field" style="margin:10px 0 0"><input name="description" value="{desc}" placeholder=" " maxlength="2000" form="rec-{id}"><span>Short description</span></label>
-<label class="fchip" style="margin-top:10px"><input type="checkbox" name="one_click_subscribe" value="1"{oc} form="rec-{id}"><span class="ck">{check}</span>One-click subscribe</label>
-<form method="post" action="/ghost/growth/recommendations/{id}/" id="rec-{id}"></form>
-</div>
-<div class="trailing" style="align-items:flex-start">
-<form method="post" action="/ghost/growth/recommendations/{id}/delete/" data-confirm="Remove recommendation|&#8220;{title}&#8221; will no longer be recommended to your members.">
-<button class="icon-btn danger" title="Remove" aria-label="Remove">{del}</button></form></div></div>"#,
-                mark = mark,
-                id = esc(&id),
-                title = esc(&title),
-                url = esc(&url),
-                desc = esc(description.as_deref().unwrap_or("")),
-                oc = if one_click != 0 { " checked" } else { "" },
-                check = svg("check"),
-                del = svg("delete"),
-            ));
-        }
+<form method="post" action="/vuuut/social/recommendations/{id}/delete/" id="rec-del-{id}" data-confirm="Remove recommendation|&#8220;{title}&#8221; will no longer be recommended to your members."></form>
+</div></details>"#,
+            mark = favicon_mark(favicon.as_deref()),
+            id = esc(id),
+            title = esc(title),
+            url = esc(url),
+            host = esc(&host(url)),
+            desc_line = match description.as_deref().filter(|d| !d.trim().is_empty()) {
+                Some(d) => format!(" · {}", esc(d)),
+                None => String::new(),
+            },
+            desc = esc(description.as_deref().unwrap_or("")),
+            oc = if *one_click != 0 { " checked" } else { "" },
+            oc_chip = if *one_click != 0 { r#"<span class="chip tonal">One-click</span>"# } else { "" },
+            check = svg("check"),
+            del = svg("delete"),
+            edit = svg("edit"),
+        ));
     }
-    let rec_add = format!(
-        r#"<div class="card padded rise" style="--i:2">
-<form method="post" action="/ghost/growth/recommendations/new/" class="inline-form">
-<label class="field" style="flex:1;min-width:200px;margin:0"><input name="url" placeholder="https://example.com" maxlength="2000" required><span>URL</span></label>
-<label class="field" style="flex:1;min-width:160px;margin:0"><input name="title" placeholder=" " maxlength="191"><span>Title · optional</span></label>
-<button class="btn tonal" type="submit">{add} Add recommendation</button>
-</form>
-<p class="muted" style="margin:12px 0 0">Leave the title blank to use the site's domain. Recommendations appear to members when they subscribe.</p>
-</div>"#,
-        add = svg("add"),
-    );
-    let origin = state.site_url();
+    if recs.is_empty() {
+        rec_rows = r#"<div class="row"><div class="body"><span class="title">No recommendations yet</span><span class="detail">Add a site you read and trust above — it is shown to members right after they subscribe.</span></div></div>"#.into();
+    }
 
-    // --- signup form builder -----------------------------------------------
-    //
-    // Server-rendered, so the controls are a GET form that re-renders this
-    // page with the snippet rebuilt — there is no client-side state to keep in
-    // step with what gets copied, and the preview below is literally the
-    // snippet above it running.
+    // Sites that recommend this one, from their recommendations files.
+    let incoming = sqlx::query_as::<_, (String, Option<String>, Option<String>, Option<String>)>(
+        "SELECT source, source_site_title, source_title, source_favicon FROM mentions \
+         WHERE deleted = 0 AND source LIKE '%/.well-known/recommendations.json' ORDER BY created_at DESC LIMIT 50",
+    )
+    .fetch_all(&state.db)
+    .await
+    .unwrap_or_default();
+    let mut in_rows = String::new();
+    for (source, site_title, title, favicon) in &incoming {
+        let url = source.trim_end_matches("/.well-known/recommendations.json").trim_end_matches('/').to_string();
+        let name = site_title.clone().or(title.clone()).unwrap_or_else(|| host(&url));
+        let back = recs.iter().any(|r| r.1.trim_end_matches('/') == url);
+        in_rows.push_str(&format!(
+            r#"<div class="row">{mark}<a class="body" href="{url}" target="_blank" rel="noopener"><span class="title">{name}</span><span class="detail">{host}</span></a>
+<div class="trailing">{action}</div></div>"#,
+            mark = favicon_mark(favicon.as_deref()),
+            url = esc(&url),
+            name = esc(&name),
+            host = esc(&host(&url)),
+            action = if back {
+                r#"<span class="chip published">Recommending back</span>"#.to_string()
+            } else {
+                format!(
+                    r#"<form method="post" action="/vuuut/social/recommendations/new/"><input type="hidden" name="url" value="{u}"><input type="hidden" name="title" value="{n}"><button class="btn tonal small" type="submit">{add} Recommend back</button></form>"#,
+                    u = esc(&url), n = esc(&name), add = svg("add"),
+                )
+            },
+        ));
+    }
+    if incoming.is_empty() {
+        in_rows = r#"<div class="row"><div class="body"><span class="title">Nobody yet</span><span class="detail">When another publication adds you to its recommendations, it shows up here so you can recommend it back.</span></div></div>"#.into();
+    }
+
+    let enabled = state.settings.get_bool("recommendations_enabled");
+    let one_click = recs.iter().filter(|r| r.4 != 0).count();
+    let body = format!(
+        r#"<div class="dr-tiles rise" style="--i:2">{t1}{t2}{t3}</div>
+<form method="post" action="/vuuut/social/recommendations/" id="growth-form">
+<div class="card rows rise" style="--i:3;margin-top:16px">
+<div class="row"><span class="ic tint-amber">{star}</span>
+<div class="body"><span class="title">Show recommendations</span><span class="detail">Members see your picks right after they subscribe, and on the recommendations page of your site.</span></div>
+<div class="trailing"><label class="switch"><input type="checkbox" name="recommendations_enabled" value="1"{rec_ck} onchange="this.form.requestSubmit()"><span class="track"><span class="thumb"></span></span></label></div></div>
+</div>
+</form>
+<div class="section rise" style="--i:4">Your recommendations</div>
+<form method="post" action="/vuuut/social/recommendations/new/" class="card padded sg-add rise" style="--i:4">
+<label class="field" style="flex:1.4;min-width:220px;margin:0"><input name="url" type="url" placeholder="https://example.com" maxlength="2000" required><span>Site address</span></label>
+<label class="field" style="flex:1;min-width:160px;margin:0"><input name="title" placeholder=" " maxlength="191"><span>Title · optional</span></label>
+<button class="btn" type="submit">{add} Recommend</button>
+</form>
+<div class="card rows rise" style="--i:5;margin-top:12px">{rec_rows}</div>
+<div class="section rise" style="--i:6">Recommending you</div>
+<div class="card rows rise" style="--i:6">{in_rows}</div>"#,
+        t1 = crate::crm::tile("Recommending", &recs.len().to_string(), if enabled { "shown to new members" } else { "hidden — switched off" }, None, "star", "amber"),
+        t2 = crate::crm::tile("One-click", &one_click.to_string(), "subscribe without leaving", None, "bolt", "purple"),
+        t3 = crate::crm::tile("Recommending you", &incoming.len().to_string(), "publications that picked you", None, "heart", "pink"),
+        star = svg("star"),
+        add = svg("add"),
+        rec_ck = if enabled { " checked" } else { "" },
+    );
+    growth_shell(actor_role, &user, "Recommendations", "recommendations", flash_banner(&q), body)
+}
+
+/// Social & Growth → Signup forms.
+pub(crate) async fn signup_forms_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+    let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
+        Ok(a) => (a.user, a.role),
+        Err(r) => return r,
+    };
+    let origin = state.site_url();
+    let signup_builder_html = {
     let sf_layout = q.get("sf_layout").cloned().unwrap_or_else(|| "all-in-one".into());
     let sf_layout = if sf_layout == "minimal" { "minimal" } else { "all-in-one" };
     let accent = state
@@ -186,11 +282,10 @@ pub(crate) async fn growth_page(State(state): State<AppState>, headers: HeaderMa
         .get_str("accent_color")
         .filter(|c| !c.is_empty())
         .unwrap_or_else(|| "#15171A".into());
-    let sf_bg = q.get("sf_bg").cloned().filter(|c| !c.is_empty()).unwrap_or_else(|| "#F1F3F4".into());
-    let sf_btn = q.get("sf_btn").cloned().filter(|c| !c.is_empty()).unwrap_or(accent);
+    let sf_bg = hex6(q.get("sf_bg").map(String::as_str).unwrap_or(""), "#f1f3f4");
+    let sf_btn = hex6(q.get("sf_btn").map(String::as_str).unwrap_or(""), &hex6(&accent, "#15171a"));
     let sf_labels = q.get("sf_labels").cloned().unwrap_or_default();
 
-    let signup_builder = {
         let site_title = state.settings.get_str("title").unwrap_or_default();
         let site_desc = state.settings.get_str("description").unwrap_or_default();
         let icon = state.settings.get_str("icon").unwrap_or_default();
@@ -224,26 +319,36 @@ pub(crate) async fn growth_page(State(state): State<AppState>, headers: HeaderMa
         });
 
         format!(
-            r#"<div class="card padded rise" style="--i:3">
-<form method="get" action="/ghost/growth/" class="inline-form" style="align-items:flex-end">
-<label class="field fixed" style="min-width:180px;margin:0"><select name="sf_layout" onchange="this.form.submit()">{layout_opts}</select><span>Layout</span>{car}</label>
-{bg_field}
-<label class="field" style="min-width:140px;margin:0"><input name="sf_btn" type="text" value="{btn}" placeholder=" "><span>Button color</span></label>
-<label class="field" style="flex:1;min-width:180px;margin:0"><input name="sf_labels" value="{labels}" placeholder=" "><span>Labels at signup · comma separated</span></label>
-<button class="btn tonal" type="submit">Update</button>
-</form>
-<p class="muted" style="margin:14px 0 8px">Preview — this is the snippet below, running:</p>
+            r#"<form method="get" action="/vuuut/social/signup-forms/" class="sg-builder rise" style="--i:2">
+<div class="card padded sg-controls">
+<div class="sg-label">Layout</div>
+<div class="sg-layouts">
+<label class="sg-layout"><input type="radio" name="sf_layout" value="all-in-one"{aio_ck} onchange="this.form.submit()"><span><b>All-in-one</b><small>Title, description and icon</small></span></label>
+<label class="sg-layout"><input type="radio" name="sf_layout" value="minimal"{min_ck} onchange="this.form.submit()"><span><b>Minimal</b><small>Just the email field and button</small></span></label>
+</div>
+<div class="sg-label">Colours</div>
+<div class="sg-colors">{bg_field}
+<label class="sg-color"><input type="color" name="sf_btn" value="{btn}" onchange="this.form.submit()"><span><b>Button</b><code>{btn}</code></span></label></div>
+<div class="sg-label">Labels</div>
+<label class="field" style="margin:0"><input name="sf_labels" value="{labels}" placeholder=" "><span>Added to members who sign up · comma separated</span></label>
+<p class="muted sg-note">Labels tell one embed's members from another's — for example <code>podcast-page</code> or <code>partner-site</code>.</p>
+<button class="btn tonal" type="submit">{refresh} Update preview</button>
+</div>
+<div class="card padded sg-preview-card">
+<div class="sg-label">Preview <span class="muted">· the snippet below, running</span></div>
 <iframe class="sf-preview{minimal}" title="Signup form preview" sandbox="allow-scripts allow-popups allow-forms" srcdoc="{preview_doc}"></iframe>
-<p class="muted" style="margin:16px 0 8px">Embed this on any external site to collect members for <b>{origin_disp}</b>:</p>
-<div class="key" style="align-items:flex-start"><span class="chip tonal">embed</span><pre style="margin:0;white-space:pre-wrap;word-break:break-all;font:inherit">{snippet_disp}</pre>
+<p class="muted sg-note">{layout_note}</p>
+</div>
+</form>
+<div class="section rise" style="--i:3">Embed code</div>
+<div class="card padded rise" style="--i:3">
+<p class="muted" style="margin:0 0 10px">Paste this into any page — a landing page, a partner's site, a link-in-bio — to collect members for <b>{origin_disp}</b>.</p>
+<div class="key" style="align-items:flex-start"><span class="chip tonal">HTML</span><pre style="margin:0;white-space:pre-wrap;word-break:break-all;font:inherit">{snippet_disp}</pre>
 <button type="button" data-copy="{snippet_copy}" title="Copy" aria-label="Copy snippet">{copy}</button></div>
-<p class="muted" style="margin:12px 0 0">{layout_note} Anyone signing up through this form is tagged with the labels above, so you can tell one embed's members from another's.</p>
 </div>"#,
-            layout_opts = select_options(
-                &[("all-in-one", "All-in-one · title, description and icon"), ("minimal", "Minimal · just the form")],
-                sf_layout,
-            ),
-            car = SELECT_CARET,
+            aio_ck = if sf_layout == "minimal" { "" } else { " checked" },
+            min_ck = if sf_layout == "minimal" { " checked" } else { "" },
+            refresh = svg("repeat"),
             // Ghost only offers a background colour for the all-in-one
             // layout; the minimal one is meant to sit on whatever is behind
             // it, so the embed never sets a background at all.
@@ -251,7 +356,7 @@ pub(crate) async fn growth_page(State(state): State<AppState>, headers: HeaderMa
                 String::new()
             } else {
                 format!(
-                    r#"<label class="field" style="min-width:140px;margin:0"><input name="sf_bg" type="text" value="{bg}" placeholder=" "><span>Background color</span></label>"#,
+                    r#"<label class="sg-color"><input type="color" name="sf_bg" value="{bg}" onchange="this.form.submit()"><span><b>Background</b><code>{bg}</code></span></label>"#,
                     bg = esc(&sf_bg),
                 )
             },
@@ -271,112 +376,43 @@ pub(crate) async fn growth_page(State(state): State<AppState>, headers: HeaderMa
             layout_note = if sf_layout == "minimal" {
                 "The minimal layout renders the email field and button alone, for dropping into your own section."
             } else {
-                "The all-in-one layout carries your site title, description and icon, taken from Settings → General and Design."
+                "The all-in-one layout carries your site title, description and icon, from Settings → General and Design."
             },
         )
+    
     };
+    let body = format!(
+        r#"{builder}"#,
+        builder = signup_builder_html,
+    );
+    growth_shell(actor_role, &user, "Signup forms", "signup", flash_banner(&q), body)
+}
 
-
-    // --- offers: Ghost only shows these once Stripe is connected, since an
-    // offer is a discount on a paid tier and nothing else ---------------------
-    let offers_card = if vuuut_stripe::StripeConfig::from_settings(&state.settings).is_some() {
-        let offers = repos::offers::list(&state.db).await.unwrap_or_default();
-        let mut rows = String::new();
-        for o in &offers {
-            let redemptions = repos::offers::redemption_count(&state.db, &o.id).await;
-            rows.push_str(&format!(
-                r#"<a class="row" href="/ghost/growth/offers/{id}/"><span class="ic tint-green">{tag}</span>
-<div class="body"><span class="title">{name}</span><span class="detail">{summary} · code <code>{code}</code> · {redemptions} redemption{plural}</span></div>
-<div class="trailing">{archived}{chev}</div></a>"#,
-                id = esc(&o.id),
-                tag = svg("tags"),
-                name = esc(&o.name),
-                summary = esc(&o.summary()),
-                code = esc(&o.code),
-                redemptions = redemptions,
-                plural = if redemptions == 1 { "" } else { "s" },
-                archived = if o.active {
-                    String::new()
-                } else {
-                    r#"<span class="chip draft">archived</span>"#.to_string()
-                },
-                chev = svg("chevron"),
-            ));
-        }
-        if rows.is_empty() {
-            rows = r#"<div class="row"><div class="body"><span class="muted">No offers yet — add one to give readers a discount link.</span></div></div>"#.into();
-        }
-        format!(
-            r#"<div class="section">Offers</div>
-<div class="card rows rise" style="--i:3">{rows}</div>
-<div style="padding:2px 4px 8px"><form method="post" action="/ghost/growth/offers/new/">
-<button class="btn tonal small" type="submit">{add} Add offer</button></form></div>
-<p class="muted" style="margin:4px 0 0 16px">An offer is a discount on one paid tier, redeemed through a link you share. Archiving one stops new redemptions; members already on it keep their price.</p>"#,
-            rows = rows,
-            add = svg("add"),
-        )
-    } else {
-        String::new()
+/// Social & Growth → Vuuut Explore: a directory of Vuuut sites, coming soon.
+pub(crate) async fn explore_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+    let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
+        Ok(a) => (a.user, a.role),
+        Err(r) => return r,
     };
-
-    page_for_role(actor_role,
-        "Growth",
-        "tools",
-        Some(&user),
-        &format!(
-            r#"{head}{banner}
-<form method="post" action="/ghost/growth/" id="growth-form">
-<div class="section">Recommendations</div>
-<div class="card rows rise" style="--i:1">
-<div class="row"><span class="ic tint-slate">{heart}</span>
-<div class="body"><span class="title">Enable recommendations</span><span class="detail">Show recommended publications to your members and accept incoming recommendations</span></div>
-<div class="trailing"><label class="switch"><input type="checkbox" name="recommendations_enabled" value="1" {rec_ck}><span class="track"><span class="thumb"></span></span></label></div></div>
-</div>
-<div class="card rows rise" style="--i:2">{rec_rows}</div>
-</form>
-{rec_add}
-<div class="section">Signup forms</div>
-{signup_builder}
-{offers_card}
-<div class="section">Ghost Explore</div>
-<form method="post" action="/ghost/growth/explore/" id="explore-form">
-<div class="card rows rise" style="--i:5">{explore_rows}</div>
-<div style="padding:10px 4px 0"><button class="btn tonal small" type="submit">Save</button></div>
-</form>
-<p class="muted" style="margin:10px 2px 0">Ghost Explore is a directory of publications at <a href="https://ghost.org/explore/" target="_blank" rel="noopener">ghost.org/explore</a>.
-When enabled, the publication synchronizes public publication details with Explore. Growth statistics are shared only when separately enabled. Private sites and local addresses are excluded.</p>
-<div class="section">Social web</div>
-<div class="card rows rise" style="--i:6">
-{network}
-</div>"#,
-            head = crate::tools::tool_head("growth", Some("growth-form"), ""),
-            banner = flash_banner(&q),
-            offers_card = offers_card,
-            heart = svg("star"),
-            rec_ck = if state.settings.get_bool("recommendations_enabled") { "checked" } else { "" },
-            rec_rows = rec_rows,
-            rec_add = rec_add,
-            signup_builder = signup_builder,
-            network = format!(r#"<a class="row" href="/ghost/social/"><span class="ic tint-teal">{}</span><div class="body"><span class="title">Social web</span><span class="detail">Reader, notes, follows and publication federation</span></div>{}</a>"#,svg("share"),svg("chevron")),
-            explore_rows = format!(
-                "{}{}",
-                toggle_row(
-                    "explore_ping",
-                    "List this site on Ghost Explore",
-                    "Announce the site to Ghost's public directory of publications",
-                    state.settings.get_bool("explore_ping"),
-                ),
-                toggle_row(
-                    "explore_ping_growth",
-                    "Share growth data to rank higher?",
-                    "Uses your revenue and member growth to rank the site more highly. Total member count is shown publicly; the rest is not.",
-                    state.settings.get_bool("explore_ping_growth"),
-                ),
-            ),
-        ),
-        true,
-    )
-    .into_response()
+    let point = |icon: &str, tint: &str, title: &str, detail: &str| format!(
+        r#"<div class="row"><span class="ic tint-{tint}">{ic}</span><div class="body"><span class="title">{title}</span><span class="detail">{detail}</span></div></div>"#,
+        ic = svg(icon), title = esc(title), detail = esc(detail),
+    );
+    let body = format!(
+        r#"<div class="card padded sg-soon rise" style="--i:1">
+<span class="ic tint-purple">{ic}</span>
+<div><span class="chip scheduled">Coming soon</span>
+<h2>Vuuut Explore</h2>
+<p>A public directory of publications built on Vuuut, where readers browse by topic and find sites like yours — and where your site can be found.</p></div></div>
+<div class="section">What it will do</div>
+<div class="card rows rise" style="--i:2">{a}{b}{c}</div>
+<p class="muted rise" style="--i:3;margin:14px 4px 0">Nothing is shared yet. When Explore opens, listing your site will be a choice you make here — private sites and local addresses will never be listed.</p>"#,
+        ic = svg("search"),
+        a = point("globe", "teal", "List your publication", "Your title, description, icon and topics in a directory readers can browse."),
+        b = point("trending", "green", "Rank by growth, if you choose", "Opt in to share member growth so active publications rise; the exact numbers stay private."),
+        c = point("group", "blue", "Grow from the network", "Readers who find you there subscribe in one click, and your recommendations show up beside you."),
+    );
+    growth_shell(actor_role, &user, "Vuuut Explore", "explore", flash_banner(&q), body)
 }
 
 pub(crate) async fn growth_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
@@ -385,31 +421,18 @@ pub(crate) async fn growth_save(State(state): State<AppState>, headers: HeaderMa
     }
     let on = form.get("recommendations_enabled").map(|v| v == "1").unwrap_or(false);
     match state.settings.set(&state.db, "recommendations_enabled", &serde_json::Value::Bool(on)).await {
-        Ok(()) => crate::tools::tool_flash("/ghost/growth/", "ok", "Growth settings saved."),
-        Err(e) => crate::tools::tool_flash("/ghost/growth/", "error", &e.message()),
+        Ok(()) => crate::tools::tool_flash("/vuuut/social/recommendations/", "ok", "Recommendations saved."),
+        Err(e) => crate::tools::tool_flash("/vuuut/social/recommendations/", "error", &e.message()),
     }
 }
 
-/// Ghost Explore's two opt-ins, saved on their own so they cannot clear the
-/// recommendations switch that lives in a different form on the same page.
-pub(crate) async fn growth_explore_save(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Form(form): Form<HashMap<String, String>>,
-) -> Response {
+/// Explore's old opt-ins. Vuuut Explore is not open yet, so nothing is
+/// saved or sent; the post lands on the coming-soon page.
+pub(crate) async fn growth_explore_save(State(state): State<AppState>, headers: HeaderMap) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
-    let mut ok = true;
-    for key in ["explore_ping", "explore_ping_growth"] {
-        let on = form.get(key).map(|v| v == "1").unwrap_or(false);
-        ok &= state.settings.set(&state.db, key, &serde_json::Value::Bool(on)).await.is_ok();
-    }
-    if ok {
-        crate::tools::tool_flash("/ghost/growth/", "ok", "Ghost Explore settings saved.")
-    } else {
-        crate::tools::tool_flash("/ghost/growth/", "error", "Saving failed — check the logs.")
-    }
+    Redirect::to("/vuuut/social/explore/").into_response()
 }
 
 // --- recommendations ---------------------------------------------------------
@@ -515,7 +538,7 @@ pub(crate) async fn recommendation_new(
         return r;
     }
     let Some(url) = recommendation_url(&form.url) else {
-        return crate::tools::tool_flash("/ghost/growth/", "error", "Enter the full address of the site to recommend.");
+        return crate::tools::tool_flash("/vuuut/social/recommendations/", "error", "Enter the full address of the site to recommend.");
     };
     // `url` is unique in Ghost — recommending the same site twice says nothing
     // the first one did not.
@@ -525,7 +548,7 @@ pub(crate) async fn recommendation_new(
         .await
         .unwrap_or(0);
     if taken > 0 {
-        return crate::tools::tool_flash("/ghost/growth/", "error", "That site is already recommended.");
+        return crate::tools::tool_flash("/vuuut/social/recommendations/", "error", "That site is already recommended.");
     }
     // Read the site's own name, description, social image and favicon before
     // saving, the way Ghost's add dialog does. Without these the member-facing
@@ -559,9 +582,9 @@ pub(crate) async fn recommendation_new(
             // between the two sites' recommendation files. That is how the
             // other end's "who recommends me" screen learns about it.
             vuuut_api::mentions::announce_recommendation(&state, url.clone());
-            crate::tools::tool_flash("/ghost/growth/", "ok", "Recommendation added.")
+            crate::tools::tool_flash("/vuuut/social/recommendations/", "ok", "Recommendation added.")
         }
-        Err(e) => crate::tools::tool_flash("/ghost/growth/", "error", &format!("Could not add it: {e}")),
+        Err(e) => crate::tools::tool_flash("/vuuut/social/recommendations/", "error", &format!("Could not add it: {e}")),
     }
 }
 
@@ -587,7 +610,7 @@ pub(crate) async fn recommendation_save(
     .ok()
     .flatten();
     let Some((old_url, old_title, old_desc, old_oc)) = existing else {
-        return crate::tools::tool_flash("/ghost/growth/", "error", "That recommendation no longer exists.");
+        return crate::tools::tool_flash("/vuuut/social/recommendations/", "error", "That recommendation no longer exists.");
     };
 
     let url = if form.url.trim().is_empty() {
@@ -595,7 +618,7 @@ pub(crate) async fn recommendation_save(
     } else {
         match recommendation_url(&form.url) {
             Some(u) => u,
-            None => return crate::tools::tool_flash("/ghost/growth/", "error", "That does not look like a site address."),
+            None => return crate::tools::tool_flash("/vuuut/social/recommendations/", "error", "That does not look like a site address."),
         }
     };
     let title = if form.title.trim().is_empty() {
@@ -627,8 +650,8 @@ pub(crate) async fn recommendation_save(
     .execute(&state.db)
     .await;
     match res {
-        Ok(_) => crate::tools::tool_flash("/ghost/growth/", "ok", "Recommendation saved."),
-        Err(e) => crate::tools::tool_flash("/ghost/growth/", "error", &format!("Could not save it: {e}")),
+        Ok(_) => crate::tools::tool_flash("/vuuut/social/recommendations/", "ok", "Recommendation saved."),
+        Err(e) => crate::tools::tool_flash("/vuuut/social/recommendations/", "error", &format!("Could not save it: {e}")),
     }
 }
 
@@ -644,7 +667,7 @@ pub(crate) async fn recommendation_delete(
         .bind(&id)
         .execute(&state.db)
         .await;
-    crate::tools::tool_flash("/ghost/growth/", "ok", "Recommendation removed.")
+    crate::tools::tool_flash("/vuuut/social/recommendations/", "ok", "Recommendation removed.")
 }
 
 // --- offers -----------------------------------------------------------------
@@ -652,7 +675,7 @@ pub(crate) async fn recommendation_delete(
 pub(crate) fn offer_flash(id: &str, kind: &str, message: &str) -> Response {
     let encoded: String =
         form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
-    Redirect::to(&format!("/ghost/growth/offers/{id}/?{encoded}")).into_response()
+    Redirect::to(&format!("/vuuut/memberships/offers/{id}/?{encoded}")).into_response()
 }
 
 /// Ghost's own slugification of an offer code: lower case, spaces to dashes,
@@ -679,7 +702,7 @@ pub(crate) async fn offer_new(State(state): State<AppState>, headers: HeaderMap)
     .flatten();
     let Some(tier) = tier else {
         return crate::tools::tool_flash(
-            "/ghost/growth/",
+            "/vuuut/memberships/offers/",
             "error",
             "Add a paid tier first — an offer is a discount on one.",
         );
@@ -704,8 +727,8 @@ pub(crate) async fn offer_new(State(state): State<AppState>, headers: HeaderMap)
         active: false,
     };
     match repos::offers::create(&state.db, &input).await {
-        Ok(o) => Redirect::to(&format!("/ghost/growth/offers/{}/", o.id)).into_response(),
-        Err(e) => crate::tools::tool_flash("/ghost/growth/", "error", &e.message()),
+        Ok(o) => Redirect::to(&format!("/vuuut/memberships/offers/{}/", o.id)).into_response(),
+        Err(e) => crate::tools::tool_flash("/vuuut/memberships/offers/", "error", &e.message()),
     }
 }
 
@@ -755,14 +778,14 @@ pub(crate) async fn offer_edit_page(
 
     page_for_role(actor_role,
         "Offer",
-        "settings",
+        "memberships",
         Some(&user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/growth/" title="Back to growth">{back}</a>
+            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/memberships/offers/" title="Back to offers">{back}</a>
 <div><h1>{name}</h1><p class="sub">{summary} · {status}</p></div>
 <div class="actions"><button class="btn" type="submit" form="offer-form">{check} Save</button></div></header>
 {banner}
-<form method="post" action="/ghost/growth/offers/{id}/" id="offer-form">
+<form method="post" action="/vuuut/memberships/offers/{id}/" id="offer-form">
 <div class="section">Details</div>
 <div class="card rows rise" style="--i:1">
 <div class="row" style="align-items:flex-start"><span class="ic tint-green">{tag}</span>
@@ -797,7 +820,7 @@ pub(crate) async fn offer_edit_page(
 <div class="card rows rise" style="--i:3">
 <div class="row"><span class="ic tint-amber">{flag}</span>
 <div class="body"><span class="title">{status_title}</span><span class="detail">{status_detail}</span></div>
-<div class="trailing"><form method="post" action="/ghost/growth/offers/{id}/status/">
+<div class="trailing"><form method="post" action="/vuuut/memberships/offers/{id}/status/">
 <input type="hidden" name="active" value="{next}">
 <button class="btn tonal small" type="submit">{status_btn}</button></form></div></div>
 <div class="row"><span class="ic tint-slate">{people}</span>

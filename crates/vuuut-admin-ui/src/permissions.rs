@@ -5,7 +5,7 @@
 //! `permissions` setting — are [`vuuut_core::permissions`], unit-tested there
 //! without a database. This file is the admin half: the catalogue of things
 //! that can be granted, the enforcement, and the Owner's editor at
-//! `/ghost/permissions/`.
+//! `/vuuut/permissions/`.
 //!
 //! ## How enforcement works, and why it is not 147 edits
 //!
@@ -69,7 +69,7 @@ pub(crate) struct Entry {
     pub(crate) key: String,
     pub(crate) title: String,
     pub(crate) detail: String,
-    /// Path prefixes, relative to `/ghost`, that belong to this entry.
+    /// Path prefixes, relative to `/vuuut`, that belong to this entry.
     pub(crate) paths: Vec<String>,
 }
 
@@ -82,6 +82,23 @@ pub(crate) struct Entry {
 const EXTRA_TOOL_PATHS: &[(&str, &[&str])] = &[
     ("memberships", &["/members/"]),
     ("analytics", &["/analytics/click/"]),
+    // Tools merged in 2026-12 whose old addresses still take posts.
+    ("crm", &["/automations/"]),
+    ("social", &["/growth/"]),
+    ("backups", &["/migrations/"]),
+    ("routes", &["/redirects/"]),
+];
+
+/// How the Tools grants are grouped on the Roles screen. A tool missing here
+/// lands in "Other tools", so a new tool is never left off the screen.
+pub(crate) const TOOL_CATEGORIES: &[(&str, &str, &[&str])] = &[
+    ("content", "Content & publishing", &["builder", "fields", "media", "sliders", "tables", "newsletters", "podcast", "portfolio", "languages", "workflows", "history", "dummies"]),
+    ("marketing", "Marketing & growth", &["analytics", "crm", "social", "seo", "popups", "forms", "announcement", "ads", "affiliates"]),
+    ("commerce", "Selling & bookings", &["ecom", "memberships", "booking", "events", "lms", "machine-payments"]),
+    ("education", "Education", &["ims"]),
+    ("community", "Community & support", &["comments", "communities", "forums", "support"]),
+    ("listings", "Listings", &["directories", "jobs", "properties"]),
+    ("site", "Site & administration", &["navigations", "routes", "search", "code-injection", "caching", "security", "cookies", "integrations", "maintenance", "backups", "staff"]),
 ];
 
 /// Keys that are deliberately not grantable.
@@ -104,7 +121,7 @@ pub(crate) fn entries(family: Family) -> Vec<Entry> {
             .iter()
             .filter(|t| !UNGRANTABLE.contains(&t.key))
             .map(|t| {
-                let mut paths = vec![t.href.trim_start_matches("/ghost").to_string()];
+                let mut paths = vec![t.href.trim_start_matches("/vuuut").to_string()];
                 for (tool, extra) in EXTRA_TOOL_PATHS {
                     if *tool == t.key {
                         paths.extend(extra.iter().map(|p| (*p).to_string()));
@@ -116,9 +133,11 @@ pub(crate) fn entries(family: Family) -> Vec<Entry> {
         Family::Settings => crate::settings::SETTINGS_GROUPS
             .iter()
             .map(|g| {
-                let mut paths = vec![g.path().trim_start_matches("/ghost").to_string()];
+                let mut paths = vec![g.path().trim_start_matches("/vuuut").to_string()];
+                // The group's former address (core pages moved out of
+                // /settings/ on 2026-12-10; tools' settings before that).
+                paths.push(format!("/settings/{}/", g.slug));
                 if g.tool.is_some() {
-                    paths.push(format!("/settings/{}/", g.slug));
                     paths.extend(
                         crate::settings::LEGACY_SETTINGS_ALIASES.iter()
                             .filter(|(_, group, _)| *group == g.slug)
@@ -144,11 +163,11 @@ pub(crate) enum Resource {
 
 /// Map an admin path to the thing it belongs to, if the catalogue knows it.
 ///
-/// `path` is relative to `/ghost` and the leading prefix is tolerated either
+/// `path` is relative to `/vuuut` and the leading prefix is tolerated either
 /// way, because axum's `nest` strips it for the inner router but not for
 /// every caller.
 pub(crate) fn resource_for_path(path: &str) -> Option<Resource> {
-    let path = path.strip_prefix("/ghost").unwrap_or(path);
+    let path = path.strip_prefix("/vuuut").unwrap_or(path);
     let path = if path.starts_with('/') { path.to_string() } else { format!("/{path}") };
     // A hub is an exact match: `/settings/` is the hub, `/settings/security/`
     // is a group.
@@ -157,8 +176,14 @@ pub(crate) fn resource_for_path(path: &str) -> Option<Resource> {
         // address redirects there and is judged as the hub it leads to.
         "/modules/" | "/modules" => return Some(Resource::Hub(Family::Tool)),
         "/tools/" | "/tools" => return Some(Resource::Hub(Family::Tool)),
+        "/apps/" | "/apps" => return Some(Resource::Hub(Family::Tool)),
         "/settings/" | "/settings" => return Some(Resource::Hub(Family::Settings)),
         _ => {}
+    }
+    // `/emails/{id}/retry` re-sends a newsletter; it shares a prefix with the
+    // Emails settings page but is not part of it.
+    if path.starts_with("/emails/") && path.trim_end_matches('/').ends_with("/retry") {
+        return None;
     }
     // Keep settings grants on the relocated forms and their old URLs.
     // Match them before the parent tool's broader prefix.
@@ -368,7 +393,7 @@ pub(crate) async fn enforce(
     req: axum::extract::Request,
     next: axum::middleware::Next,
 ) -> Response {
-    // `nest` strips `/ghost` for the inner router but `OriginalUri` keeps the
+    // `nest` strips `/vuuut` for the inner router but `OriginalUri` keeps the
     // whole thing; either is accepted by `resource_for_path`.
     let path = req
         .extensions()
@@ -567,34 +592,86 @@ fn tags_select(current: Tags) -> String {
 }
 
 /// One family's block: the fallback for anything not named, then a row per
-/// thing that exists today.
+/// thing that exists today. Tools come grouped, each group with buttons that
+/// set all of it at once, and a search over the lot.
 fn family_card(family: Family, label: &str, rules: &Rules, index: usize) -> String {
     let prefix = match family {
         Family::Tool => "tools",
         Family::Settings => "settings",
     };
-    let rows: String = entries(family)
-        .iter()
-        .map(|e| {
-            format!(
-                r#"<div class="row"><div class="body"><span class="title">{title}</span><span class="detail">{detail}</span></div>
+    let row = |e: &Entry| {
+        let access = rules.access(&e.key);
+        format!(
+            r#"<div class="row pm-row pm-{level}" data-filterable><div class="body"><span class="title">{title}</span><span class="detail">{detail}</span></div>
 <div class="trailing">{pick}</div></div>"#,
-                title = esc(&e.title),
-                detail = esc(&e.detail),
-                pick = access_select(&format!("{prefix}:{}", e.key), rules.access(&e.key)),
-            )
-        })
-        .collect();
-    format!(
-        r#"<div class="section">{label}</div>
-<div class="card rows rise" style="--i:{index}">
-<div class="row pm-default"><div class="body"><span class="title">Everything else</span>
+            level = access.name(),
+            title = esc(&e.title),
+            detail = esc(&e.detail),
+            pick = access_select(&format!("{prefix}:{}", e.key), access),
+        )
+    };
+    let default_row = format!(
+        r#"<div class="row pm-default"><div class="body"><span class="title">Everything else</span>
 <span class="detail">Anything added to this site later, until it is given a setting of its own.</span></div>
-<div class="trailing">{default}</div></div>
-{rows}</div>"#,
+<div class="trailing">{}</div></div>"#,
+        access_select(&format!("{prefix}:{}", rules::DEFAULT_KEY), rules.default),
+    );
+    let all = entries(family);
+    if family == Family::Settings {
+        let rows: String = all.iter().map(row).collect();
+        return format!(
+            r#"<div class="section">{label}</div>
+<div class="card rows rise" style="--i:{index}">{default_row}{rows}</div>"#,
+            label = esc(label),
+        );
+    }
+
+    let set_all = r#"<span class="pm-setall" role="group" aria-label="Set the whole group"><button type="button" class="btn text small" data-pm-all="none">None</button><button type="button" class="btn text small" data-pm-all="view">View</button><button type="button" class="btn text small" data-pm-all="edit">Edit</button></span>"#;
+    let mut groups = String::new();
+    let mut placed: Vec<&str> = Vec::new();
+    let mut group = |name: &str, members: Vec<&Entry>| {
+        if members.is_empty() {
+            return;
+        }
+        let reach = members.iter().filter(|e| rules.access(&e.key).may_read()).count();
+        groups.push_str(&format!(
+            r#"<div class="card rows pm-group"><div class="row pm-grouphead"><div class="body"><span class="title">{name}</span><span class="detail" data-pm-count>{reach} of {n} reachable</span></div><div class="trailing">{set_all}</div></div>{rows}</div>"#,
+            name = esc(name),
+            n = members.len(),
+            rows = members.into_iter().map(row).collect::<String>(),
+        ));
+    };
+    for (_, name, keys) in TOOL_CATEGORIES {
+        let members: Vec<&Entry> = keys.iter().filter_map(|k| all.iter().find(|e| e.key == *k)).collect();
+        placed.extend(keys.iter().copied());
+        group(name, members);
+    }
+    group("Other tools", all.iter().filter(|e| !placed.contains(&e.key.as_str())).collect());
+
+    format!(
+        r#"<div class="pm-toolshead"><div class="section" style="margin:0">{label}</div>
+<label class="field st-search" style="margin:0"><input type="search" data-filter placeholder=" " aria-label="Search tools"><span>Search tools</span></label></div>
+<div class="card rows rise" style="--i:{index}">{default_row}</div>
+<div class="pm-groups rise" style="--i:{index}">{groups}</div>
+<div class="card padded filter-empty" data-filter-empty><p class="muted" style="margin:0">No tool matches &#8220;<span data-query></span>&#8221;.</p></div>
+<script>
+document.querySelectorAll('.pm-group').forEach(function (g) {{
+  function count() {{
+    var s = Array.from(g.querySelectorAll('.pm-row select'));
+    var n = s.filter(function (x) {{ return x.value !== 'none'; }}).length;
+    g.querySelector('[data-pm-count]').textContent = n + ' of ' + s.length + ' reachable';
+    s.forEach(function (x) {{ var r = x.closest('.pm-row'); r.classList.remove('pm-none', 'pm-view', 'pm-edit'); r.classList.add('pm-' + x.value); }});
+  }}
+  g.addEventListener('change', count);
+  g.querySelectorAll('[data-pm-all]').forEach(function (b) {{
+    b.addEventListener('click', function () {{
+      g.querySelectorAll('.pm-row select').forEach(function (x) {{ x.value = b.getAttribute('data-pm-all'); }});
+      count();
+    }});
+  }});
+}});
+</script>"#,
         label = esc(label),
-        default = access_select(&format!("{prefix}:{}", rules::DEFAULT_KEY), rules.default),
-        rows = rows,
     )
 }
 
@@ -627,7 +704,7 @@ pub(crate) async fn permissions_page(
 
     let tab = |k: &str, label: &str, tint: Option<&str>| {
         format!(
-            r#"<a class="seg{on}" href="/ghost/permissions/?role={k}">{dot}{label}</a>"#,
+            r#"<a class="pm-role{on}" href="/vuuut/permissions/?role={k}">{dot}{label}</a>"#,
             on = if k == key { " on" } else { "" },
             k = esc(k),
             dot = tint.map(|t| format!(r#"<span class="pm-dot tint-{}"></span>"#, esc(t))).unwrap_or_default(),
@@ -657,7 +734,7 @@ pub(crate) async fn permissions_page(
         holders
             .iter()
             .take(12)
-            .map(|m| format!(r#"<a class="chip" href="/ghost/permissions/users/{id}/">{n}</a>"#, id = esc(&m.id), n = esc(m.name.as_deref().unwrap_or("Unnamed"))))
+            .map(|m| format!(r#"<a class="chip" href="/vuuut/permissions/users/{id}/">{n}</a>"#, id = esc(&m.id), n = esc(m.name.as_deref().unwrap_or("Unnamed"))))
             .collect::<String>()
             + if holders.len() > 12 { format!(r#"<span class="muted"> and {} more</span>"#, holders.len() - 12) } else { String::new() }.as_str()
     };
@@ -671,14 +748,14 @@ pub(crate) async fn permissions_page(
             let colors: String = rules::ROLE_COLORS.iter().map(|t| format!(r#"<option value="{t}"{s}>{t}</option>"#, s = if *t == c.color { " selected" } else { "" })).collect();
             format!(
                 r#"<details class="card padded pm-about rise" style="--i:1"><summary><div><b>{name}</b> <span class="chip tonal">Custom · based on {base}</span><p class="muted">{desc}</p></div><div class="pr-chips">{people}</div><span class="btn text small">{edit} Details</span></summary>
-<form method="post" action="/ghost/permissions/roles/{slug}/" class="pm-details">
+<form method="post" action="/vuuut/permissions/roles/{slug}/" class="pm-details">
 <div class="ec-grid2"><label class="field"><input name="name" value="{name}" required maxlength="80" placeholder=" "><span>Name</span></label>
 <label class="field fixed"><select name="base">{bases}</select><span>Based on — what its holders are underneath</span>{car}</label></div>
 <label class="field"><input name="description" value="{desc}" maxlength="300" placeholder=" "><span>What this role is for</span></label>
 <label class="field fixed" style="max-width:200px"><select name="color">{colors}</select><span>Colour</span>{car}</label>
 <p class="muted ec-hint">Changing the base moves everyone holding this role to the new built-in role too.</p>
 <div class="pr-form-actions"><button class="btn text danger" type="submit" form="pm-role-delete">{del} Delete role</button><button class="btn tonal" type="submit">{check} Save details</button></div></form>
-<form method="post" action="/ghost/permissions/roles/{slug}/delete/" id="pm-role-delete" data-confirm="Delete {name}|Its {n} holders keep their built-in role ({base}) and lose what this role added."></form></details>"#,
+<form method="post" action="/vuuut/permissions/roles/{slug}/delete/" id="pm-role-delete" data-confirm="Delete {name}|Its {n} holders keep their built-in role ({base}) and lose what this role added."></form></details>"#,
                 name = esc(&c.name),
                 base = esc(&c.base),
                 desc = esc(&c.description),
@@ -694,13 +771,13 @@ pub(crate) async fn permissions_page(
 
     let body = format!(
         r#"{nav}{banner}
-<div class="pm-roles rise" style="--i:1"><div class="seg-bar" role="tablist">{tabs}</div><a class="btn tonal small" href="/ghost/permissions/roles/new/">{add} New role</a></div>
+<div class="pm-roles rise" style="--i:1"><span class="pm-roles-label">Role</span><div class="pm-role-list">{tabs}</div><a class="btn text small" href="/vuuut/permissions/roles/new/">{add} New role</a></div>
 {about}
-<form method="post" action="/ghost/permissions/" id="permissions-form">
+<form method="post" action="/vuuut/permissions/" id="permissions-form">
 <input type="hidden" name="role" value="{role_value}">
-<div class="pm-savebar"><p class="muted pm-intro">Editing <b>{role}</b>. Changes apply to everyone holding it, the next time they load a page.</p>
-<span><button class="btn text" type="submit" name="action" value="reset" data-confirm="Reset {role}|Every choice on this tab goes back to the default for {reset_to}.">{undo} Reset</button>
-<button class="btn" type="submit">{check} Save</button></span></div>
+<div class="pm-savebar"><span class="ic tint-blue">{lock}</span><div class="pm-savebar-text"><b>Editing {role}</b><span>Changes apply to everyone holding it, the next time they load a page.</span></div>
+<div class="pm-savebar-actions"><button class="btn tonal" type="submit" name="action" value="reset" title="Back to the defaults for {reset_to}" data-confirm="Reset {role}|Every choice on this tab goes back to the default for {reset_to}.">{undo} Reset to defaults</button>
+<button class="btn" type="submit">{check} Save</button></div></div>
 {content}
 {tools}
 {settings}
@@ -708,6 +785,7 @@ pub(crate) async fn permissions_page(
         nav = nav("roles"),
         check = svg("check"),
         undo = svg("history"),
+        lock = svg("lock"),
         add = svg("add"),
         banner = flash_banner(&q),
         tabs = tabs,
@@ -722,21 +800,39 @@ pub(crate) async fn permissions_page(
         tools = family_card(Family::Tool, "Tools", &grants.tools, 3),
         settings = family_card(Family::Settings, "Settings", &grants.settings, 4),
     );
-    page_for_role(actor.role, "User Roles & Permissions", "permissions", Some(&actor.user), &body, true).into_response()
+    page_for_role(actor.role, "Roles", "permissions", Some(&actor.user), &body, true).into_response()
 }
 
-/// The section tabs every screen of this tool carries.
-pub(crate) fn nav(active: &str) -> String {
-    let tab = |k: &str, label: &str, href: &str| format!(r#"<a class="seg{on}" href="{href}">{label}<span style="width:8px"></span></a>"#, on = if k == active { " on" } else { "" });
+/// The tabs of Staffs, Roles & Permissions. The permission screens are the
+/// Owner's alone, so anyone else sees no tab bar at all — a bar with one
+/// tab is not navigation.
+pub(crate) fn tabs(active: &str, owner: bool) -> String {
+    if !owner {
+        return String::new();
+    }
+    let tab = |k: &str, icon: &str, label: &str, href: &str| {
+        let on = k == active;
+        format!(
+            r#"<a class="tt-tab{on}" href="{href}"{current}>{ic}<span>{label}</span></a>"#,
+            on = if on { " on" } else { "" },
+            current = if on { r#" aria-current="page""# } else { "" },
+            ic = svg(icon),
+        )
+    };
     format!(
-        r#"{head}<div class="seg-bar rise" style="--i:1">{}{}{}{}{}</div>"#,
-        tab("roles", "Roles", "/ghost/permissions/"),
-        tab("users", "Users", "/ghost/permissions/users/"),
-        tab("compare", "Compare", "/ghost/permissions/compare/"),
-        tab("activity", "Activity", "/ghost/permissions/activity/"),
-        tab("backup", "Backup", "/ghost/permissions/backup/"),
-        head = crate::tools::tool_head("permissions", None, ""),
+        r#"<nav class="tool-tabs rise" style="--i:1" aria-label="Staffs, Roles &amp; Permissions">{}{}{}{}{}{}</nav>"#,
+        tab("people", "group", "People", "/vuuut/staffs/"),
+        tab("roles", "lock", "Roles", "/vuuut/permissions/"),
+        tab("users", "person", "Access by person", "/vuuut/permissions/users/"),
+        tab("compare", "table", "Compare", "/vuuut/permissions/compare/"),
+        tab("activity", "history", "Activity", "/vuuut/permissions/activity/"),
+        tab("backup", "archive", "Backup", "/vuuut/permissions/backup/"),
     )
+}
+
+/// The header and tabs every permission screen carries.
+pub(crate) fn nav(active: &str) -> String {
+    format!("{}{}", crate::tools::tool_head("staff", None, ""), tabs(active, true))
 }
 
 /// Rebuild one role's grants from the editor form, from the catalogue rather
@@ -839,7 +935,7 @@ pub(crate) fn flash_for(role: &str, kind: &str, message: &str) -> Response {
         .append_pair("role", role)
         .append_pair(kind, message)
         .finish();
-    Redirect::to(&format!("/ghost/permissions/?{query}")).into_response()
+    Redirect::to(&format!("/vuuut/permissions/?{query}")).into_response()
 }
 
 #[cfg(test)]
@@ -850,31 +946,31 @@ mod tests {
     fn tool_settings_keep_their_own_grants() {
         let mut grants = rules::defaults("Administrator");
         grants.settings.set("seo", Access::None);
-        for path in ["/ghost/seo/settings/", "/ghost/settings/seo/"] {
+        for path in ["/vuuut/seo/settings/", "/vuuut/settings/seo/"] {
             let resource = resource_for_path(path).unwrap();
             assert_eq!(resource, Resource::One(Family::Settings, "seo".into()));
             assert_eq!(access_to(&grants, &resource), Access::None);
         }
-        assert_eq!(access_to(&grants, &resource_for_path("/ghost/seo/").unwrap()), Access::Edit);
+        assert_eq!(access_to(&grants, &resource_for_path("/vuuut/seo/").unwrap()), Access::Edit);
         assert_eq!(
-            resource_for_path("/ghost/seo/"),
+            resource_for_path("/vuuut/seo/"),
             Some(Resource::One(Family::Tool, "seo".into()))
         );
         assert_eq!(
-            resource_for_path("/ghost/security/settings/"),
+            resource_for_path("/vuuut/security/settings/"),
             Some(Resource::One(Family::Settings, "security".into()))
         );
         assert_eq!(
-            resource_for_path("/ghost/security/firewall/"),
+            resource_for_path("/vuuut/security/firewall/"),
             Some(Resource::One(Family::Tool, "security".into()))
         );
     }
 
     #[test]
     fn the_hubs_are_their_own_resource() {
-        assert_eq!(resource_for_path("/ghost/settings/"), Some(Resource::Hub(Family::Settings)));
-        assert_eq!(resource_for_path("/ghost/modules/"), Some(Resource::Hub(Family::Tool)), "the old hub address is the Tools hub");
-        assert_eq!(resource_for_path("/ghost/tools/"), Some(Resource::Hub(Family::Tool)));
+        assert_eq!(resource_for_path("/vuuut/settings/"), Some(Resource::Hub(Family::Settings)));
+        assert_eq!(resource_for_path("/vuuut/modules/"), Some(Resource::Hub(Family::Tool)), "the old hub address is the Tools hub");
+        assert_eq!(resource_for_path("/vuuut/tools/"), Some(Resource::Hub(Family::Tool)));
     }
 
     #[test]
@@ -884,20 +980,20 @@ mod tests {
             Some(Resource::One(Family::Settings, "general".into()))
         );
         assert_eq!(
-            resource_for_path("/ghost/settings/general/"),
+            resource_for_path("/vuuut/general/"),
             Some(Resource::One(Family::Settings, "general".into()))
         );
     }
 
     #[test]
     fn an_adopted_screen_belongs_to_the_module_that_adopted_it() {
-        // Memberships owns /ghost/members/ without having moved it.
+        // Memberships owns /vuuut/members/ without having moved it.
         assert_eq!(
-            resource_for_path("/ghost/members/"),
+            resource_for_path("/vuuut/members/"),
             Some(Resource::One(Family::Tool, "memberships".into()))
         );
         assert_eq!(
-            resource_for_path("/ghost/analytics/click/"),
+            resource_for_path("/vuuut/analytics/click/"),
             Some(Resource::One(Family::Tool, "analytics".into()))
         );
     }
@@ -905,8 +1001,8 @@ mod tests {
     #[test]
     fn content_and_sign_in_paths_are_left_alone() {
         // Everything the catalogue does not name keeps the checks it had.
-        for path in ["/ghost/posts/", "/ghost/pages/", "/ghost/tags/", "/ghost/dashboard/",
-                     "/ghost/signin/", "/ghost/assets/1.8.35/admin.css", "/ghost/permissions/"] {
+        for path in ["/vuuut/posts/", "/vuuut/pages/", "/vuuut/tags/", "/vuuut/dashboard/",
+                     "/vuuut/signin/", "/vuuut/assets/1.8.35/admin.css", "/vuuut/permissions/"] {
             assert_eq!(resource_for_path(path), None, "{path} should not be catalogued");
         }
     }
@@ -928,7 +1024,7 @@ mod tests {
     fn the_permissions_screen_itself_is_never_grantable() {
         // It is a Modules card, but granting it would let a role grant itself
         // everything else, and denying it could lock the Owner out.
-        assert_eq!(resource_for_path("/ghost/permissions/"), None);
+        assert_eq!(resource_for_path("/vuuut/permissions/"), None);
         assert!(
             !entries(Family::Tool).iter().any(|e| e.key == "permissions"),
             "the permissions matrix must not list itself"
@@ -936,11 +1032,39 @@ mod tests {
     }
 
     #[test]
+    fn merged_tools_keep_their_old_addresses_under_the_new_grant() {
+        for (path, key) in [("/automations/new/", "crm"), ("/growth/recommendations/new/", "social"), ("/migrations/import/", "backups"), ("/crm/automations/", "crm"), ("/social/explore/", "social")] {
+            assert_eq!(resource_for_path(path), Some(Resource::One(Family::Tool, key.into())), "{path}");
+        }
+        // the merged Staffs tool does not swallow the Owner-only screens
+        assert_eq!(resource_for_path("/permissions/users/"), None);
+    }
+
+    #[test]
+    fn every_tool_sits_in_a_category_and_every_preset_names_real_tools() {
+        for t in crate::tools::TOOLS.iter().filter(|t| !UNGRANTABLE.contains(&t.key)) {
+            assert!(TOOL_CATEGORIES.iter().any(|(_, _, keys)| keys.contains(&t.key)), "{} has no category", t.key);
+        }
+        for (_, _, keys) in TOOL_CATEGORIES {
+            for k in *keys {
+                assert!(crate::tools::TOOLS.iter().any(|t| t.key == *k), "category names unknown tool {k}");
+            }
+        }
+        for (key, _, base, color, _, tools) in PRESETS {
+            assert!(rules::EDITABLE_ROLES.contains(base), "{key}");
+            assert!(rules::ROLE_COLORS.contains(color), "{key}");
+            for (tool, _) in tools.iter() {
+                assert!(crate::tools::TOOLS.iter().any(|t| t.key == *tool), "{key} names unknown tool {tool}");
+            }
+        }
+    }
+
+    #[test]
     fn every_module_card_and_tool_is_grantable() {
         // A card whose path the catalogue does not know would be reachable by
         // anybody, because the middleware would never ask about it.
         for t in crate::tools::TOOLS {
-            let path = t.href.trim_start_matches("/ghost");
+            let path = t.href.trim_start_matches("/vuuut");
             if UNGRANTABLE.contains(&t.key) {
                 continue;
             }

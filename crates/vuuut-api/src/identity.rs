@@ -3,7 +3,7 @@
 //! Three endpoints that exist so another service can trust something this
 //! site says, without being given a key of its own:
 //!
-//! * `GET /ghost/api/admin/identities` — a short-lived token asserting
+//! * `GET /vuuut/api/admin/identities` — a short-lived token asserting
 //!   "this is staff member X on this site". Ghost's admin uses it to hand off
 //!   to a service it does not share credentials with.
 //! * `GET /members/api/entitlements` — the same idea for a signed-in member:
@@ -130,7 +130,7 @@ async fn identities(State(state): State<AppState>, headers: HeaderMap) -> Respon
         // identifier a receiving service can match a person on.
         "sub": user.email,
         "kid": key_id(&public),
-        "iss": format!("{site}/ghost/api/admin/"),
+        "iss": format!("{site}/vuuut/api/admin/"),
         "aud": site,
         "iat": now,
         "exp": now + TOKEN_VALIDITY_SECS,
@@ -152,7 +152,7 @@ pub async fn click_assertion(state: &AppState, staff_id: &str, role: &str, websi
     let (private, public)=keys(state).await?;
     let now=chrono::Utc::now().timestamp();
     sign(&private,&key_id(&public),&json!({
-        "sub":staff_id,"iss":format!("{}/ghost/api/admin/",state.site_url()),
+        "sub":staff_id,"iss":format!("{}/vuuut/api/admin/",state.site_url()),
         "aud":audience,"iat":now,"exp":now+60,"jti":vuuut_core::ids::new_id(),
         "website_id":website,"role":role
     }))

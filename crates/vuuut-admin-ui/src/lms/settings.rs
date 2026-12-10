@@ -5,7 +5,7 @@
 use super::*;
 use vuuut_core::lms as l;
 
-const SETTINGS: &str = "/ghost/lms/settings/";
+const SETTINGS: &str = "/vuuut/lms/settings/";
 
 fn switch(name: &str, on: bool) -> String {
     format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
@@ -74,7 +74,7 @@ pub(crate) async fn lms_settings_page(State(state): State<AppState>, headers: He
                 k = l::SETTING_PER_PAGE, v = s.per_page,
             )),
             students = row("group", "purple", "Show student numbers", "“1,204 students” on cards and course pages.", &switch(l::SETTING_SHOW_STUDENTS, s.show_students)),
-            currency = row("tags", "amber", "Currency", "Set in Payments.", &format!(r#"<a href="/ghost/settings/payments/#currency">{}</a>"#, esc(&s.currency))),
+            currency = row("tags", "amber", "Currency", "Set in Payments.", &format!(r#"<a href="/vuuut/payments/#currency">{}</a>"#, esc(&s.currency))),
             b_key = l::SETTING_BASE_PATH,
             base = esc(&s.paths.base),
             site = esc(site.trim_end_matches('/')),

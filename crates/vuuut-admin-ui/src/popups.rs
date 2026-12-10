@@ -28,10 +28,10 @@ use super::*;
 use vuuut_core::popups::{Audience, Frequency, Kind, Surface, Targeting, Trigger};
 use vuuut_db::repos::popups as repo;
 
-const PATH: &str = "/ghost/popups/";
+const PATH: &str = "/vuuut/popups/";
 /// The module's site-wide settings: the master switch, phones, spacing and
 /// the consent note. See [`popups_settings_page`].
-const SETTINGS_PATH: &str = "/ghost/popups/settings/";
+const SETTINGS_PATH: &str = "/vuuut/popups/settings/";
 const SUB: &str = "Modals, slide-ins and bars that ask readers for an address.";
 /// Enough to read, few enough to render. The export has everything.
 const LEADS_SHOWN: i64 = 200;
@@ -99,7 +99,7 @@ pub(crate) async fn popups_page(
 <p style="margin:10px 0 4px;font-size:17px;font-weight:600">No popups yet</p>
 <p class="muted" style="margin:0 0 16px">One well-aimed popup on the pages that earn attention beats
 one on every page.</p>
-<a class="btn" href="/ghost/popups/new/">{add} Create a popup</a></div>"#,
+<a class="btn" href="/vuuut/popups/new/">{add} Create a popup</a></div>"#,
             add = svg("add"),
         )
     } else {
@@ -132,7 +132,7 @@ one on every page.</p>
             "Leads captured",
             &leads.to_string(),
             "Addresses handed over, all time",
-            (leads > 0).then_some("/ghost/popups/leads/"),
+            (leads > 0).then_some("/vuuut/popups/leads/"),
             "mail",
             "blue",
         ),
@@ -1041,7 +1041,7 @@ async fn leads_screen(
                 when = esc(&lead.created_at),
                 member = match &lead.member_id {
                     Some(id) if vuuut_core::ids::is_objectid(id) => format!(
-                        r#"<a class="btn text small" href="/ghost/members/{id}/">Member</a>"#,
+                        r#"<a class="btn text small" href="/vuuut/members/{id}/">Member</a>"#,
                         id = esc(id),
                     ),
                     // A lead with no member is somebody whose signup did not

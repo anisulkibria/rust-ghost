@@ -668,14 +668,14 @@ async fn gather(pool: &Db) -> Vec<Incoming> {
         not_seen("member_signup", "m.id")
     )).fetch_all(pool).await.unwrap_or_default();
     for (id, email, name, status, at) in rows {
-        out.push(Incoming { kind: "member_signup", source: "member", r#ref: id.clone(), email, name, phone: String::new(), title: "Became a member".into(), detail: format!("{} member", status), link: format!("/ghost/members/{id}/"), at });
+        out.push(Incoming { kind: "member_signup", source: "member", r#ref: id.clone(), email, name, phone: String::new(), title: "Became a member".into(), detail: format!("{} member", status), link: format!("/vuuut/members/{id}/"), at });
     }
     let rows: Vec<(String, String, String, String, String)> = sqlx::query_as(&format!(
         "SELECT m.id, m.email, COALESCE(m.name, ''), m.status, m.updated_at FROM members m WHERE m.status IN ('paid', 'comped') AND {} LIMIT {BATCH}",
         not_seen("member_paid", "m.id")
     )).fetch_all(pool).await.unwrap_or_default();
     for (id, email, name, status, at) in rows {
-        out.push(Incoming { kind: "member_paid", source: "member", r#ref: id.clone(), email, name, phone: String::new(), title: if status == "comped" { "Given complimentary access".into() } else { "Became a paid member".into() }, detail: String::new(), link: format!("/ghost/members/{id}/"), at });
+        out.push(Incoming { kind: "member_paid", source: "member", r#ref: id.clone(), email, name, phone: String::new(), title: if status == "comped" { "Given complimentary access".into() } else { "Became a paid member".into() }, detail: String::new(), link: format!("/vuuut/members/{id}/"), at });
     }
 
     // form responses: the email is whichever answer holds one
@@ -693,7 +693,7 @@ async fn gather(pool: &Db) -> Vec<Incoming> {
         }
         let name = answers.iter().find(|a| { let l = a.label.to_lowercase(); l.contains("name") && !l.contains("company") && !l.contains("user") }).map(|a| a.value.clone()).unwrap_or_default();
         let phone = answers.iter().find(|a| a.kind == "tel" || a.label.to_lowercase().contains("phone")).map(|a| a.value.clone()).unwrap_or_default();
-        out.push(Incoming { kind: "form_submitted", source: "form", r#ref: id.clone(), email, name, phone, title: format!("Submitted “{form}”"), detail: path, link: format!("/ghost/forms/responses/{id}/"), at });
+        out.push(Incoming { kind: "form_submitted", source: "form", r#ref: id.clone(), email, name, phone, title: format!("Submitted “{form}”"), detail: path, link: format!("/vuuut/forms/responses/{id}/"), at });
     }
 
     // popup leads
@@ -702,7 +702,7 @@ async fn gather(pool: &Db) -> Vec<Incoming> {
         not_seen("popup_lead", "l.id")
     )).fetch_all(pool).await.unwrap_or_default();
     for (id, email, name, url, at) in rows {
-        out.push(Incoming { kind: "popup_lead", source: "popup", r#ref: id, email, name, phone: String::new(), title: "Signed up through a popup".into(), detail: url, link: "/ghost/popups/".into(), at });
+        out.push(Incoming { kind: "popup_lead", source: "popup", r#ref: id, email, name, phone: String::new(), title: "Signed up through a popup".into(), detail: url, link: "/vuuut/popups/".into(), at });
     }
 
     // orders
@@ -713,7 +713,7 @@ async fn gather(pool: &Db) -> Vec<Incoming> {
     for (id, number, email, phone, total, currency, status, at) in rows {
         let name: String = sqlx::query_scalar(&format!("SELECT TRIM({}) FROM ecom_customers WHERE email = ?", concat(&["COALESCE(first_name, '')", "' '", "COALESCE(last_name, '')"])))
             .bind(&email).fetch_optional(pool).await.ok().flatten().unwrap_or_default();
-        out.push(Incoming { kind: "order_placed", source: "order", r#ref: id.clone(), email, name, phone, title: format!("Order #{number} · {}", rules::money(total, &currency)), detail: status, link: format!("/ghost/ecom/orders/{id}/"), at });
+        out.push(Incoming { kind: "order_placed", source: "order", r#ref: id.clone(), email, name, phone, title: format!("Order #{number} · {}", rules::money(total, &currency)), detail: status, link: format!("/vuuut/ecom/orders/{id}/"), at });
     }
 
     // bookings
@@ -722,7 +722,7 @@ async fn gather(pool: &Db) -> Vec<Incoming> {
         not_seen("booking_made", "b.id")
     )).fetch_all(pool).await.unwrap_or_default();
     for (id, email, name, phone, service, starts, at) in rows {
-        out.push(Incoming { kind: "booking_made", source: "booking", r#ref: id.clone(), email, name, phone, title: format!("Booked {}", if service.is_empty() { "an appointment".to_string() } else { service }), detail: format!("For {}", &starts[..starts.len().min(16)]), link: format!("/ghost/booking/bookings/{id}/"), at });
+        out.push(Incoming { kind: "booking_made", source: "booking", r#ref: id.clone(), email, name, phone, title: format!("Booked {}", if service.is_empty() { "an appointment".to_string() } else { service }), detail: format!("For {}", &starts[..starts.len().min(16)]), link: format!("/vuuut/booking/bookings/{id}/"), at });
     }
 
     // event registrations (Tools → Events)
@@ -731,7 +731,7 @@ async fn gather(pool: &Db) -> Vec<Incoming> {
         not_seen("event_registered", "r.id")
     )).fetch_all(pool).await.unwrap_or_default();
     for (id, email, name, phone, title, at_time, at) in rows {
-        out.push(Incoming { kind: "event_registered", source: "event", r#ref: id.clone(), email, name, phone, title: format!("Registered for {}", if title.is_empty() { "an event".to_string() } else { title }), detail: format!("For {}", &at_time[..at_time.len().min(16)]), link: format!("/ghost/events/registrations/{id}/"), at });
+        out.push(Incoming { kind: "event_registered", source: "event", r#ref: id.clone(), email, name, phone, title: format!("Registered for {}", if title.is_empty() { "an event".to_string() } else { title }), detail: format!("For {}", &at_time[..at_time.len().min(16)]), link: format!("/vuuut/events/registrations/{id}/"), at });
     }
 
     // enquiries: portfolio, property, podcast
@@ -740,21 +740,21 @@ async fn gather(pool: &Db) -> Vec<Incoming> {
         not_seen("enquiry", "q.id")
     )).fetch_all(pool).await.unwrap_or_default();
     for (id, email, name, phone, project, at) in rows {
-        out.push(Incoming { kind: "enquiry", source: "enquiry", r#ref: id.clone(), email, name, phone, title: "Sent a project enquiry".into(), detail: project, link: format!("/ghost/portfolio/enquiries/{id}/"), at });
+        out.push(Incoming { kind: "enquiry", source: "enquiry", r#ref: id.clone(), email, name, phone, title: "Sent a project enquiry".into(), detail: project, link: format!("/vuuut/portfolio/enquiries/{id}/"), at });
     }
     let rows: Vec<(String, String, String, String, String, String)> = sqlx::query_as(&format!(
         "SELECT q.id, q.email, q.name, COALESCE(q.phone, ''), q.kind, q.created_at FROM property_enquiries q WHERE q.email <> '' AND {} LIMIT {BATCH}",
         not_seen("enquiry", "q.id")
     )).fetch_all(pool).await.unwrap_or_default();
     for (id, email, name, phone, kind, at) in rows {
-        out.push(Incoming { kind: "enquiry", source: "enquiry", r#ref: id, email, name, phone, title: format!("Property {}", kind.replace('_', " ")), detail: String::new(), link: "/ghost/properties/enquiries/".into(), at });
+        out.push(Incoming { kind: "enquiry", source: "enquiry", r#ref: id, email, name, phone, title: format!("Property {}", kind.replace('_', " ")), detail: String::new(), link: "/vuuut/properties/enquiries/".into(), at });
     }
     let rows: Vec<(String, String, String, String, String)> = sqlx::query_as(&format!(
         "SELECT q.id, q.email, q.name, q.kind, q.created_at FROM podcast_requests q WHERE q.email <> '' AND {} LIMIT {BATCH}",
         not_seen("enquiry", "q.id")
     )).fetch_all(pool).await.unwrap_or_default();
     for (id, email, name, kind, at) in rows {
-        out.push(Incoming { kind: "enquiry", source: "enquiry", r#ref: id, email, name, phone: String::new(), title: format!("Podcast {} request", kind.replace('_', " ")), detail: String::new(), link: "/ghost/podcast/requests/".into(), at });
+        out.push(Incoming { kind: "enquiry", source: "enquiry", r#ref: id, email, name, phone: String::new(), title: format!("Podcast {} request", kind.replace('_', " ")), detail: String::new(), link: "/vuuut/podcast/requests/".into(), at });
     }
 
     // course enrolments
@@ -763,7 +763,7 @@ async fn gather(pool: &Db) -> Vec<Incoming> {
         not_seen("course_enrolled", "en.id")
     )).fetch_all(pool).await.unwrap_or_default();
     for (id, email, name, course, course_id, at) in rows {
-        out.push(Incoming { kind: "course_enrolled", source: "course", r#ref: id, email, name, phone: String::new(), title: format!("Enrolled in {}", if course.is_empty() { "a course".to_string() } else { course }), detail: String::new(), link: format!("/ghost/lms/courses/{course_id}/"), at });
+        out.push(Incoming { kind: "course_enrolled", source: "course", r#ref: id, email, name, phone: String::new(), title: format!("Enrolled in {}", if course.is_empty() { "a course".to_string() } else { course }), detail: String::new(), link: format!("/vuuut/lms/courses/{course_id}/"), at });
     }
 
     // newsletter opens
@@ -781,7 +781,7 @@ async fn gather(pool: &Db) -> Vec<Incoming> {
         not_seen("comment", "cm.id")
     )).fetch_all(pool).await.unwrap_or_default();
     for (id, email, name, title, at) in rows {
-        out.push(Incoming { kind: "comment", source: "comment", r#ref: id, email, name, phone: String::new(), title: format!("Commented on “{title}”"), detail: String::new(), link: "/ghost/comments/".into(), at });
+        out.push(Incoming { kind: "comment", source: "comment", r#ref: id, email, name, phone: String::new(), title: format!("Commented on “{title}”"), detail: String::new(), link: "/vuuut/comments/".into(), at });
     }
 
     out
@@ -1066,7 +1066,7 @@ pub async fn save_deal(pool: &Db, id: Option<&str>, d: &DealInput, cfg: &Config)
                 .bind(&id).bind(&title).bind(d.value_cents.max(0)).bind(&cfg.currency).bind(&stage).bind(d.contact_id.clone()).bind(company_id).bind(d.owner_id.clone()).bind(close)
                 .bind(pos).bind(clean_text(&d.notes, rules::MAX_BODY)).bind(&n).bind(&n).execute(pool).await.map_err(dberr)?;
             if let Some(c) = &d.contact_id {
-                log_event(pool, c, "deal_created", &id, &format!("Deal “{title}” created"), &rules::money(d.value_cents, &cfg.currency), &format!("/ghost/crm/deals/{id}/"), 0, &n).await;
+                log_event(pool, c, "deal_created", &id, &format!("Deal “{title}” created"), &rules::money(d.value_cents, &cfg.currency), &format!("/vuuut/crm/deals/{id}/"), 0, &n).await;
                 if let Ok(Some(stage)) = sqlx::query_scalar::<_, String>("SELECT stage FROM crm_contacts WHERE id = ?").bind(c).fetch_optional(pool).await {
                     if let Some(to) = rules::promote(&stage, "opportunity") {
                         let _ = set_stage(pool, c, to, "").await;
@@ -1099,7 +1099,7 @@ pub async fn close_deal(pool: &Db, id: &str, won: bool, reason: &str) -> Result<
         .bind(if won { "won" } else { "lost" }).bind(vuuut_core::directory::clean(reason, 300)).bind(&n).bind(&n).bind(id).execute(pool).await.map_err(dberr)?;
     if let Some(c) = &deal.contact_id {
         let kind = if won { "deal_won" } else { "deal_lost" };
-        log_event(pool, c, kind, &format!("{id}:{}", ids::random_hex(4)), &format!("Deal “{}” {}", deal.title, if won { "won" } else { "lost" }), &rules::money(deal.value_cents, &deal.currency), &format!("/ghost/crm/deals/{id}/"), 0, &n).await;
+        log_event(pool, c, kind, &format!("{id}:{}", ids::random_hex(4)), &format!("Deal “{}” {}", deal.title, if won { "won" } else { "lost" }), &rules::money(deal.value_cents, &deal.currency), &format!("/vuuut/crm/deals/{id}/"), 0, &n).await;
         if won {
             if let Ok(Some(stage)) = sqlx::query_scalar::<_, String>("SELECT stage FROM crm_contacts WHERE id = ?").bind(c).fetch_optional(pool).await {
                 if let Some(to) = rules::promote(&stage, "customer") {

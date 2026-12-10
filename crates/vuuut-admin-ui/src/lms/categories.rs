@@ -2,7 +2,7 @@
 
 use super::*;
 
-const CATS: &str = "/ghost/lms/categories/";
+const CATS: &str = "/vuuut/lms/categories/";
 const TINTS: [&str; 8] = ["blue", "teal", "green", "amber", "purple", "pink", "red", "slate"];
 
 pub(crate) async fn categories_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {

@@ -104,15 +104,15 @@
 
       var note;
       if (!sliders.length) {
-        note = e('p', {className: 'vfc-note'}, 'There are no sliders yet. ', link('Make one in Slider & Carousel', '/ghost/sliders/new/'), ', then reload this page.');
+        note = e('p', {className: 'vfc-note'}, 'There are no sliders yet. ', link('Make one in Slider & Carousel', '/vuuut/sliders/new/'), ', then reload this page.');
       } else if (props.sliderId && !selected) {
         note = e('p', {className: 'vfc-note'}, 'This slider has been deleted, so nothing shows here on the site. Choose another, or remove this card.');
       } else if (selected && !selected.active) {
-        note = e('p', {className: 'vfc-note'}, 'This slider is a draft, so it shows nowhere yet. ', link('Open it', '/ghost/sliders/' + selected.id + '/'), ' and set it live.');
+        note = e('p', {className: 'vfc-note'}, 'This slider is a draft, so it shows nowhere yet. ', link('Open it', '/vuuut/sliders/' + selected.id + '/'), ' and set it live.');
       } else if (selected) {
-        note = e('p', {className: 'vfc-note'}, 'Visitors see the slider as it is now — changes to it show here too. ', link('Design this slider', '/ghost/sliders/' + selected.id + '/'));
+        note = e('p', {className: 'vfc-note'}, 'Visitors see the slider as it is now — changes to it show here too. ', link('Design this slider', '/vuuut/sliders/' + selected.id + '/'));
       } else {
-        note = e('p', {className: 'vfc-note'}, 'Pick the slider to show here. ', link('Make a new one', '/ghost/sliders/new/'));
+        note = e('p', {className: 'vfc-note'}, 'Pick the slider to show here. ', link('Make a new one', '/vuuut/sliders/new/'));
       }
 
       return e('div', {className: 'vfc vsc not-kg-prose', 'data-kg-allow-clickthrough': 'true'},

@@ -6,7 +6,7 @@
 use super::*;
 use vuuut_core::booking::{Location, Payment, ServiceStatus, StaffMode, TINTS};
 
-const SERVICES: &str = "/ghost/booking/services/";
+const SERVICES: &str = "/vuuut/booking/services/";
 
 fn field(name: &str, label: &str, value: &str, kind: &str, extra: &str) -> String {
     format!(r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))

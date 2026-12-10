@@ -2,13 +2,11 @@
 use super::*;
 use vuuut_core::currency;
 
-const BASE: &str = "/ghost/settings/payments/";
+const BASE: &str = "/vuuut/payments/";
 
 pub(crate) async fn legacy(uri: axum::http::Uri) -> Redirect {
     let path = uri.path();
-    let suffix = path.strip_prefix("/payments/")
-        .or_else(|| path.strip_prefix("/memberships/settings/"))
-        .unwrap_or_default();
+    let suffix = path.strip_prefix("/memberships/settings/").unwrap_or_default();
     let query = uri.query().map(|query| format!("?{query}")).unwrap_or_default();
     Redirect::permanent(&format!("{BASE}{suffix}{query}"))
 }
@@ -22,7 +20,7 @@ async fn guard_write(state: &AppState, headers: &HeaderMap) -> Result<Actor, Res
 }
 
 fn stripe_flash(kind: &str, message: &str) -> Response {
-    crate::ecom::flash_to("/ghost/settings/payments/#stripe", kind, message)
+    crate::ecom::flash_to("/vuuut/payments/#stripe", kind, message)
 }
 
 fn stripe_card(state: &AppState) -> String {
@@ -40,7 +38,7 @@ fn stripe_card(state: &AppState) -> String {
 <div class="row"><span class="ic tint-green">{check_ic}</span>
 <div class="body"><span class="title">Connected{named}</span><span class="detail">{account} · {mode} mode</span></div>
 <div class="trailing"><span class="chip {chip}">{mode}</span>
-<form method="post" action="/ghost/settings/payments/stripe/disconnect/" data-confirm="Disconnect from Stripe|New paid signups will stop. Existing subscriptions stay active on Stripe and resume if you reconnect the same account.">
+<form method="post" action="/vuuut/payments/stripe/disconnect/" data-confirm="Disconnect from Stripe|New paid signups will stop. Existing subscriptions stay active on Stripe and resume if you reconnect the same account.">
 <button class="btn tonal small danger" type="submit">Disconnect from Stripe</button></form></div></div>
 {checkout_notice}
 {hook_row}
@@ -64,7 +62,7 @@ fn stripe_card(state: &AppState) -> String {
                         r#"<div class="row"><span class="ic tint-green">{link_ic}</span>
 <div class="body"><span class="title">Webhooks active</span><span class="detail">Subscription changes update members automatically.</span></div>
 <div class="trailing"><span class="chip published">verified</span>
-<form method="post" action="/ghost/settings/payments/stripe/webhook/deactivate/" data-confirm="Deactivate webhook|Subscription changes will stop being accepted until a new signing secret is set. Payments still go through at Stripe.">
+<form method="post" action="/vuuut/payments/stripe/webhook/deactivate/" data-confirm="Deactivate webhook|Subscription changes will stop being accepted until a new signing secret is set. Payments still go through at Stripe.">
 <button class="btn tonal small danger" type="submit">Deactivate webhook</button></form></div></div>"#,
                         link_ic = svg("link"),
                     )
@@ -180,7 +178,7 @@ pub(crate) async fn stripe_connect(
 /// rotating an existing secret.
 pub(crate) fn stripe_webhook_secret_form(site_url: &str) -> String {
     format!(
-        r#"<form method="post" action="/ghost/settings/payments/stripe/webhook/" class="inline-form">
+        r#"<form method="post" action="/vuuut/payments/stripe/webhook/" class="inline-form">
 <label class="field" style="flex:1;min-width:240px;margin:0"><input name="webhook_secret" type="password" placeholder=" " autocomplete="off" required><span>Webhook signing secret · whsec_…</span></label>
 <button class="btn tonal small" type="submit">Save secret</button></form>
 <p class="muted" style="margin:10px 0 0">Testing locally? Run this and paste the <code>whsec_…</code> it prints:</p>
@@ -197,7 +195,7 @@ pub(crate) fn stripe_key_form(heading: &str, blurb: &str, button: &str) -> Strin
     format!(
         r#"<span class="title" style="display:block;margin-bottom:6px">{heading}</span>
 <p class="muted" style="margin:0 0 12px">{blurb}</p>
-<form method="post" action="/ghost/settings/payments/stripe/connect/">
+<form method="post" action="/vuuut/payments/stripe/connect/">
 <div class="grid2" style="gap:12px">
 <label class="field" style="margin:0"><input name="secret_key" type="password" placeholder=" " autocomplete="off" required><span>Secret key · sk_live_… or sk_test_…</span></label>
 <label class="field" style="margin:0"><input name="publishable_key" placeholder=" " autocomplete="off"><span>Publishable key · pk_…</span></label>
@@ -452,7 +450,7 @@ pub(crate) async fn save_tips(
     let amount = form.get("amount").map(|value| value.trim()).unwrap_or("0");
     let amount = if amount.is_empty() { Some(0) } else { amount.parse::<i64>().ok() };
     let Some(amount) = amount.filter(|value| (0..=10_000).contains(value)) else {
-        return crate::ecom::flash_to("/ghost/settings/payments/#tips", "error", "Enter a suggested amount from 0 to 10,000.");
+        return crate::ecom::flash_to("/vuuut/payments/#tips", "error", "Enter a suggested amount from 0 to 10,000.");
     };
     write_settings(&state, "tips", &[
         ("donations_suggested_amount", serde_json::json!(amount * currency::minor_unit_scale(&code.to_ascii_uppercase()))),
@@ -500,7 +498,7 @@ pub(crate) async fn save_polar(
     State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>,
 ) -> Response {
     if let Err(response) = guard_write(&state, &headers).await { return response; }
-    let error = |message| crate::ecom::flash_to("/ghost/settings/payments/#polar", "error", message);
+    let error = |message| crate::ecom::flash_to("/vuuut/payments/#polar", "error", message);
     let key = match saved_secret(&state, &form, providers::POLAR_KEY) { Ok(value) => value, Err(message) => return error(message) };
     let secret = match saved_secret(&state, &form, providers::POLAR_SECRET) { Ok(value) => value, Err(message) => return error(message) };
     let enabled = form.contains_key("enabled");
@@ -519,7 +517,7 @@ pub(crate) async fn save_gumroad(
     State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>,
 ) -> Response {
     if let Err(response) = guard_write(&state, &headers).await { return response; }
-    let error = |message| crate::ecom::flash_to("/ghost/settings/payments/#gumroad", "error", message);
+    let error = |message| crate::ecom::flash_to("/vuuut/payments/#gumroad", "error", message);
     let key = match saved_secret(&state, &form, providers::GUMROAD_KEY) { Ok(value) => value, Err(message) => return error(message) };
     let enabled = form.contains_key("enabled");
     if enabled && key.is_empty() {
@@ -537,7 +535,7 @@ pub(crate) async fn save_store(
     if let Err(response) = guard_write(&state, &headers).await { return response; }
     let details = vuuut_core::ecom::clean_multiline(form.get("bank_details").map(String::as_str).unwrap_or(""), 600);
     if form.contains_key("bank") && details.is_empty() {
-        return crate::ecom::flash_to("/ghost/settings/payments/#store", "error", "Enter the bank transfer instructions.");
+        return crate::ecom::flash_to("/vuuut/payments/#store", "error", "Enter the bank transfer instructions.");
     }
     write_settings(&state, "store", &[
         ("ecom_pay_stripe", serde_json::json!(form.contains_key("stripe"))),
@@ -561,7 +559,7 @@ pub(crate) async fn save_product(
     if !vuuut_core::ids::is_objectid(&form.product)
         || !store::find_product(&state.db, &form.product).await.is_ok_and(|row| row.is_some_and(|product| product.requires_shipping == 0))
     {
-        return crate::ecom::flash_to("/ghost/settings/payments/#products", "error", "Choose a digital product.");
+        return crate::ecom::flash_to("/vuuut/payments/#products", "error", "Choose a digital product.");
     }
     let path = format!("{BASE}?product={}#products", form.product);
     let mapping = repo::ProductMapping {

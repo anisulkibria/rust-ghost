@@ -106,7 +106,7 @@ pub(crate) async fn lesson_edit(State(state): State<AppState>, headers: HeaderMa
     };
     let assignment = if kind == LessonKind::Assignment {
         card("Grading", "edit", "pink", &format!(
-            r#"{pts}<p class="muted ec-hint">Students hand in written work and/or a link. It counts as complete when you pass it in <a href="/ghost/lms/grading/">Grading</a>.</p>"#,
+            r#"{pts}<p class="muted ec-hint">Students hand in written work and/or a link. It counts as complete when you pass it in <a href="/vuuut/lms/grading/">Grading</a>.</p>"#,
             pts = field("points", "Maximum grade (points)", &l.points.to_string(), "number", r#" min="1" max="1000""#),
         ), "lm-grading")
     } else {

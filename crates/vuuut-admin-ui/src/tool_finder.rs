@@ -28,13 +28,14 @@ use super::*;
 pub(crate) const CONTENT: &[(&str, &[&str])] = &[
     ("ads", &["Ads", "Advertisers", "Sponsors", "Banner", "Image banner", "Text ad", "Ad network code", "AdSense", "Placement", "Sticky bar", "Ad slot", "data-ad-slot", "Impressions", "Clicks", "CTR", "CPM", "CPC", "Revenue", "ads.txt", "No ads for paying members", "Advertisement label", "Sponsored", "Campaign", "Schedule", "Frequency cap"]),
     ("workflows", &["Editorial board", "Kanban", "Stages", "Ideas", "Writing", "In review", "Approved", "Assigned to", "Reviewer", "Due date", "Overdue", "Priority", "Calendar", "Editorial calendar", "Checklist", "Notes", "History", "Require approval to publish", "Approval stage", "Work in progress limit"]),
-    ("builder", &["Page builder", "Visual editor", "Drag and drop", "Sections", "Columns", "Widgets", "Heading", "Button", "Icon box", "Gallery", "Testimonial", "Accordion", "FAQ", "Pricing table", "Counter", "Video", "Map", "Templates", "Global colours", "Content width", "Responsive", "Mobile preview", "Landing page", "Elementor", "Hero section"]),
+    ("builder", &["Page builder", "Visual editor", "Drag and drop", "Sections", "Columns", "Widgets", "Heading", "Button", "Icon box", "Gallery", "Testimonial", "Accordion", "FAQ", "Pricing table", "Counter", "Video", "Map", "Templates", "Global colours", "Content width", "Responsive", "Mobile preview", "Landing page", "VBuilder", "Hero section"]),
     ("caching", &["Page cache", "Purge everything", "Cached pages", "Hit rate", "Response time", "Slowest pages", "Cache-Control", "max-age", "s-maxage", "ETag", "304 Not Modified", "gzip", "Compression", "Lazy-load images", "Speculation rules", "Prerender", "Preconnect", "Cloudflare", "CDN", "Purge cache", "Performance", "Speed", "TTFB"]),
     ("communities", &["Community", "Social network", "Activity feed", "Activity stream", "Profiles", "Member profiles", "Handles", "Groups", "Private groups", "Hidden groups", "Follow", "Followers", "Private messages", "Direct messages", "Notifications", "Likes", "Comments", "Mentions", "Hashtags", "Moderation", "Approve posts", "Reports", "Block", "Suspend", "Blocked words", "Profile fields", "Community guidelines", "BuddyPress", "BuddyBoss", "PeepSo"]),
     ("properties", &["Real estate", "Properties", "Property listings", "Homes for sale", "To rent", "Rentals", "Listings", "Agents", "Realtor", "Broker", "Enquiries", "Viewing requests", "Open houses", "Floor plans", "Virtual tour", "Mortgage calculator", "Map search", "Price", "Bedrooms", "Bathrooms", "Square feet", "Property types", "Sold", "Under offer", "Let", "IDX", "MLS", "RESO", "RESO Web API", "Listing feed", "Sync listings", "Listing courtesy", "MLS disclaimer", "Saved searches", "Listing alerts", "Favorites", "Forced registration", "Compare", "Estatik", "Easy Property Listings", "Essential Real Estate", "IDX Broker", "iHomefinder", "Showcase IDX"]),
     ("forums", &["Forums", "Forum", "Discussion board", "Message board", "Bulletin board", "Categories", "Subforums", "Topics", "Threads", "Replies", "Posts", "Sticky", "Pinned", "Announcements", "Lock topic", "Close topic", "Move topic", "Q&A", "Questions and answers", "Accepted answer", "Solved", "Tags", "Likes", "Mentions", "Quote", "Markdown", "Watching", "Subscriptions", "Bookmarks", "Unread", "Ranks", "Signatures", "Who's online", "Moderators", "Review queue", "Approve posts", "Reports", "Suspend", "Blocked words", "Edit window", "Discourse", "phpBB", "bbPress", "wpForo", "Asgaros Forum", "vBulletin", "XenForo"]),
     ("affiliates", &["Affiliates", "Affiliate programme", "Partner programme", "Referral program", "Referral links", "Referral code", "ref=", "Commission", "Percentage commission", "Flat commission", "Recurring commission", "Lifetime commission", "Cookie length", "First click", "Last click", "Visits", "Conversions", "Referrals", "Approve referrals", "Payouts", "Mass payment", "PayPal", "Minimum payout", "Creatives", "Banners", "Affiliate portal", "Affiliate dashboard", "Cloaked links", "Link cloaking", "Short links", "Pretty links", "Redirects", "301", "307", "nofollow", "sponsored", "Link clicks", "AffiliateWP", "Pretty Links", "ThirstyAffiliates", "Easy Affiliate", "Refersion"]),
     ("support", &["Live chat", "Chat widget", "Customer support", "Help desk", "Helpdesk", "Inbox", "Conversations", "Tickets", "Messages", "Agents", "Assign", "Private notes", "Canned replies", "Saved replies", "Shortcuts", "Help articles", "Knowledge base", "FAQ", "Help center", "Pre-chat form", "Offline messages", "Away message", "Greeting", "Opening hours", "Business hours", "Availability", "Online", "Away", "Typing indicator", "Ratings", "CSAT", "Satisfaction", "First response time", "Labels", "Block visitor", "Widget colour", "Chatway", "Tawk.to", "Tidio", "Chatwoot", "LiveChat", "Brevo", "Intercom", "Crisp", "Zendesk"]),
+    ("ims", &["Institute", "School", "College", "University", "Academy", "Madrasa", "Students", "Guardians", "Parents", "Admissions", "Admission form", "Applications", "Enrol", "Teachers", "Faculty", "Staff", "Departments", "Classes", "Grades", "Sections", "Batches", "Programmes", "Subjects", "Courses", "Sessions", "Academic year", "Timetable", "Routine", "Class routine", "Attendance", "Register", "Exams", "Marks", "Results", "Report card", "Mark sheet", "Transcript", "GPA", "Grade scale", "Promotion", "ID cards", "Fees", "Tuition", "Invoices", "Payments", "Receipts", "Dues", "Notices", "Notice board", "Circulars", "Academic calendar", "Holidays", "Student portal", "Parent portal", "SIS", "School management", "ERP", "Fedena", "OpenSIS"]),
     ("jobs", &["Jobs", "Job board", "Careers", "Recruitment", "Hiring", "Vacancies", "Job listings", "Post a job", "Employers", "Companies", "Categories", "Job types", "Full-time", "Part-time", "Contract", "Freelance", "Internship", "Remote", "Hybrid", "On-site", "Salary", "Salary range", "Applications", "Applicants", "Candidates", "CV", "Resume", "Cover letter", "Screening questions", "Pipeline", "Shortlist", "Interview", "Hired", "Rejected", "Rating", "Job alerts", "Expiry", "Closing date", "Filled", "Featured jobs", "Moderation", "Google for Jobs", "JobPosting", "RSS", "WP Job Manager", "Simple Job Board", "JobSearch", "Greenhouse", "Workable"]),
     ("events", &["Events", "Event calendar", "Calendars", "What's on", "Recurring events", "Repeating events", "Series", "Venues", "Locations", "RSVP", "Tickets", "Ticket types", "Early bird", "Capacity", "Sold out", "Waitlist", "Attendees", "Registrations", "Check-in", "Guest list", "Approve sign-ups", "Online events", "Hybrid events", "Webinar", "iCal feed", "ICS", "Subscribe to calendar", "Google Calendar", "Reminders", "Cancel event", "Email attendees", "The Events Calendar", "Eventbrite", "Luma", "Meetup"]),
     ("ecom", &["Store", "Shop", "Products", "Variants", "Options", "Inventory", "Stock", "SKU", "Collections", "Smart collections", "Orders", "Fulfil", "Refund", "Customers", "Discount codes", "Coupons", "Shipping rates", "Taxes", "VAT", "Checkout", "Cart", "Abandoned checkouts", "Payments", "Bank transfer", "Cash on delivery", "Stripe", "Packing slip", "Refund policy", "Digital downloads", "Downloadable files", "Download limit", "Revoke downloads"]),
@@ -46,15 +47,15 @@ pub(crate) const CONTENT: &[(&str, &[&str])] = &[
     ("fields", &["Custom fields", "Field groups", "Meta fields", "ACF", "Advanced custom fields", "Post fields", "Extra fields", "Key", "Number field", "Choice", "Switch", "List", "Required to publish", "Only for posts tagged", "In your theme", "fields.key"]),
     ("dummies", &["Demo content", "Dummy content", "Theme demo", "Sample content", "Demo site", "Placeholder posts", "Lorem ipsum", "Generate posts", "Generate members", "Test data", "Remove dummy content"]),
     ("analytics", &["Total views", "Unique visitors", "Top content", "Top sources", "Locations", "Campaigns", "Audience", "Signup sources", "New members per day", "Recent members", "Newsletters sent", "Traffic", "Referrers", "Web analytics"]),
-    ("announcement", &["Announcement bar", "Banner text", "Background colour", "Visibility", "Visitors", "Free members", "Paid members", "Dismiss"]),
-    ("automations", &["New automation", "Trigger", "Sequence", "Entries", "Exit automation", "Welcome email", "Delay", "Workflow", "Turn on", "Turn off"]),
-    ("backups", &["Backup now", "Automatic backups", "Restore", "Download backup", "Export content", "Schedule", "Keep backups"]),
+    ("announcement", &["Announcement bar", "Banner text", "Background colour", "Visibility", "Visitors", "Free members", "Paid members", "Dismiss", "Schedule", "Expire", "Timer", "Priority", "Multiple announcements"]),
+    ("backups", &["Backup now", "Automatic backups", "Restore", "Download backup", "Export content", "Schedule", "Keep backups",
+        "Backups", "Migrations", "Migration", "Migrate", "Import", "Export", "WordPress", "Substack", "Medium", "Blogger", "RSS import", "Ghost import",
+        "Ghost API", "One-click migration", "Export for WordPress", "Export for Ghost", "WXR", "Members CSV", "Universal import", "Tools data"]),
     ("code-injection", &["Site header", "Site footer", "Head", "Foot", "Scripts", "Styles", "Tracking code", "Google Analytics snippet"]),
     ("comments", &["All comments", "Reported", "Reply", "Commenting", "Moderation", "Hide comment", "Spam"]),
-    ("crm", &["CRM", "Contacts", "Leads", "Companies", "Accounts", "Deals", "Pipeline", "Sales", "Kanban", "Tasks", "Follow-ups", "Notes", "Calls", "Meetings", "Lifecycle stage", "Lead scoring", "Segments", "Audiences", "Journeys", "Marketing automation", "Drip campaigns", "Email sequences", "Nurture", "Workflows", "Tags", "Import contacts", "Export contacts", "Unsubscribe", "HubSpot", "Salesforce", "Pipedrive", "Zoho CRM", "ActiveCampaign", "Mailchimp", "Klaviyo", "FluentCRM"]),
+    ("crm", &["CRM", "Contacts", "Leads", "Companies", "Accounts", "Deals", "Pipeline", "Sales", "Kanban", "Tasks", "Follow-ups", "Notes", "Calls", "Meetings", "Lifecycle stage", "Lead scoring", "Segments", "Audiences", "Journeys", "Marketing automation", "Drip campaigns", "Email sequences", "Nurture", "Workflows", "Tags", "Import contacts", "Export contacts", "Unsubscribe", "HubSpot", "Salesforce", "Pipedrive", "Zoho CRM", "ActiveCampaign", "Mailchimp", "Klaviyo", "FluentCRM", "Automations", "New automation", "Member sequences", "Welcome email", "Trigger", "Sequence", "Entries", "Exit automation", "Delay"]),
     ("cookies", &["Consent banner", "Cookie banner", "GDPR", "CCPA", "Opt-in", "Opt-out", "Consent model", "Compliance check", "Trackers found", "Found on this site", "Cookie declaration", "Add a cookie", "Consent log", "Proof of consent", "Ask everyone again", "Global Privacy Control", "Hold back embedded content", "Privacy policy link", "Delete records after"]),
     ("forms", &["Fields", "Responses", "Answers", "Notifications", "Email me about new responses", "Spam protection", "Hidden decoy field", "Minimum fill time", "Rate limits", "Privacy & retention", "Keep responses for", "Export CSV", "Contact form"]),
-    ("growth", &["Recommendations", "Signup forms", "Offers", "Ghost Explore", "Embed signup form", "Discount", "Trial"]),
     ("history", &["Activity", "Changes", "Who changed it", "Audit log", "Staff actions"]),
     ("integrations", &["Built-in apps", "Custom integrations", "API keys", "Content API", "Admin API", "API URL", "Webhooks", "Unsplash", "Zapier", "Slack"]),
     ("languages", &["Default publication language", "Languages", "Translations", "Left to translate", "Language home pages", "Navigation per language", "Search engines", "hreflang", "Language prefix"]),
@@ -62,22 +63,19 @@ pub(crate) const CONTENT: &[(&str, &[&str])] = &[
     ("maintenance", &["Maintenance mode", "Coming soon", "Under construction", "Launch page", "Countdown", "Site closed", "503", "Retry-After", "Preview link", "Open addresses", "IP allow list", "Premade designs", "Page builder", "Reopen automatically"]),
     ("media", &["Library", "Images", "Videos", "Files", "Upload", "Used by", "Where it lives", "Alt text", "Unused media", "Optimise images"]),
     ("memberships", &["Members", "Tiers", "Offers", "Growth", "Latest arrivals", "Where they came from", "What is in the way", "Monthly revenue", "Stripe", "Signup portal", "Paid members", "Free members"]),
-    ("migrations", &["Import", "Export", "WordPress", "Substack", "Medium", "Ghost import", "Members CSV", "Universal import"]),
     ("navigations", &["Primary navigation", "Secondary navigation", "Menu items", "Footer links", "Language switcher", "Dropdown menu", "Sub-menu items", "Menu CSS classes", "Mega menu", "Mega menu templates", "Extra menus", "Footer menu", "Shared language menus"]),
     ("newsletters", &["Latest editions", "Delivery & measurement", "Open tracking", "Click tracking", "Newsletter sending", "Sending allowance", "Mailgun", "Retry failed edition", "Open rate", "Subscribers"]),
-    ("permissions", &["Roles", "User roles", "Custom roles", "New role", "Clone role", "Capabilities", "Administrator", "Editor", "Author", "Contributor", "Access", "View", "Edit", "Posts", "Pages", "Tags", "Users", "Assign role", "Personal exceptions", "Overrides", "Effective access", "Compare roles", "Activity", "Audit log", "Backup", "Export roles", "Import roles", "User Role Editor", "Members", "PublishPress Capabilities"]),
     ("popups", &["New popup", "Modal", "Slide-in", "Bar", "Who sees it", "What makes it appear", "Exit intent", "Scroll", "Frequency", "Leads", "Leads captured", "Collect email addresses", "Hide popups on phones", "Space between popups", "Consent note", "Lead generation"]),
-    ("redirects", &["Rules", "Test an address", "301 Permanent", "302 Temporary", "redirects.yaml", "redirects.json", "Upload", "Download", "Old address", "New address"]),
-    ("routes", &["Collections", "Custom routes", "Taxonomies", "Tag archive", "Author archive", "Posts per page", "Template", "routes.yaml", "Permalink", "Test an address"]),
+    ("routes", &["Redirects", "Rules", "Test an address", "301 Permanent", "302 Temporary", "redirects.yaml", "redirects.json", "Upload", "Download", "Old address", "New address", "Collections", "Custom routes", "Taxonomies", "Tag archive", "Author archive", "Posts per page", "Template", "routes.yaml", "Permalink", "Test an address"]),
     ("search", &["Engine", "Vuuut search", "Sodo search", "What can be found", "Include pages", "Members-only posts", "Search the whole post", "Full text", "Leave out posts tagged", "Ranking", "Weights", "Synonyms", "Results per search", "Placeholder", "Keyboard shortcut", "Try it", "Insights", "Most searched", "Found nothing", "Filters"]),
     ("tables", &["Table", "Tables", "TablePress", "Data table", "Pricing table", "Comparison table", "Spreadsheet", "Import CSV", "Excel", "Google Sheets", "Sort", "Search", "Pagination", "Responsive table", "Stack rows", "Merge cells", "Sticky header", "{{table}}"]),
     ("sliders", &["Slider", "Carousel", "Hero slider", "Slideshow", "Banner", "Testimonials", "Logo ticker", "Marquee", "Gallery", "Thumbnails", "Coverflow", "Card stack", "Ken Burns", "Fade", "Autoplay", "Arrows", "Dots", "Slides", "Latest posts slider", "{{slider}}"]),
     ("security", &["Findings", "The ways in", "Signed in now", "Sessions", "Sign-in", "Two-factor", "2FA", "Firewall", "Block an address", "IP", "Rate limits", "Response headers", "HSTS", "Spam", "Disposable addresses", "Lockouts", "Shortest staff password", "Sign staff out after", "Trust proxy"]),
     ("seo", &["Search appearance", "Crawling", "robots.txt", "Sitemap", "IndexNow", "Structured data", "Meta description", "Social image", "Canonical", "Referrer policy", "What to fix first", "Site setup", "Average score", "noindex"]),
-    ("social", &["Social web", "Notes", "Feed", "Followers", "Following", "Fediverse", "ActivityPub", "Publish note", "Suggested for you", "Blocked",
+    ("social", &["Growth", "Recommendations", "Recommend publications", "Signup forms", "Embed signup form", "Vuuut Explore", "Social sharing", "Social web", "Notes", "Feed", "Followers", "Following", "Fediverse", "ActivityPub", "Publish note", "Suggested for you", "Blocked",
         "Social media", "X", "Twitter", "Bluesky", "Mastodon", "Threads", "LinkedIn", "Facebook", "Telegram", "Discord",
         "Connect an account", "Auto-share", "Share a post", "Schedule a share", "Share history", "Share buttons", "Hashtags", "UTM", "Campaign tags"]),
-    ("staff", &["Invite people", "Pending invitations", "Roles", "Active people", "Password", "Email 2FA codes", "Remove from the team", "Social links", "Owner"]),
+    ("staff", &["Staffs", "Permissions", "Roles", "User roles", "Custom roles", "New role", "Clone role", "Capabilities", "Administrator", "Editor", "Author", "Contributor", "Access", "View", "Edit", "Posts", "Pages", "Tags", "Users", "Assign role", "Personal exceptions", "Overrides", "Effective access", "Compare roles", "Activity", "Audit log", "Backup", "Export roles", "Import roles", "User Role Editor", "Members", "PublishPress Capabilities", "Invite people", "Pending invitations", "Roles", "Active people", "Password", "Email 2FA codes", "Remove from the team", "Social links", "Owner"]),
 ];
 
 /// The phrases for one tool.
@@ -116,7 +114,7 @@ pub(crate) async fn things_inside(state: &AppState) -> HashMap<&'static str, Vec
         put("sliders", "Slider", &sl.name);
     }
     for a in vuuut_db::repos::automations::browse(&state.db, &["active", "inactive", "draft"]).await.unwrap_or_default() {
-        put("automations", "Automation", &a.name);
+        put("crm", "Member sequence", &a.name);
     }
     for i in vuuut_db::repos::integrations::list_custom(&state.db).await.unwrap_or_default() {
         put("integrations", "Integration", &i.name);
@@ -155,7 +153,7 @@ pub(crate) async fn things_inside(state: &AppState) -> HashMap<&'static str, Vec
     {
         let redirects = state.redirects.read().await.clone();
         for r in redirects.rules() {
-            put("redirects", "Redirect", &format!("{} → {}", r.from_raw, r.to));
+            put("routes", "Redirect", &format!("{} → {}", r.from_raw, r.to));
         }
     }
     for key in ["navigation", "secondary_navigation"] {
@@ -253,6 +251,16 @@ pub(crate) async fn former_module_states(state: &AppState) -> Vec<(&'static str,
         (_, n) if n > 0 => format!("{n} to review · {}", plural(open_jobs, "open job", "open jobs")),
         (true, _) => format!("Live · {}", plural(open_jobs, "open job", "open jobs")),
         (false, _) => format!("Not public · {}", plural(open_jobs, "job", "jobs")),
+    })));
+
+    let ims = vuuut_api::ims::settings(state);
+    let pupils = count("SELECT COUNT(*) FROM ims_students WHERE status = 'active'").await;
+    let new_apps = count("SELECT COUNT(*) FROM ims_applications WHERE status = 'new'").await;
+    let pupil_word = ims.terms().students.to_lowercase();
+    out.push(("ims", (ims.enabled, match (ims.enabled, new_apps) {
+        (_, n) if n > 0 => format!("{} · {pupils} {pupil_word}", plural(n, "new application", "new applications")),
+        (true, _) => format!("Live · {pupils} {pupil_word}"),
+        (false, _) => format!("Not public · {pupils} {pupil_word}"),
     })));
 
     let fos = vuuut_api::forums::settings(state);

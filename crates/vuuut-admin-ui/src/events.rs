@@ -5,7 +5,7 @@
 //! waitlist, email) [`vuuut_api::events`], and the public pages at
 //! `/events/` are `vuuut_front::events`. Here:
 //!
-//! * **Overview** (`/ghost/events/`) — what's next with how full it is,
+//! * **Overview** (`/vuuut/events/`) — what's next with how full it is,
 //!   recent sign-ups, what waits for approval, sign-ups over thirty days.
 //! * **Calendar** — a month grid of every session, drafts included.
 //! * **Events** — the list (upcoming, past, drafts, cancelled), the event
@@ -37,9 +37,9 @@ pub(crate) use sample::events_sample_load;
 pub use sample::{load_sample, seed_sample_events};
 pub(crate) use setup::*;
 
-const BASE: &str = "/ghost/events/";
-const ALL: &str = "/ghost/events/all/";
-const REGS: &str = "/ghost/events/registrations/";
+const BASE: &str = "/vuuut/events/";
+const ALL: &str = "/vuuut/events/all/";
+const REGS: &str = "/vuuut/events/registrations/";
 
 async fn guard(state: &AppState, headers: &HeaderMap, role: Role, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, role).await?;
@@ -78,13 +78,13 @@ fn tabs(active: &str, admin: bool, pending: i64) -> String {
     };
     let mut out = String::from(r#"<div class="seg-bar rise" style="--i:1">"#);
     out.push_str(&tab("overview", "Overview", BASE, 0));
-    out.push_str(&tab("calendar", "Calendar", "/ghost/events/calendar/", 0));
+    out.push_str(&tab("calendar", "Calendar", "/vuuut/events/calendar/", 0));
     out.push_str(&tab("events", "Events", ALL, 0));
     out.push_str(&tab("registrations", "Registrations", REGS, pending));
-    out.push_str(&tab("calendars", "Calendars", "/ghost/events/calendars/", 0));
-    out.push_str(&tab("venues", "Venues", "/ghost/events/venues/", 0));
+    out.push_str(&tab("calendars", "Calendars", "/vuuut/events/calendars/", 0));
+    out.push_str(&tab("venues", "Venues", "/vuuut/events/venues/", 0));
     if admin {
-        out.push_str(&tab("settings", "Settings", "/ghost/events/settings/", 0));
+        out.push_str(&tab("settings", "Settings", "/vuuut/events/settings/", 0));
     }
     out.push_str("</div>");
     out
@@ -259,17 +259,17 @@ pub(crate) async fn events_page(State(state): State<AppState>, headers: HeaderMa
             r#"<div class="card padded dr-live dr-off rise" style="--i:2"><span class="ic tint-amber">{ic}</span><div><b>Your events page is not public yet.</b>
 <p class="muted">Add your events, then switch the events page on in Settings.</p></div>{btn}</div>"#,
             ic = svg("hide"),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/ghost/events/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/events/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
         )
     };
     let empty_state = if n.events.is_empty() {
         format!(
             r#"<div class="card padded lm-empty rise" style="--i:3"><span class="ic tint-red">{ic}</span><h3>Plan your first event</h3>
 <p class="muted">Workshops, meetups, webinars, classes or a festival — one-off or repeating, free RSVP or paid tickets. Or start from a sample programme you can edit.</p>
-<div class="lm-empty-actions"><a class="btn" href="/ghost/events/new/">{add} New event</a>{sample}</div></div>"#,
+<div class="lm-empty-actions"><a class="btn" href="/vuuut/events/new/">{add} New event</a>{sample}</div></div>"#,
             ic = svg("event"),
             add = svg("add"),
-            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/ghost/events/sample/"><button class="btn tonal" type="submit">{} Load sample events</button></form>"#, svg("box")) } else { String::new() },
+            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/vuuut/events/sample/"><button class="btn tonal" type="submit">{} Load sample events</button></form>"#, svg("box")) } else { String::new() },
         )
     } else {
         String::new()
@@ -307,7 +307,7 @@ pub(crate) async fn events_page(State(state): State<AppState>, headers: HeaderMa
             )),
             tabs = tabs_for(&state, "overview", &actor).await,
             banner = flash_banner(&q),
-            a = tile("Next 30 days", &next30.len().to_string(), &format!("Sessions scheduled · {} draft{}", drafts, if drafts == 1 { "" } else { "s" }), Some("/ghost/events/calendar/"), "event", "red"),
+            a = tile("Next 30 days", &next30.len().to_string(), &format!("Sessions scheduled · {} draft{}", drafts, if drafts == 1 { "" } else { "s" }), Some("/vuuut/events/calendar/"), "event", "red"),
             b = tile("Sign-ups", &st.registrations_30d.to_string(), &format!("{} places in 30 days", st.places_30d), Some(REGS), "ticket", "blue"),
             c = tile("To approve", &st.pending.to_string(), "Sign-ups waiting for you", Some(&format!("{REGS}?status=pending")), "check", if st.pending > 0 { "amber" } else { "slate" }),
             d = tile("Ticket sales", &rules::format_price(st.revenue_30d, &s.currency).replace("Free", "0"), "Paid online in 30 days", None, "chart", "green"),
@@ -368,7 +368,7 @@ pub(crate) async fn calendar_page(State(state): State<AppState>, headers: Header
         })
         .collect();
     let nav = |m: NaiveDate| {
-        let mut u = format!("/ghost/events/calendar/?month={}", m.format("%Y-%m"));
+        let mut u = format!("/vuuut/events/calendar/?month={}", m.format("%Y-%m"));
         if let Some(c) = &cal_filter {
             u.push_str(&format!("&amp;calendar={}", esc(c)));
         }
@@ -376,9 +376,9 @@ pub(crate) async fn calendar_page(State(state): State<AppState>, headers: Header
     };
     let prev = month.checked_sub_months(chrono::Months::new(1)).unwrap_or(month);
     let next = month.checked_add_months(chrono::Months::new(1)).unwrap_or(month);
-    let legend: String = std::iter::once(format!(r#"<a class="chip{}" href="/ghost/events/calendar/?month={}">All calendars</a>"#, if cal_filter.is_none() { " on" } else { "" }, month.format("%Y-%m")))
+    let legend: String = std::iter::once(format!(r#"<a class="chip{}" href="/vuuut/events/calendar/?month={}">All calendars</a>"#, if cal_filter.is_none() { " on" } else { "" }, month.format("%Y-%m")))
         .chain(n.cals.iter().map(|c| format!(
-            r#"<a class="chip ev-legend tint-{t}{on}" href="/ghost/events/calendar/?month={m}&amp;calendar={id}"><i></i>{name}{priv_}</a>"#,
+            r#"<a class="chip ev-legend tint-{t}{on}" href="/vuuut/events/calendar/?month={m}&amp;calendar={id}"><i></i>{name}{priv_}</a>"#,
             t = esc(&c.tint),
             on = if cal_filter.as_deref() == Some(c.id.as_str()) { " on" } else { "" },
             m = month.format("%Y-%m"),

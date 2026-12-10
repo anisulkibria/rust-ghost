@@ -1,10 +1,10 @@
-//! Tools → CRM & Marketing Automation: the admin screens.
+//! Tools → CRM & Automations: the admin screens.
 //!
 //! The rules are [`vuuut_core::crm`], the queries [`vuuut_db::repos::crm`],
 //! and the engine (sync, journeys, email, unsubscribe) is
 //! [`vuuut_api::crm`]. Here:
 //!
-//! * **Overview** (`/ghost/crm/`) — the numbers, the funnel, the pipeline,
+//! * **Overview** (`/vuuut/crm/`) — the numbers, the funnel, the pipeline,
 //!   what is due and what just happened.
 //! * **Contacts** — one per email, gathered from every other tool; the list
 //!   with filters, segments and bulk actions, and the contact page with its
@@ -38,13 +38,15 @@ pub(crate) use segments::*;
 pub(crate) use settings::*;
 pub(crate) use tasks::*;
 
-pub(crate) const BASE: &str = "/ghost/crm/";
-pub(crate) const CONTACTS: &str = "/ghost/crm/contacts/";
-pub(crate) const COMPANIES: &str = "/ghost/crm/companies/";
-pub(crate) const DEALS: &str = "/ghost/crm/deals/";
-pub(crate) const TASKS: &str = "/ghost/crm/tasks/";
-pub(crate) const SEGMENTS: &str = "/ghost/crm/segments/";
-pub(crate) const JOURNEYS: &str = "/ghost/crm/journeys/";
+pub(crate) const BASE: &str = "/vuuut/crm/";
+pub(crate) const CONTACTS: &str = "/vuuut/crm/contacts/";
+pub(crate) const COMPANIES: &str = "/vuuut/crm/companies/";
+pub(crate) const DEALS: &str = "/vuuut/crm/deals/";
+pub(crate) const TASKS: &str = "/vuuut/crm/tasks/";
+pub(crate) const SEGMENTS: &str = "/vuuut/crm/segments/";
+pub(crate) const JOURNEYS: &str = "/vuuut/crm/journeys/";
+/// Journeys and member sequences together: the Automations tab.
+pub(crate) const AUTOMATIONS: &str = "/vuuut/crm/automations/";
 
 pub(crate) async fn guard(state: &AppState, headers: &HeaderMap, role: Role, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, role).await?;
@@ -195,9 +197,9 @@ pub(crate) async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> S
     out.push_str(&tab("deals", "Deals", DEALS, 0));
     out.push_str(&tab("tasks", "Tasks", TASKS, overdue + today));
     out.push_str(&tab("segments", "Segments", SEGMENTS, 0));
-    out.push_str(&tab("journeys", "Journeys", JOURNEYS, 0));
+    out.push_str(&tab("automations", "Automations", AUTOMATIONS, 0));
     if actor.role.is_admin() {
-        out.push_str(&tab("settings", "Settings", "/ghost/crm/settings/", 0));
+        out.push_str(&tab("settings", "Settings", "/vuuut/crm/settings/", 0));
     }
     out.push_str("</div>");
     out
@@ -228,6 +230,7 @@ pub(crate) async fn crm_overview(State(state): State<AppState>, headers: HeaderM
     let sent30 = repo::emails_sent_since(db, &repo::ago(30)).await;
     let journeys = repo::journeys(db).await;
     let live = journeys.iter().filter(|j| j.status == "active").count();
+    let members_live = crate::automations::member_totals(&state).await.0;
 
     // The lifecycle funnel: one bar per stage, widths against the biggest.
     let peak = rules::STAGES.iter().map(|(k, _, _)| stages.get(*k).copied().unwrap_or(0)).max().unwrap_or(0).max(1);
@@ -302,7 +305,7 @@ pub(crate) async fn crm_overview(State(state): State<AppState>, headers: HeaderM
         format!(
             r#"<div class="card padded lm-empty rise" style="--i:3"><span class="ic tint-blue">{ic}</span><h3>Your contacts will gather here</h3>
 <p class="muted">Members, form responses, popup signups, orders, bookings and enquiries become contacts on their own, with everything they did on one timeline. Add someone by hand, or load sample data to look around.</p>
-<div class="lm-empty-actions"><a class="btn" href="{CONTACTS}new/">{add} New contact</a><form method="post" action="/ghost/crm/sample/"><button class="btn tonal" type="submit">{box_} Load sample CRM data</button></form></div></div>"#,
+<div class="lm-empty-actions"><a class="btn" href="{CONTACTS}new/">{add} New contact</a><form method="post" action="/vuuut/crm/sample/"><button class="btn tonal" type="submit">{box_} Load sample CRM data</button></form></div></div>"#,
             ic = svg("group"), add = svg("add"), box_ = svg("box"),
         )
     } else {
@@ -322,17 +325,17 @@ pub(crate) async fn crm_overview(State(state): State<AppState>, headers: HeaderM
 <div class="section">Latest activity</div>{feed_html}</div></div>"#,
         a = tile("Contacts", &total.to_string(), &format!("+{new30} in 30 days"), Some(CONTACTS), "group", "blue"),
         b = tile("Open pipeline", &rules::money(stats.open_value, &cfg.currency), &format!("{} open deal{}", stats.open, if stats.open == 1 { "" } else { "s" }), Some(DEALS), "trending", "purple"),
-        c = tile("Won · 30 days", &rules::money(stats.won_value, &cfg.currency), &win_rate, Some("/ghost/crm/deals/?view=won"), "star", "green"),
+        c = tile("Won · 30 days", &rules::money(stats.won_value, &cfg.currency), &win_rate, Some("/vuuut/crm/deals/?view=won"), "star", "green"),
         d = tile("Tasks", &open_tasks.to_string(), &format!("{overdue} overdue · {due_today} today"), Some(TASKS), "check", if overdue > 0 { "amber" } else { "slate" }),
-        e = tile("Journeys", &live.to_string(), &format!("live · {sent30} emails in 30 days"), Some(JOURNEYS), "flow", "teal"),
+        e = tile("Automations", &(live + members_live).to_string(), &format!("live · {sent30} emails in 30 days"), Some(AUTOMATIONS), "flow", "teal"),
         weighted = esc(&rules::money(stats.weighted, &cfg.currency)),
     );
     let head = crate::tools::tool_head("crm", None, &format!(
-        r#"<form method="post" action="/ghost/crm/sync/"><button class="btn text" type="submit" title="Read new members, responses, orders and bookings now">{sync} Sync</button></form><a class="btn tonal" href="{DEALS}new/">{add} New deal</a><a class="btn" href="{CONTACTS}new/">{add} New contact</a>"#,
+        r#"<form method="post" action="/vuuut/crm/sync/"><button class="btn text" type="submit" title="Read new members, responses, orders and bookings now">{sync} Sync</button></form><a class="btn tonal" href="{DEALS}new/">{add} New deal</a><a class="btn" href="{CONTACTS}new/">{add} New contact</a>"#,
         sync = svg("repeat"),
         add = svg("add"),
     ));
-    crm_page(&actor, "CRM & Marketing Automation", head, tabs_for(&state, "overview", &actor).await, flash_banner(&q), body)
+    crm_page(&actor, "CRM & Automations", head, tabs_for(&state, "overview", &actor).await, flash_banner(&q), body)
 }
 
 pub(crate) async fn crm_sync(State(state): State<AppState>, headers: HeaderMap) -> Response {

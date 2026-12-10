@@ -215,7 +215,7 @@ pub(crate) fn edition_row(e: &repo::Edition, actions: bool) -> String {
     // post, and losing it from the screen would hide a failure.
     match (valid_id, vuuut_core::ids::is_objectid(&e.post_id), e.post_title.is_some()) {
         (_, true, true) => format!(
-            r#"<a class="row" href="/ghost/editor/post/{post}/">{title}</a>"#,
+            r#"<a class="row" href="/vuuut/editor/post/{post}/">{title}</a>"#,
             post = esc(&e.post_id),
         ),
         _ => format!(r#"<div class="row">{title}</div>"#),
@@ -225,7 +225,7 @@ pub(crate) fn edition_row(e: &repo::Edition, actions: bool) -> String {
 /// The retry form.
 ///
 /// `#[serde(default)]` and a plain `String`, so that a stranger posting an
-/// empty body is refused by [`guard`] with the same `302 /ghost/signin/` as
+/// empty body is refused by [`guard`] with the same `302 /vuuut/signin/` as
 /// every other route rather than by the extractor with a `422` — an axum
 /// extractor runs *before* the handler, which would otherwise make "every
 /// handler's first statement calls the guard" untrue. Be lenient in the
@@ -373,7 +373,7 @@ mod tests {
         let mut e = edition("failed");
         e.post_title = None;
         let row = edition_row(&e, true);
-        assert!(!row.contains(r#"class="row" href=/ghost/editor"#));
+        assert!(!row.contains(r#"class="row" href=/vuuut/editor"#));
         assert!(row.starts_with(r#"<div class="row">"#), "{row}");
         assert!(row.contains("Send again"), "a retry is still possible without the post");
     }

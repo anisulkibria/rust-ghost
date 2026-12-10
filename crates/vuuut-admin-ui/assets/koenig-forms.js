@@ -114,7 +114,7 @@
       var note;
       if (!forms.length) {
         note = e('p', {className: 'vfc-note'}, 'There are no forms yet. ',
-          canManage ? manageLink('Create one in Forms', '/ghost/forms/') : 'An administrator can create one under Modules → Forms.',
+          canManage ? manageLink('Create one in Forms', '/vuuut/forms/') : 'An administrator can create one under Modules → Forms.',
           canManage ? ', then reload this page.' : '');
       } else if (props.formId && !selected) {
         note = e('p', {className: 'vfc-note'}, 'This form has been deleted, so nothing will appear here on the site. Choose another, or remove this card.');
@@ -122,7 +122,7 @@
         note = e('p', {className: 'vfc-note'}, 'This form is closed. Visitors will see a notice that it is no longer accepting responses.');
       } else if (selected) {
         note = e('p', {className: 'vfc-note'}, 'Visitors see the live form here. ',
-          canManage ? manageLink('Edit this form', '/ghost/forms/' + selected.id + '/') : null);
+          canManage ? manageLink('Edit this form', '/vuuut/forms/' + selected.id + '/') : null);
       } else {
         note = e('p', {className: 'vfc-note'}, 'Pick the form to show here.');
       }

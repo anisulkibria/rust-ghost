@@ -53,7 +53,7 @@ async fn fixture_with(
     .unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/source");
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/margin");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -241,7 +241,7 @@ async fn the_modules_hub_carries_a_memberships_card() {
     let cookie = owner_cookie(&state, &owner).await;
     let r = admin(&state, "/tools/", Some(&cookie)).await;
     assert_eq!(r.status, StatusCode::OK);
-    assert!(r.body.contains(r#"href="/ghost/memberships/""#), "no Memberships card on the hub");
+    assert!(r.body.contains(r#"href="/vuuut/memberships/""#), "no Memberships card on the hub");
     assert!(r.body.contains("<h2>Memberships</h2>"));
 }
 
@@ -254,11 +254,11 @@ async fn members_left_the_rail_and_every_screen_of_the_module_lights_modules() {
         let r = admin(&state, uri, Some(&cookie)).await;
         assert_eq!(r.status, StatusCode::OK, "{uri}");
         assert!(
-            r.body.contains(r#"class="nav-item active" href="/ghost/tools/""#),
+            r.body.contains(r#"class="nav-item active" href="/vuuut/tools/""#),
             "{uri} does not light Tools in the rail"
         );
         assert!(
-            !r.body.contains(r#"class="nav-item" href="/ghost/members/""#),
+            !r.body.contains(r#"class="nav-item" href="/vuuut/members/""#),
             "{uri} still shows a Members rail item"
         );
     }
@@ -266,7 +266,7 @@ async fn members_left_the_rail_and_every_screen_of_the_module_lights_modules() {
 
 #[tokio::test]
 async fn the_members_list_keeps_its_url_and_leads_back_up_to_the_module() {
-    // Thirty-odd links in this admin point at `/ghost/members/`, as does
+    // Thirty-odd links in this admin point at `/vuuut/members/`, as does
     // every bookmark anybody has made. The module reorganisation must not
     // have moved it.
     let (_db, state, owner) = fixture().await;
@@ -274,10 +274,10 @@ async fn the_members_list_keeps_its_url_and_leads_back_up_to_the_module() {
     let r = admin(&state, "/members/", Some(&cookie)).await;
     assert_eq!(r.status, StatusCode::OK);
     assert!(r.body.contains("<h1>Members</h1>"));
-    assert!(r.body.contains(r#"href="/ghost/memberships/""#), "no way back up to the module");
+    assert!(r.body.contains(r#"href="/vuuut/memberships/""#), "no way back up to the module");
     // And the module's tab bar points at it rather than at a copy.
     let overview = admin(&state, "/memberships/", Some(&cookie)).await;
-    assert!(overview.body.contains(r#"class="seg" href="/ghost/members/""#));
+    assert!(overview.body.contains(r#"class="seg" href="/vuuut/members/""#));
 }
 
 // ---------------------------------------------------------------------------
@@ -528,9 +528,9 @@ async fn a_tier_row_links_to_the_editor_that_already_owned_it() {
         .unwrap();
     let cookie = owner_cookie(&state, &owner).await;
     let r = admin(&state, "/memberships/tiers/", Some(&cookie)).await;
-    assert!(r.body.contains(&format!("/ghost/memberships/settings/tiers/{tier}/")));
+    assert!(r.body.contains(&format!("/vuuut/memberships/settings/tiers/{tier}/")));
     // And the create button posts to the handler that has always made tiers.
-    assert!(r.body.contains(r#"action="/ghost/memberships/settings/tiers/new/""#));
+    assert!(r.body.contains(r#"action="/vuuut/memberships/settings/tiers/new/""#));
 }
 
 // ---------------------------------------------------------------------------
@@ -545,7 +545,7 @@ async fn the_offers_screen_is_empty_before_there_is_an_offer_and_says_why() {
     assert_eq!(r.status, StatusCode::OK);
     assert!(r.body.contains("No offers yet"));
     assert!(r.body.contains("discounts a paid tier"));
-    assert!(r.body.contains(r#"action="/ghost/growth/offers/new/""#));
+    assert!(r.body.contains(r#"action="/vuuut/memberships/offers/new/""#));
 }
 
 #[tokio::test]
@@ -583,7 +583,7 @@ async fn an_offer_reports_its_discount_its_tier_and_its_redemptions() {
     assert!(r.body.contains("Default Product"), "the offer does not name its tier");
     assert!(r.body.contains("1 redemption"));
     assert!(r.body.contains(">Running<"));
-    assert!(r.body.contains(&format!("/ghost/growth/offers/{offer}/")));
+    assert!(r.body.contains(&format!("/vuuut/memberships/offers/{offer}/")));
 }
 
 #[tokio::test]

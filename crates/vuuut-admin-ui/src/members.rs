@@ -151,7 +151,7 @@ pub(crate) async fn members_page(State(state): State<AppState>, headers: HeaderM
             format!(
                 r#"<article class="member-row rise" style="--i:{delay}">
 <label class="row-check"><input type="checkbox" form="batch-list" name="ids" value="{id}" aria-label="Select {name_attr}"><span class="box">{check}</span></label>
-<a class="member-row-link" href="/ghost/members/{id}/">
+<a class="member-row-link" href="/vuuut/members/{id}/">
 <span class="member-face" aria-hidden="true">{initial}</span>
 <span class="member-main"><span class="member-name"{note_attr}>{name}</span><span class="member-email">{email}</span></span>
 <span class="member-labels">{pills}</span>
@@ -159,7 +159,7 @@ pub(crate) async fn members_page(State(state): State<AppState>, headers: HeaderM
 <span class="member-added" title="Joined {added_title}">{added}</span>
 </a>
 <div class="row-end">
-<form class="post-row-action" method="post" action="/ghost/members/{id}/delete/" data-confirm="Delete member|&#8220;{name_attr}&#8221; will be permanently removed, along with their subscriptions and labels.">
+<form class="post-row-action" method="post" action="/vuuut/members/{id}/delete/" data-confirm="Delete member|&#8220;{name_attr}&#8221; will be permanently removed, along with their subscriptions and labels.">
 <button class="icon-btn danger" title="Delete" aria-label="Delete {name_attr}">{del}</button></form>
 </div>
 </article>"#,
@@ -248,7 +248,7 @@ pub(crate) async fn members_page(State(state): State<AppState>, headers: HeaderM
             // A view with nothing in it — say so, and offer the way back,
             // which the old page left as a bare empty card.
             r#"<div class="filter-empty on"><p>No members match this view.</p>
-<a class="btn tonal small" href="/ghost/members/">Clear filter &amp; search</a></div>"#
+<a class="btn tonal small" href="/vuuut/members/">Clear filter &amp; search</a></div>"#
                 .to_string()
         } else {
             format!(
@@ -271,7 +271,7 @@ pub(crate) async fn members_page(State(state): State<AppState>, headers: HeaderM
         format!(
             r#"{seg}
 <div class="list-tools rise" style="--i:0">
-<form class="tool-form" method="get" action="/ghost/members/">
+<form class="tool-form" method="get" action="/vuuut/members/">
 <input type="hidden" name="filter" value="{filter}">
 <input type="hidden" name="nql" value="{nql_attr}">
 <div class="search">{search_icon}<input name="search" type="search" value="{search_attr}" placeholder="Search by name, email or note" aria-label="Search members"></div>
@@ -282,13 +282,13 @@ pub(crate) async fn members_page(State(state): State<AppState>, headers: HeaderM
 {batch}
 </div>
 {pager}"#,
-            seg = seg_filter_bar(MEMBER_FILTERS, "/ghost/members/", filter, &seg_suffix, &counts),
+            seg = seg_filter_bar(MEMBER_FILTERS, "/vuuut/members/", filter, &seg_suffix, &counts),
             filter = esc(filter),
             nql_attr = esc(&nql),
             search_icon = svg("search"),
             search_attr = esc(&search),
             filter_menu = filter_menu(
-                "/ghost/members/",
+                "/vuuut/members/",
                 "members",
                 &nql,
                 &format!(
@@ -310,22 +310,22 @@ pub(crate) async fn members_page(State(state): State<AppState>, headers: HeaderM
         "memberships",
         Some(&user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/memberships/" title="Back to Memberships">{up}</a>
+            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/memberships/" title="Back to Memberships">{up}</a>
 <div><h1>Members</h1><p class="sub">{count} {word}</p></div>
 <div class="actions">
 <details class="head-pop" data-menu>
 <summary class="btn tonal">{upload} Import</summary>
 <div class="pop">
 <p style="margin:0 0 14px;font-weight:600">Import members</p>
-<form method="post" action="/ghost/members/import/" enctype="multipart/form-data">
+<form method="post" action="/vuuut/members/import/" enctype="multipart/form-data">
 <input type="file" name="file" accept=".csv,text/csv" required class="filefield">
 <button class="btn tonal" type="submit" style="margin-top:14px">Import CSV</button>
 </form>
 <p class="muted" style="margin:12px 0 0;font-size:12px">A CSV with at least an <code>email</code> column. Rows whose email already exists update that member instead of duplicating it.</p>
 </div>
 </details>
-<a class="btn tonal" href="/ghost/members/export/{export_query}" title="{export_title}">{download} Export</a>
-<a class="btn" href="/ghost/members/new/">{add} New member</a>
+<a class="btn tonal" href="/vuuut/members/export/{export_query}" title="{export_title}">{download} Export</a>
+<a class="btn" href="/vuuut/members/new/">{add} New member</a>
 </div></header>
 {banner}
 {list}"#,
@@ -400,7 +400,7 @@ pub(crate) fn member_batch_bar(all_labels: &[String]) -> String {
             .collect()
     };
     format!(
-        r#"<form id="batch-list" class="batch" method="post" action="/ghost/members/bulk/" data-word="member">
+        r#"<form id="batch-list" class="batch" method="post" action="/vuuut/members/bulk/" data-word="member">
 <div class="batch-bar">
 <span class="bb-count"><b data-count>0 members</b> selected</span>
 <details class="batch-pop" data-menu>
@@ -717,10 +717,10 @@ pub(crate) async fn members_import(State(state): State<AppState>, headers: Heade
         "memberships",
         Some(&user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/members/" title="Back to members">{back}</a>
+            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/members/" title="Back to members">{back}</a>
 <div><h1>Import members</h1><p class="sub">{count} column{plural} found — check where each one goes</p></div>
 <div class="actions"><button class="btn" type="submit" form="import-form">{check} Import</button></div></header>
-<form method="post" action="/ghost/members/import/run/" id="import-form">
+<form method="post" action="/vuuut/members/import/run/" id="import-form">
 <input type="hidden" name="token" value="{token}">
 <div class="section">Member fields</div>
 <div class="card rows rise" style="--i:1">{field_rows}</div>
@@ -993,7 +993,7 @@ pub(crate) fn member_edit_flash(id: &str, kind: &str, message: &str) -> Response
     let encoded: String = form_urlencoded::Serializer::new(String::new())
         .append_pair(kind, message)
         .finish();
-    Redirect::to(&format!("/ghost/members/{id}/?{encoded}")).into_response()
+    Redirect::to(&format!("/vuuut/members/{id}/?{encoded}")).into_response()
 }
 
 /// Labels attached to a member, as a comma-separated string for the form.
@@ -1166,9 +1166,9 @@ pub(crate) async fn post_analytics_page(
         "posts",
         Some(&user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/posts/" title="Back to posts">{back}</a>
+            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/posts/" title="Back to posts">{back}</a>
 <div><h1>{title}</h1><p class="sub">{status} · {published}</p></div>
-<div class="actions"><a class="btn tonal" href="/ghost/posts/{id}/">Edit</a></div></header>
+<div class="actions"><a class="btn tonal" href="/vuuut/posts/{id}/">Edit</a></div></header>
 {click_post_report}
 <div class="section">Web</div>
 <div class="tiles rise" style="--i:1">
@@ -1517,7 +1517,7 @@ pub(crate) async fn member_new_page(
         "memberships",
         Some(&user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/members/" title="Back to members">{back}</a>
+            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/members/" title="Back to members">{back}</a>
 <div><h1>New member</h1><p class="sub">Added by hand, not by signup</p></div>
 <div class="actions"><button class="btn" type="submit" form="member-form">{check} Add member</button></div></header>
 {banner}
@@ -1527,7 +1527,7 @@ pub(crate) async fn member_new_page(
             banner = flash_banner(&q),
             form = member_form(
                 &state,
-                "/ghost/members/new/",
+                "/vuuut/members/new/",
                 &was("name"),
                 &was("email"),
                 &was("note"),
@@ -1593,7 +1593,7 @@ pub(crate) async fn member_edit_page(
         "memberships",
         Some(&user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/members/" title="Back to members">{back}</a>
+            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/members/" title="Back to members">{back}</a>
 <div><h1>{title}</h1><p class="sub">Member since {created}</p></div>
 <div class="actions"><button class="btn" type="submit" form="member-form">{check} Save</button></div></header>
 {banner}
@@ -1610,7 +1610,7 @@ pub(crate) async fn member_edit_page(
 <div class="row"><span class="ic tint-red">{del}</span>
 <div class="body"><span class="title">Delete this member</span><span class="detail">Removes the account, its subscriptions and its labels. This cannot be undone.</span></div>
 <div class="trailing">
-<form method="post" action="/ghost/members/{id}/delete/" data-confirm="Delete member|&#8220;{title}&#8221; will be permanently removed.">
+<form method="post" action="/vuuut/members/{id}/delete/" data-confirm="Delete member|&#8220;{title}&#8221; will be permanently removed.">
 <button class="btn tonal small danger" type="submit">Delete</button></form></div></div>
 </div>"#,
             back = svg("chevron"),
@@ -1628,7 +1628,7 @@ pub(crate) async fn member_edit_page(
             activity_card = member_activity_card(&state, &mid).await,
             form = member_form(
                 &state,
-                &format!("/ghost/members/{mid}/"),
+                &format!("/vuuut/members/{mid}/"),
                 name.as_deref().unwrap_or(""),
                 &email,
                 note.as_deref().unwrap_or(""),
@@ -1809,7 +1809,7 @@ pub(crate) async fn member_create(State(state): State<AppState>, headers: Header
             .append_pair("note", form.note.trim())
             .append_pair("labels", form.labels.trim())
             .append_pair("status", &form.status);
-        Redirect::to(&format!("/ghost/members/new/?{}", qs.finish())).into_response()
+        Redirect::to(&format!("/vuuut/members/new/?{}", qs.finish())).into_response()
     };
 
     let email = form.email.trim().to_lowercase();
@@ -2065,5 +2065,5 @@ pub(crate) fn members_flash(kind: &str, message: &str) -> Response {
     let encoded: String = form_urlencoded::Serializer::new(String::new())
         .append_pair(kind, message)
         .finish();
-    Redirect::to(&format!("/ghost/members/?{encoded}")).into_response()
+    Redirect::to(&format!("/vuuut/members/?{encoded}")).into_response()
 }

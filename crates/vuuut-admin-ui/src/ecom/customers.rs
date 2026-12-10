@@ -6,7 +6,7 @@
 
 use super::*;
 
-const CUSTOMERS: &str = "/ghost/ecom/customers/";
+const CUSTOMERS: &str = "/vuuut/ecom/customers/";
 
 pub(super) fn spending(stats: &repo::CustomerStats, default: &str, average: bool) -> String {
     if stats.spending.is_empty() {
@@ -150,10 +150,10 @@ async fn customer_view(state: &AppState, actor: &Actor, c: Option<repo::Customer
     };
     let order_rows: String = orders
         .iter()
-        .map(|o| format!(r#"<a class="row" href="/ghost/ecom/orders/{id}/"><div class="body"><span class="title">#{n}</span><span class="detail">{d}</span></div><span class="trailing">{fin} {ful} <b>{t}</b></span></a>"#, id = esc(&o.id), n = o.number, d = date(&o.created_at), fin = chip_for_financial(&o.financial_status), ful = chip_for_fulfillment(&o.fulfillment_status), t = esc(&rules::format_money(o.total_cents, &o.currency))))
+        .map(|o| format!(r#"<a class="row" href="/vuuut/ecom/orders/{id}/"><div class="body"><span class="title">#{n}</span><span class="detail">{d}</span></div><span class="trailing">{fin} {ful} <b>{t}</b></span></a>"#, id = esc(&o.id), n = o.number, d = date(&o.created_at), fin = chip_for_financial(&o.financial_status), ful = chip_for_fulfillment(&o.fulfillment_status), t = esc(&rules::format_money(o.total_cents, &o.currency))))
         .collect();
     let member_link = match c.as_ref().and_then(|c| c.member_id.clone()) {
-        Some(m) => format!(r#"<p class="ec-p"><a href="/ghost/members/{}/">{} Also a member of this site</a></p>"#, esc(&m), svg("person")),
+        Some(m) => format!(r#"<p class="ec-p"><a href="/vuuut/members/{}/">{} Also a member of this site</a></p>"#, esc(&m), svg("person")),
         None => String::new(),
     };
     let main = format!(
@@ -168,7 +168,7 @@ async fn customer_view(state: &AppState, actor: &Actor, c: Option<repo::Customer
         },
         rc = svg("receipt"),
         rows = if order_rows.is_empty() { r#"<p class="muted">No orders yet.</p>"#.to_string() } else { order_rows },
-        create = c.as_ref().map(|c| format!(r#"<a class="btn text" href="/ghost/ecom/orders/new/?email={}">{} Create order</a>"#, vuuut_core::social_media::encode(&c.email), svg("add"))).unwrap_or_default(),
+        create = c.as_ref().map(|c| format!(r#"<a class="btn text" href="/vuuut/ecom/orders/new/?email={}">{} Create order</a>"#, vuuut_core::social_media::encode(&c.email), svg("add"))).unwrap_or_default(),
     );
     let form = format!(
         r#"<form method="post" action="{action}" id="ec-customer">

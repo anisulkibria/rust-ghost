@@ -9,7 +9,7 @@
 
 use super::*;
 
-const BOARDS: &str = "/ghost/forums/boards/";
+const BOARDS: &str = "/vuuut/forums/boards/";
 
 pub(crate) async fn boards_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {

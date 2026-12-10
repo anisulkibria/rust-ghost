@@ -11,7 +11,7 @@ pub(crate) fn themes_flash(kind: &str, message: &str) -> Response {
     let encoded: String = form_urlencoded::Serializer::new(String::new())
         .append_pair(kind, message)
         .finish();
-    Redirect::to(&format!("/ghost/themes/?{encoded}")).into_response()
+    Redirect::to(&format!("/vuuut/themes/?{encoded}")).into_response()
 }
 
 /// GScan's verdict on a theme, as a collapsible summary for its row.
@@ -106,7 +106,7 @@ pub(crate) async fn themes_page(State(state): State<AppState>, headers: HeaderMa
             // The active theme's "edit" is its settings, which live on the
             // Design page — there is nowhere else to customise it from.
             let customise = if t.active {
-                r#"<a class="btn tonal small" href="/ghost/customizations/">Customize</a>"#.to_string()
+                r#"<a class="btn tonal small" href="/vuuut/customizations/">Customize</a>"#.to_string()
             } else {
                 String::new()
             };
@@ -114,19 +114,19 @@ pub(crate) async fn themes_page(State(state): State<AppState>, headers: HeaderMa
                 String::new()
             } else {
                 format!(
-                    r#"<form method="post" action="/ghost/themes/{name}/activate/"><button class="btn tonal small" type="submit">Activate</button></form>"#,
+                    r#"<form method="post" action="/vuuut/themes/{name}/activate/"><button class="btn tonal small" type="submit">Activate</button></form>"#,
                     name = esc(&t.name)
                 )
             };
             let edit = format!(
-                r#"<a class="btn tonal small" href="/ghost/themes/{name}/edit/">Edit code</a>"#,
+                r#"<a class="btn tonal small" href="/vuuut/themes/{name}/edit/">Edit code</a>"#,
                 name = esc(&t.name),
             );
             let delete = if t.active {
                 String::new()
             } else {
                 format!(
-                    r#"<form method="post" action="/ghost/themes/{name}/delete/" data-confirm="Delete theme|The {name} theme will be removed."><button class="icon-btn danger" title="Delete" aria-label="Delete">{del}</button></form>"#,
+                    r#"<form method="post" action="/vuuut/themes/{name}/delete/" data-confirm="Delete theme|The {name} theme will be removed."><button class="icon-btn danger" title="Delete" aria-label="Delete">{del}</button></form>"#,
                     name = esc(&t.name),
                     del = svg("delete"),
                 )
@@ -163,7 +163,7 @@ pub(crate) async fn themes_page(State(state): State<AppState>, headers: HeaderMa
             r#"<header class="page-head rise"><div><h1>Themes</h1><p class="sub">Design of the public site</p></div></header>
 {banner}
 <div class="section">Install</div>
-<div class="card padded rise" style="--i:2"><form method="post" action="/ghost/themes/upload/" enctype="multipart/form-data" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+<div class="card padded rise" style="--i:2"><form method="post" action="/vuuut/themes/upload/" enctype="multipart/form-data" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
 <input type="file" name="file" accept=".zip,application/zip" required class="filefield">
 <button class="btn tonal" type="submit">{up} Upload theme</button>
 </form><p class="muted" style="margin:10px 0 0">A Ghost theme zip. Uploading a theme that is already installed replaces it.</p></div>
@@ -309,7 +309,7 @@ pub(crate) fn premium_theme_gallery(installed: &[vuuut_api::themes::InstalledThe
             let action = match installed.iter().find(|i| i.name == t.slug) {
                 Some(i) if i.active => r#"<span class="chip published" style="flex:1;justify-content:center">Active</span>"#.to_string(),
                 Some(_) => format!(
-                    r#"<form method="post" action="/ghost/themes/{slug}/activate/"><button class="btn tonal small" type="submit">Activate</button></form>"#,
+                    r#"<form method="post" action="/vuuut/themes/{slug}/activate/"><button class="btn tonal small" type="submit">Activate</button></form>"#,
                     slug = esc(t.slug)
                 ),
                 None => format!(
@@ -354,18 +354,18 @@ pub(crate) fn official_theme_gallery(installed: &[vuuut_api::themes::InstalledTh
             let action = match local {
                 Some(i) if i.active => r#"<span class="chip published" style="flex:1;justify-content:center">Active</span>"#.to_string(),
                 Some(_) => format!(
-                    r#"<form method="post" action="/ghost/themes/{slug}/activate/"><button class="btn tonal small" type="submit">Activate</button></form>"#,
+                    r#"<form method="post" action="/vuuut/themes/{slug}/activate/"><button class="btn tonal small" type="submit">Activate</button></form>"#,
                     slug = esc(t.slug)
                 ),
                 None => format!(
-                    r#"<form method="post" action="/ghost/themes/official/{slug}/install/"><button class="btn tonal small" type="submit">Install</button></form>"#,
+                    r#"<form method="post" action="/vuuut/themes/official/{slug}/install/"><button class="btn tonal small" type="submit">Install</button></form>"#,
                     slug = esc(t.slug)
                 ),
             };
 
             format!(
                 r#"<div class="card rise" data-filterable>
-<a class="shot" href="{preview}" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true" data-theme-preview="{name}" data-theme-kind="{category}"><img src="/ghost/themes/official/{slug}/thumbnail.png" alt="" width="600" height="750" loading="lazy" decoding="async" onerror="this.remove()"></a>
+<a class="shot" href="{preview}" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true" data-theme-preview="{name}" data-theme-kind="{category}"><img src="/vuuut/themes/official/{slug}/thumbnail.png" alt="" width="600" height="750" loading="lazy" decoding="async" onerror="this.remove()"></a>
 <div class="meta"><div class="body"><span class="title">{name}<span class="chip free">Free</span></span><span class="detail">{category}</span></div></div>
 <div class="actions"><a class="btn outlined small" href="{preview}" target="_blank" rel="noopener noreferrer" data-theme-preview="{name}" data-theme-kind="{category}">Preview</a>{action}</div>
 </div>"#,
@@ -476,7 +476,7 @@ pub(crate) fn theme_edit_flash(theme: &str, file: &str, kind: &str, message: &st
         qs.append_pair("file", file);
     }
     qs.append_pair(kind, message);
-    Redirect::to(&format!("/ghost/themes/{theme}/edit/?{}", qs.finish())).into_response()
+    Redirect::to(&format!("/vuuut/themes/{theme}/edit/?{}", qs.finish())).into_response()
 }
 
 /// A theme's files as a tree, the way an editor shows them.
@@ -548,7 +548,7 @@ pub(crate) fn render_file_tree(tree: &FileTree, theme: &str, open: &str, prefix:
     for (rel, leaf) in &tree.files {
         let editable = vuuut_api::themes::is_editable(rel);
         out.push_str(&format!(
-            r#"<a class="frow{on}" style="--d:{depth}" href="/ghost/themes/{theme}/edit/?file={enc}" title="{full}"><span class="fic">{ic}</span><span class="fname">{leaf}</span>{chip}</a>"#,
+            r#"<a class="frow{on}" style="--d:{depth}" href="/vuuut/themes/{theme}/edit/?file={enc}" title="{full}"><span class="fic">{ic}</span><span class="fname">{leaf}</span>{chip}</a>"#,
             on = if rel == open { " active" } else { "" },
             depth = depth,
             theme = esc(theme),
@@ -607,7 +607,7 @@ pub(crate) async fn theme_edit_page(
         // button submitted the save form instead of deleting. The save
         // controls reach their form by id, so the markup can stay flat.
         format!(
-            r#"<form method="post" action="/ghost/themes/{theme}/edit/" id="theme-file-form">
+            r#"<form method="post" action="/vuuut/themes/{theme}/edit/" id="theme-file-form">
 <input type="hidden" name="file" value="{file}">
 <div class="ced" data-lang="{lang}">
 <div class="ced-bar"><span>{file}</span><span class="lang">{lang_label}</span></div>
@@ -620,7 +620,7 @@ pub(crate) async fn theme_edit_page(
 </form>
 <div style="display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap">
 <button class="btn" type="submit" form="theme-file-form">{check} Save file</button>
-<form method="post" action="/ghost/themes/{theme}/edit/delete/" data-confirm="Delete file|&#8220;{file}&#8221; will be removed from the theme.">
+<form method="post" action="/vuuut/themes/{theme}/edit/delete/" data-confirm="Delete file|&#8220;{file}&#8221; will be removed from the theme.">
 <input type="hidden" name="file" value="{file}">
 <button class="btn tonal small danger" type="submit">Delete file</button></form>
 </div>
@@ -644,7 +644,7 @@ pub(crate) async fn theme_edit_page(
         "themes",
         Some(&user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/themes/" title="Back to themes">{back}</a>
+            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/themes/" title="Back to themes">{back}</a>
 <div><h1>{name}</h1><p class="sub">Editing theme files</p></div></header>
 {banner}
 <div style="display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:18px;align-items:start">
@@ -652,7 +652,7 @@ pub(crate) async fn theme_edit_page(
 <div class="section" style="margin-top:0">Files</div>
 <div class="card rise ftree" style="--i:1">{tree}</div>
 <div class="card padded rise" style="--i:2">
-<form method="post" action="/ghost/themes/{theme}/edit/new/" class="inline-form">
+<form method="post" action="/vuuut/themes/{theme}/edit/new/" class="inline-form">
 <label class="field" style="flex:1;min-width:140px;margin:0"><input name="file" placeholder="partials/thing.hbs" required><span>New file</span></label>
 <button class="btn tonal small" type="submit">Create</button>
 </form></div>

@@ -1,13 +1,13 @@
 //! The Memberships module: who reads this site, who pays for it, and what is
 //! stopping the next person doing either.
 //!
-//! Three screens under `/ghost/memberships/`, plus the members list it
+//! Three screens under `/vuuut/memberships/`, plus the members list it
 //! adopted and the settings it links to:
 //!
 //! * **Overview** — the funnel in six figures, growth over a window, every
 //!   gap in the funnel worst-first, where the window's signups came from, the
 //!   latest arrivals, and the newsletters they are subscribed to.
-//! * **Members** — the list, at its own long-standing URL `/ghost/members/`.
+//! * **Members** — the list, at its own long-standing URL `/vuuut/members/`.
 //!   See "Where Members went", below.
 //! * **Tiers** — every tier with its member count, its price and whether a
 //!   visitor is ever shown it.
@@ -48,7 +48,7 @@
 //! this module, and the rail item is gone — a publication's members are part
 //! of its membership, not a sibling of it.
 //!
-//! What did **not** change is its URL. `/ghost/members/` and everything under
+//! What did **not** change is its URL. `/vuuut/members/` and everything under
 //! it stay exactly where they were, for the same reason Settings → Design and
 //! Settings → Navigation keep their top-level pages: thirty-odd links inside
 //! this admin point at them, as does every bookmark anybody has ever made,
@@ -113,17 +113,17 @@ fn server_error(e: &vuuut_core::GhostError) -> Response {
 /// module.
 fn head(active: &str) -> String {
     let action = match active {
-        "tiers" => create_button("/ghost/memberships/settings/tiers/new/", "New tier"),
-        "offers" => create_button("/ghost/growth/offers/new/", "New offer"),
+        "tiers" => create_button("/vuuut/memberships/settings/tiers/new/", "New tier"),
+        "offers" => create_button("/vuuut/memberships/offers/new/", "New offer"),
         _ => format!(
-            r#"<a class="btn" href="/ghost/members/new/">{add} New member</a>"#,
+            r#"<a class="btn" href="/vuuut/members/new/">{add} New member</a>"#,
             add = svg("add"),
         ),
     };
     format!(
         r#"<header class="page-head rise"><div><h1>Memberships</h1>
 <p class="sub">Who reads this site, who pays for it, and what is stopping the next person doing either.</p></div>
-<div class="actions"><a class="btn tonal" href="/ghost/memberships/settings/">{gear} Membership settings</a>
+<div class="actions"><a class="btn tonal" href="/vuuut/memberships/settings/">{gear} Membership settings</a>
 {action}</div></header>
 {tabs}"#,
         gear = svg("settings"),
@@ -166,10 +166,10 @@ fn tabs(active: &str) -> String {
     };
     format!(
         r#"<div class="seg-bar rise" style="--i:1">{overview}{members}{tiers}{offers}</div>"#,
-        overview = tab("overview", "Overview", "/ghost/memberships/"),
-        members = tab("members", "Members", "/ghost/members/"),
-        tiers = tab("tiers", "Tiers", "/ghost/memberships/tiers/"),
-        offers = tab("offers", "Offers", "/ghost/memberships/offers/"),
+        overview = tab("overview", "Overview", "/vuuut/memberships/"),
+        members = tab("members", "Members", "/vuuut/members/"),
+        tiers = tab("tiers", "Tiers", "/vuuut/memberships/tiers/"),
+        offers = tab("offers", "Offers", "/vuuut/memberships/offers/"),
     )
 }
 
@@ -569,7 +569,7 @@ pub async fn memberships_page(
             "Members",
             &crate::compact(funnel.members),
             &format!("{} free · {} comped", funnel.free, funnel.comped),
-            Some("/ghost/members/"),
+            Some("/vuuut/members/"),
             "group",
             "blue",
         ),
@@ -580,7 +580,7 @@ pub async fn memberships_page(
                 0 => "On a paid subscription".to_string(),
                 n => format!("Plus {} on a complimentary tier", n),
             },
-            Some("/ghost/members/?filter=paid"),
+            Some("/vuuut/members/?filter=paid"),
             "star",
             "amber",
         ),
@@ -588,7 +588,7 @@ pub async fn memberships_page(
             "Conversion",
             &percent(conversion),
             "Members who pay or are comped",
-            Some("/ghost/memberships/tiers/"),
+            Some("/vuuut/memberships/tiers/"),
             "trending",
             "green",
         ),
@@ -599,7 +599,7 @@ pub async fn memberships_page(
                 Some(each) => format!("{} per paying member", money(each, currency)),
                 None => "No paid subscriptions yet".to_string(),
             },
-            Some("/ghost/memberships/settings/"),
+            Some("/vuuut/memberships/settings/"),
             "chart",
             "purple",
         ),
@@ -626,7 +626,7 @@ pub async fn memberships_page(
     let chart = format!(
         r#"<div class="section">Growth{bar}</div>
 <div class="card padded rise" style="--i:3">{chart}</div>"#,
-        bar = window_bar("/ghost/memberships/", days),
+        bar = window_bar("/vuuut/memberships/", days),
         chart = growth_chart(&fill_days(&rows, days)),
     );
 
@@ -777,7 +777,7 @@ async fn arrivals_card(state: &AppState) -> String {
                     when = esc(&when),
                 );
                 if vuuut_core::ids::is_objectid(&a.id) {
-                    format!(r#"<a class="row" href="/ghost/members/{id}/">{row}</a>"#, id = esc(&a.id))
+                    format!(r#"<a class="row" href="/vuuut/members/{id}/">{row}</a>"#, id = esc(&a.id))
                 } else {
                     format!(r#"<div class="row">{row}</div>"#)
                 }
@@ -787,7 +787,7 @@ async fn arrivals_card(state: &AppState) -> String {
     format!(
         r#"<div><div class="section">Latest arrivals</div>
 <div class="card rows rise" style="--i:5">{body}</div>
-<p class="muted" style="margin:10px 0 0 16px;font-size:12.5px"><a href="/ghost/members/">Every member &rarr;</a></p></div>"#,
+<p class="muted" style="margin:10px 0 0 16px;font-size:12.5px"><a href="/vuuut/members/">Every member &rarr;</a></p></div>"#,
     )
 }
 
@@ -803,7 +803,7 @@ async fn newsletters_card(state: &AppState) -> String {
         return format!(
             r#"<div class="section">Newsletters</div>
 <div class="card padded rise" style="--i:6"><p style="margin:0 0 12px">There is no newsletter, so a new member hears nothing after the welcome email.</p>
-<a class="btn tonal" href="/ghost/newsletters/settings/">{send} Set one up</a></div>"#,
+<a class="btn tonal" href="/vuuut/newsletters/settings/">{send} Set one up</a></div>"#,
             send = svg("send"),
         );
     }
@@ -828,7 +828,7 @@ async fn newsletters_card(state: &AppState) -> String {
             );
             if vuuut_core::ids::is_objectid(&n.id) {
                 format!(
-                    r#"<a class="row" href="/ghost/newsletters/settings/{id}/">{inner}</a>"#,
+                    r#"<a class="row" href="/vuuut/newsletters/settings/{id}/">{inner}</a>"#,
                     id = esc(&n.id),
                 )
             } else {
@@ -940,18 +940,18 @@ mod tests {
         // The two lists have to be the same list, or a tab leads to a page
         // that silently shows a different window than the one it names.
         for (key, days, _) in rules::WINDOWS {
-            let bar = window_bar("/ghost/memberships/", *days);
-            assert!(bar.contains(&format!(r#"href="/ghost/memberships/?days={key}""#)), "{bar}");
+            let bar = window_bar("/vuuut/memberships/", *days);
+            assert!(bar.contains(&format!(r#"href="/vuuut/memberships/?days={key}""#)), "{bar}");
             assert_eq!(rules::window_days(Some(key)), *days);
         }
         // Exactly one tab is marked current.
-        assert_eq!(window_bar("/ghost/memberships/", 30).matches("seg on").count(), 1);
+        assert_eq!(window_bar("/vuuut/memberships/", 30).matches("seg on").count(), 1);
     }
 
     #[test]
     fn a_forged_window_marks_the_default_tab_rather_than_none() {
         let days = rules::window_days(Some("4000"));
-        assert_eq!(window_bar("/ghost/memberships/", days).matches("seg on").count(), 1);
+        assert_eq!(window_bar("/vuuut/memberships/", days).matches("seg on").count(), 1);
     }
 
     #[test]
@@ -960,7 +960,7 @@ mod tests {
             let bar = tabs(active);
             assert_eq!(bar.matches("seg on").count(), 1, "{active}");
         }
-        assert!(tabs("overview").contains(r#"href="/ghost/members/""#));
+        assert!(tabs("overview").contains(r#"href="/vuuut/members/""#));
     }
 
     #[test]
@@ -970,11 +970,11 @@ mod tests {
             severity: Severity::Blocking,
             title: "Paid tiers exist but Stripe is not connected",
             detail: "2 paid tiers on offer.".into(),
-            fix: Some(("Connect Stripe", "/ghost/settings/payments/#stripe")),
+            fix: Some(("Connect Stripe", "/vuuut/payments/#stripe")),
         };
         let row = gap_row(&gap);
         assert!(row.contains(r#"id="gap-stripe-missing""#));
-        assert!(row.contains(r#"href="/ghost/settings/payments/#stripe""#));
+        assert!(row.contains(r#"href="/vuuut/payments/#stripe""#));
         assert!(row.contains("chip error"));
         assert!(row.contains("Blocking"));
     }
@@ -995,7 +995,7 @@ mod tests {
 
     #[test]
     fn a_tile_without_a_destination_is_not_drawn_as_a_link() {
-        let linked = tile("Members", "12", "detail", Some("/ghost/members/"), "group", "blue");
+        let linked = tile("Members", "12", "detail", Some("/vuuut/members/"), "group", "blue");
         assert!(linked.starts_with("<a class=\"card padded mb-tile\""));
         let plain = tile("Cancellations", "0", "detail", None, "logout", "slate");
         assert!(plain.starts_with("<div class=\"card padded mb-tile\""));

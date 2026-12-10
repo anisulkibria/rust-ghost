@@ -38,10 +38,10 @@ pub(crate) use sample::sample_load;
 pub use sample::{seed_sample_support, Loaded};
 pub(crate) use settings::*;
 
-const BASE: &str = "/ghost/support/";
-const INBOX: &str = "/ghost/support/inbox/";
-const CANNED: &str = "/ghost/support/canned/";
-const ARTICLES: &str = "/ghost/support/articles/";
+const BASE: &str = "/vuuut/support/";
+const INBOX: &str = "/vuuut/support/inbox/";
+const CANNED: &str = "/vuuut/support/canned/";
+const ARTICLES: &str = "/vuuut/support/articles/";
 
 async fn guard(state: &AppState, headers: &HeaderMap, role: Role, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, role).await?;
@@ -83,7 +83,7 @@ fn tabs(active: &str, admin: bool, unread: i64) -> String {
         tab("inbox", "Inbox", INBOX, unread),
         tab("canned", "Canned replies", CANNED, 0),
         tab("articles", "Help articles", ARTICLES, 0),
-        if admin { tab("settings", "Settings", "/ghost/support/settings/", 0) } else { String::new() },
+        if admin { tab("settings", "Settings", "/vuuut/support/settings/", 0) } else { String::new() },
     )
 }
 
@@ -188,7 +188,7 @@ pub(crate) async fn support_page(State(state): State<AppState>, headers: HeaderM
             r#"<div class="card padded dr-live dr-off rise" style="--i:2"><span class="ic tint-amber">{ic}</span><div><b>Live chat is switched off.</b>
 <p class="muted">No widget is shown on the site. The inbox, canned replies and help articles can be set up first.</p></div>{btn}</div>"#,
             ic = svg("hide"),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/ghost/support/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/support/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
         )
     };
 
@@ -231,8 +231,8 @@ pub(crate) async fn support_page(State(state): State<AppState>, headers: HeaderM
 <p class="muted">Switch the widget on and visitors can message you from any page. Add canned replies and help articles first, or load a sample inbox to try it out.</p>
 <div class="lm-empty-actions">{settings}{sample}</div></div>"#,
             ic = svg("support"),
-            settings = if actor.role.is_admin() { format!(r#"<a class="btn" href="/ghost/support/settings/">{} Set up the widget</a>"#, svg("settings")) } else { String::new() },
-            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/ghost/support/sample/"><button class="btn tonal" type="submit">{} Load sample inbox</button></form>"#, svg("box")) } else { String::new() },
+            settings = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/support/settings/">{} Set up the widget</a>"#, svg("settings")) } else { String::new() },
+            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/vuuut/support/sample/"><button class="btn tonal" type="submit">{} Load sample inbox</button></form>"#, svg("box")) } else { String::new() },
         )
     } else {
         format!(r#"<div class="card rows sp-recent">{}</div>"#, recent.iter().map(|c| inbox::list_row(c, None, "")).collect::<String>())

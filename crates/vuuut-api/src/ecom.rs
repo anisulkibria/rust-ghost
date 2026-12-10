@@ -255,6 +255,8 @@ pub async fn on_paid(state: &AppState, order: &repo::Order) -> bool {
     }
     // Courses sold through the store (Tools → LMS & Online Courses).
     crate::lms::on_order_paid(state, &order).await;
+    // School fees paid in the store (Apps → Institute Management System).
+    crate::ims::on_order_paid(state, &order).await;
     let granted = repo::grant_downloads(&state.db, &order, None).await.unwrap_or(0);
     if granted == 0 {
         return false;

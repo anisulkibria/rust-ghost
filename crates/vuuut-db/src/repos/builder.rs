@@ -186,10 +186,10 @@ pub async fn all_data(pool: &Db) -> Result<Vec<(String, String)>> {
         .collect())
 }
 
-/// Existing imports whose cached HTML predates the current Elementor styling.
-pub async fn stale_elementor_layouts(pool: &Db, marker: &str) -> Result<Vec<(String, String)>> {
+/// Existing imports whose cached HTML predates the current VBuilder styling.
+pub async fn stale_vbuilder_layouts(pool: &Db, marker: &str) -> Result<Vec<(String, String)>> {
     let rows = sqlx::query("SELECT post_id, data FROM builder_layouts WHERE data LIKE ? AND html NOT LIKE ?")
-        .bind(r#"%"elementor":%"#).bind(format!("%{marker}%"))
+        .bind(r#"%"vbuilder":%"#).bind(format!("%{marker}%"))
         .fetch_all(pool).await.map_err(dberr)?;
     Ok(rows.iter().filter_map(|r| {
         Some((r.try_get("post_id").ok()?, r.try_get::<Text, _>("data").ok()?.0))

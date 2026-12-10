@@ -253,10 +253,10 @@ pub async fn entrypoint(State(state): State<AppState>, uri: Uri, headers: Header
         }
     }
 
-    // 2. /ghost → admin (mounted separately in the main app). Only paths the
+    // 2. /vuuut → admin (mounted separately in the main app). Only paths the
     // admin router did not claim reach this, so it is a 404 rather than a
-    // redirect: bouncing to `/ghost/` from here would loop on itself.
-    if path == "/ghost" || path == "/ghost/" || path.starts_with("/ghost/") {
+    // redirect: bouncing to `/vuuut/` from here would loop on itself.
+    if path == "/vuuut" || path == "/vuuut/" || path.starts_with("/vuuut/") {
         return crate::render::error_page(&state, StatusCode::NOT_FOUND, &path, headers).await;
     }
 

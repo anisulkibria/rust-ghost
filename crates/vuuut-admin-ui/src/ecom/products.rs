@@ -15,7 +15,7 @@
 use super::*;
 use vuuut_core::ecom::ProductStatus;
 
-const PRODUCTS: &str = "/ghost/ecom/products/";
+const PRODUCTS: &str = "/vuuut/ecom/products/";
 
 pub(crate) async fn products_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
@@ -404,7 +404,7 @@ async fn product_editor(state: &AppState, actor: &Actor, p: Option<repo::Product
         None => Vec::new(),
     };
     let coll_html = if collections.is_empty() {
-        r#"<p class="muted ec-hint">No collections yet. <a href="/ghost/ecom/collections/new/">Create one</a>.</p>"#.to_string()
+        r#"<p class="muted ec-hint">No collections yet. <a href="/vuuut/ecom/collections/new/">Create one</a>.</p>"#.to_string()
     } else {
         format!(
             "{}{}",

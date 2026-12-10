@@ -344,6 +344,9 @@ impl Grants {
             map.get(key).and_then(Value::as_str).map(Content::from_name).unwrap_or(fallback)
         };
         let mut tools = Rules::from_json(map.get("tools"), defaults.tools.default);
+        carry_merged(&mut tools.by_key);
+        let tools_default = tools.default;
+        tools.by_key.retain(|_, a| *a != tools_default);
         // A grant saved before the merge. Each former module keeps exactly
         // the access it had — its own exception, or the old modules default —
         // unless the tools rules already name it. Written as an exception
@@ -377,6 +380,26 @@ pub const FORMER_MODULES: &[&str] = &[
     "analytics", "cookies", "forms", "languages", "media", "memberships", "newsletters", "popups",
     "security", "seo",
 ];
+
+/// Tools folded into another in 2026-12: the old key and the tool that now
+/// holds it. A grant saved under the old key is read as a grant of the new
+/// one — unless the new key has its own — so merging two cards never
+/// silently takes away access somebody was given.
+pub const MERGED_TOOLS: &[(&str, &str)] = &[
+    ("redirects", "routes"),
+    ("automations", "crm"),
+    ("growth", "social"),
+    ("migrations", "backups"),
+];
+
+/// Move grants saved under a merged tool's old key onto the tool it joined.
+pub fn carry_merged(map: &mut BTreeMap<String, Access>) {
+    for (old, new) in MERGED_TOOLS {
+        if let Some(access) = map.remove(*old) {
+            map.entry((*new).to_string()).or_insert(access);
+        }
+    }
+}
 
 /// The roles this module can grant to. The Owner is deliberately absent —
 /// see the module docs.
@@ -639,8 +662,10 @@ impl Overrides {
                 .unwrap_or_default()
         };
         let content = |k: &str| map.get(k).and_then(Value::as_str).filter(|n| Content::LADDER.iter().any(|c| c.name() == *n)).map(Content::from_name);
+        let mut tools = rules("tools");
+        carry_merged(&mut tools);
         Overrides {
-            tools: rules("tools"),
+            tools,
             settings: rules("settings"),
             posts: content("posts"),
             pages: content("pages"),
@@ -672,6 +697,22 @@ impl Overrides {
 /// A grantable key: what a tool key, settings slug or module slug looks like.
 pub fn valid_key(k: &str) -> bool {
     !k.is_empty() && k.len() <= 60 && k != DEFAULT_KEY && k.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
+}
+
+#[cfg(test)]
+mod merged_tests {
+    use super::*;
+
+    #[test]
+    fn a_grant_on_a_merged_tool_carries_to_the_tool_it_joined() {
+        let stored = serde_json::json!({"editor": {"tools": {"*": "view", "redirects": "edit", "growth": "edit", "social": "none"}}});
+        let g = for_role(Some(&stored), "Editor");
+        assert_eq!(g.tools.access("routes"), Access::Edit, "redirects → routes");
+        assert_eq!(g.tools.access("social"), Access::None, "the new key's own setting wins");
+        assert!(!g.tools.by_key.contains_key("redirects"));
+        let o = Overrides::from_value(Some(&serde_json::json!({"tools": {"automations": "view"}})));
+        assert_eq!(o.tools.get("crm"), Some(&Access::View));
+    }
 }
 
 /// Which role a person's access comes from.
@@ -824,7 +865,7 @@ mod custom_tests {
         let v = serde_json::json!({ "tools": { "seo": "superuser", "BAD KEY": "edit", "*": "edit", "redirects": "view" }, "posts": "god", "tags": "manage" });
         let o = Overrides::from_value(Some(&v));
         assert_eq!(o.tools.len(), 1);
-        assert_eq!(o.tools.get("redirects"), Some(&Access::View));
+        assert_eq!(o.tools.get("routes"), Some(&Access::View), "redirects joined routes");
         assert_eq!((o.posts, o.tags), (None, Some(Tags::Manage)));
         assert_eq!(Overrides::from_value(Some(&Value::String(o.to_value().to_string()))), o, "round-trips through its stored form");
     }
@@ -1013,7 +1054,7 @@ mod tests {
         assert_eq!(editor.tools.access("seo"), Access::Edit);
         assert_eq!(editor.tools.access("analytics"), Access::View, "the old modules default");
         assert_eq!(editor.tools.access("security"), Access::None);
-        assert_eq!(editor.tools.access("redirects"), Access::Edit);
+        assert_eq!(editor.tools.access("routes"), Access::Edit, "redirects joined routes");
         assert_eq!(editor.tools.access("staff"), Access::None, "tools that were never modules are untouched");
         // Saved again, `modules` is gone and nothing changed.
         let mut all = read(Some(&stored));

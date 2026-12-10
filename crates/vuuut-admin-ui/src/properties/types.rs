@@ -3,7 +3,7 @@
 
 use super::*;
 
-const TYPES: &str = "/ghost/properties/types/";
+const TYPES: &str = "/vuuut/properties/types/";
 const TINTS: [&str; 8] = ["blue", "teal", "green", "amber", "purple", "pink", "red", "slate"];
 
 pub(crate) async fn types_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {

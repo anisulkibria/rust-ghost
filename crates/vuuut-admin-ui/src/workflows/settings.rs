@@ -7,7 +7,7 @@
 
 use super::*;
 
-const SETTINGS: &str = "/ghost/workflows/settings/";
+const SETTINGS: &str = "/vuuut/workflows/settings/";
 
 async fn admin(state: &AppState, headers: &HeaderMap, writes: bool) -> Result<Actor, Response> {
     let actor = guard(state, headers, writes).await?;

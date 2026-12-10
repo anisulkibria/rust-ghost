@@ -5,12 +5,12 @@
 //! swap of placeholders for sliders on every page — is
 //! `vuuut_front::sliders`. Here:
 //!
-//! * **Sliders** (`/ghost/sliders/`) — every slider as a card with its first
+//! * **Sliders** (`/vuuut/sliders/`) — every slider as a card with its first
 //!   slide, its kind, whether it is live, and the line a theme uses to show it.
-//! * **New** (`/ghost/sliders/new/`) — a name and a starting point: ten
+//! * **New** (`/vuuut/sliders/new/`) — a name and a starting point: ten
 //!   templates, from a hero slider to a logo ticker, each a normal slider
 //!   that can be changed in every respect.
-//! * **The editor** (`/ghost/sliders/{id}/`) — settings down the left
+//! * **The editor** (`/vuuut/sliders/{id}/`) — settings down the left
 //!   (`assets/sliders-editor.js`), a live preview on the right that the
 //!   server renders with the same function the site uses, at desktop, tablet
 //!   and phone widths.
@@ -34,7 +34,7 @@ use super::*;
 use vuuut_core::sliders::{self as rules, Slider};
 use vuuut_db::repos::sliders as repo;
 
-const BASE: &str = "/ghost/sliders/";
+const BASE: &str = "/vuuut/sliders/";
 
 async fn guard(state: &AppState, headers: &HeaderMap, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, Role::Administrator).await?;
@@ -250,8 +250,8 @@ fn editor_meta() -> serde_json::Value {
         "cards": pairs(rules::CARDS),
         "anims": pairs(rules::ANIMS),
         "maxSlides": rules::MAX_SLIDES,
-        "previewUrl": vuuut_core::url::base("/ghost/sliders/{id}/preview/"),
-        "uploadUrl": vuuut_core::url::base("/ghost/api/admin/images/upload/"),
+        "previewUrl": vuuut_core::url::base("/vuuut/sliders/{id}/preview/"),
+        "uploadUrl": vuuut_core::url::base("/vuuut/api/admin/images/upload/"),
     })
 }
 
@@ -286,7 +286,7 @@ pub(crate) async fn slider_edit_page(State(state): State<AppState>, headers: Hea
     };
     let json = serde_json::to_string(&row.data).unwrap_or_else(|_| "{}".into());
     let mut meta = editor_meta();
-    meta["previewUrl"] = serde_json::Value::String(vuuut_core::url::base(&format!("/ghost/sliders/{}/preview/", row.id)));
+    meta["previewUrl"] = serde_json::Value::String(vuuut_core::url::base(&format!("/vuuut/sliders/{}/preview/", row.id)));
     // Unsplash, when the site has it switched on, beside Upload and the
     // media library in every photo field.
     meta["unsplash"] = crate::editor::unsplash_headers(&state);

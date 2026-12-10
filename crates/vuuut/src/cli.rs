@@ -25,6 +25,8 @@ pub enum Command {
     SeedCommunity,
     SeedForums,
     SeedJobs,
+    /// `seed-ims [--kind school|college|university]`: a sample institute.
+    SeedIms(String),
     SeedAffiliates,
     SeedSupport,
     SeedProperties,
@@ -98,6 +100,7 @@ pub fn parse() -> Command {
         "seed-community" => Command::SeedCommunity,
         "seed-forums" => Command::SeedForums,
         "seed-jobs" => Command::SeedJobs,
+        "seed-ims" => Command::SeedIms(args.get("kind").map(|k| k.to_string()).unwrap_or_default()),
         "seed-affiliates" => Command::SeedAffiliates,
         "seed-support" => Command::SeedSupport,
         "seed-properties" => Command::SeedProperties,
@@ -140,6 +143,7 @@ COMMANDS
     seed-affiliates  Add the sample affiliate programme (affiliates, referrals, payouts, links), then exit
     seed-support     Add a sample live-chat inbox (conversations, canned replies, help articles), then exit
     seed-jobs        Add the sample job board (categories, companies, jobs, applications), then exit
+    seed-ims         Add a sample institute (--kind school|college|university), then exit
     seed-properties  Add the sample real-estate agency (types, agents, listings, enquiries), then exit
     seed-podcast     Add the sample show (hosts, guests, episodes, downloads), then exit
     seed-portfolio   Add a sample portfolio (--studio for a design studio), then exit

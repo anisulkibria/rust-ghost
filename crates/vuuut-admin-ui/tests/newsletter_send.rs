@@ -144,6 +144,7 @@ async fn fixture(port: u16) -> (vuuut_db::TestDb, vuuut_api::AppState, String) {
     let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
     let settings = Arc::new(vuuut_db::SettingsCache::from_values([
         ("site_url".into(), serde_json::json!("https://example.test")),
+        ("active_theme".into(), serde_json::json!("margin")),
         ("title".into(), serde_json::json!("Sink test")),
         ("mail_transport".into(), serde_json::json!("smtp")),
         ("mail_smtp_host".into(), serde_json::json!("127.0.0.1")),
@@ -158,8 +159,8 @@ async fn fixture(port: u16) -> (vuuut_db::TestDb, vuuut_api::AppState, String) {
     // theme listing and the backup below act on this test's own files rather
     // than on the repository's.
     let content = std::env::temp_dir().join(format!("ghost-rust-test-{}", vuuut_core::ids::new_id()));
-    let theme_source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/source");
-    copy_tree(&theme_source, &content.join("themes").join("source"));
+    let theme_source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/margin");
+    copy_tree(&theme_source, &content.join("themes").join("margin"));
     let config = serde_json::from_value(serde_json::json!({
         "url": "https://example.test", "server": {},
         "database": {"connection": {"filename": ":memory:"}},
@@ -168,7 +169,7 @@ async fn fixture(port: u16) -> (vuuut_db::TestDb, vuuut_api::AppState, String) {
     .unwrap();
     let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/source");
+    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/margin");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -597,7 +598,7 @@ async fn managed_mail_forms_are_locked_and_keep_platform_secrets_hidden() {
     state.settings = Arc::new(state.settings.with_overrides(Vec::new()).with_managed_mail(&policy));
     let session = vuuut_db::repos::sessions::create(&state.db, &owner).await.unwrap();
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
-    for uri in ["/settings/emails/", "/newsletters/settings/"] {
+    for uri in ["/emails/", "/newsletters/settings/"] {
         let response = app.clone().oneshot(Request::builder().uri(uri).header("cookie", format!("vuuut-admin-session={session}")).body(Body::empty()).unwrap()).await.unwrap();
         assert_eq!(response.status(), 200);
         let html = String::from_utf8(to_bytes(response.into_body(), 2_000_000).await.unwrap().to_vec()).unwrap();

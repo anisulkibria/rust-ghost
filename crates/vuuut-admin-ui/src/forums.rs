@@ -5,7 +5,7 @@
 //! notifying) [`vuuut_api::forums`], and the board itself is
 //! `vuuut_front::forums` at `/forums/`. Here, for staff:
 //!
-//! * **Overview** (`/ghost/forums/`) — how big and how lively the board is,
+//! * **Overview** (`/vuuut/forums/`) — how big and how lively the board is,
 //!   what needs attention (held posts, open reports, unanswered topics),
 //!   the latest topics and the busiest forums.
 //! * **Structure** (`forums/boards.rs`) — categories, forums and subforums:
@@ -40,10 +40,10 @@ pub(crate) use sample::forums_sample_load;
 pub use sample::{load_sample, seed_sample_forums};
 pub(crate) use settings::*;
 
-const BASE: &str = "/ghost/forums/";
-const TOPICS: &str = "/ghost/forums/topics/";
-const QUEUE: &str = "/ghost/forums/queue/";
-const MEMBERS: &str = "/ghost/forums/members/";
+const BASE: &str = "/vuuut/forums/";
+const TOPICS: &str = "/vuuut/forums/topics/";
+const QUEUE: &str = "/vuuut/forums/queue/";
+const MEMBERS: &str = "/vuuut/forums/members/";
 
 async fn guard(state: &AppState, headers: &HeaderMap, role: Role, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, role).await?;
@@ -80,13 +80,13 @@ async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
     };
     let mut out = String::from(r#"<div class="seg-bar rise" style="--i:1">"#);
     out.push_str(&tab("overview", "Overview", BASE, 0));
-    out.push_str(&tab("boards", "Structure", "/ghost/forums/boards/", 0));
+    out.push_str(&tab("boards", "Structure", "/vuuut/forums/boards/", 0));
     out.push_str(&tab("topics", "Topics", TOPICS, 0));
     out.push_str(&tab("queue", "Queue", QUEUE, pending));
-    out.push_str(&tab("reports", "Reports", "/ghost/forums/reports/", reports));
+    out.push_str(&tab("reports", "Reports", "/vuuut/forums/reports/", reports));
     out.push_str(&tab("members", "Members", MEMBERS, 0));
     if actor.role.is_admin() {
-        out.push_str(&tab("settings", "Settings", "/ghost/forums/settings/", 0));
+        out.push_str(&tab("settings", "Settings", "/vuuut/forums/settings/", 0));
     }
     out.push_str("</div>");
     out
@@ -125,12 +125,12 @@ fn small_form(action: &str, fields: &[(&str, &str)], label: &str, style: &str, c
 
 /// Where an action returns: one of this tool's pages, else `fallback`.
 pub(crate) fn safe_back(back: &str, fallback: &str) -> String {
-    if back.starts_with("/ghost/forums/") && !back.contains("//") && !back.contains('\\') && !back.contains('"') && !back.contains('<') { back.to_string() } else { fallback.to_string() }
+    if back.starts_with("/vuuut/forums/") && !back.contains("//") && !back.contains('\\') && !back.contains('"') && !back.contains('<') { back.to_string() } else { fallback.to_string() }
 }
 
 /// One post in a staff list, with its actions.
 pub(crate) fn post_row(s: &Settings, p: &repo::Post, author: Option<&repo::Profile>, topic: Option<&repo::Topic>, back: &str) -> String {
-    let act = |action: &str, label: &str, style: &str, confirm: &str| small_form(&format!("/ghost/forums/posts/{}/", esc(&p.id)), &[("action", action), ("back", back)], label, style, confirm);
+    let act = |action: &str, label: &str, style: &str, confirm: &str| small_form(&format!("/vuuut/forums/posts/{}/", esc(&p.id)), &[("action", action), ("back", back)], label, style, confirm);
     let mut actions = Vec::new();
     match p.status.as_str() {
         "pending" => {
@@ -206,17 +206,17 @@ pub(crate) async fn forums_page(State(state): State<AppState>, headers: HeaderMa
             r#"<div class="card padded dr-live dr-off rise" style="--i:2"><span class="ic tint-amber">{ic}</span><div><b>Your forums are not open yet.</b>
 <p class="muted">Set up categories and forums under Structure, then switch the board on in Settings. Members sign in with their site account.</p></div>{btn}</div>"#,
             ic = svg("hide"),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/ghost/forums/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/forums/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
         )
     };
     let empty = if st.forums == 0 {
         format!(
             r#"<div class="card padded lm-empty rise" style="--i:3"><span class="ic tint-blue">{ic}</span><h3>Start your discussion board</h3>
 <p class="muted">Categories and forums, topics and threaded replies in Markdown, Q&amp;A with accepted answers, likes, mentions, watching, unread tracking, ranks and moderation — on your own site, for your members. Load a sample board to see it working, then keep or remove it.</p>
-<div class="lm-empty-actions">{sample}<a class="btn tonal" href="/ghost/forums/boards/new/?kind=category">{add} New category</a><a class="btn tonal" href="/ghost/forums/boards/new/">{add} New forum</a></div></div>"#,
+<div class="lm-empty-actions">{sample}<a class="btn tonal" href="/vuuut/forums/boards/new/?kind=category">{add} New category</a><a class="btn tonal" href="/vuuut/forums/boards/new/">{add} New forum</a></div></div>"#,
             ic = svg("forum"),
             add = svg("add"),
-            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/ghost/forums/sample/"><button class="btn" type="submit">{} Load a sample board</button></form>"#, svg("box")) } else { String::new() },
+            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/vuuut/forums/sample/"><button class="btn" type="submit">{} Load a sample board</button></form>"#, svg("box")) } else { String::new() },
         )
     } else {
         String::new()
@@ -227,7 +227,7 @@ pub(crate) async fn forums_page(State(state): State<AppState>, headers: HeaderMa
             v.push(format!(r#"<a class="row dr-listing" href="{QUEUE}"><span class="ic tint-amber">{}</span><div class="body"><span class="title">{} awaiting approval</span><span class="detail">Held by your moderation settings</span></div></a>"#, svg("check"), countable(st.pending, "post")));
         }
         if st.open_reports > 0 {
-            v.push(format!(r#"<a class="row dr-listing" href="/ghost/forums/reports/"><span class="ic tint-red">{}</span><div class="body"><span class="title">{} to review</span><span class="detail">Flagged by members</span></div></a>"#, svg("flag"), countable(st.open_reports, "report")));
+            v.push(format!(r#"<a class="row dr-listing" href="/vuuut/forums/reports/"><span class="ic tint-red">{}</span><div class="body"><span class="title">{} to review</span><span class="detail">Flagged by members</span></div></a>"#, svg("flag"), countable(st.open_reports, "report")));
         }
         if st.unanswered > 0 {
             v.push(format!(r#"<a class="row dr-listing" href="{}" target="_blank" rel="noopener"><span class="ic tint-blue">{}</span><div class="body"><span class="title">{} without a reply</span><span class="detail">A friendly first answer keeps people coming back</span></div></a>"#, public_href(&s, "/forums/latest/?view=unanswered"), svg("comment"), countable(st.unanswered, "topic")));
@@ -262,7 +262,7 @@ pub(crate) async fn forums_page(State(state): State<AppState>, headers: HeaderMa
         r#"<div class="card padded"><p class="muted" style="margin:0">No forums yet.</p></div>"#.to_string()
     } else {
         format!(r#"<div class="card rows">{}</div>"#, busiest.iter().take(5).map(|f| format!(
-            r#"<a class="row dr-listing" href="/ghost/forums/boards/{id}/"><span class="ic tint-{t}">{ic}</span><div class="body"><span class="title">{n}</span><span class="detail">{tc} · {pc}</span></div></a>"#,
+            r#"<a class="row dr-listing" href="/vuuut/forums/boards/{id}/"><span class="ic tint-{t}">{ic}</span><div class="body"><span class="title">{n}</span><span class="detail">{tc} · {pc}</span></div></a>"#,
             id = esc(&f.id), t = esc(&f.tint), ic = if f.icon.is_empty() { svg("forum").to_string() } else { esc(&f.icon) }, n = esc(&f.name), tc = countable(f.topic_count, "topic"), pc = countable(f.post_count, "post"),
         )).collect::<String>())
     };
@@ -287,7 +287,7 @@ pub(crate) async fn forums_page(State(state): State<AppState>, headers: HeaderMa
 <div class="lm-overview rise" style="--i:4"><div><div class="section">Latest topics</div>{recent_html}</div>
 <div><div class="section">Needs attention</div>{attention}<div class="section">Activity</div>{chart}<div class="section">Busiest forums</div>{top_html}</div></div>"#,
             head = crate::tools::tool_head("forums", None, &format!(
-                r#"{view}<a class="btn" href="/ghost/forums/boards/new/">{add} New forum</a>"#,
+                r#"{view}<a class="btn" href="/vuuut/forums/boards/new/">{add} New forum</a>"#,
                 view = if s.enabled { format!(r#"<a class="btn text" href="{}" target="_blank" rel="noopener">{} Open the board</a>"#, public_href(&s, "/forums/"), svg("open")) } else { String::new() },
                 add = svg("add"),
             )),
@@ -296,7 +296,7 @@ pub(crate) async fn forums_page(State(state): State<AppState>, headers: HeaderMa
             a = tile("Topics", &st.topics.to_string(), &format!("{} new in 30 days", st.topics_30d), Some(TOPICS), "forum", "blue"),
             b = tile("Posts", &st.posts.to_string(), &format!("{} in 30 days", st.posts_30d), Some(QUEUE), "comment", "purple"),
             c = tile("Members", &st.members.to_string(), &format!("{} active this week", st.active_7d), Some(MEMBERS), "group", "green"),
-            d = tile("Forums", &st.forums.to_string(), "Across your categories", Some("/ghost/forums/boards/"), "folder", "teal"),
+            d = tile("Forums", &st.forums.to_string(), "Across your categories", Some("/vuuut/forums/boards/"), "folder", "teal"),
             e = tile("Unanswered", &st.unanswered.to_string(), "Topics waiting for a reply", None, "trending", "amber"),
         ),
         true,
@@ -526,7 +526,7 @@ pub(crate) async fn members_page(State(state): State<AppState>, headers: HeaderM
         format!(
             r#"<div class="row dr-listing">{av}<div class="body"><span class="title">{n} <span class="muted">@{h}</span>{m}{susp}</span>
 <span class="detail">{rank} · joined {joined} · seen {seen} · {tc} · {pc} · {lc} · {sc}</span>{title_form}</div>
-<div class="trailing dr-actions"><a class="btn text small" href="{view}" target="_blank" rel="noopener">{open}</a><a class="btn text small" href="/ghost/members/{id}/">Member</a>{modr}{toggle}</div></div>"#,
+<div class="trailing dr-actions"><a class="btn text small" href="{view}" target="_blank" rel="noopener">{open}</a><a class="btn text small" href="/vuuut/members/{id}/">Member</a>{modr}{toggle}</div></div>"#,
             av = avatar(Some(p)),
             n = esc(&p.display_name),
             h = esc(&p.username),
@@ -599,8 +599,8 @@ mod tests {
 
     #[test]
     fn actions_only_return_to_this_tools_pages_and_rows_escape() {
-        assert_eq!(safe_back("/ghost/forums/queue/?status=pending", QUEUE), "/ghost/forums/queue/?status=pending");
-        for bad in ["https://evil.example/", "//evil", "/ghost/members/", "/ghost/forums//x", "/ghost/forums/\"><b>"] {
+        assert_eq!(safe_back("/vuuut/forums/queue/?status=pending", QUEUE), "/vuuut/forums/queue/?status=pending");
+        for bad in ["https://evil.example/", "//evil", "/vuuut/members/", "/vuuut/forums//x", "/vuuut/forums/\"><b>"] {
             assert_eq!(safe_back(bad, QUEUE), QUEUE, "{bad}");
         }
         let p = repo::Post { id: "a".repeat(24), number: 2, body: "<script>alert(1)</script>".into(), status: "published".into(), created_at: "2026-01-01 00:00:00".into(), ..Default::default() };

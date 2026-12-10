@@ -4,7 +4,7 @@
 //! [`vuuut_db::repos::directory`], and the public directory at
 //! `/directory/` is `vuuut_front::directory`. What is here:
 //!
-//! * **Overview** (`/ghost/directories/`) — what is live, what is waiting
+//! * **Overview** (`/vuuut/directories/`) — what is live, what is waiting
 //!   for review (with Approve and Reject on each), what expires soon.
 //! * **Listings** — every listing, filterable, and the editor.
 //! * **Categories** — `directories/categories.rs`.
@@ -29,8 +29,8 @@ mod settings;
 pub(crate) use categories::*;
 pub(crate) use settings::*;
 
-const BASE: &str = "/ghost/directories/";
-const LISTINGS: &str = "/ghost/directories/listings/";
+const BASE: &str = "/vuuut/directories/";
+const LISTINGS: &str = "/vuuut/directories/listings/";
 
 async fn guard(state: &AppState, headers: &HeaderMap, role: Role, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, role).await?;
@@ -58,8 +58,8 @@ fn tabs(active: &str, admin: bool) -> String {
         r#"<div class="seg-bar rise" style="--i:1">{a}{b}{c}{d}</div>"#,
         a = tab("overview", "Overview", BASE),
         b = tab("listings", "Listings", LISTINGS),
-        c = if admin { tab("categories", "Categories", "/ghost/directories/categories/") } else { String::new() },
-        d = if admin { tab("settings", "Settings", "/ghost/directories/settings/") } else { String::new() },
+        c = if admin { tab("categories", "Categories", "/vuuut/directories/categories/") } else { String::new() },
+        d = if admin { tab("settings", "Settings", "/vuuut/directories/settings/") } else { String::new() },
     )
 }
 
@@ -170,7 +170,7 @@ pub(crate) async fn directories_page(
             r#"<div class="card padded dr-live dr-off rise" style="--i:2"><span class="ic tint-amber">{ic}</span><div><b>The directory is not public yet.</b>
 <p class="muted">Switch on the directory to publish it at {home}.</p></div>{btn}</div>"#,
             ic = svg("hide"),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/ghost/directories/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/directories/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
         )
     };
     let queue = if pending.is_empty() {
@@ -204,7 +204,7 @@ pub(crate) async fn directories_page(
             a = tile("Live", &n("published").to_string(), "Published listings", Some(&format!("{LISTINGS}?status=published")), "eye", "green"),
             b = tile("To review", &n("pending").to_string(), if s.moderate { "Sent from the public form" } else { "Moderation is off" }, Some(&format!("{LISTINGS}?status=pending")), "check", if n("pending") > 0 { "amber" } else { "slate" }),
             c = tile("Expiring", &soon.to_string(), &format!("Classifieds ending this week · {expired} expired"), None, "history", "purple"),
-            d = tile("Categories", &cats.len().to_string(), "Ways to browse", if actor.role.is_admin() { Some("/ghost/directories/categories/") } else { None }, "folder", "blue"),
+            d = tile("Categories", &cats.len().to_string(), "Ways to browse", if actor.role.is_admin() { Some("/vuuut/directories/categories/") } else { None }, "folder", "blue"),
         ),
         true,
     )
@@ -736,7 +736,7 @@ pub(crate) async fn listing_status(State(state): State<AppState>, headers: Heade
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let back = headers.get(header::REFERER).and_then(|v| v.to_str().ok()).and_then(|r| r.find("/ghost/").map(|i| r[i..].to_string())).filter(|p| !p.contains("//")).unwrap_or_else(|| LISTINGS.to_string());
+    let back = headers.get(header::REFERER).and_then(|v| v.to_str().ok()).and_then(|r| r.find("/vuuut/").map(|i| r[i..].to_string())).filter(|p| !p.contains("//")).unwrap_or_else(|| LISTINGS.to_string());
     let back = back.split('?').next().unwrap_or(LISTINGS).to_string();
     if !vuuut_core::ids::is_objectid(&id) {
         return flash_to(&back, "error", "That listing could not be found.");

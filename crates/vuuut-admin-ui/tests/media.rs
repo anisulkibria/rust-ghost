@@ -90,7 +90,7 @@ async fn fixture() -> Fixture {
     .unwrap();
     let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/source");
+    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/atrium");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -390,7 +390,7 @@ async fn a_path_that_names_anything_outside_the_library_is_refused() {
 /// would refuse was never routed there in the first place, it went to the open
 /// `files` family. So the allowlist does its work in the two places where the
 /// family is fixed by something other than the type —
-/// `/ghost/api/admin/images/upload/`, where the editor's card names the family
+/// `/vuuut/api/admin/images/upload/`, where the editor's card names the family
 /// in the URL, and Replace, where the file already on disk fixes it. Those are
 /// covered by `a_replacement_has_to_be_the_same_kind_of_file` and by the unit
 /// tests in `vuuut_core::media`.
@@ -421,7 +421,7 @@ async fn the_librarys_upload_files_an_unrecognised_type_away_rather_than_refusin
 /// The `files` family takes anything, and this pins that down rather than
 /// leaving it implicit.
 ///
-/// It is the behaviour `/ghost/api/admin/files/upload/` has always had and the
+/// It is the behaviour `/vuuut/api/admin/files/upload/` has always had and the
 /// behaviour Ghost's own file card has: a publication attaches spreadsheets,
 /// archives and whatever else to its posts, and an allowlist of document types
 /// would be a list nobody could finish. The protection is that only an
@@ -485,7 +485,7 @@ async fn a_file_is_uploaded_described_renamed_replaced_and_deleted() {
 
     // The module is reachable from the Modules hub.
     let modules = get(&f.state, "/tools/", &cookie).await;
-    assert!(modules.body.contains(r#"href="/ghost/media/""#), "Media is not on the Tools page");
+    assert!(modules.body.contains(r#"href="/vuuut/media/""#), "Media is not on the Tools page");
 
     // --- upload
     let r = upload(&f.state, &cookie, "Autumn Harbour.PNG", "image/png", b"the first version").await;
@@ -766,7 +766,7 @@ async fn a_file_says_which_posts_use_it_before_it_is_deleted() {
 
     let item = get(&f.state, &item_uri(&path), &cookie).await;
     assert!(item.body.contains("The autumn issue"), "the post using the file is not named");
-    assert!(item.body.contains("/ghost/posts/000000000000000000000001/"), "no link to the post");
+    assert!(item.body.contains("/vuuut/posts/000000000000000000000001/"), "no link to the post");
     assert!(item.body.contains("1 post or page still points at this file"), "no warning: {}", item.body.len());
 
     // A file nothing uses says that instead, so the warning means something.
@@ -805,11 +805,11 @@ async fn the_tools_hub_finds_a_tool_by_what_is_inside_it() {
     let cookie = f.session().await;
     let old = get(&f.state, "/modules/", &cookie).await;
     assert!(old.status.is_redirection());
-    assert_eq!(old.location, "/ghost/tools/");
+    assert_eq!(old.location, "/vuuut/tools/");
     let page = get(&f.state, "/tools/", &cookie).await;
     assert!(page.body.contains(r#"id="tool-find""#), "no search box");
     assert!(page.body.contains("tools-finder.js?v="), "the finder script is not linked by hash");
-    assert!(page.body.contains(r#"class="tool-card" href="/ghost/media/" data-tool="media""#), "{}", page.body);
+    assert!(page.body.contains(r#"class="tool-card" href="/vuuut/media/" data-tool="media""#), "{}", page.body);
     // Security's card can be found by "Firewall", which is only on its screens.
     let security = page.body.split(r#"data-tool="security""#).nth(1).unwrap().split("</a>").next().unwrap();
     assert!(security.contains("Firewall"), "{security}");

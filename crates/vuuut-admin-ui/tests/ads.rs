@@ -121,7 +121,7 @@ async fn fixture() -> Fixture {
         vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
             .unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/source");
+    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/atrium");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -340,7 +340,7 @@ async fn advertisers_get_their_own_report_and_survive_as_house_ads() {
     let bad = post(&f.state, "/ads/advertisers/", &cookie, &[("name", "Acme"), ("website", "javascript:x")]).await;
     assert!(bad.location.contains("error="));
     let r = post(&f.state, "/ads/advertisers/", &cookie, &[("name", "Acme <Ltd>"), ("email", "ads@acme.test"), ("website", "https://acme.test")]).await;
-    let adv = r.location.trim_start_matches("/ghost/ads/advertisers/").split('/').next().unwrap().to_string();
+    let adv = r.location.trim_start_matches("/vuuut/ads/advertisers/").split('/').next().unwrap().to_string();
     assert!(vuuut_core::ids::is_objectid(&adv), "{}", r.location);
     let mut with = LIVE_IMAGE.to_vec();
     with.push(("advertiser_id", &adv));

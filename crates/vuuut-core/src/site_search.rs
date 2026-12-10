@@ -5,7 +5,7 @@
 //!
 //! * **Sodo Search** — Ghost's own overlay, loaded from a CDN, which builds a
 //!   FlexSearch index *in the visitor's browser* out of three feeds this
-//!   server publishes (`/ghost/api/content/search-index/*`). It cannot be
+//!   server publishes (`/vuuut/api/content/search-index/*`). It cannot be
 //!   configured, so everything that can be changed about it is *what goes
 //!   into those feeds*: [`Settings::admits`] and [`sodo_excerpt`].
 //! * **Vuuut search** — this port's own engine. Ranking happens on the

@@ -240,11 +240,11 @@ pub fn audit(p: &Programme) -> Vec<Gap> {
         gaps.push(Gap { code, severity, title, detail, fix });
     };
 
-    const SENDING: (&str, &str) = ("Newsletter settings", "/ghost/newsletters/settings/");
-    const EMAIL: (&str, &str) = ("Email settings", "/ghost/settings/emails/");
-    const TRACKING: (&str, &str) = ("Analytics settings", "/ghost/analytics/settings/");
-    const EDITIONS: (&str, &str) = ("Editions", "/ghost/newsletters/editions/");
-    const AUDIENCE: (&str, &str) = ("Membership settings", "/ghost/memberships/settings/#access");
+    const SENDING: (&str, &str) = ("Newsletter settings", "/vuuut/newsletters/settings/");
+    const EMAIL: (&str, &str) = ("Email settings", "/vuuut/emails/");
+    const TRACKING: (&str, &str) = ("Analytics settings", "/vuuut/analytics/settings/");
+    const EDITIONS: (&str, &str) = ("Editions", "/vuuut/newsletters/editions/");
+    const AUDIENCE: (&str, &str) = ("Membership settings", "/vuuut/memberships/settings/#access");
 
     // 1. Is sending even on, and is there anything to send with?
     if !p.sending_on {
@@ -644,7 +644,7 @@ mod tests {
         let g = gaps.iter().find(|g| g.code == "failed-editions").unwrap();
         assert_eq!(g.severity, Severity::Blocking);
         assert!(g.detail.contains("without mailing anybody twice"), "{}", g.detail);
-        assert_eq!(g.fix, Some(("Editions", "/ghost/newsletters/editions/")));
+        assert_eq!(g.fix, Some(("Editions", "/vuuut/newsletters/editions/")));
     }
 
     #[test]
@@ -834,7 +834,7 @@ mod tests {
         };
         for gap in audit(&p) {
             if let Some((_, path)) = gap.fix {
-                assert!(path.starts_with("/ghost/"), "{} links to {path}", gap.code);
+                assert!(path.starts_with("/vuuut/"), "{} links to {path}", gap.code);
                 assert!(!path.starts_with("//"), "{} links to {path}", gap.code);
             }
         }

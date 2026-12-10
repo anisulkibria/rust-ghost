@@ -31,112 +31,113 @@ pub(crate) struct Tool {
 ///
 /// Since 2026-11-21 this is the only hub: the ten cards that were Modules
 /// (Analytics, Cookie Consent, Forms, Languages, Media, Memberships,
-/// Newsletters, Popups, Security, SEO) moved here and `/ghost/modules/`
+/// Newsletters, Popups, Security, SEO) moved here and `/vuuut/modules/`
 /// redirects. Their permission grants were carried across by
 /// `vuuut_core::permissions::FORMER_MODULES`.
 pub(crate) const TOOLS: &[Tool] = &[
-    Tool { key: "ads", title: "Advertisement", href: "/ghost/ads/", icon: "campaign", tint: "amber",
+    Tool { key: "ads", title: "Advertisement", href: "/vuuut/ads/", icon: "campaign", tint: "amber",
         description: "Sell and run ads: banners, sponsors and network code, with reports for each advertiser." },
-    Tool { key: "affiliates", title: "Affiliate Marketing", href: "/ghost/affiliates/", icon: "handshake", tint: "green",
+    Tool { key: "affiliates", title: "Affiliate Marketing", href: "/vuuut/affiliates/", icon: "handshake", tint: "green",
         description: "An affiliate programme with referral links, commissions, payouts and a partner portal — plus cloaked /go/ links with click counts." },
-    Tool { key: "analytics", title: "Analytics", href: "/ghost/analytics/", icon: "chart", tint: "green",
+    Tool { key: "analytics", title: "Analytics", href: "/vuuut/analytics/", icon: "chart", tint: "green",
         description: "Track visitors, content performance, and member growth." },
-    Tool { key: "announcement", title: "Announcement", href: "/ghost/announcement/", icon: "flag", tint: "amber",
-        description: "A bar across the top of the site, for the audiences you pick." },
-    Tool { key: "automations", title: "Automations", href: "/ghost/automations/", icon: "flow", tint: "blue",
-        description: "Manage automated workflows and their activity." },
-    Tool { key: "backups", title: "Backups", href: "/ghost/backups/", icon: "history", tint: "green",
-        description: "Automatic and manual backups of the whole site, ready to restore — plus exports." },
-    Tool { key: "booking", title: "Booking & Appointment", href: "/ghost/booking/", icon: "calendar", tint: "teal",
+    Tool { key: "announcement", title: "Announcement", href: "/vuuut/announcement/", icon: "flag", tint: "amber",
+        description: "Bars across the top of the site — as many as you like, each for chosen audiences, on a timer that shows and expires it." },
+    // Backups and Migrations were two tools until 2026-12.
+    Tool { key: "backups", title: "Backup & Migration", href: "/vuuut/backups/", icon: "history", tint: "green",
+        description: "Back up and restore the whole site, migrate in from Ghost, WordPress, Substack or any feed in one click, and export for Ghost or WordPress." },
+    Tool { key: "booking", title: "Booking & Appointment", href: "/vuuut/booking/", icon: "calendar", tint: "teal",
         description: "Take appointments and class bookings online: services, staff hours, time off, payments, reminders and a calendar." },
-    Tool { key: "caching", title: "Caching & Performance", href: "/ghost/caching/", icon: "trending", tint: "green",
+    Tool { key: "caching", title: "Caching & Performance", href: "/vuuut/caching/", icon: "trending", tint: "green",
         description: "A page cache, browser and CDN headers, compression and faster pages — measured on this server." },
-    Tool { key: "code-injection", title: "Code injection", href: "/ghost/code-injection/", icon: "code", tint: "slate",
+    Tool { key: "code-injection", title: "Code injection", href: "/vuuut/code-injection/", icon: "code", tint: "slate",
         description: "Scripts and styles added to the head and foot of every page." },
-    Tool { key: "comments", title: "Comments", href: "/ghost/comments/", icon: "comment", tint: "purple",
-        description: "Review discussions and manage comments across your posts." },
-    Tool { key: "cookies", title: "Cookie Consent & Privacy", href: "/ghost/cookies/", icon: "cookie", tint: "amber",
+    Tool { key: "comments", title: "Comments", href: "/vuuut/comments/", icon: "comment", tint: "purple",
+        description: "Moderate discussions, switch comments on or off, and choose who can comment and who can read them." },
+    Tool { key: "cookies", title: "Cookie Consent & Privacy", href: "/vuuut/cookies/", icon: "cookie", tint: "amber",
         description: "Ask before tracking, hold back what nobody agreed to, and keep the proof." },
-    Tool { key: "crm", title: "CRM & Marketing Automation", href: "/ghost/crm/", icon: "group", tint: "blue",
-        description: "Every contact from members, forms, orders and bookings in one place: pipeline, tasks, segments, lead scoring and automated journeys." },
-    Tool { key: "fields", title: "Custom fields", href: "/ghost/fields/", icon: "tune", tint: "amber",
+    // CRM and Automations were two tools until 2026-12.
+    Tool { key: "crm", title: "CRM & Automations", href: "/vuuut/crm/", icon: "group", tint: "blue",
+        description: "Every contact from members, forms, orders and bookings in one place: pipeline, tasks, segments and lead scoring — plus automated journeys and member email sequences." },
+    Tool { key: "fields", title: "Custom fields", href: "/vuuut/fields/", icon: "tune", tint: "amber",
         description: "Add your own fields — a cooking time, a rating, a price — to posts and pages, and print them from your theme." },
-    Tool { key: "dummies", title: "Demo content", href: "/ghost/demos/", icon: "box", tint: "purple",
+    Tool { key: "dummies", title: "Demo content", href: "/vuuut/demos/", icon: "box", tint: "purple",
         description: "Sample content for each tool and the demo content themes ship, removable in one click." },
-    Tool { key: "directories", title: "Directory & Classified Listings", href: "/ghost/directories/", icon: "library", tint: "teal",
+    Tool { key: "directories", title: "Directory & Classified Listings", href: "/vuuut/directories/", icon: "library", tint: "teal",
         description: "A public directory and classifieds in your theme: categories, visitor submissions, review and expiry." },
-    Tool { key: "ecom", title: "E-commerce & Online Stores", href: "/ghost/ecom/", icon: "store", tint: "green",
+    Tool { key: "ecom", title: "E-commerce & Online Stores", href: "/vuuut/ecom/", icon: "store", tint: "green",
         description: "Sell from your site: products and variants, collections, orders, customers, discounts, shipping and taxes." },
-    Tool { key: "events", title: "Event Management", href: "/ghost/events/", icon: "event", tint: "red",
+    Tool { key: "events", title: "Event Management", href: "/vuuut/events/", icon: "event", tint: "red",
         description: "Publish one-off and repeating events with RSVPs, tickets, waitlists, check-in and calendar feeds people subscribe to." },
-    Tool { key: "forms", title: "Forms", href: "/ghost/forms/", icon: "form", tint: "amber",
+    Tool { key: "forms", title: "Forms", href: "/vuuut/forms/", icon: "form", tint: "amber",
         description: "Build contact forms and read the responses visitors send." },
-    Tool { key: "forums", title: "Forums & Discussion Boards", href: "/ghost/forums/", icon: "forum", tint: "blue",
+    Tool { key: "forums", title: "Forums & Discussion Boards", href: "/vuuut/forums/", icon: "forum", tint: "blue",
         description: "A discussion board for your members: categories and forums, topics and replies, Q&A, moderation, reports and ranks." },
-    Tool { key: "growth", title: "Growth", href: "/ghost/growth/", icon: "globe", tint: "slate",
-        description: "Recommendations, signup forms, offers, Ghost Explore and the social web." },
-    Tool { key: "history", title: "History", href: "/ghost/history/", icon: "history", tint: "slate",
-        description: "Everything that changed on the site, who changed it and when." },
-    Tool { key: "integrations", title: "Integrations", href: "/ghost/integrations/", icon: "integrations", tint: "pink",
-        description: "Built-in apps, API keys for your own scripts, and webhooks." },
-    Tool { key: "jobs", title: "Job Boards & Recruitment", href: "/ghost/jobs/", icon: "badge", tint: "blue",
-        description: "A job board with companies, categories and salaries; applications with CVs in a hiring pipeline; job alerts and Google for Jobs." },
-    Tool { key: "languages", title: "Languages", href: "/ghost/languages/", icon: "globe", tint: "teal",
-        description: "Publish this site in more than one language, and keep the translations in step." },
-    Tool { key: "support", title: "Live Chat & Customer Support", href: "/ghost/support/", icon: "support", tint: "pink",
-        description: "A chat widget on every page and a live team inbox: canned replies, private notes, help articles, offline messages by email, ratings and opening hours." },
-    Tool { key: "lms", title: "LMS & Online Courses", href: "/ghost/lms/", icon: "school", tint: "purple",
-        description: "Sell and teach courses: lessons, video, quizzes, assignments, drip, progress, reviews and certificates." },
-    Tool { key: "machine-payments", title: "Machine payments", href: "/ghost/machine-payments/", icon: "integrations", tint: "amber",
-        description: "Let readers and AI agents pay per article, by card or stablecoin." },
-    Tool { key: "maintenance", title: "Maintenance & Coming soon", href: "/ghost/maintenance/", icon: "lock", tint: "amber",
-        description: "Close the site behind a beautiful coming-soon or maintenance page, designed in the page builder, with a countdown and a preview link." },
-    Tool { key: "media", title: "Media", href: "/ghost/media/", icon: "library", tint: "pink",
-        description: "Upload and manage every image, video and file on your site." },
-    Tool { key: "memberships", title: "Memberships", href: "/ghost/memberships/", icon: "group", tint: "purple",
-        description: "Members, tiers, offers and what is stopping the next person joining or paying." },
-    Tool { key: "migrations", title: "Migrations", href: "/ghost/migrations/", icon: "import", tint: "blue",
-        description: "Bring posts, pages, tags and members in from Ghost, WordPress, Substack and more." },
-    Tool { key: "navigations", title: "Navigations & Menus", href: "/ghost/navigations/", icon: "menu", tint: "red",
-        description: "Menus with dropdowns and per-item classes, plus mega menus — from templates — that take on your theme's look." },
-    Tool { key: "newsletters", title: "Newsletters", href: "/ghost/newsletters/", icon: "send", tint: "amber",
-        description: "What goes out, who gets it, how it was opened, and what stopped it." },
-    Tool { key: "builder", title: "Page Builder & Visual Editor", href: "/ghost/builder/", icon: "layout", tint: "pink",
-        description: "Design any page visually: drag-and-drop sections, columns and widgets, inside your theme." },
-    Tool { key: "podcast", title: "Podcast", href: "/ghost/podcast/", icon: "mic", tint: "purple",
-        description: "Host a podcast: shows, episodes, an Apple- and Spotify-ready feed, player, chapters, transcripts, members-only episodes and download stats." },
-    Tool { key: "popups", title: "Popups & Lead Generation", href: "/ghost/popups/", icon: "panel-show", tint: "pink",
-        description: "Modals, slide-ins and bars that ask readers for an address." },
-    Tool { key: "portfolio", title: "Portfolio", href: "/ghost/portfolio/", icon: "work", tint: "blue",
-        description: "Show your work: case studies, galleries, services, clients, testimonials, a résumé or a team, and a project-brief form." },
-    Tool { key: "properties", title: "Real Estate & Property", href: "/ghost/properties/", icon: "house", tint: "green",
-        description: "Homes for sale and to rent with photos, maps and enquiries — plus IDX: MLS feeds, saved searches and listing alerts." },
-    Tool { key: "redirects", title: "Redirects", href: "/ghost/redirects/", icon: "link", tint: "blue",
-        description: "Send old addresses to new ones, rule by rule, and test any URL." },
-    Tool { key: "routes", title: "Routes", href: "/ghost/routes/", icon: "layout", tint: "green",
-        description: "How post, tag and author URLs are built, and what each address renders." },
-    Tool { key: "search", title: "Search and Filtering", href: "/ghost/search/", icon: "search", tint: "pink",
-        description: "Choose the site's search engine, what it can find, and how results are ranked." },
-    Tool { key: "security", title: "Security", href: "/ghost/security/", icon: "lock", tint: "red",
-        description: "See what is holding this site shut, who is signed in, and what is not protected." },
-    Tool { key: "seo", title: "SEO", href: "/ghost/seo/", icon: "trending", tint: "blue",
-        description: "See what search engines read on this site, and what is stopping them." },
-    Tool { key: "sliders", title: "Slider & Carousel", href: "/ghost/sliders/", icon: "carousel", tint: "purple",
-        description: "Hero sliders, card carousels, testimonials, logo tickers, galleries and 3D coverflows — for posts, pages, themes and the page builder." },
-    Tool { key: "communities", title: "Social Networking", href: "/ghost/networks/", icon: "group", tint: "purple",
-        description: "A social network for your members: profiles, an activity feed, groups, following, private messages and moderation." },
     // Two halves under one card since 2026-11-21: the social web (the site as
     // its own fediverse account) and social media (accounts it posts to).
-    Tool { key: "social", title: "Social Sharing & Fediverse", href: "/ghost/social/", icon: "share", tint: "teal",
-        description: "Share posts to X, Bluesky, LinkedIn, Mastodon and more, add share buttons, and publish to the fediverse." },
-    Tool { key: "staff", title: "Staffs", href: "/ghost/staffs/", icon: "person", tint: "teal",
-        description: "The people who can sign in, their roles and invitations." },
-    Tool { key: "tables", title: "Tables", href: "/ghost/tables/", icon: "table", tint: "green",
+    // Growth and Social were two tools until 2026-12.
+    Tool { key: "social", title: "Growth & Social Sharing", href: "/vuuut/social/", icon: "share", tint: "teal",
+        description: "Publish to the fediverse, share posts to X, Bluesky, LinkedIn and more, recommend publications and embed signup forms anywhere." },
+    Tool { key: "history", title: "History", href: "/vuuut/history/", icon: "history", tint: "slate",
+        description: "Everything that changed on the site, who changed it and when." },
+    Tool { key: "ims", title: "Institute Management System", href: "/vuuut/ims/", icon: "school", tint: "blue",
+        description: "Run a school, college or university: admissions, students and guardians, staff, timetable, attendance, exams and report cards, fees, notices, and the institute's website." },
+    Tool { key: "integrations", title: "Integrations", href: "/vuuut/integrations/", icon: "integrations", tint: "pink",
+        description: "Built-in apps, API keys for your own scripts, and webhooks." },
+    Tool { key: "jobs", title: "Job Boards & Recruitment", href: "/vuuut/jobs/", icon: "badge", tint: "blue",
+        description: "A job board with companies, categories and salaries; applications with CVs in a hiring pipeline; job alerts and Google for Jobs." },
+    Tool { key: "languages", title: "Languages", href: "/vuuut/languages/", icon: "globe", tint: "teal",
+        description: "Publish this site in more than one language, and keep the translations in step." },
+    Tool { key: "support", title: "Live Chat & Customer Support", href: "/vuuut/support/", icon: "support", tint: "pink",
+        description: "A chat widget on every page and a live team inbox: canned replies, private notes, help articles, offline messages by email, ratings and opening hours." },
+    Tool { key: "lms", title: "LMS & Online Courses", href: "/vuuut/lms/", icon: "school", tint: "purple",
+        description: "Sell and teach courses: lessons, video, quizzes, assignments, drip, progress, reviews and certificates." },
+    Tool { key: "machine-payments", title: "Machine payments", href: "/vuuut/machine-payments/", icon: "integrations", tint: "amber",
+        description: "Let readers and AI agents pay per article, by card or stablecoin." },
+    Tool { key: "maintenance", title: "Maintenance & Coming soon", href: "/vuuut/maintenance/", icon: "lock", tint: "amber",
+        description: "Close the site behind a beautiful coming-soon or maintenance page, designed in the page builder, with a countdown and a preview link." },
+    Tool { key: "media", title: "Media", href: "/vuuut/media/", icon: "library", tint: "pink",
+        description: "Upload and manage every image, video and file on your site." },
+    Tool { key: "memberships", title: "Memberships", href: "/vuuut/memberships/", icon: "group", tint: "purple",
+        description: "Members, tiers, offers and what is stopping the next person joining or paying." },
+    Tool { key: "navigations", title: "Navigations & Menus", href: "/vuuut/navigations/", icon: "menu", tint: "red",
+        description: "Menus with dropdowns and per-item classes, plus mega menus — from templates — that take on your theme's look." },
+    Tool { key: "newsletters", title: "Newsletters", href: "/vuuut/newsletters/", icon: "send", tint: "amber",
+        description: "What goes out, who gets it, how it was opened, and what stopped it." },
+    Tool { key: "builder", title: "Page Builder & Visual Editor", href: "/vuuut/builder/", icon: "layout", tint: "pink",
+        description: "Design any page visually: drag-and-drop sections, columns and widgets, inside your theme." },
+    Tool { key: "podcast", title: "Podcast", href: "/vuuut/podcast/", icon: "mic", tint: "purple",
+        description: "Host a podcast: shows, episodes, an Apple- and Spotify-ready feed, player, chapters, transcripts, members-only episodes and download stats." },
+    Tool { key: "popups", title: "Popups & Lead Generation", href: "/vuuut/popups/", icon: "panel-show", tint: "pink",
+        description: "Modals, slide-ins and bars that ask readers for an address." },
+    Tool { key: "portfolio", title: "Portfolio", href: "/vuuut/portfolio/", icon: "work", tint: "blue",
+        description: "Show your work: case studies, galleries, services, clients, testimonials, a résumé or a team, and a project-brief form." },
+    Tool { key: "properties", title: "Real Estate & Property", href: "/vuuut/properties/", icon: "house", tint: "green",
+        description: "Homes for sale and to rent with photos, maps and enquiries — plus IDX: MLS feeds, saved searches and listing alerts." },
+    // Routes and Redirects were two tools until 2026-12; redirects are the
+    // second tab, at /vuuut/routes/redirects/.
+    Tool { key: "routes", title: "Routes & Redirects", href: "/vuuut/routes/", icon: "layout", tint: "green",
+        description: "How every address on the site is answered: the URLs posts, tags and authors live at, and the old addresses sent somewhere new." },
+    Tool { key: "search", title: "Search and Filtering", href: "/vuuut/search/", icon: "search", tint: "pink",
+        description: "Choose the site's search engine, what it can find, and how results are ranked." },
+    Tool { key: "security", title: "Security", href: "/vuuut/security/", icon: "lock", tint: "red",
+        description: "See what is holding this site shut, who is signed in, and what is not protected." },
+    Tool { key: "seo", title: "SEO", href: "/vuuut/seo/", icon: "trending", tint: "blue",
+        description: "See what search engines read on this site, and what is stopping them." },
+    Tool { key: "sliders", title: "Slider & Carousel", href: "/vuuut/sliders/", icon: "carousel", tint: "purple",
+        description: "Hero sliders, card carousels, testimonials, logo tickers, galleries and 3D coverflows — for posts, pages, themes and the page builder." },
+    Tool { key: "communities", title: "Social Networking", href: "/vuuut/networks/", icon: "group", tint: "purple",
+        description: "A social network for your members: profiles, an activity feed, groups, following, private messages and moderation." },
+    // Staffs and User Roles & Permissions were two tools until 2026-12. The
+    // permission screens keep their own /vuuut/permissions/ address: it is
+    // Owner-only and deliberately outside the grant system (see
+    // `permissions::UNGRANTABLE`).
+    Tool { key: "staff", title: "Staffs, Roles & Permissions", href: "/vuuut/staffs/", icon: "person", tint: "teal",
+        description: "Invite your team and set their roles, then decide exactly what each role — or one person — may reach across every tool and setting." },
+    Tool { key: "tables", title: "Tables", href: "/vuuut/tables/", icon: "table", tint: "green",
         description: "Build any table — price lists, comparisons, specs, schedules, rankings — sortable, searchable, responsive, and placed in posts, pages, themes or the page builder." },
     // Owner only, and never grantable — see `crate::permissions::UNGRANTABLE`.
-    Tool { key: "permissions", title: "User Roles & Permissions", href: "/ghost/permissions/", icon: "person", tint: "slate",
-        description: "What each staff member may reach: edit the built-in roles, create custom ones, give one person exceptions, compare and back them up." },
-    Tool { key: "workflows", title: "Workflow Management", href: "/ghost/workflows/", icon: "flow", tint: "teal",
+    Tool { key: "workflows", title: "Workflow Management", href: "/vuuut/workflows/", icon: "flow", tint: "teal",
         description: "An editorial board for drafts: stages, assignments, due dates, notes and approval before publishing." },
 ];
 
@@ -147,7 +148,7 @@ pub(crate) fn tool(key: &str) -> &'static Tool {
 /// A tool page's header: back to Tools, the title with its one-line purpose,
 /// any extra actions, and Save when the page has a form.
 pub(crate) fn tool_head(key: &str, form_id: Option<&str>, extra: &str) -> String {
-    tool_head_back(key, "/ghost/tools/", form_id, extra)
+    tool_head_back(key, if is_app(key) { "/vuuut/apps/" } else { "/vuuut/tools/" }, form_id, extra)
 }
 
 /// `tool_head` for a screen one level inside a tool — a popup's editor, say —
@@ -164,7 +165,11 @@ pub(crate) fn tool_head_back(key: &str, back_href: &str, form_id: Option<&str>, 
 <div><h1>{title}</h1><p class="sub">{sub}</p></div>
 <div class="actions">{extra}{save}</div></header>"#,
         back_href = esc(back_href),
-        back_title = if back_href == "/ghost/tools/" { "Back to tools".to_string() } else { format!("Back to {}", t.title) },
+        back_title = match back_href {
+            "/vuuut/tools/" => "Back to tools".to_string(),
+            "/vuuut/apps/" => "Back to apps".to_string(),
+            _ => format!("Back to {}", t.title),
+        },
         back = svg("chevron"),
         title = esc(t.title),
         sub = esc(t.description),
@@ -173,7 +178,8 @@ pub(crate) fn tool_head_back(key: &str, back_href: &str, form_id: Option<&str>, 
 
 pub(crate) fn tool_flash(path: &str, kind: &str, message: &str) -> Response {
     let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
-    Redirect::to(&format!("{path}?{encoded}")).into_response()
+    let sep = if path.contains('?') { '&' } else { '?' };
+    Redirect::to(&format!("{path}{sep}{encoded}")).into_response()
 }
 
 pub(crate) fn tool_saved(state: &AppState, path: &str, message: &str) -> Response {
@@ -225,26 +231,27 @@ async fn tool_states(state: &AppState) -> HashMap<&'static str, (bool, String)> 
     };
     out.insert("code-injection", (head || foot, ci.to_string()));
 
-    let content = state.settings.get_str("announcement_content").unwrap_or_default();
-    let audiences: Vec<&str> = announcement_visibility_set(state.settings.get("announcement_visibility"))
+    let now = vuuut_core::dates::now_db();
+    let anns = vuuut_db::repos::announcements::list(&state.db).await.unwrap_or_default();
+    let live = anns.iter().filter(|a| a.is_live_at(&now)).count();
+    let scheduled = anns
         .iter()
-        .filter_map(|v| ANNOUNCEMENT_VISIBILITIES.iter().find(|(k, _)| k == v).map(|(_, l)| *l))
-        .collect();
-    let ann = if content.trim().is_empty() {
-        (false, "Off".to_string())
-    } else if audiences.is_empty() {
-        (false, "Written, but shown to nobody".to_string())
-    } else {
-        (true, format!("Showing to {}", audiences.join(", ").to_lowercase()))
+        .filter(|a| a.state_at(&now) == vuuut_db::repos::announcements::State::Scheduled)
+        .count();
+    let ann = match (live, scheduled, anns.len()) {
+        (0, 0, 0) => (false, "No announcements".to_string()),
+        (0, 0, n) => (false, format!("{n} saved, none live")),
+        (0, s, _) => (false, format!("{s} scheduled")),
+        (l, 0, _) => (true, format!("{l} live")),
+        (l, s, _) => (true, format!("{l} live · {s} scheduled")),
     };
     out.insert("announcement", ann);
 
     let rules = state.redirects.read().await.rules().len();
-    out.insert("redirects", (rules > 0, if rules == 0 { "No rules yet".into() } else { format!("{} in force", plural(rules, "rule", "rules")) }));
 
     let routes = load_route_settings(state).await.0;
     out.insert("routes", (true, match &routes {
-        Ok(s) => format!("{} · {}", plural(s.collections.len(), "collection", "collections"), plural(s.routes.len(), "custom route", "custom routes")),
+        Ok(s) => format!("{} · {} · {}", plural(s.collections.len(), "collection", "collections"), plural(s.routes.len(), "custom route", "custom routes"), plural(rules, "redirect", "redirects")),
         Err(_) => "routes.yaml cannot be read".into(),
     }));
 
@@ -259,17 +266,17 @@ async fn tool_states(state: &AppState) -> HashMap<&'static str, (bool, String)> 
     out.insert("integrations", (apps + custom > 0, format!("{} · {}", plural(custom, "custom integration", "custom integrations"), plural(apps, "app on", "apps on"))));
 
     let kept = vuuut_api::backups::list(state).await;
+    let keep = vuuut_api::backups::keep(state);
     let schedule = vuuut_api::backups::Schedule::from_settings(state);
     let latest = kept.first().map(|b| format!(" · last {}", vuuut_api::backups::local_time(state, b.taken_at).to_lowercase())).unwrap_or_default();
     out.insert("backups", (
         schedule != vuuut_api::backups::Schedule::Off,
         match schedule {
             vuuut_api::backups::Schedule::Off if kept.is_empty() => "No backups yet · automatic off".to_string(),
-            vuuut_api::backups::Schedule::Off => format!("{} of {} kept · automatic off{latest}", kept.len(), vuuut_api::backups::MAX_BACKUPS),
-            s => format!("{} · {} of {} kept{latest}", s.as_str()[..1].to_uppercase() + &s.as_str()[1..], kept.len(), vuuut_api::backups::MAX_BACKUPS),
+            vuuut_api::backups::Schedule::Off => format!("{} of {keep} kept · automatic off{latest}", kept.len().min(keep)),
+            s => format!("{} · {} of {keep} kept{latest}", s.as_str()[..1].to_uppercase() + &s.as_str()[1..], kept.len().min(keep)),
         },
     ));
-    out.insert("migrations", (false, "Imports add content; nothing is replaced".into()));
 
     // The tool's own two countable things. Recommendations is the switch the
     // page leads with, so it decides the dot; offers are counted beside it
@@ -278,16 +285,7 @@ async fn tool_states(state: &AppState) -> HashMap<&'static str, (bool, String)> 
         .fetch_one(&state.db)
         .await
         .unwrap_or(0);
-    let offers = repos::offers::list(&state.db).await.unwrap_or_default().len();
     let rec_on = state.settings.get_bool("recommendations_enabled");
-    out.insert("growth", (
-        rec_on,
-        format!(
-            "{} · {}",
-            if rec_on { plural(recommendations as usize, "recommendation", "recommendations") } else { "Recommendations off".into() },
-            plural(offers, "offer", "offers"),
-        ),
-    ));
 
     let staff = repos::staff::list_staff(&state.db).await.unwrap_or_default();
     let active = staff.iter().filter(|s| s.status.as_deref() != Some("inactive")).count();
@@ -299,6 +297,7 @@ async fn tool_states(state: &AppState) -> HashMap<&'static str, (bool, String)> 
     let comments = state.settings.get_str("comments_enabled").unwrap_or_else(|| "off".into());
     out.insert("comments", match comments.as_str() {
         "all" => (true, "Open to everyone".to_string()),
+        "paid" if !vuuut_api::comments::allowed_tiers(state).is_empty() => (true, "Chosen tiers only".to_string()),
         "paid" => (true, "Paid members only".to_string()),
         _ => (false, "Off".to_string()),
     });
@@ -306,8 +305,14 @@ async fn tool_states(state: &AppState) -> HashMap<&'static str, (bool, String)> 
     // The system switch, not a count: an automation that exists while the
     // system is off is not running, and the card should say the thing that
     // decides whether anything happens.
-    let automations_on = state.settings.get_str("automations_enabled").as_deref() != Some("false");
-    out.insert("automations", (automations_on, if automations_on { "Running".into() } else { "Paused".into() }));
+    let journeys_live = vuuut_db::repos::crm::journeys(&state.db).await.iter().filter(|j| j.status == "active").count();
+    let members_live = if crate::automations::system_off(state) { 0 } else { crate::automations::member_totals(state).await.0 };
+    let live = journeys_live + members_live;
+    out.insert("crm", (live > 0, match live {
+        0 => "No automations live".to_string(),
+        1 => "1 automation live".to_string(),
+        n => format!("{n} automations live"),
+    }));
 
     // How many roles the Owner has moved off the defaults. "Default access"
     // is the honest reading of an untouched matrix.
@@ -316,15 +321,27 @@ async fn tool_states(state: &AppState) -> HashMap<&'static str, (bool, String)> 
         .filter(|(role, grants)| **grants != vuuut_core::permissions::defaults(role))
         .count();
     let custom_roles: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM staff_roles").fetch_one(&state.db).await.unwrap_or(0);
-    out.insert("permissions", match (changed, custom_roles) {
-        (0, 0) => (false, "Default access".to_string()),
-        (n, 0) => (true, format!("{} changed", plural(n, "role", "roles"))),
-        (0, c) => (true, format!("{}", plural(c as usize, "custom role", "custom roles"))),
-        (n, c) => (true, format!("{} changed · {}", plural(n, "role", "roles"), plural(c as usize, "custom role", "custom roles"))),
-    });
+    let access = match (changed, custom_roles) {
+        (0, 0) => "default access".to_string(),
+        (n, 0) => format!("{} changed", plural(n, "role", "roles")),
+        (0, c) => plural(c as usize, "custom role", "custom roles"),
+        (n, c) => format!("{} changed · {}", plural(n, "role", "roles"), plural(c as usize, "custom role", "custom roles")),
+    };
+    if let Some((_, line)) = out.get_mut("staff") {
+        *line = format!("{line} · {access}");
+    }
 
+    // Growth & Social Sharing: whether the fediverse is on, and how many
+    // publications are recommended.
     let social_on = state.settings.get_bool("social_web_enabled");
-    out.insert("social", (social_on, if social_on { "Connected".into() } else { "Off".into() }));
+    out.insert("social", (
+        social_on || rec_on,
+        format!(
+            "{} · {}",
+            if social_on { "Fediverse on" } else { "Fediverse off" },
+            if rec_on { plural(recommendations as usize, "recommendation", "recommendations") } else { "Recommendations off".into() },
+        ),
+    ));
 
     let week_ago = vuuut_core::dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::days(7)));
     let events: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM actions WHERE created_at >= ?")
@@ -336,19 +353,43 @@ async fn tool_states(state: &AppState) -> HashMap<&'static str, (bool, String)> 
     out
 }
 
+/// The tools that are whole applications — each with its own content type,
+/// public pages and admin — listed under Apps (`/vuuut/apps/`) rather than
+/// Tools. Their URLs did not change; only the hub and the rail item that
+/// lights for them did (2026-12-10).
+pub(crate) const APPS: &[&str] = &[
+    "booking", "communities", "directories", "ecom", "events", "forums",
+    "ims", "jobs", "lms", "podcast", "portfolio", "properties",
+];
+
+pub(crate) fn is_app(key: &str) -> bool {
+    APPS.contains(&key)
+}
+
+pub(crate) async fn apps_page(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    catalogue(&state, &headers, true).await
+}
+
 pub(crate) async fn tools_page(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    let actor = match require_role(&state, &headers, Role::Administrator).await {
+    catalogue(&state, &headers, false).await
+}
+
+/// The Tools hub and the Apps hub: the same cards and search, split by
+/// [`APPS`]. Apps get larger cards, four to a row.
+async fn catalogue(state: &AppState, headers: &HeaderMap, apps: bool) -> Response {
+    let actor = match require_role(state, headers, Role::Administrator).await {
         Ok(actor) => actor,
         Err(response) => return response,
     };
-    let mut states = tool_states(&state).await;
-    states.extend(crate::tool_finder::former_module_states(&state).await);
-    let inside = crate::tool_finder::things_inside(&state).await;
+    let mut states = tool_states(state).await;
+    states.extend(crate::tool_finder::former_module_states(state).await);
+    let inside = crate::tool_finder::things_inside(state).await;
     // Only the tools this viewer may open — the middleware refuses the rest,
     // and a card that answers "Not allowed" is worse than no card.
-    let grants = crate::permissions::grants_for(&state, actor.role);
+    let grants = crate::permissions::grants_for(state, actor.role);
     let visible: Vec<&Tool> = TOOLS
         .iter()
+        .filter(|t| is_app(t.key) == apps)
         .filter(|t| {
             // Permissions is Owner-only and deliberately outside the matrix,
             // so it is not offered to anybody else — see
@@ -378,12 +419,13 @@ pub(crate) async fn tools_page(State(state): State<AppState>, headers: HeaderMap
                 phrases.extend(made.iter().cloned());
             }
             format!(
-                r#"<a class="tool-card" href="{href}" data-tool="{key}" data-find="{find}">
+                r#"<a class="tool-card{app}" href="{href}" data-tool="{key}" data-find="{find}">
 <div class="tool-top"><span class="ic tint-{tint}">{icon}</span><span class="tool-go" aria-hidden="true">{arrow}</span></div>
 <div class="tool-text"><h2>{title}</h2><p>{description}</p></div>
 <span class="tool-found" hidden></span>
 <span class="tool-state{cls}"><i></i>{line}</span>
 </a>"#,
+                app = if apps { " app-card" } else { "" },
                 href = t.href,
                 key = esc(t.key),
                 find = esc(&serde_json::Value::from(phrases).to_string()),
@@ -397,23 +439,33 @@ pub(crate) async fn tools_page(State(state): State<AppState>, headers: HeaderMap
             )
         })
         .collect();
-    page_for_role(actor.role, "Tools", "tools", Some(&actor.user), &format!(
-        r#"<header class="page-head rise"><div><h1>Tools</h1>
-<p class="sub">Everything that runs this publication — its audience, its pages, its reports and the people behind it.</p></div></header>
+    let (title, key, sub, noun) = if apps {
+        ("Apps", "apps", "Complete applications that run inside your site — a shop, courses, bookings, events, listings and communities, each with its own content, pages and settings.", "apps")
+    } else {
+        ("Tools", "tools", "Everything that runs this publication — its audience, its pages, its reports and the people behind it.", "tools")
+    };
+    page_for_role(actor.role, title, key, Some(&actor.user), &format!(
+        r#"<header class="page-head rise"><div><h1>{title}</h1>
+<p class="sub">{sub}</p></div></header>
 <div class="tool-finder rise" style="--i:1" role="search">
 <span class="tool-finder-ic" aria-hidden="true">{search}</span>
-<input type="search" id="tool-find" placeholder="Search {n} tools and everything in them" aria-label="Search tools" autocomplete="off" spellcheck="false" aria-controls="tool-grid">
+<input type="search" id="tool-find" placeholder="Search {n} {noun} and everything in them" aria-label="Search {noun}" autocomplete="off" spellcheck="false" aria-controls="tool-grid">
 <span class="tool-finder-count" id="tool-find-count" role="status" aria-live="polite"></span>
 </div>
-<div class="tool-grid rise" style="--i:2" id="tool-grid">{cards}</div>
+<div class="tool-grid{grid} rise" style="--i:2" id="tool-grid">{cards}</div>
 <div class="card padded tool-none rise" id="tool-none" hidden>
-<p><b>No tool matches “<span id="tool-none-q"></span>”.</b></p>
+<p><b>No {one} matches “<span id="tool-none-q"></span>”.</b></p>
 <p class="muted">The search box in the sidebar also looks through posts, pages, members and every setting.</p>
 <button class="btn tonal" type="button" data-omni-open>{search} Search everything</button>
 </div>
 <noscript><style>.tool-finder{{display:none}}</style></noscript>
 <script src="{assets}/tools-finder.js?v={hash}" defer></script>"#,
         search = svg("search"),
+        title = title,
+        sub = sub,
+        noun = noun,
+        one = if apps { "app" } else { "tool" },
+        grid = if apps { " app-grid" } else { "" },
         n = visible.len(),
         assets = ASSETS,
         hash = finder_script_hash(),
@@ -477,6 +529,44 @@ fn row_tools(what: &str) -> String {
     )
 }
 
+/// The two tabs of Routes & Redirects and a line of figures under them.
+async fn rr_nav(state: &AppState, active: &str) -> String {
+    let rules = state.redirects.read().await.rules().to_vec();
+    let permanent = rules.iter().filter(|r| r.permanent).count();
+    let (collections, custom) = match load_route_settings(state).await.0 {
+        Ok(s) => (s.collections.len(), s.routes.len()),
+        Err(_) => (0, 0),
+    };
+    let tab = |k: &str, icon: &str, label: &str, href: &str, count: usize| {
+        let on = k == active;
+        format!(
+            r#"<a class="tt-tab{on}" href="{href}"{current}>{ic}<span>{label}</span><span class="tt-count">{count}</span></a>"#,
+            on = if on { " on" } else { "" },
+            current = if on { r#" aria-current="page""# } else { "" },
+            ic = svg(icon),
+        )
+    };
+    let stat = |value: String, label: &str| format!(r#"<span class="rr-stat"><b>{value}</b> {}</span>"#, esc(label));
+    format!(
+        r#"<nav class="tool-tabs rise" style="--i:1" aria-label="Routes &amp; Redirects">{a}{b}</nav>
+<p class="rr-stats rise" style="--i:1">{s1}{s2}{s3}{s4}<span class="rr-order" title="The order the site answers an address in">Redirects → custom routes → collections → pages → archives</span></p>"#,
+        a = tab("routes", "layout", "Routes", "/vuuut/routes/", collections + custom),
+        b = tab("redirects", "link", "Redirects", "/vuuut/routes/redirects/", rules.len()),
+        s1 = stat(collections.to_string(), if collections == 1 { "collection" } else { "collections" }),
+        s2 = stat(custom.to_string(), if custom == 1 { "custom route" } else { "custom routes" }),
+        s3 = stat(permanent.to_string(), "permanent redirects"),
+        s4 = stat((rules.len() - permanent).to_string(), "temporary"),
+    )
+}
+
+/// Put the tabs straight under the page header.
+fn with_nav(html: &str, nav: &str) -> String {
+    match html.find("</header>") {
+        Some(i) => format!("{}{nav}{}", &html[..i + "</header>".len()], &html[i + "</header>".len()..]),
+        None => format!("{nav}{html}"),
+    }
+}
+
 async fn redirects_file_text(state: &AppState) -> Option<String> {
     tokio::fs::read_to_string(state.config.content_path().join("redirects.yaml")).await.ok()
 }
@@ -496,7 +586,7 @@ fn redirects_html(rules: &[Rule], banner: &str, test: &str, file: Option<&str>, 
         r#"{head}{banner}
 <div class="section">Test an address</div>
 <div class="card padded rise" style="--i:1">
-<form method="get" action="/ghost/redirects/" class="inline-form">
+<form method="get" action="/vuuut/routes/redirects/" class="inline-form">
 <label class="field" style="flex:1;min-width:220px"><input name="test" value="{test_value}" placeholder="/an-old-post/" spellcheck="false" class="code"><span>Address on this site</span></label>
 <button class="btn tonal" type="submit">{search} Test</button></form>
 {test}
@@ -504,7 +594,7 @@ fn redirects_html(rules: &[Rule], banner: &str, test: &str, file: Option<&str>, 
 </div>
 
 <div class="section">Rules · tried top to bottom, first match wins</div>
-<form method="post" action="/ghost/redirects/" id="redirects-form" class="rise" style="--i:2">
+<form method="post" action="/vuuut/routes/redirects/" id="redirects-form" class="rise" style="--i:2">
 <div class="card rx-card">
 <div class="rx-list" id="rx-list">{rows}
 <div class="rx-empty"><span class="ic tint-blue">{link}</span><div><b>No redirects yet</b><span>Add a rule below, or upload a redirects file.</span></div></div>
@@ -518,15 +608,15 @@ fn redirects_html(rules: &[Rule], banner: &str, test: &str, file: Option<&str>, 
 <div class="section">File</div>
 <div class="card padded rise" style="--i:3">
 <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-<a class="btn tonal small" href="/ghost/redirects/download/">{download} Download redirects.yaml</a>
-<form method="post" action="/ghost/redirects/upload/" enctype="multipart/form-data" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0" data-confirm="Replace every rule|The uploaded file replaces all the rules above.">
+<a class="btn tonal small" href="/vuuut/routes/redirects/download/">{download} Download redirects.yaml</a>
+<form method="post" action="/vuuut/routes/redirects/upload/" enctype="multipart/form-data" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0" data-confirm="Replace every rule|The uploaded file replaces all the rules above.">
 <input type="file" name="file" accept=".yaml,.yml,.json" required class="filefield">
 <button class="btn tonal small" type="submit">{upload} Upload &amp; replace</button></form></div>
 <p class="muted" style="margin:10px 0 0">Ghost's format — <code>301:</code> and <code>302:</code> groups, or a <code>redirects.json</code> list. The file is checked before it replaces anything.</p>
 {file_view}
 </div>
 <script src="{assets}/tools-editor.js" defer></script>"#,
-        head = tool_head("redirects", Some("redirects-form"), ""),
+        head = tool_head("routes", Some("redirects-form"), ""),
         banner = banner,
         test_value = "",
         search = svg("search"),
@@ -562,7 +652,7 @@ fn redirect_test_html(redirects: &vuuut_routing::redirects::Redirects, raw: &str
         None => (
             format!(
                 r#"<div class="test-result"><span class="ic tint-slate">{flag}</span><div><b>No rule catches <code>{path}</code></b>
-<span>The site serves it as usual. <a href="/ghost/routes/?test={q}">See what it renders in Routes</a>.</span></div></div>"#,
+<span>The site serves it as usual. <a href="/vuuut/routes/?test={q}">See what it renders in Routes</a>.</span></div></div>"#,
                 flag = svg("flag"),
                 path = esc(&path),
                 q = esc(&form_urlencoded::byte_serialize(path.as_bytes()).collect::<String>()),
@@ -604,12 +694,19 @@ pub(crate) async fn redirects_page(State(state): State<AppState>, headers: Heade
     let rules: Vec<Rule> = redirects.rules().iter().map(|r| (r.from_raw.clone(), r.to.clone(), r.permanent)).collect();
     let tested = q.get("test").map(|t| t.trim()).filter(|t| !t.is_empty());
     let (test, hit) = match tested {
-        Some(t) => redirect_test_html(&redirects, t),
+        Some(t) => match redirect_test_html(&redirects, t) {
+            (_, None) => {
+                let tree = state.router.read().await.clone();
+                (format!(r#"<p class="rr-then">No redirect rule catches it, so routing answers:</p>{}"#, route_test_html(&state, &tree, t).await), None)
+            }
+            hit => hit,
+        },
         None => (String::new(), None),
     };
     let file = redirects_file_text(&state).await;
     let html = redirects_html(&rules, &flash_banner(&q), &test, file.as_deref(), hit);
     let html = test_value_input(html, tested.unwrap_or(""));
+    let html = with_nav(&html, &rr_nav(&state, "redirects").await);
     page_for_role(actor.role, "Redirects", "tools", Some(&actor.user), &html, true).into_response()
 }
 
@@ -663,7 +760,7 @@ pub(crate) async fn redirects_save(State(state): State<AppState>, headers: Heade
         Err(errors)
     };
     match result {
-        Ok(n) => tool_flash("/ghost/redirects/", "ok", &format!("Redirects saved — {} in force.", plural(n, "rule", "rules"))),
+        Ok(n) => tool_flash("/vuuut/routes/redirects/", "ok", &format!("Redirects saved — {} in force.", plural(n, "rule", "rules"))),
         Err(errors) => {
             // Re-render what was posted, so a typo does not cost the other rows.
             let banner = format!(
@@ -673,6 +770,7 @@ pub(crate) async fn redirects_save(State(state): State<AppState>, headers: Heade
             );
             let file = redirects_file_text(&state).await;
             let html = test_value_input(redirects_html(&rows, &banner, "", file.as_deref(), None), "");
+            let html = with_nav(&html, &rr_nav(&state, "redirects").await);
             (StatusCode::UNPROCESSABLE_ENTITY, page_for_role(actor.role, "Redirects", "tools", Some(&actor.user), &html, true)).into_response()
         }
     }
@@ -700,7 +798,7 @@ pub(crate) async fn redirects_upload(State(state): State<AppState>, headers: Hea
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
-    let back = "/ghost/redirects/";
+    let back = "/vuuut/routes/redirects/";
     while let Ok(Some(field)) = multipart.next_field().await {
         if !matches!(field.name(), Some("file" | "redirects")) {
             continue;
@@ -904,7 +1002,7 @@ async fn route_test_html(state: &AppState, tree: &RouterTree, raw: &str) -> Stri
     if let Some((i, target, _)) = redirects.match_rule(&path, query.as_deref()) {
         return format!(
             r#"<div class="test-result"><span class="ic tint-blue">{link}</span><div><b>Redirected before routing</b>
-<span><a href="/ghost/redirects/?test={q}">Redirect rule {n}</a> sends <code>{path}</code> to <code>{target}</code>, so no route is consulted.</span></div></div>"#,
+<span><a href="/vuuut/routes/redirects/?test={q}">Redirect rule {n}</a> sends <code>{path}</code> to <code>{target}</code>, so no route is consulted.</span></div></div>"#,
             link = svg("link"),
             q = esc(&form_urlencoded::byte_serialize(path.as_bytes()).collect::<String>()),
             n = i + 1,
@@ -1010,14 +1108,14 @@ fn routes_html(v: RoutesView) -> String {
         r#"{head}{banner}{summary}
 <div class="section">Test an address</div>
 <div class="card padded rise" style="--i:1">
-<form method="get" action="/ghost/routes/" class="inline-form">
+<form method="get" action="/vuuut/routes/" class="inline-form">
 <label class="field" style="flex:1;min-width:220px"><input name="test" value="{test_value}" placeholder="/blog/hello-world/" spellcheck="false" class="code"><span>Address on this site</span></label>
 <button class="btn tonal" type="submit">{search} Test</button></form>
 {test}
 <p class="muted" style="margin:10px 0 0">Answers from the saved routes. Order of precedence: redirects, then custom routes, then collections, then pages, then tag and author archives.</p>
 </div>
 
-<form method="post" action="/ghost/routes/" id="routes-form">
+<form method="post" action="/vuuut/routes/" id="routes-form">
 <div class="section">Collections · a post belongs to the first one whose filter it matches</div>
 <div class="rt-list rise" style="--i:2" id="rt-collections">{collections}
 <div class="rx-empty"><span class="ic tint-amber">{flag}</span><div><b>No collections</b><span>Without one, posts have no address. Add one — <code>/</code> with <code>/{{slug}}/</code> is Ghost's default.</span></div></div>
@@ -1042,8 +1140,8 @@ fn routes_html(v: RoutesView) -> String {
 <div class="section">File</div>
 <div class="card padded rise" style="--i:5">
 <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-<a class="btn tonal small" href="/ghost/routes/download/">{download} Download routes.yaml</a>
-<form method="post" action="/ghost/routes/upload/" enctype="multipart/form-data" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0" data-confirm="Replace all routes|The uploaded file replaces everything above, and the theme is rebuilt against it.">
+<a class="btn tonal small" href="/vuuut/routes/download/">{download} Download routes.yaml</a>
+<form method="post" action="/vuuut/routes/upload/" enctype="multipart/form-data" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0" data-confirm="Replace all routes|The uploaded file replaces everything above, and the theme is rebuilt against it.">
 <input type="file" name="file" accept=".yaml,.yml" required class="filefield">
 <button class="btn tonal small" type="submit">{upload} Upload &amp; replace</button></form></div>
 <p class="muted" style="margin:10px 0 0">Saving here or uploading checks the routes first, then rebuilds routing and the active theme at once.</p>
@@ -1108,6 +1206,7 @@ pub(crate) async fn routes_page(State(state): State<AppState>, headers: HeaderMa
         on_disk,
         landing: Some(&landing),
     });
+    let html = with_nav(&html, &rr_nav(&state, "routes").await);
     page_for_role(actor.role, "Routes", "tools", Some(&actor.user), &html, true).into_response()
 }
 
@@ -1238,8 +1337,8 @@ pub(crate) async fn routes_save(State(state): State<AppState>, headers: HeaderMa
         Err(String::new())
     };
     match result {
-        Ok(None) => tool_flash("/ghost/routes/", "ok", "Routes saved — routing and the theme have been rebuilt."),
-        Ok(Some(warning)) => tool_flash("/ghost/routes/", "error", &warning),
+        Ok(None) => tool_flash("/vuuut/routes/", "ok", "Routes saved — routing and the theme have been rebuilt."),
+        Ok(Some(warning)) => tool_flash("/vuuut/routes/", "error", &warning),
         Err(e) => {
             if !e.is_empty() {
                 errors.push(e);
@@ -1259,6 +1358,7 @@ pub(crate) async fn routes_save(State(state): State<AppState>, headers: HeaderMa
                 on_disk,
                 landing: None,
             });
+            let html = with_nav(&html, &rr_nav(&state, "routes").await);
             (StatusCode::UNPROCESSABLE_ENTITY, page_for_role(actor.role, "Routes", "tools", Some(&actor.user), &html, true)).into_response()
         }
     }
@@ -1286,7 +1386,7 @@ pub(crate) async fn routes_upload(State(state): State<AppState>, headers: Header
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
-    let back = "/ghost/routes/";
+    let back = "/vuuut/routes/";
     while let Ok(Some(field)) = multipart.next_field().await {
         if !matches!(field.name(), Some("file" | "routes")) {
             continue;

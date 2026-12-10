@@ -37,7 +37,7 @@ pub(super) struct R<'a> {
     tablet: String,
     mobile: String,
     imported_css: String,
-    pub has_elementor: bool,
+    pub has_vbuilder: bool,
     pub fonts: Vec<String>,
     pub depth: u8,
     pub uses_runtime: bool,
@@ -420,7 +420,7 @@ pub fn render(layout: &Value, settings: &Settings) -> String {
 
 /// Draw a layout with everything the context says.
 pub fn render_with(layout: &Value, ctx: &Ctx) -> String {
-    let mut r = R { ctx, base: String::new(), tablet: String::new(), mobile: String::new(), imported_css: String::new(), has_elementor: layout["elementor"].is_object(), fonts: Vec::new(), depth: 0, uses_runtime: false };
+    let mut r = R { ctx, base: String::new(), tablet: String::new(), mobile: String::new(), imported_css: String::new(), has_vbuilder: layout["vbuilder"].is_object(), fonts: Vec::new(), depth: 0, uses_runtime: false };
     let body = sections_html(&mut r, layout["sections"].as_array().map(Vec::as_slice).unwrap_or(&[]));
     let page = &layout["page"];
     let mut style = ctx.settings.css_vars();
@@ -444,8 +444,8 @@ pub fn render_with(layout: &Value, ctx: &Ctx) -> String {
     }
     let head = ctx.settings.font_head(&r.fonts);
     format!(
-        r#"{head}<div class="vb-page vb-L{scope}{rt}" id="vbL{scope}" style="{style}"{elementor}>{css}{body}</div>"#,
-        elementor = if r.has_elementor { format!(" {}", super::elementor::STYLE_MARKER) } else { String::new() },
+        r#"{head}<div class="vb-page vb-L{scope}{rt}" id="vbL{scope}" style="{style}"{vbuilder}>{css}{body}</div>"#,
+        vbuilder = if r.has_vbuilder { format!(" {}", super::vbuilder::STYLE_MARKER) } else { String::new() },
         scope = esc(ctx.scope),
         rt = if r.uses_runtime { " vb-rt" } else { "" },
         style = esc(&style),
@@ -621,9 +621,9 @@ fn section(r: &mut R, sec: &Value) -> String {
     let top = shape(r, m, &sel, "top");
     let bottom = shape(r, m, &sel, "bottom");
     let common = advanced(r, m, &id, &sel);
-    super::elementor::style::node(r, sec, &sel, true, None);
+    super::vbuilder::style::node(r, sec, &sel, true, None);
     let row = row(r, sec, &row_sel);
-    extra.push_str(super::elementor::style::overlay(r, sec, &sel));
+    extra.push_str(super::vbuilder::style::overlay(r, sec, &sel));
     let tag = match s(m, "tag") {
         "" => "section",
         t => t,
@@ -643,7 +643,7 @@ pub(super) fn row(r: &mut R, node: &Value, row_sel: &str) -> String {
     let cols = &node["cols"];
     let m = &node["s"];
     let mut cols: Vec<_> = cols.as_array().into_iter().flatten().collect();
-    if super::elementor::style::container_row(r, node, row_sel) {
+    if super::vbuilder::style::container_row(r, node, row_sel) {
         let body: String = cols.iter().map(|c| column(r, c)).collect();
         return format!(r#"<div class="vb-row vb-el-row ">{body}</div>"#);
     }
@@ -718,7 +718,7 @@ pub(super) fn column(r: &mut R, col: &Value) -> String {
     r.resp(m, "order", &sel, |v| v.as_i64().map(|o| format!("order:{o};")).unwrap_or_default());
     box_style(r, m, &sel);
     let common = advanced(r, m, &id, &sel);
-    super::elementor::style::node(r, col, &sel, false, None);
+    super::vbuilder::style::node(r, col, &sel, false, None);
     let mut body: String = col["items"].as_array().into_iter().flatten().map(|w| widget(r, w)).collect();
     if body.is_empty() && r.ctx.editing {
         body = format!(r#"<div class="vbx-ph" data-vbx-col="{}"><span>+ Drag a widget here</span></div>"#, esc(&id));
@@ -730,8 +730,8 @@ pub(super) fn column(r: &mut R, col: &Value) -> String {
 
 pub(super) fn widget(r: &mut R, w: &Value) -> String {
     let kind = s(w, "t").to_string();
-    if kind == "elementor-widget"
-        && (super::elementor::style::stylesheet_widget(r, w) || !r.ctx.editing)
+    if kind == "vbuilder-widget"
+        && (super::vbuilder::style::stylesheet_widget(r, w) || !r.ctx.editing)
     {
         return String::new();
     }
@@ -756,7 +756,7 @@ pub(super) fn widget(r: &mut R, w: &Value) -> String {
         typo(r, m, &target);
     }
     let common = advanced(r, m, &id, &sel);
-    super::elementor::style::node(r, w, &sel, false, super::widgets::typo_target(&kind));
+    super::vbuilder::style::node(r, w, &sel, false, super::widgets::typo_target(&kind));
     let html = format!(
         r#"<div class="vb-w vb-w-{kind}{cls}" data-vb-id="{id}"{drag}{attrs}>{inner}</div>"#,
         kind = esc(&kind),

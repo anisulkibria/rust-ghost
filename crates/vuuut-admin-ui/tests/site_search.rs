@@ -124,7 +124,7 @@ async fn fixture() -> Fixture {
         vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
             .unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/source");
+    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/atrium");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -363,7 +363,7 @@ async fn a_settled_search_is_counted_and_a_miss_shows_in_insights() {
     assert!(!page.body.contains("unlogged"));
     assert!(!page.body.contains("<script>elixir"));
     // A miss links straight to the tester.
-    assert!(page.body.contains("/ghost/search/try/?q=script+elixir"), "{}", page.body);
+    assert!(page.body.contains("/vuuut/search/try/?q=script+elixir"), "{}", page.body);
 
     let tried = get(&f.state, "/search/try/?q=rust", &cookie).await;
     assert!(tried.body.contains("Rust macros") && tried.body.contains("title: word"), "{}", tried.body);

@@ -213,7 +213,7 @@ async fn an_event_is_built_sold_out_waitlisted_checked_in_and_exported() {
         ("questions", r#"[{"label":"Dietary needs?","kind":"text","required":true}]"#),
     ]).await;
     assert_eq!(made.flash(), "Event published.", "{}", made.location);
-    let id = id_from(&made.location, "/ghost/events/");
+    let id = id_from(&made.location, "/vuuut/events/");
     let e = repo::find_event(&f.state.db, &id).await.unwrap();
     let ticket = repo::tickets(&f.state.db, &id).await.remove(0).id;
     let qty = format!("qty_{ticket}");
@@ -311,7 +311,7 @@ async fn a_weekly_series_takes_sign_ups_per_session_and_one_session_can_be_cance
         ("registration", "rsvp"), ("capacity", "1"), ("waitlist", ""), ("max_per_order", "1"), ("repeat", "weekly"), ("repeat_interval", "1"), ("repeat_end", "count"), ("repeat_count", "3"),
         ("status", "published"), ("visibility", "public"),
     ]).await;
-    let id = id_from(&made.location, "/ghost/events/");
+    let id = id_from(&made.location, "/vuuut/events/");
     assert!(post(&f.state, "/events/settings/", &cookie, &[("events_enabled", "1"), ("events_base_path", "events")]).await.flash().contains("saved"));
     let e = repo::find_event(&f.state.db, &id).await.unwrap();
     let sessions = e.sessions(vuuut_core::events::Tz::UTC, chrono::Utc::now(), chrono::Utc::now() + chrono::Duration::days(60));

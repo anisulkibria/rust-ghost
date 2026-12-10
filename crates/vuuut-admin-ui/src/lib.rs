@@ -14,6 +14,7 @@ use std::sync::Arc;
 use vuuut_api::AppState;
 
 pub mod analytics;
+pub mod announcements;
 mod click;
 pub mod automations;
 pub mod comments;
@@ -85,6 +86,7 @@ pub mod events;
 pub mod communities;
 mod flash;
 pub mod forums;
+pub mod ims;
 pub mod jobs;
 pub mod affiliates;
 // Tools → Live Chat & Customer Support: the inbox, canned replies, articles.
@@ -186,21 +188,21 @@ async fn with_admin_settings(
 /// security header that is only on the pages somebody thought about is not a
 /// security header. The set itself, and the argument for each member of it,
 /// is [`vuuut_core::security::response_headers`] — this only decides *where*
-/// it is applied, which is everything under `/ghost/`.
+/// it is applied, which is everything under `/vuuut/`.
 ///
 /// Three things worth knowing about the placement:
 ///
 /// * It runs **outside** `apply_base_path`, so it is the last thing to touch
 ///   the response and a screen cannot accidentally be served without it.
 /// * It **does not overwrite** a header a handler set deliberately. Nothing
-///   under `/ghost/` currently sets one of these — the SVG route that serves
+///   under `/vuuut/` currently sets one of these — the SVG route that serves
 ///   `Content-Security-Policy: sandbox` is on the public router, not this one
 ///   — but a handler that does will have a reason, and a blanket middleware
 ///   silently replacing a stronger policy with a weaker one is a downgrade
 ///   dressed as hardening.
 /// * `cache-control: no-store` is in the set, and the one thing in the admin
 ///   that genuinely wants to be cached is the versioned editor runtime under
-///   `/ghost/assets/`, which sets its own `immutable` and is therefore left
+///   `/vuuut/assets/`, which sets its own `immutable` and is therefore left
 ///   alone by the same rule.
 async fn with_security_headers(
     State(state): State<AppState>,
@@ -269,6 +271,26 @@ fn admin_brand_mark() -> String {
     )
 }
 
+tokio::task_local! {
+    /// The admin path being served (without `/vuuut`), for the rail.
+    pub(crate) static REQUEST_PATH: String;
+}
+
+async fn remember_path(req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+    let path = req.uri().path().to_string();
+    REQUEST_PATH.scope(path, next.run(req)).await
+}
+
+/// Whether the request being served belongs to one of the Apps.
+pub(crate) fn on_app_page() -> bool {
+    REQUEST_PATH
+        .try_with(|path| match crate::permissions::resource_for_path(path) {
+            Some(crate::permissions::Resource::One(crate::permissions::Family::Tool, key)) => crate::tools::is_app(&key),
+            _ => path.starts_with("/apps/"),
+        })
+        .unwrap_or(false)
+}
+
 pub fn admin_ui_router(state: AppState) -> Router<AppState> {
     Router::new()
         .route("/", get(index))
@@ -281,7 +303,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/signin/resend/", post(verify_resend))
         .route("/signout/", get(signout_page).post(logout))
         .route("/appearance/", post(appearance_save))
-        // The admin home: where `/ghost/` and every sign-in land. Open to
+        // The admin home: where `/vuuut/` and every sign-in land. Open to
         // every signed-in role, with its sections gated inside.
         .route("/dashboard/", get(dashboard::dashboard_page))
         // The rail's search box. Returns an HTML fragment for the modal, open
@@ -294,7 +316,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
             "/permissions/",
             get(permissions::permissions_page).post(permissions::permissions_save),
         )
-        .route("/permissions", get(|| async { Redirect::permanent("/ghost/permissions/") }))
+        .route("/permissions", get(|| async { Redirect::permanent("/vuuut/permissions/") }))
         .route("/permissions/roles/new/", get(permissions::role_new_page).post(permissions::role_create))
         .route("/permissions/roles/{slug}/", post(permissions::role_details))
         .route("/permissions/roles/{slug}/delete/", post(permissions::role_delete))
@@ -315,15 +337,15 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/builder/open/", get(builder::builder_open))
         .route("/builder/theme/", get(builder::theme_page))
         .route("/builder/theme-layout/", post(builder::builder_theme_layout))
-        .route("/builder/import/", post(builder::builder_import).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::builder::elementor::MAX_IMPORT_BODY)))
+        .route("/builder/import/", post(builder::builder_import).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::builder::vbuilder::MAX_IMPORT_BODY)))
         .route("/builder/{id}/export/", get(builder::builder_export))
         .route("/builder/templates/", get(builder::templates_page))
         .route("/builder/templates/new/", post(builder::template_new))
         .route("/builder/templates/{id}/edit/", get(builder::template_editor))
         .route("/builder/templates/{id}/save/", post(builder::template_save).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::builder::spec::MAX_LAYOUT_BODY)))
         .route("/builder/templates/{id}/catalogue/", get(builder::template_catalogue))
-        .route("/builder/templates/{id}/import/", post(builder::template_upload).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::builder::elementor::MAX_IMPORT_BODY)))
-        .route("/builder/templates/{id}/interchange/", post(builder::template_interchange).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::builder::elementor::MAX_INTERCHANGE_BODY)))
+        .route("/builder/templates/{id}/import/", post(builder::template_upload).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::builder::vbuilder::MAX_IMPORT_BODY)))
+        .route("/builder/templates/{id}/interchange/", post(builder::template_interchange).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::builder::vbuilder::MAX_INTERCHANGE_BODY)))
         .route("/builder/templates/{id}/render/", post(builder::template_render).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::builder::spec::MAX_LAYOUT_BODY)))
         .route("/builder/templates/{id}/active/", post(builder::template_active))
         .route("/builder/templates/{id}/rename/", post(builder::template_rename))
@@ -386,11 +408,11 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/ecom/settings/shipping/", post(ecom::shipping_create))
         .route("/ecom/settings/shipping/{id}/", post(ecom::shipping_save))
         .route("/ecom/settings/shipping/{id}/delete/", post(ecom::shipping_delete))
-        .route("/ecom", get(|| async { Redirect::permanent("/ghost/ecom/") }))
+        .route("/ecom", get(|| async { Redirect::permanent("/vuuut/ecom/") }))
         // Tools → Booking & Appointment. Literals before `{id}`.
         // Tools → Portfolio
         .route("/portfolio/", get(portfolio::portfolio_page))
-        .route("/portfolio", get(|| async { Redirect::permanent("/ghost/portfolio/") }))
+        .route("/portfolio", get(|| async { Redirect::permanent("/vuuut/portfolio/") }))
         .route("/portfolio/sample/", post(portfolio::sample_load))
         .route("/portfolio/projects/", get(portfolio::projects_page))
         .route("/portfolio/projects/new/", get(portfolio::project_new).post(portfolio::project_create).layer(axum::extract::DefaultBodyLimit::max(ECOM_FORM_BYTES)))
@@ -429,7 +451,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/portfolio/settings/", get(portfolio::portfolio_settings_page).post(portfolio::portfolio_settings_save))
         // Tools → Podcast
         .route("/podcast/", get(podcast::podcast_page))
-        .route("/podcast", get(|| async { Redirect::permanent("/ghost/podcast/") }))
+        .route("/podcast", get(|| async { Redirect::permanent("/vuuut/podcast/") }))
         .route("/podcast/sample/", post(podcast::sample_load))
         .route("/podcast/analytics/", get(podcast::analytics_page))
         .route("/podcast/episodes/", get(podcast::episodes_page))
@@ -456,9 +478,9 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/podcast/reviews/{id}/delete/", post(podcast::review_delete))
         .route("/podcast/settings/", get(podcast::podcast_settings_page).post(podcast::podcast_settings_save))
         .route("/podcast/settings/rotate/", post(podcast::rotate_secret))
-        // Tools → CRM & Marketing Automation (static segments before {id})
+        // Tools → CRM & Automations (static segments before {id})
         .route("/crm/", get(crm::crm_overview))
-        .route("/crm", get(|| async { Redirect::permanent("/ghost/crm/") }))
+        .route("/crm", get(|| async { Redirect::permanent("/vuuut/crm/") }))
         .route("/crm/sync/", post(crm::crm_sync))
         .route("/crm/sample/", post(crm::crm_sample))
         .route("/crm/settings/", get(crm::crm_settings).post(crm::crm_settings_save))
@@ -496,6 +518,16 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/crm/segments/{id}/", get(crm::segment_page).post(crm::segment_save))
         .route("/crm/segments/{id}/delete/", post(crm::segment_delete))
         .route("/crm/journeys/", get(crm::journeys_page))
+        // Member email sequences (Ghost automations) live beside journeys.
+        .route("/crm/automations/", get(crm::automations_hub))
+        .route("/crm/automations/new/", post(automations::automation_create))
+        .route("/crm/automations/{id}/", get(automations::automation_page).post(automations::automation_save))
+        .route("/crm/automations/{id}/status/", post(automations::automation_set_status))
+        .route("/crm/automations/{id}/delete/", post(automations::automation_delete))
+        .route("/crm/automations/{id}/actions/add/", post(automations::action_add))
+        .route("/crm/automations/{id}/actions/{action_id}/delete/", post(automations::action_delete))
+        .route("/crm/automations/{id}/actions/{action_id}/move/", post(automations::action_move))
+        .route("/crm/automations/{id}/actions/{action_id}/test/", post(automations::action_test))
         .route("/crm/journeys/new/", get(crm::journey_new).post(crm::journey_create))
         .route("/crm/journeys/templates/{key}/", post(crm::journey_template))
         .route("/crm/journeys/{id}/", get(crm::journey_page).post(crm::journey_save))
@@ -504,7 +536,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/crm/journeys/{id}/delete/", post(crm::journey_delete))
         // Tools → Real Estate & Property. Static segments before {id}.
         .route("/properties/", get(properties::properties_page))
-        .route("/properties", get(|| async { Redirect::permanent("/ghost/properties/") }))
+        .route("/properties", get(|| async { Redirect::permanent("/vuuut/properties/") }))
         .route("/properties/sample/", post(properties::sample_load))
         .route("/properties/listings/", get(properties::listings_page))
         .route("/properties/listings/export.csv", get(properties::export_csv))
@@ -533,7 +565,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/properties/settings/", get(properties::property_settings_page).post(properties::property_settings_save))
         // Tools → Affiliate Marketing. Static segments before {id}.
         .route("/affiliates/", get(affiliates::affiliates_page))
-        .route("/affiliates", get(|| async { Redirect::permanent("/ghost/affiliates/") }))
+        .route("/affiliates", get(|| async { Redirect::permanent("/vuuut/affiliates/") }))
         .route("/affiliates/sample/", post(affiliates::sample_load))
         .route("/affiliates/list/", get(affiliates::people_page))
         .route("/affiliates/list/new/", get(affiliates::person_new).post(affiliates::person_create))
@@ -561,7 +593,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/affiliates/settings/", get(affiliates::aff_settings_page).post(affiliates::aff_settings_save))
         // Tools → Live Chat & Customer Support. Static segments before {id}.
         .route("/support/", get(support::support_page))
-        .route("/support", get(|| async { Redirect::permanent("/ghost/support/") }))
+        .route("/support", get(|| async { Redirect::permanent("/vuuut/support/") }))
         .route("/support/sample/", post(support::sample_load))
         .route("/support/presence/", post(support::presence))
         .route("/support/inbox/", get(support::inbox_page))
@@ -585,7 +617,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/support/settings/", get(support::sp_settings_page).post(support::sp_settings_save))
         // Tools → Job Boards & Recruitment. Static segments before {id}.
         .route("/jobs/", get(jobs::jobs_page))
-        .route("/jobs", get(|| async { Redirect::permanent("/ghost/jobs/") }))
+        .route("/jobs", get(|| async { Redirect::permanent("/vuuut/jobs/") }))
         .route("/jobs/sample/", post(jobs::sample_load))
         .route("/jobs/listings/", get(jobs::listings_page))
         .route("/jobs/listings/export.csv", get(jobs::export_csv))
@@ -611,9 +643,81 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/jobs/alerts/send/", post(jobs::alerts_send))
         .route("/jobs/alerts/{id}/delete/", post(jobs::alert_delete))
         .route("/jobs/settings/", get(jobs::job_settings_page).post(jobs::job_settings_save))
+        // Apps → Institute Management System. Static segments before {id}.
+        .route("/ims/", get(ims::ims_page))
+        .route("/ims", get(|| async { Redirect::permanent("/vuuut/ims/") }))
+        .route("/ims/sample/", post(ims::sample_load))
+        .route("/ims/admissions/", get(ims::admissions_page))
+        .route("/ims/admissions/export.csv", get(ims::applications_csv))
+        .route("/ims/admissions/{id}/", get(ims::application_page).post(ims::application_save))
+        .route("/ims/admissions/{id}/enrol/", post(ims::application_enrol))
+        .route("/ims/admissions/{id}/delete/", post(ims::application_delete))
+        .route("/ims/students/", get(ims::students_page))
+        .route("/ims/students/export.csv", get(ims::students_csv))
+        .route("/ims/students/bulk/", post(ims::students_bulk))
+        .route("/ims/students/id-cards/", get(ims::id_cards).post(ims::id_cards_post))
+        .route("/ims/students/new/", get(ims::student_new).post(ims::student_create))
+        .route("/ims/students/{id}/", get(ims::student_page))
+        .route("/ims/students/{id}/edit/", get(ims::student_edit).post(ims::student_save))
+        .route("/ims/students/{id}/portal/", post(ims::student_portal))
+        .route("/ims/students/{id}/delete/", post(ims::student_delete))
+        .route("/ims/students/{id}/report/{exam}/", get(ims::report_card))
+        .route("/ims/staff/", get(ims::ims_staff_page))
+        .route("/ims/staff/export.csv", get(ims::staff_csv))
+        .route("/ims/staff/new/", get(ims::staff_new).post(ims::staff_create))
+        .route("/ims/staff/{id}/", get(ims::staff_page_one).post(ims::staff_save))
+        .route("/ims/staff/{id}/delete/", post(ims::ims_staff_delete))
+        .route("/ims/academics/", get(ims::academics_page))
+        .route("/ims/academics/sessions/", post(ims::session_save))
+        .route("/ims/academics/sessions/{id}/delete/", post(ims::session_delete))
+        .route("/ims/academics/sections/", post(ims::section_save))
+        .route("/ims/academics/sections/{id}/delete/", post(ims::section_delete))
+        .route("/ims/academics/subjects/", post(ims::subject_save))
+        .route("/ims/academics/subjects/{id}/delete/", post(ims::subject_delete))
+        .route("/ims/academics/departments/new/", get(ims::department_new).post(ims::department_create))
+        .route("/ims/academics/departments/{id}/", get(ims::department_page).post(ims::department_save))
+        .route("/ims/academics/departments/{id}/delete/", post(ims::department_delete))
+        .route("/ims/academics/programs/new/", get(ims::program_new).post(ims::program_create))
+        .route("/ims/academics/programs/{id}/", get(ims::program_page).post(ims::program_save))
+        .route("/ims/academics/programs/{id}/delete/", post(ims::program_delete))
+        .route("/ims/academics/programs/{id}/enrol/", post(ims::program_enrol))
+        .route("/ims/timetable/", get(ims::timetable_page))
+        .route("/ims/timetable/print/", get(ims::timetable_print))
+        .route("/ims/timetable/add/", post(ims::period_add))
+        .route("/ims/timetable/{id}/delete/", post(ims::period_delete))
+        .route("/ims/attendance/", get(ims::attendance_page).post(ims::attendance_save))
+        .route("/ims/attendance/sheet/", get(ims::attendance_sheet))
+        .route("/ims/exams/", get(ims::exams_page).post(ims::exam_save))
+        .route("/ims/exams/{id}/", get(ims::exam_page))
+        .route("/ims/exams/{id}/marks/", post(ims::marks_save))
+        .route("/ims/exams/{id}/publish/", post(ims::exam_publish))
+        .route("/ims/exams/{id}/delete/", post(ims::exam_delete))
+        .route("/ims/exams/{id}/results.csv", get(ims::results_csv))
+        .route("/ims/fees/", get(ims::fees_page))
+        .route("/ims/fees/payments/", get(ims::payments_page))
+        .route("/ims/fees/payments/{id}/receipt/", get(ims::receipt))
+        .route("/ims/fees/payments/{id}/delete/", post(ims::payment_delete))
+        .route("/ims/fees/plans/", get(ims::plans_page).post(ims::plan_save))
+        .route("/ims/fees/plans/{id}/delete/", post(ims::plan_delete))
+        .route("/ims/fees/invoices/", get(ims::fees_page))
+        .route("/ims/fees/invoices/export.csv", get(ims::invoices_csv))
+        .route("/ims/fees/invoices/new/", get(ims::invoice_new).post(ims::invoice_create))
+        .route("/ims/fees/invoices/bulk/", get(ims::invoice_bulk_page).post(ims::invoice_bulk))
+        .route("/ims/fees/invoices/{id}/", get(ims::invoice_page))
+        .route("/ims/fees/invoices/{id}/pay/", post(ims::invoice_pay))
+        .route("/ims/fees/invoices/{id}/void/", post(ims::invoice_void))
+        .route("/ims/fees/invoices/{id}/delete/", post(ims::invoice_delete))
+        .route("/ims/fees/invoices/{id}/print/", get(ims::invoice_print))
+        .route("/ims/notices/", get(ims::notices_page))
+        .route("/ims/notices/new/", get(ims::notice_new).post(ims::notice_create))
+        .route("/ims/notices/calendar/", post(ims::entry_save))
+        .route("/ims/notices/calendar/{id}/delete/", post(ims::entry_delete))
+        .route("/ims/notices/{id}/", get(ims::notice_page).post(ims::notice_save))
+        .route("/ims/notices/{id}/delete/", post(ims::notice_delete))
+        .route("/ims/settings/", get(ims::ims_settings_page).post(ims::ims_settings_save))
         // Tools → Forums & Discussion Boards. Static segments before {id}.
         .route("/forums/", get(forums::forums_page))
-        .route("/forums", get(|| async { Redirect::permanent("/ghost/forums/") }))
+        .route("/forums", get(|| async { Redirect::permanent("/vuuut/forums/") }))
         .route("/forums/sample/", post(forums::forums_sample_load))
         .route("/forums/boards/", get(forums::boards_page))
         .route("/forums/boards/order/", post(forums::boards_order))
@@ -631,15 +735,15 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/forums/settings/", get(forums::forums_settings_page).post(forums::forums_settings_save))
         // Tools → Social Networking. Static segments before {id}.
         .route("/networks/", get(communities::communities_page))
-        .route("/networks", get(|| async { Redirect::permanent("/ghost/networks/") }))
+        .route("/networks", get(|| async { Redirect::permanent("/vuuut/networks/") }))
         // The tool's old address, kept for bookmarks.
-        .route("/communities", get(|| async { Redirect::permanent("/ghost/networks/") }))
-        .route("/communities/", get(|| async { Redirect::permanent("/ghost/networks/") }))
+        .route("/communities", get(|| async { Redirect::permanent("/vuuut/networks/") }))
+        .route("/communities/", get(|| async { Redirect::permanent("/vuuut/networks/") }))
         .route(
             "/communities/{*rest}",
             get(|axum::extract::Path(rest): axum::extract::Path<String>, uri: axum::http::Uri| async move {
                 let query = uri.query().map(|q| format!("?{q}")).unwrap_or_default();
-                Redirect::permanent(&format!("/ghost/networks/{}{query}", rest.trim_start_matches('/')))
+                Redirect::permanent(&format!("/vuuut/networks/{}{query}", rest.trim_start_matches('/')))
             }),
         )
         .route("/networks/sample/", post(communities::community_sample_load))
@@ -656,7 +760,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/networks/settings/", get(communities::community_settings_page).post(communities::community_settings_save))
         // Tools → Event Management. Static segments before {id}.
         .route("/events/", get(events::events_page))
-        .route("/events", get(|| async { Redirect::permanent("/ghost/events/") }))
+        .route("/events", get(|| async { Redirect::permanent("/vuuut/events/") }))
         .route("/events/export.csv", get(events::export_csv))
         .route("/events/sample/", post(events::events_sample_load))
         .route("/events/calendar/", get(events::calendar_page))
@@ -683,7 +787,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/events/{id}/session/cancel/", post(events::event_session_cancel))
         .route("/events/{id}/delete/", post(events::event_delete))
         .route("/booking/", get(booking::booking_page))
-        .route("/booking", get(|| async { Redirect::permanent("/ghost/booking/") }))
+        .route("/booking", get(|| async { Redirect::permanent("/vuuut/booking/") }))
         .route("/booking/export.csv", get(booking::export_csv))
         .route("/booking/sample/", post(booking::sample_load))
         .route("/booking/calendar/", get(booking::calendar_page))
@@ -711,7 +815,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/booking/settings/", get(booking::booking_settings_page).post(booking::booking_settings_save))
         // Tools → LMS & Online Courses. Literals before `{id}`.
         .route("/lms/", get(lms::lms_page))
-        .route("/lms", get(|| async { Redirect::permanent("/ghost/lms/") }))
+        .route("/lms", get(|| async { Redirect::permanent("/vuuut/lms/") }))
         .route("/lms/export.csv", get(lms::export_csv))
         .route("/lms/sample/", post(lms::sample_load))
         .route("/lms/courses/", get(lms::courses_page))
@@ -759,15 +863,15 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/fields/{id}/delete/", post(fields::group_delete))
         .route("/fields/{id}/move/", post(fields::group_move))
         .route("/demos/", get(dummies::dummies_page))
-        .route("/demos", get(|| async { Redirect::permanent("/ghost/demos/") }))
+        .route("/demos", get(|| async { Redirect::permanent("/vuuut/demos/") }))
         .route("/demos/full/", post(dummies::generate_full))
         .route("/demos/custom/", post(dummies::generate_custom))
         .route("/demos/tool/", post(dummies::generate_tool))
         .route("/demos/theme/", post(dummies::install_theme))
         .route("/demos/remove/", post(dummies::remove))
         // The screen's old address ("Dummy content", until 2026-12-04).
-        .route("/dummies/", get(|| async { Redirect::permanent("/ghost/demos/") }))
-        .route("/dummies", get(|| async { Redirect::permanent("/ghost/demos/") }))
+        .route("/dummies/", get(|| async { Redirect::permanent("/vuuut/demos/") }))
+        .route("/dummies", get(|| async { Redirect::permanent("/vuuut/demos/") }))
         .route("/caching/", get(caching::caching_page))
         .route("/caching/purge/", post(caching::purge_all))
         .route("/caching/stats/reset/", post(caching::reset_stats))
@@ -827,9 +931,10 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/newsletters/", get(newsletters::newsletters_page))
         .route("/newsletters/editions/", get(newsletters::editions_page))
         .route("/newsletters/editions/retry/", post(newsletters::edition_retry))
-        // Comment moderation. Ghost puts this at /ghost/#/comments, so the
+        // Comment moderation. Ghost puts this at /vuuut/#/comments, so the
         // path a report notification deep-links to is the same one here.
         .route("/comments/", get(comments::comments_page))
+        .route("/comments/settings/", get(comments::settings_page).post(comments::settings_save))
         .route("/comments/{id}/", get(comments::comment_page))
         .route("/comments/{id}/hide/", post(comments::comment_hide))
         .route("/comments/{id}/show/", post(comments::comment_show))
@@ -898,10 +1003,11 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/media/item/delete/", post(media::item_delete))
         // An image's private original, which the public site never serves.
         .route("/media/item/original/", get(media::images::original_page))
-        // Automations. `new` is a static segment and must precede `{id}`.
+        // Automations moved into CRM & Automations; old addresses still work.
         .route("/automations/", get(automations::automations_page))
+        .route("/automations", get(|| async { Redirect::permanent("/vuuut/crm/automations/") }))
         .route("/automations/new/", post(automations::automation_create))
-        .route("/automations/{id}/", get(automations::automation_page).post(automations::automation_save))
+        .route("/automations/{id}/", get(|Path(id): Path<String>| async move { Redirect::permanent(&format!("/vuuut/crm/automations/{id}/")) }).post(automations::automation_save))
         .route("/automations/{id}/status/", post(automations::automation_set_status))
         .route("/automations/{id}/delete/", post(automations::automation_delete))
         .route("/automations/{id}/actions/add/", post(automations::action_add))
@@ -920,8 +1026,8 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/posts/{id}/builder/", get(builder::editor_page))
         .route("/posts/{id}/builder/save/", post(builder::editor_save).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::builder::spec::MAX_LAYOUT_BODY)))
         .route("/posts/{id}/builder/catalogue/", get(builder::editor_catalogue))
-        .route("/posts/{id}/builder/import/", post(builder::editor_upload).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::builder::elementor::MAX_IMPORT_BODY)))
-        .route("/posts/{id}/builder/interchange/", post(builder::editor_interchange).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::builder::elementor::MAX_INTERCHANGE_BODY)))
+        .route("/posts/{id}/builder/import/", post(builder::editor_upload).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::builder::vbuilder::MAX_IMPORT_BODY)))
+        .route("/posts/{id}/builder/interchange/", post(builder::editor_interchange).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::builder::vbuilder::MAX_INTERCHANGE_BODY)))
         .route("/posts/{id}/builder/render/", post(builder::editor_render).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::builder::spec::MAX_LAYOUT_BODY)))
         .route("/posts/{id}/builder/revisions/", get(builder::editor_revisions))
         .route("/posts/{id}/builder/revisions/{rid}/", get(builder::editor_revision))
@@ -971,6 +1077,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         // Tools: the site-building screens, each at a top-level URL. Their
         // old homes (mostly under Settings) redirect, so bookmarks still land.
         .route("/tools/", get(tools_page))
+        .route("/apps/", get(tools::apps_page))
         // Popups & lead generation. Static segments before `{id}`, so
         // `/popups/new/` and `/popups/leads/` are never read as an id.
         .route("/popups/settings/", get(popups::popups_settings_page).post(popups::popups_settings_save))
@@ -1056,7 +1163,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/customizations/", get(design_page).post(design_save))
         .route("/customizations/preview/", post(design_preview))
         .route("/customizations/reset/", post(design_reset))
-        .route("/design/", get(|| async { Redirect::permanent("/ghost/customizations/") }))
+        .route("/design/", get(|| async { Redirect::permanent("/vuuut/customizations/") }))
         .route("/navigations/", get(navigation_page).post(navigation_save))
         // Tools → Navigations & Menus → Mega menus (static segments first)
         .route("/navigations/extra/", get(nav_extra::page).post(nav_extra::save))
@@ -1067,50 +1174,76 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/navigations/mega/{id}/preview/", post(megamenu::preview))
         .route("/navigations/mega/{id}/duplicate/", post(megamenu::duplicate))
         .route("/navigations/mega/{id}/delete/", post(megamenu::delete))
-        .route("/navigation/", get(|| async { Redirect::permanent("/ghost/navigations/") }))
+        .route("/navigation/", get(|| async { Redirect::permanent("/vuuut/navigations/") }))
         .route("/code-injection/", get(code_injection_page).post(code_injection_save))
-        .route("/settings/code-injection/", get(|| async { Redirect::permanent("/ghost/code-injection/") }))
-        .route("/announcement/", get(site_page).post(site_save))
-        .route("/settings/site/", get(|| async { Redirect::permanent("/ghost/announcement/") }))
-        .route("/redirects/", get(redirects_page).post(redirects_save))
+        .route("/settings/code-injection/", get(|| async { Redirect::permanent("/vuuut/code-injection/") }))
+        // Tools → Announcement: a list of bars, each with its own window.
+        // `/announcement/new/` is matched before `{id}`.
+        .route("/announcement/", get(announcements::list_page))
+        .route("/announcement/new/", get(announcements::new_page).post(announcements::create))
+        .route("/announcement/{id}/", get(announcements::edit_page).post(announcements::save))
+        .route("/announcement/{id}/{action}/", post(announcements::act))
+        .route("/settings/site/", get(|| async { Redirect::permanent("/vuuut/announcement/") }))
+        // Redirects are the second tab of Routes & Redirects since 2026-12;
+        // the old addresses still answer.
+        .route("/routes/redirects/", get(redirects_page).post(redirects_save))
+        .route("/routes/redirects/download/", get(redirects_download))
+        .route("/routes/redirects/upload/", post(redirects_upload).layer(axum::extract::DefaultBodyLimit::max(ONE_MB_BYTES)))
+        .route("/redirects/", get(|axum::extract::RawQuery(q): axum::extract::RawQuery| async move {
+            Redirect::permanent(&match q { Some(q) if !q.is_empty() => format!("/vuuut/routes/redirects/?{q}"), _ => "/vuuut/routes/redirects/".to_string() })
+        }).post(redirects_save))
+        .route("/redirects", get(|| async { Redirect::permanent("/vuuut/routes/redirects/") }))
         .route("/redirects/download/", get(redirects_download))
         .route("/redirects/upload/", post(redirects_upload).layer(axum::extract::DefaultBodyLimit::max(ONE_MB_BYTES)))
         .route("/routes/", get(routes_page).post(routes_save))
         .route("/routes/download/", get(routes_download))
         .route("/routes/upload/", post(routes_upload).layer(axum::extract::DefaultBodyLimit::max(ONE_MB_BYTES)))
-        .route("/settings/advanced/", get(|| async { Redirect::permanent("/ghost/tools/") }))
-        .route("/settings/staff/", get(|| async { Redirect::permanent("/ghost/staffs/") }))
+        .route("/settings/advanced/", get(|| async { Redirect::permanent("/vuuut/tools/") }))
+        .route("/settings/staff/", get(|| async { Redirect::permanent("/vuuut/staffs/") }))
         .route(
             "/settings/staff/{slug}/",
-            get(|Path(slug): Path<String>| async move { Redirect::permanent(&format!("/ghost/staffs/{slug}/")) }),
+            get(|Path(slug): Path<String>| async move { Redirect::permanent(&format!("/vuuut/staffs/{slug}/")) }),
         )
         .route("/settings/", get(settings_page))
-        .route("/settings/general/", get(general_page).post(general_save))
-        .route("/settings/general/admin-address/", post(admin_address_save))
+        // The core settings pages moved up a level on 2026-12-10
+        // (/vuuut/general/ → /vuuut/general/); old links and old
+        // form posts are forwarded with their query string (308 keeps POST).
+        .route("/settings/general/", axum::routing::any(settings::moved))
+        .route("/settings/general/{*tail}", axum::routing::any(settings::moved))
+        .route("/settings/features/", axum::routing::any(settings::moved))
+        .route("/settings/features/{*tail}", axum::routing::any(settings::moved))
+        .route("/settings/payments/", axum::routing::any(settings::moved))
+        .route("/settings/payments/{*tail}", axum::routing::any(settings::moved))
+        .route("/settings/emails/", axum::routing::any(settings::moved))
+        .route("/settings/emails/{*tail}", axum::routing::any(settings::moved))
+        .route("/settings/danger/", axum::routing::any(settings::moved))
+        .route("/settings/danger/{*tail}", axum::routing::any(settings::moved))
+        .route("/settings/about/", axum::routing::any(settings::moved))
+        .route("/settings/about/{*tail}", axum::routing::any(settings::moved))
+        .route("/general/", get(general_page).post(general_save))
+        .route("/general/admin-address/", post(admin_address_save))
         // Meta data and Social accounts are sections of General settings now.
         // The old paths stay as redirects: they are what an existing bookmark,
         // or a link from elsewhere in this admin, still points at.
-        .route("/settings/metadata/", get(|| async { Redirect::to("/ghost/settings/general/") }))
-        .route("/settings/social/", get(|| async { Redirect::to("/ghost/settings/general/") }))
+        .route("/settings/metadata/", get(|| async { Redirect::to("/vuuut/general/") }))
+        .route("/settings/social/", get(|| async { Redirect::to("/vuuut/general/") }))
         .route("/analytics/settings/", get(analytics_settings_page).post(analytics_settings_save))
-        .route("/settings/features/", get(features_page).post(features_save))
+        .route("/features/", get(features_page).post(features_save))
         .route("/memberships/settings/", get(membership_page).post(membership_save))
-        .route("/settings/machine-payments/", get(|| async { Redirect::permanent("/ghost/machine-payments/") }))
-        .route("/settings/payments/", get(payments::page))
-        .route("/settings/payments/currency/", post(payments::save_currency))
-        .route("/settings/payments/store/", post(payments::save_store))
-        .route("/settings/payments/tips/", post(payments::save_tips))
-        .route("/settings/payments/polar/", post(payments::save_polar))
-        .route("/settings/payments/gumroad/", post(payments::save_gumroad))
-        .route("/settings/payments/products/", post(payments::save_product))
-        .route("/settings/payments/stripe/connect/", post(payments::stripe_connect))
-        .route("/settings/payments/stripe/oauth/start/", post(payments::stripe_oauth_start))
-        .route("/settings/payments/stripe/oauth/finish/", post(payments::stripe_oauth_finish))
-        .route("/settings/payments/stripe/disconnect/", post(payments::stripe_disconnect))
-        .route("/settings/payments/stripe/webhook/", post(payments::stripe_set_webhook_secret))
-        .route("/settings/payments/stripe/webhook/deactivate/", post(payments::stripe_deactivate_webhook))
-        .route("/payments/", axum::routing::any(payments::legacy))
-        .route("/payments/{*tail}", axum::routing::any(payments::legacy))
+        .route("/settings/machine-payments/", get(|| async { Redirect::permanent("/vuuut/machine-payments/") }))
+        .route("/payments/", get(payments::page))
+        .route("/payments/currency/", post(payments::save_currency))
+        .route("/payments/store/", post(payments::save_store))
+        .route("/payments/tips/", post(payments::save_tips))
+        .route("/payments/polar/", post(payments::save_polar))
+        .route("/payments/gumroad/", post(payments::save_gumroad))
+        .route("/payments/products/", post(payments::save_product))
+        .route("/payments/stripe/connect/", post(payments::stripe_connect))
+        .route("/payments/stripe/oauth/start/", post(payments::stripe_oauth_start))
+        .route("/payments/stripe/oauth/finish/", post(payments::stripe_oauth_finish))
+        .route("/payments/stripe/disconnect/", post(payments::stripe_disconnect))
+        .route("/payments/stripe/webhook/", post(payments::stripe_set_webhook_secret))
+        .route("/payments/stripe/webhook/deactivate/", post(payments::stripe_deactivate_webhook))
         .route("/memberships/settings/stripe/{*tail}", axum::routing::any(payments::legacy))
         .route("/memberships/settings/tiers/{id}/", get(tier_edit_page).post(tier_edit_save))
         .route("/memberships/settings/tiers/new/", post(tier_create))
@@ -1118,9 +1251,9 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/memberships/settings/fields/{id}/", post(metafield_save))
         .route("/memberships/settings/fields/{id}/delete/", post(metafield_delete))
         .route("/memberships/settings/fields/{id}/move/", post(metafield_move))
-        .route("/settings/email/", get(|| async { Redirect::permanent("/ghost/settings/emails/") }))
-        .route("/settings/emails/", get(email_page).post(email_save))
-        .route("/settings/emails/test/", post(email_test))
+        .route("/settings/email/", get(|| async { Redirect::permanent("/vuuut/emails/") }))
+        .route("/emails/", get(email_page).post(email_save))
+        .route("/emails/test/", post(email_test))
         .route("/newsletters/settings/", get(newsletters_settings_page).post(newsletters_settings_save))
         // The static segment is matched ahead of `{id}`, the same way the
         // tier routes above rely on.
@@ -1128,39 +1261,48 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/newsletters/settings/{id}/", get(newsletter_edit_page).post(newsletter_edit_save))
         .route("/newsletters/settings/{id}/preview/", get(newsletter_preview))
         // Growth used to be a settings group; it is a Tool now.
-        .route("/settings/growth/", get(|| async { Redirect::permanent("/ghost/growth/") }))
+        .route("/settings/growth/", get(|| async { Redirect::permanent("/vuuut/social/recommendations/") }))
+        // Growth is part of Growth & Social Sharing (/social/) since 2026-12,
+        // and offers live in Memberships; the old addresses still answer.
         .route("/growth/", get(growth_page).post(growth_save))
+        .route("/growth", get(|| async { Redirect::permanent("/vuuut/social/recommendations/") }))
         .route("/growth/explore/", post(growth_explore_save))
         .route("/growth/recommendations/new/", post(recommendation_new))
         .route("/growth/recommendations/{id}/", post(recommendation_save))
         .route("/growth/recommendations/{id}/delete/", post(recommendation_delete))
         .route("/growth/offers/new/", post(offer_new))
-        .route("/growth/offers/{id}/", get(offer_edit_page).post(offer_save))
+        .route("/growth/offers/{id}/", get(|Path(id): Path<String>| async move { Redirect::permanent(&format!("/vuuut/memberships/offers/{id}/")) }).post(offer_save))
         .route("/growth/offers/{id}/status/", post(offer_set_status))
+        .route("/social/recommendations/", get(recommendations_page).post(growth_save))
+        .route("/social/recommendations/new/", post(recommendation_new))
+        .route("/social/recommendations/{id}/", post(recommendation_save))
+        .route("/social/recommendations/{id}/delete/", post(recommendation_delete))
+        .route("/social/signup-forms/", get(signup_forms_page))
+        .route("/social/explore/", get(explore_page))
+        .route("/memberships/offers/new/", post(offer_new))
+        .route("/memberships/offers/{id}/", get(offer_edit_page).post(offer_save))
+        .route("/memberships/offers/{id}/status/", post(offer_set_status))
         .route("/history/", get(history_page))
-        .route("/settings/history/", get(|| async { Redirect::permanent("/ghost/history/") }))
-        .route("/settings/danger/", get(danger_page))
-        .route("/settings/danger/content/", post(danger_delete_content))
-        .route("/settings/danger/site/", post(danger_delete_site))
-        .route("/settings/danger/auth/", post(danger_reset_auth))
-        .route("/settings/danger/gifts/", post(danger_reset_gifts))
-        .route("/settings/about/", get(about_page))
-        // Migration tools. Import and export used to live under Advanced;
-        // Ghost gives them a screen of their own, and so does this.
-        // Importing is Tools → Migrations; exporting and backups are
-        // Settings → Backups. The old Migration tools URLs land on the right one.
-        .route("/migrations/", get(migrations_page))
+        .route("/settings/history/", get(|| async { Redirect::permanent("/vuuut/history/") }))
+        .route("/danger/", get(danger_page))
+        .route("/danger/content/", post(danger_delete_content))
+        .route("/danger/site/", post(danger_delete_site))
+        .route("/danger/auth/", post(danger_reset_auth))
+        .route("/danger/gifts/", post(danger_reset_gifts))
+        .route("/about/", get(about_page))
+        // Backup & Migration: one tool since 2026-12. Migrations and the
+        // old Settings → Migration tools URLs land on its Import tab.
+        .route("/migrations/", get(|| async { Redirect::permanent("/vuuut/backups/import/") }))
         .route(
             "/migrations/import/",
             post(migration_import).layer(axum::extract::DefaultBodyLimit::max(MAX_UPLOAD_BYTES)),
         )
-        .route("/settings/migration/", get(|| async { Redirect::permanent("/ghost/migrations/") }))
+        .route("/settings/migration/", get(|| async { Redirect::permanent("/vuuut/backups/import/") }))
         .route(
             "/settings/migration/import/",
             post(migration_import).layer(axum::extract::DefaultBodyLimit::max(MAX_UPLOAD_BYTES)),
         )
-        // Backups used to be a settings group; it is a Tool now.
-        .route("/settings/backups/", get(|| async { Redirect::permanent("/ghost/backups/") }))
+        .route("/settings/backups/", get(|| async { Redirect::permanent("/vuuut/backups/") }))
         .route("/backups/", get(backups_page))
         .route("/backups/schedule/", post(backups_schedule_save))
         .route("/backups/create/", post(backups_create))
@@ -1169,6 +1311,15 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/backups/download/{name}", get(backups_download))
         // a backup carries every image and theme, so it is allowed to be big
         .route("/backups/upload/", post(backups_upload).layer(axum::extract::DefaultBodyLimit::max(MAX_BACKUP_BYTES)))
+        .route("/backups/migrate/", get(backups_migrate_page).post(backups_migrate_start))
+        .route("/backups/migrate/status/", get(backups_migrate_status))
+        .route("/backups/migrate/dismiss/", post(backups_migrate_dismiss))
+        .route(
+            "/backups/import/",
+            get(backups_import_page).post(migration_import).layer(axum::extract::DefaultBodyLimit::max(MAX_UPLOAD_BYTES)),
+        )
+        .route("/backups/exports/", get(backups_exports_page))
+        .route("/backups/export/wordpress/", get(migration_export_wordpress))
         .route("/backups/export/", get(migration_export_all))
         .route("/backups/export/content/", get(migration_export_content))
         .route("/backups/export/ghost/", get(migration_export_for_ghost))
@@ -1229,21 +1380,21 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         )
         // bookmarks and in-page links from before Integrations became a
         // settings page of its own still resolve, wherever they pointed
-        .route("/settings/integrations/", get(|| async { Redirect::permanent("/ghost/integrations/") }))
+        .route("/settings/integrations/", get(|| async { Redirect::permanent("/vuuut/integrations/") }))
         .route(
             "/settings/integrations/{*rest}",
             get(|Path(rest): Path<String>| async move {
-                Redirect::permanent(&format!("/ghost/integrations/{rest}"))
+                Redirect::permanent(&format!("/vuuut/integrations/{rest}"))
             }),
         )
         .route(
             "/settings/advanced/integrations/",
-            get(|| async { Redirect::permanent("/ghost/integrations/") }),
+            get(|| async { Redirect::permanent("/vuuut/integrations/") }),
         )
         .route(
             "/settings/advanced/integrations/{*rest}",
             get(|Path(rest): Path<String>| async move {
-                Redirect::permanent(&format!("/ghost/integrations/{rest}"))
+                Redirect::permanent(&format!("/vuuut/integrations/{rest}"))
             }),
         )
         // the editor's vendored runtime (React + Koenig), served from the
@@ -1253,6 +1404,9 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         // Innermost: ?ok= / ?error= messages are signed on the way out and
         // dropped on the way in unless the admin itself wrote them.
         .layer(axum::middleware::from_fn_with_state(state.clone(), flash::guard))
+        // The rail lights Apps or Tools from the address, so remember it for
+        // the length of the request (see `shell::rail`).
+        .layer(axum::middleware::from_fn(remember_path))
         .layer(axum::middleware::from_fn(apply_base_path))
         .layer(axum::middleware::from_fn_with_state(state.clone(), with_security_headers))
         .layer(axum::middleware::from_fn_with_state(state.clone(), with_admin_settings))
@@ -1275,7 +1429,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
 /// It belongs with the rest of the emails family in `vuuut-api`, but retrying
 /// means rendering and sending the newsletter again, which lives here. The
 /// binary has both crates in scope and merges this into the same `/admin`
-/// nest, so the route sits at `/ghost/api/admin/emails/{id}/retry` and under
+/// nest, so the route sits at `/vuuut/api/admin/emails/{id}/retry` and under
 /// the versioned prefixes alongside its siblings.
 pub fn email_retry_router() -> Router<AppState> {
     Router::new()
@@ -1297,20 +1451,20 @@ async fn email_retry(State(state): State<AppState>, headers: HeaderMap, Path(id)
     }
 }
 
-/// The admin landing route, bound outside the `/ghost` nest.
+/// The admin landing route, bound outside the `/vuuut` nest.
 ///
 /// See [`index`] for why it is needed. It carries the same base-path layer as
 /// the rest of the admin UI, so its redirect to signin or setup is rewritten
 /// like any other.
 pub fn admin_root_router() -> Router<AppState> {
     Router::new()
-        .route("/ghost/", get(index))
+        .route("/vuuut/", get(index))
         .layer(axum::middleware::from_fn(apply_base_path))
 }
 
 /// Put the install's base path onto the admin UI's own links and redirects.
 ///
-/// Every path in this module is written in site terms (`/ghost/posts/`,
+/// Every path in this module is written in site terms (`/vuuut/posts/`,
 /// `href="/"`), and this is the single place they are turned into URLs a
 /// browser can follow. Doing it here rather than at ~200 call sites keeps the
 /// markup readable and makes it impossible to add a screen that forgets.

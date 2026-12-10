@@ -3,7 +3,7 @@
 
 use super::*;
 
-const CREATIVES: &str = "/ghost/affiliates/creatives/";
+const CREATIVES: &str = "/vuuut/affiliates/creatives/";
 
 pub(crate) async fn creatives_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {

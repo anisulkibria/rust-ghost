@@ -268,7 +268,7 @@ pub fn private_fetch_blocked(container: &Value) -> bool {
 /// framed cards are the point.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Surface {
-    /// Anything under `/ghost/`.
+    /// Anything under `/vuuut/`.
     Admin,
     /// The published site, its feeds and its public APIs.
     Public,
@@ -471,7 +471,7 @@ pub fn audit(p: &Posture) -> Vec<Finding> {
              data travel in cleartext, readable by anything between the browser and this server. Nothing else \
              on this page can compensate for it."
                 .into(),
-            Some(("General settings", "/ghost/settings/general/")),
+            Some(("General settings", "/vuuut/general/")),
         );
     } else if p.https && !p.hsts_on {
         add(
@@ -482,7 +482,7 @@ pub fn audit(p: &Posture) -> Vec<Finding> {
              first request is the one an attacker on the network gets to answer. HSTS tells the browser never \
              to try again."
                 .into(),
-            Some(("Security settings", "/ghost/security/settings/")),
+            Some(("Security settings", "/vuuut/security/settings/")),
         );
     }
 
@@ -494,7 +494,7 @@ pub fn audit(p: &Posture) -> Vec<Finding> {
             "Admin pages are sent without `X-Frame-Options`, `frame-ancestors` or `nosniff`, so another site \
              can frame the admin and a mistyped content type can be reinterpreted as HTML."
                 .into(),
-            Some(("Security settings", "/ghost/security/settings/")),
+            Some(("Security settings", "/vuuut/security/settings/")),
         );
     }
 
@@ -510,7 +510,7 @@ pub fn audit(p: &Posture) -> Vec<Finding> {
              budget at all — sign-in, the emailed code, password resets and the access code all become \
              unlimited. Turn it off unless there is a proxy in front of this server."
                 .into(),
-            Some(("Security settings", "/ghost/security/settings/")),
+            Some(("Security settings", "/vuuut/security/settings/")),
         );
     }
 
@@ -523,7 +523,7 @@ pub fn audit(p: &Posture) -> Vec<Finding> {
             "A staff password is the whole of a login. With this on, a correct password only buys an \
              unverified session until a six-digit code emailed to the account comes back."
                 .into(),
-            Some(("Security settings", "/ghost/security/settings/")),
+            Some(("Security settings", "/vuuut/security/settings/")),
         );
     }
 
@@ -537,7 +537,7 @@ pub fn audit(p: &Posture) -> Vec<Finding> {
                  minimum costs a password manager nothing.",
                 p.admin_count,
             ),
-            Some(("Security settings", "/ghost/security/settings/")),
+            Some(("Security settings", "/vuuut/security/settings/")),
         );
     }
 
@@ -555,7 +555,7 @@ pub fn audit(p: &Posture) -> Vec<Finding> {
                 account = if p.suspended_with_sessions == 1 { "account" } else { "accounts" },
                 have = if p.suspended_with_sessions == 1 { "has" } else { "have" },
             ),
-            Some(("Sessions", "/ghost/security/#sessions")),
+            Some(("Sessions", "/vuuut/security/#sessions")),
         );
     }
 
@@ -571,7 +571,7 @@ pub fn audit(p: &Posture) -> Vec<Finding> {
                 session = if p.stale_sessions == 1 { "session is" } else { "sessions are" },
                 days = p.session_days,
             ),
-            Some(("Sessions", "/ghost/security/#sessions")),
+            Some(("Sessions", "/vuuut/security/#sessions")),
         );
     }
 
@@ -585,7 +585,7 @@ pub fn audit(p: &Posture) -> Vec<Finding> {
                  shared machine stays signed in for {days} days.",
                 days = p.session_days,
             ),
-            Some(("Security settings", "/ghost/security/settings/")),
+            Some(("Security settings", "/vuuut/security/settings/")),
         );
     }
 
@@ -602,7 +602,7 @@ pub fn audit(p: &Posture) -> Vec<Finding> {
                 invite = if p.expired_invites == 1 { "invitation is" } else { "invitations are" },
                 its = if p.expired_invites == 1 { "its" } else { "their" },
             ),
-            Some(("Staff", "/ghost/staffs/")),
+            Some(("Staff", "/vuuut/staffs/")),
         );
     }
 
@@ -618,7 +618,7 @@ pub fn audit(p: &Posture) -> Vec<Finding> {
                 n = p.admin_api_keys,
                 key = if p.admin_api_keys == 1 { "key is" } else { "keys are" },
             ),
-            Some(("Integrations", "/ghost/integrations/")),
+            Some(("Integrations", "/vuuut/integrations/")),
         );
     }
 
@@ -631,7 +631,7 @@ pub fn audit(p: &Posture) -> Vec<Finding> {
              be `http://169.254.169.254/` or a database on localhost, and part of the answer comes back into \
              the editor. Any signed-in staff member, down to a Contributor, can ask."
                 .into(),
-            Some(("Security settings", "/ghost/security/settings/")),
+            Some(("Security settings", "/vuuut/security/settings/")),
         );
     }
 
@@ -643,7 +643,7 @@ pub fn audit(p: &Posture) -> Vec<Finding> {
             "There is one Owner or Administrator. That is a reasonable way to run a site and it is also a \
              single account whose compromise is the whole site, with nobody else able to lock it out."
                 .into(),
-            Some(("Staff", "/ghost/staffs/")),
+            Some(("Staff", "/vuuut/staffs/")),
         );
     }
 
@@ -936,7 +936,7 @@ mod tests {
         };
         for f in audit(&p) {
             let (_, path) = f.fix.unwrap_or_else(|| panic!("{} has no fix", f.code));
-            assert!(path.starts_with("/ghost/"), "{}: {path}", f.code);
+            assert!(path.starts_with("/vuuut/"), "{}: {path}", f.code);
         }
     }
 

@@ -18,7 +18,7 @@ pub async fn page(
         .unwrap_or(30)
         .clamp(1, 90);
     let view = q.get("view").map(String::as_str).unwrap_or("traffic");
-    let mut body=r#"<header class="page-head"><div><h1>Vuuut Click</h1><p class="sub">Traffic, member activity and revenue</p></div><a class="btn tonal" href="/ghost/analytics/">Site analytics</a></header>"#.to_string();
+    let mut body=r#"<header class="page-head"><div><h1>Vuuut Click</h1><p class="sub">Traffic, member activity and revenue</p></div><a class="btn tonal" href="/vuuut/analytics/">Site analytics</a></header>"#.to_string();
     body.push_str("<nav class=\"range-tabs\" aria-label=\"Report period\">");
     for range in [7, 30, 90] {
         let mut url = reqwest::Url::parse("http://localhost/").unwrap();
@@ -113,18 +113,18 @@ pub async fn page(
                 "<p>Your hosting platform manages this connection, its credentials and plan.</p>",
             );
         } else {
-            body.push_str(r#"<section class="card padded"><h2>Connection</h2><p>In Click, create and verify this website, then create an integration credential in Workspace &amp; settings. Its origin must match this site's public URL.</p><form method="post" action="/ghost/analytics/click/"><input type="hidden" name="action" value="connect"><label class="field"><input type="url" name="base_url" placeholder="https://click.example.com" required><span>Click server</span></label><label class="field"><input name="website_id" placeholder=" " required><span>Website ID</span></label><label class="field"><input type="password" name="integration_key" placeholder=" " autocomplete="new-password" required><span>Integration credential</span></label><label style="display:flex;align-items:center;gap:10px;margin:18px 0"><input type="checkbox" name="consent_required" value="1" checked> Require visitor consent before tracking</label><label style="display:flex;align-items:center;gap:10px;margin:18px 0"><input type="checkbox" name="engagement" value="1"> Measure visible time and scroll depth (additional events)</label><label style="display:flex;align-items:center;gap:10px;margin:18px 0"><input type="checkbox" name="persistent_identity" value="1"> Use persistent visitor IDs after consent</label><button class="btn" type="submit">Connect and test</button></form></section>"#);
+            body.push_str(r#"<section class="card padded"><h2>Connection</h2><p>In Click, create and verify this website, then create an integration credential in Workspace &amp; settings. Its origin must match this site's public URL.</p><form method="post" action="/vuuut/analytics/click/"><input type="hidden" name="action" value="connect"><label class="field"><input type="url" name="base_url" placeholder="https://click.example.com" required><span>Click server</span></label><label class="field"><input name="website_id" placeholder=" " required><span>Website ID</span></label><label class="field"><input type="password" name="integration_key" placeholder=" " autocomplete="new-password" required><span>Integration credential</span></label><label style="display:flex;align-items:center;gap:10px;margin:18px 0"><input type="checkbox" name="consent_required" value="1" checked> Require visitor consent before tracking</label><label style="display:flex;align-items:center;gap:10px;margin:18px 0"><input type="checkbox" name="engagement" value="1"> Measure visible time and scroll depth (additional events)</label><label style="display:flex;align-items:center;gap:10px;margin:18px 0"><input type="checkbox" name="persistent_identity" value="1"> Use persistent visitor IDs after consent</label><button class="btn" type="submit">Connect and test</button></form></section>"#);
             if let Ok(Some(ref current)) = c {
-                body.push_str(&format!("<section class=\"card padded\"><h2>Measurement preferences</h2><form method=\"post\" action=\"/ghost/analytics/click/\"><input type=\"hidden\" name=\"action\" value=\"measurement\"><label style=\"display:flex;gap:10px;margin:12px 0\"><input type=\"checkbox\" name=\"consent_required\" {}> Require visitor consent</label><label style=\"display:flex;gap:10px;margin:12px 0\"><input type=\"checkbox\" name=\"engagement\" {}> Measure visible time and scroll depth</label><label style=\"display:flex;gap:10px;margin:12px 0\"><input type=\"checkbox\" name=\"persistent_identity\" {}> Use persistent visitor IDs after consent</label><p class=\"muted\">Engagement is optional and adds events to your allowance. DNT and GPC remain respected.</p><button class=\"btn tonal\">Save measurement preferences</button></form></section>",if current.consent_required{"checked"}else{""},if current.engagement{"checked"}else{""},if current.persistent_identity{"checked"}else{""}));
+                body.push_str(&format!("<section class=\"card padded\"><h2>Measurement preferences</h2><form method=\"post\" action=\"/vuuut/analytics/click/\"><input type=\"hidden\" name=\"action\" value=\"measurement\"><label style=\"display:flex;gap:10px;margin:12px 0\"><input type=\"checkbox\" name=\"consent_required\" {}> Require visitor consent</label><label style=\"display:flex;gap:10px;margin:12px 0\"><input type=\"checkbox\" name=\"engagement\" {}> Measure visible time and scroll depth</label><label style=\"display:flex;gap:10px;margin:12px 0\"><input type=\"checkbox\" name=\"persistent_identity\" {}> Use persistent visitor IDs after consent</label><p class=\"muted\">Engagement is optional and adds events to your allowance. DNT and GPC remain respected.</p><button class=\"btn tonal\">Save measurement preferences</button></form></section>",if current.consent_required{"checked"}else{""},if current.engagement{"checked"}else{""},if current.persistent_identity{"checked"}else{""}));
             }
-            body.push_str(r#"<form class="inline-form" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0" method="post" action="/ghost/analytics/click/"><button class="btn tonal" name="action" value="rotate">Rotate credential</button> <button class="btn tonal" name="action" value="disconnect">Disconnect</button></form>"#);
+            body.push_str(r#"<form class="inline-form" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0" method="post" action="/vuuut/analytics/click/"><button class="btn tonal" name="action" value="rotate">Rotate credential</button> <button class="btn tonal" name="action" value="disconnect">Disconnect</button></form>"#);
         }
-        body.push_str(r#"<form class="inline-form" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0" method="post" action="/ghost/analytics/click/"><button class="btn tonal" name="action" value="test">Test connection</button> <button class="btn tonal" name="action" value="retry">Retry event deliveries</button></form>"#);
+        body.push_str(r#"<form class="inline-form" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0" method="post" action="/vuuut/analytics/click/"><button class="btn tonal" name="action" value="test">Test connection</button> <button class="btn tonal" name="action" value="retry">Retry event deliveries</button></form>"#);
     }
     if actor.role == Role::Owner
         && vuuut_stripe::StripeConfig::from_settings(&state.settings).is_some()
     {
-        body.push_str(r#"<section class="card padded"><h2>Payment events</h2><p>Renewal and refund reporting requires invoice.payment_succeeded and charge.refunded in the CMS Stripe webhook. Update an existing endpoint after upgrading this CMS.</p><form class="inline-form" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0" method="post" action="/ghost/analytics/click/"><button class="btn tonal" name="action" value="webhooks">Update Stripe webhook events</button></form></section>"#);
+        body.push_str(r#"<section class="card padded"><h2>Payment events</h2><p>Renewal and refund reporting requires invoice.payment_succeeded and charge.refunded in the CMS Stripe webhook. Update an existing endpoint after upgrading this CMS.</p><form class="inline-form" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0" method="post" action="/vuuut/analytics/click/"><button class="btn tonal" name="action" value="webhooks">Update Stripe webhook events</button></form></section>"#);
     }
     let mut response = page_for_role(
         actor.role,
@@ -385,7 +385,7 @@ pub async fn post_report_link(state: &AppState, paths: &[String]) -> String {
     url.query_pairs_mut()
         .append_pair("days", "30")
         .append_pair("path", path);
-    format!("<p><a class=\"btn tonal\" href=\"/ghost/analytics/click/?{}\">Vuuut Click post report</a></p>",esc(url.query().unwrap_or_default()))
+    format!("<p><a class=\"btn tonal\" href=\"/vuuut/analytics/click/?{}\">Vuuut Click post report</a></p>",esc(url.query().unwrap_or_default()))
 }
 
 async fn newsletter_editions(state: &AppState, c: &Connection, r: &Value) -> String {
@@ -591,7 +591,7 @@ fn minor_money(raw: &str, currency: &str) -> String {
 }
 fn cost_form() -> String {
     format!(
-        r#"<section class="card padded"><h2>Record an advertising cost</h2><form method="post" action="/ghost/analytics/click/"><input type="hidden" name="action" value="cost"><label class="field"><input name="campaign" maxlength="120" required placeholder=" "><span>Campaign label</span></label><label class="field"><input name="day" type="date" value="{}" required><span>UTC cost date</span></label><label class="field"><input name="currency" maxlength="3" value="USD" required><span>Currency code</span></label><label class="field"><input name="amount_minor" type="number" min="0" step="1" required placeholder=" "><span>Amount in minor currency units</span></label><p>USD 5.25 is 525 minor units; JPY 500 is 500.</p><label class="field"><input name="source" maxlength="32" pattern="[a-z0-9_-]+" required placeholder=" "><span>Cost source</span></label><label class="field"><input name="reference" maxlength="200" required placeholder=" "><span>Source record reference</span></label><label class="field"><input name="revision" type="number" min="1" value="1" required><span>Record version</span></label><p class="muted">Enter amounts from your advertising ledger. Corrections keep the same source/reference and increase the version. Explicit zero-cost days establish coverage. Do not enter personal data or credentials.</p><button class="btn" type="submit">Save cost record</button></form></section>"#,
+        r#"<section class="card padded"><h2>Record an advertising cost</h2><form method="post" action="/vuuut/analytics/click/"><input type="hidden" name="action" value="cost"><label class="field"><input name="campaign" maxlength="120" required placeholder=" "><span>Campaign label</span></label><label class="field"><input name="day" type="date" value="{}" required><span>UTC cost date</span></label><label class="field"><input name="currency" maxlength="3" value="USD" required><span>Currency code</span></label><label class="field"><input name="amount_minor" type="number" min="0" step="1" required placeholder=" "><span>Amount in minor currency units</span></label><p>USD 5.25 is 525 minor units; JPY 500 is 500.</p><label class="field"><input name="source" maxlength="32" pattern="[a-z0-9_-]+" required placeholder=" "><span>Cost source</span></label><label class="field"><input name="reference" maxlength="200" required placeholder=" "><span>Source record reference</span></label><label class="field"><input name="revision" type="number" min="1" value="1" required><span>Record version</span></label><p class="muted">Enter amounts from your advertising ledger. Corrections keep the same source/reference and increase the version. Explicit zero-cost days establish coverage. Do not enter personal data or credentials.</p><button class="btn" type="submit">Save cost record</button></form></section>"#,
         chrono::Utc::now().date_naive()
     )
 }
@@ -624,7 +624,7 @@ pub async fn analytics_home(
         "Administrator"
     };
     let mut body = format!(
-        r#"<header class="page-head"><div><h1>Analytics</h1><p class="sub">Last {days} days · Vuuut Click</p></div><div class="actions">{settings}<a class="btn tonal" href="/ghost/analytics/click/">Connection &amp; advanced reports</a></div></header><nav class="range-tabs" aria-label="Report period">"#,
+        r#"<header class="page-head"><div><h1>Analytics</h1><p class="sub">Last {days} days · Vuuut Click</p></div><div class="actions">{settings}<a class="btn tonal" href="/vuuut/analytics/click/">Connection &amp; advanced reports</a></div></header><nav class="range-tabs" aria-label="Report period">"#,
         settings = crate::analytics::analytics_settings_button(actor.role),
     );
     for n in [7, 30, 90] {
@@ -652,7 +652,7 @@ pub async fn analytics_home(
     }
     body.push_str("</nav>");
     if !state.settings.get_bool("web_analytics") {
-        body.push_str("<p role=\"status\">Web analytics is switched off. Existing reports remain available. <a href=\"/ghost/analytics/settings/\">Manage analytics</a></p>");
+        body.push_str("<p role=\"status\">Web analytics is switched off. Existing reports remain available. <a href=\"/vuuut/analytics/settings/\">Manage analytics</a></p>");
     }
     if tab == "growth" {
         let range =
@@ -678,7 +678,7 @@ pub async fn analytics_home(
                     body.push_str(&analytics_newsletters_tab(state,&range).await);
                 }
             },
-            Err(e) => body.push_str(&format!("<p class=\"banner\" role=\"alert\">{}</p><p><a href=\"/ghost/analytics/click/\">Check connection</a> or refresh to retry.</p>",esc(&e.message()))),
+            Err(e) => body.push_str(&format!("<p class=\"banner\" role=\"alert\">{}</p><p><a href=\"/vuuut/analytics/click/\">Check connection</a> or refresh to retry.</p>",esc(&e.message()))),
         }
     }
     private_page(
@@ -753,7 +753,7 @@ pub async fn post_analytics(
     } else {
         "Administrator"
     };
-    let mut body=format!("<header class=\"page-head\"><div><h1>{}</h1><p class=\"sub\">Post analytics · last 30 days</p></div><a class=\"btn tonal\" href=\"/ghost/posts/{}/\">Edit post</a></header>",esc(title),esc(id));
+    let mut body=format!("<header class=\"page-head\"><div><h1>{}</h1><p class=\"sub\">Post analytics · last 30 days</p></div><a class=\"btn tonal\" href=\"/vuuut/posts/{}/\">Edit post</a></header>",esc(title),esc(id));
     if role < Role::Administrator {
         body.push_str(&format!("<p>Traffic reports require Administrator or Owner access.</p><section class=\"card padded\"><h2>Attributed growth · all time</h2><p>Free signups: {free} · Paid conversions: {paid}</p></section>{email}"));
         return private_page(

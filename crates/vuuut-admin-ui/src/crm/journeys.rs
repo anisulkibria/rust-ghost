@@ -64,7 +64,16 @@ fn templates() -> Vec<(&'static str, &'static str, &'static str, rules::Trigger,
     ]
 }
 
-pub(crate) async fn journeys_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+/// The old Journeys tab: journeys now live on the Automations tab.
+pub(crate) async fn journeys_page(Query(q): Query<HashMap<String, String>>) -> Response {
+    let query: String = form_urlencoded::Serializer::new(String::new()).extend_pairs(q.iter()).finish();
+    let to = if query.is_empty() { AUTOMATIONS.to_string() } else { format!("{AUTOMATIONS}?{query}") };
+    Redirect::permanent(&to).into_response()
+}
+
+/// CRM → Automations: contact journeys and member email sequences, the two
+/// engines that send email on a trigger, side by side.
+pub(crate) async fn automations_hub(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -73,6 +82,12 @@ pub(crate) async fn journeys_page(State(state): State<AppState>, headers: Header
     let list = repo::journeys(db).await;
     let counts = repo::run_counts(db).await;
     let cfg = repo::config(db).await;
+    let sent30 = repo::emails_sent_since(db, &repo::ago(30)).await;
+    let live = list.iter().filter(|j| j.status == "active").count();
+    let waiting: i64 = counts.values().map(|c| c.0 as i64).sum();
+    let admin = actor.role.is_admin();
+    let (members_live, members_waiting) = if admin { crate::automations::member_totals(&state).await } else { (0, 0) };
+
     let rows: String = list.iter().map(|j| {
         let (w, d, x, f) = counts.get(&j.id).copied().unwrap_or_default();
         format!(
@@ -91,14 +106,47 @@ pub(crate) async fn journeys_page(State(state): State<AppState>, headers: Header
         r#"<form method="post" action="{JOURNEYS}templates/{k}/" class="card padded crm-template"><b>{n}</b><p class="muted">{d}</p><p class="crm-template-meta">{tr} · {c} steps</p><button class="btn tonal small" type="submit">{add} Use this</button></form>"#,
         n = esc(n), d = esc(d), tr = esc(&t.describe()), c = steps.len(), add = svg("add"),
     )).collect();
-    let body = format!(
-        r#"<div class="rise" style="--i:2">{list}</div>
-<div class="section rise" style="--i:3">Start from a template</div><div class="crm-templates rise" style="--i:3">{tpl}</div>
-<p class="muted rise" style="--i:4;margin:14px 4px 0">Journeys check for new activity every 30 seconds. A contact goes through each journey once. Emails respect unsubscribes and suppressions, and every one carries an unsubscribe link.</p>"#,
+
+    let tiles = format!(
+        r#"<div class="dr-tiles rise" style="--i:2">{a}{b}{c}{d}</div>"#,
+        a = tile("Live journeys", &live.to_string(), &format!("of {} journey{}", list.len(), if list.len() == 1 { "" } else { "s" }), Some("#journeys"), "flow", "teal"),
+        b = if admin {
+            tile("Live member sequences", &members_live.to_string(), if crate::automations::system_off(&state) { "switched off in Features" } else { "start when someone joins" }, Some("#members"), "mail", "purple")
+        } else {
+            tile("Contacts in journeys", &waiting.to_string(), "partway through right now", None, "group", "purple")
+        },
+        c = tile("In progress", &(waiting + members_waiting).to_string(), "people partway through", None, "history", "amber"),
+        d = tile("Emails · 30 days", &sent30.to_string(), "sent by journeys", None, "send", "blue"),
+    );
+
+    let journeys = format!(
+        r#"<div class="crm-auto-head rise" style="--i:3" id="journeys"><div><div class="section" style="margin:0">Contact journeys</div>
+<p class="muted">For everyone in the CRM — leads, buyers, bookers, members. Start on a form, an order, a booking, a stage or tag change, or by hand from a segment; email, wait, branch, score, tag, assign and create tasks.</p></div>
+<a class="btn tonal small" href="{JOURNEYS}new/">{add} New journey</a></div>
+<div class="rise" style="--i:3">{list}</div>
+<div class="section rise" style="--i:4">Start a journey from a template</div><div class="crm-templates rise" style="--i:4">{tpl}</div>"#,
+        add = svg("add"),
         list = if list.is_empty() { empty("No journeys yet — start from a template below or build one from scratch.") } else { format!(r#"<div class="crm-journeys">{rows}</div>"#) },
     );
+
+    let members = if admin {
+        let view = q.get("view").map(String::as_str).unwrap_or("active");
+        format!(
+            r#"<div class="crm-auto-head rise" style="--i:5" id="members"><div><div class="section" style="margin:0">Member email sequences</div>
+<p class="muted">Ghost-compatible welcome flows for your members. They start when someone signs up free or paid, send emails written in the post editor, and work with Ghost's Admin API and apps.</p></div></div>
+<div class="rise" style="--i:5">{list}</div>"#,
+            list = crate::automations::member_section(&state, view).await,
+        )
+    } else {
+        String::new()
+    };
+
+    let body = format!(
+        r#"{tiles}{journeys}{members}
+<p class="muted rise" style="--i:6;margin:18px 4px 0">Journeys check for new activity every 30 seconds and take each contact through once. Every email respects unsubscribes and suppressions and carries an unsubscribe link.</p>"#,
+    );
     let head = crate::tools::tool_head_back("crm", BASE, None, &format!(r#"<a class="btn" href="{JOURNEYS}new/">{} New journey</a>"#, svg("add")));
-    crm_page(&actor, "Journeys", head, tabs_for(&state, "journeys", &actor).await, flash_banner(&q), body)
+    crm_page(&actor, "Automations", head, tabs_for(&state, "automations", &actor).await, flash_banner(&q), body)
 }
 
 fn step_icon(kind: &str) -> &'static str {
@@ -242,7 +290,7 @@ async fn editor(state: &AppState, actor: &Actor, q: &HashMap<String, String>, j:
         assets = crate::ASSETS, hash = contacts::script_hash(),
     );
     let title = if j.is_some() { journey.name.clone() } else { "New journey".into() };
-    crm_page(actor, &title, crate::tools::tool_head_back("crm", JOURNEYS, None, r#"<button class="btn" type="submit" form="crm-journey">Save</button>"#), tabs_for(state, "journeys", actor).await, flash_banner(q), body)
+    crm_page(actor, &title, crate::tools::tool_head_back("crm", AUTOMATIONS, None, r#"<button class="btn" type="submit" form="crm-journey">Save</button>"#), tabs_for(state, "automations", actor).await, flash_banner(q), body)
 }
 
 pub(crate) async fn journey_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
@@ -270,7 +318,7 @@ pub(crate) async fn journey_create(State(state): State<AppState>, headers: Heade
 pub(crate) async fn journey_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
     match valid_id(&id) {
         Some(id) => save(state, headers, Some(id), form).await,
-        None => flash_to(JOURNEYS, "error", "That journey could not be found."),
+        None => flash_to(AUTOMATIONS, "error", "That journey could not be found."),
     }
 }
 
@@ -321,10 +369,10 @@ pub(crate) async fn journey_template(State(state): State<AppState>, headers: Hea
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let Some((_, name, desc, trigger, steps)) = templates().into_iter().find(|t| t.0 == key) else { return flash_to(JOURNEYS, "error", "That template does not exist.") };
+    let Some((_, name, desc, trigger, steps)) = templates().into_iter().find(|t| t.0 == key) else { return flash_to(AUTOMATIONS, "error", "That template does not exist.") };
     match repo::save_journey(&state.db, None, name, desc, &trigger, &steps).await {
         Ok(id) => flash_to(&format!("{JOURNEYS}{id}/"), "ok", "Created as a draft — check the wording, then go live."),
-        Err(e) => flash_to(JOURNEYS, "error", &e.message()),
+        Err(e) => flash_to(AUTOMATIONS, "error", &e.message()),
     }
 }
 
@@ -332,9 +380,9 @@ pub(crate) async fn journey_status(State(state): State<AppState>, headers: Heade
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let Some(id) = valid_id(&id) else { return flash_to(JOURNEYS, "error", "That journey could not be found.") };
+    let Some(id) = valid_id(&id) else { return flash_to(AUTOMATIONS, "error", "That journey could not be found.") };
     let back = format!("{JOURNEYS}{id}/");
-    let Some(j) = repo::find_journey(&state.db, &id).await else { return flash_to(JOURNEYS, "error", "That journey could not be found.") };
+    let Some(j) = repo::find_journey(&state.db, &id).await else { return flash_to(AUTOMATIONS, "error", "That journey could not be found.") };
     let status = F(form).get("status");
     if status == "active" && j.steps.is_empty() {
         return flash_to(&back, "error", "Add at least one step before going live.");
@@ -354,7 +402,7 @@ pub(crate) async fn journey_enroll(State(state): State<AppState>, headers: Heade
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let Some(id) = valid_id(&id) else { return flash_to(JOURNEYS, "error", "That journey could not be found.") };
+    let Some(id) = valid_id(&id) else { return flash_to(AUTOMATIONS, "error", "That journey could not be found.") };
     let back = format!("{JOURNEYS}{id}/");
     let Some(seg_id) = F(form).id("segment") else { return flash_to(&back, "error", "Choose a segment.") };
     let Some(seg) = repo::find_segment(&state.db, &seg_id).await else { return flash_to(&back, "error", "That segment no longer exists.") };
@@ -373,7 +421,7 @@ pub(crate) async fn journey_delete(State(state): State<AppState>, headers: Heade
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let Some(id) = valid_id(&id) else { return flash_to(JOURNEYS, "error", "That journey could not be found.") };
+    let Some(id) = valid_id(&id) else { return flash_to(AUTOMATIONS, "error", "That journey could not be found.") };
     let _ = repo::delete_journey(&state.db, &id).await;
-    flash_to(JOURNEYS, "ok", "Journey deleted.")
+    flash_to(AUTOMATIONS, "ok", "Journey deleted.")
 }

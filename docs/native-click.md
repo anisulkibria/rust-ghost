@@ -4,7 +4,7 @@ Vuuut has an optional native connector to an independently hosted or self-hosted
 Vuuut Click service. Generic/local analytics continue to work without it.
 
 Open **Analytics → Vuuut Click reports & connection** at
-`/ghost/analytics/click/`. An Owner connects a verified Click website using its
+`/vuuut/analytics/click/`. An Owner connects a verified Click website using its
 website UUID and integration credential. Administrator/Owner can read native
 reports; Owner alone manages connection, key rotation, disconnect and delivery
 retries. The forms use the normal CMS session plus exact-origin protection.
@@ -62,7 +62,7 @@ cannot write. ROI remains unavailable without complete daily coverage and
 matching attributed revenue/currency. Automatic member facts do not stitch
 browser identity. Deploy the Click PostgreSQL 0011/ClickHouse 0003 build first.
 
-Connected sites now use Click on the normal `/ghost/analytics/` page: overview,
+Connected sites now use Click on the normal `/vuuut/analytics/` page: overview,
 traffic, content/engagement, returning visitors, newsletters, campaign returns
 and performance. Growth and editorial email facts remain authoritative CMS
 records. Post analytics displays its actual Click traffic inline. Connected

@@ -29,9 +29,9 @@
 use super::*;
 use vuuut_core::images::{self as rules, ImageSettings};
 
-const SETTINGS_PATH: &str = "/ghost/media/settings/";
-const OPTIMIZE_PATH: &str = "/ghost/media/optimize/";
-const SVG_CLEAN_PATH: &str = "/ghost/media/svg-clean/";
+const SETTINGS_PATH: &str = "/vuuut/media/settings/";
+const OPTIMIZE_PATH: &str = "/vuuut/media/optimize/";
+const SVG_CLEAN_PATH: &str = "/vuuut/media/svg-clean/";
 
 /// Files decoded per press. A 24-megapixel JPEG takes a few hundred
 /// milliseconds; this keeps one press well inside any proxy's timeout.
@@ -115,7 +115,7 @@ pub(crate) async fn images_settings_page(
 </div>
 </form>
 <p class="muted rise" style="--i:5;margin:14px 4px 0">These apply to new uploads. Images already in the library are
-optimised from <a href="/ghost/media/">Tools → Media</a>, which keeps a private copy of every original it replaces
+optimised from <a href="/vuuut/media/">Tools → Media</a>, which keeps a private copy of every original it replaces
 and keeps each file's format, because posts link to it by name. GIF and AVIF files are always stored as they were uploaded.</p>"#,
             head = crate::group_head(group, Some("images-settings")),
             banner = flash_banner(&q),
@@ -340,7 +340,7 @@ pub(crate) async fn optimize_library(State(state): State<AppState>, headers: Hea
     // name, and a .jpg that became a .webp would break every one of them.
     let settings = ImageSettings { webp: false, ..image_settings(&state) };
     if !settings.optimize {
-        return flash_to("/ghost/media/", "error", "Switch optimisation on in Media → Image settings first.");
+        return flash_to("/vuuut/media/", "error", "Switch optimisation on in Media → Image settings first.");
     }
     let root = state.config.images_dir();
     let backups = backups_root(&state);
@@ -395,7 +395,7 @@ pub(crate) async fn optimize_library(State(state): State<AppState>, headers: Hea
     .await;
 
     let Ok((changed, untouched, saved, failed, remaining)) = outcome else {
-        return flash_to("/ghost/media/", "error", "The optimiser stopped unexpectedly. Nothing was lost.");
+        return flash_to("/vuuut/media/", "error", "The optimiser stopped unexpectedly. Nothing was lost.");
     };
     let mut message = format!("Optimised {}", countable(changed as i64, "image"));
     if saved > 0 {
@@ -415,7 +415,7 @@ pub(crate) async fn optimize_library(State(state): State<AppState>, headers: Hea
     if remaining > 0 {
         message.push_str(&format!(" {remaining} left — press Optimise again."));
     }
-    flash_to("/ghost/media/", if failed > 0 { "error" } else { "ok" }, &message)
+    flash_to("/vuuut/media/", if failed > 0 { "error" } else { "ok" }, &message)
 }
 
 // ---------------------------------------------------------------------------
@@ -503,7 +503,7 @@ pub(crate) async fn versions_section(
                     vuuut_core::media::format_bytes(v.bytes)
                 ),
                 &format!(
-                    r#"<a class="btn text small" href="/ghost/media/item/original/?{q}" target="_blank" rel="noopener">{ic} View</a>"#,
+                    r#"<a class="btn text small" href="/vuuut/media/item/original/?{q}" target="_blank" rel="noopener">{ic} View</a>"#,
                     q = form_urlencoded::Serializer::new(String::new()).append_pair("path", &at.path()).finish(),
                     ic = svg("eye"),
                 ),
@@ -762,7 +762,7 @@ pub(crate) async fn clean_svgs(State(state): State<AppState>, headers: HeaderMap
     })
     .await;
     let Ok((cleaned, emptied, failed)) = outcome else {
-        return flash_to("/ghost/media/", "error", "Cleaning stopped unexpectedly. Nothing was lost.");
+        return flash_to("/vuuut/media/", "error", "Cleaning stopped unexpectedly. Nothing was lost.");
     };
     if cleaned + emptied > 0 {
         // Pages that inline or link these were cached with the old files.
@@ -779,5 +779,5 @@ pub(crate) async fn clean_svgs(State(state): State<AppState>, headers: HeaderMap
     if failed > 0 {
         message.push_str(&format!(" {failed} could not be written and were left as they were."));
     }
-    flash_to("/ghost/media/", if failed > 0 || emptied > 0 { "error" } else { "ok" }, &message)
+    flash_to("/vuuut/media/", if failed > 0 || emptied > 0 { "error" } else { "ok" }, &message)
 }

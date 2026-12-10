@@ -298,7 +298,7 @@ async fn staff_screens_are_closed_and_settings_and_paying_are_for_administrators
     let forged = admin(&f.state, "POST", "/affiliates/payouts/pay/", Some(&cookie), Some("https://elsewhere.example"), Some(&[("affiliate_id", "all")])).await;
     assert_eq!(forged.status, StatusCode::FORBIDDEN);
     let hub = get(&f.state, "/tools/", &cookie).await;
-    assert!(hub.body.contains("/ghost/affiliates/") && hub.body.contains("Affiliate Marketing"));
+    assert!(hub.body.contains("/vuuut/affiliates/") && hub.body.contains("Affiliate Marketing"));
 }
 
 #[tokio::test]

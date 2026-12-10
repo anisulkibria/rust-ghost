@@ -84,8 +84,8 @@ pub async fn settings_page(
         Some(&actor.user),
         &format!(
             r#"{head}{banner}
-<p class="rise" style="--i:1"><a class="btn tonal" href="/ghost/security/">{lock} Open the Security report</a></p>
-<form method="post" action="/ghost/security/settings/" id="security-settings">
+<p class="rise" style="--i:1"><a class="btn tonal" href="/vuuut/security/">{lock} Open the Security report</a></p>
+<form method="post" action="/vuuut/security/settings/" id="security-settings">
 <!-- `.settings` is what undoes the shared one-line truncation on a row's
      detail (`.settings .rows .row .detail` in admin.css). Every switch on
      this page is a defence whose *explanation* is the reason somebody can
@@ -135,12 +135,12 @@ pub async fn settings_page(
 <p class="muted" style="margin:0 0 6px">One fragment per line, matched anywhere in the header and ignoring case — <code>SemrushBot</code> catches <code>Mozilla/5.0 (compatible; SemrushBot/7~bl)</code>. Lines starting <code>#</code> are comments. Fragments, not patterns: a regular expression run against a header on every request is a denial of service you can write into your own settings by accident.</p>
 <p class="muted" style="margin:0">A request with <b>no</b> User-Agent is never blocked — feed readers, monitoring and plenty of ordinary clients send none, and a rule that refuses them refuses the wrong people silently.</p>
 </div>
-<p class="muted" style="margin:8px 0 0">Member signups are also checked against <a href="/ghost/memberships/settings/">Membership settings → Spam filters</a>, which is the site&rsquo;s own list of blocked domains and applies whether or not the switch above is on.</p>
+<p class="muted" style="margin:8px 0 0">Member signups are also checked against <a href="/vuuut/memberships/settings/">Membership settings → Spam filters</a>, which is the site&rsquo;s own list of blocked domains and applies whether or not the switch above is on.</p>
 
 <div class="section">Firewall</div>
 <div class="card padded rise" style="--i:8">
 <p class="muted" style="margin:0 0 10px">Barring an address or a range outright — from the admin, or from the whole site — is on its own screen, because a rule is a decision about a person rather than a setting.</p>
-<a class="btn tonal" href="/ghost/security/firewall/">{lock2} Open the firewall</a>
+<a class="btn tonal" href="/vuuut/security/firewall/">{lock2} Open the firewall</a>
 </div>
 </div>
 </form>"#,

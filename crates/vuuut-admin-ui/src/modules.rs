@@ -7,7 +7,7 @@ use super::*;
 // The Modules hub was folded into Tools on 2026-11-21: its ten cards are in
 // `crate::tools::TOOLS`, and the old address redirects so bookmarks land.
 pub(crate) async fn modules_page() -> Response {
-    Redirect::permanent("/ghost/tools/").into_response()
+    Redirect::permanent("/vuuut/tools/").into_response()
 }
 
 // analytics (Ghost's Dashboard: page views recorded by vuuut-front's

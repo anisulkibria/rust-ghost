@@ -55,14 +55,14 @@ pub(crate) const LIMIT: i64 = 100;
 /// How many the editor's own panel shows before "See all".
 pub(crate) const PANEL_LIMIT: usize = 3;
 
-/// `/ghost/posts/` or `/ghost/pages/`, from the post's own type — never from
+/// `/vuuut/posts/` or `/vuuut/pages/`, from the post's own type — never from
 /// the URL that asked, so a page's history cannot be reached at a post's
 /// address and come back linking to the wrong editor.
 fn base_for(post_type: &str) -> &'static str {
     if post_type == "page" {
-        "/ghost/pages/"
+        "/vuuut/pages/"
     } else {
-        "/ghost/posts/"
+        "/vuuut/posts/"
     }
 }
 
@@ -391,11 +391,11 @@ mod tests {
     fn the_editor_it_links_back_to_comes_from_the_post_not_the_url() {
         // A page's history reached at a post's address must not come back
         // linking into the posts editor, where the id does not resolve.
-        assert_eq!(base_for("page"), "/ghost/pages/");
-        assert_eq!(base_for("post"), "/ghost/posts/");
+        assert_eq!(base_for("page"), "/vuuut/pages/");
+        assert_eq!(base_for("post"), "/vuuut/posts/");
         // Anything unexpected is treated as a post, which is the type that
         // every id in this table has unless it says otherwise.
-        assert_eq!(base_for(""), "/ghost/posts/");
+        assert_eq!(base_for(""), "/vuuut/posts/");
         assert_eq!(title_for("page"), "Page history");
         assert_eq!(title_for("post"), "Post history");
     }
@@ -407,7 +407,7 @@ mod tests {
             Some(r#"<img src=x onerror="alert(1)">"#),
             Some("<script>alert(2)</script>"),
         );
-        let html = row("/ghost/posts/", "6553f7a1b2c3d4e5f6a7b8ca", &r, "Etc/UTC", false, false);
+        let html = row("/vuuut/posts/", "6553f7a1b2c3d4e5f6a7b8ca", &r, "Etc/UTC", false, false);
         assert!(!html.contains("<img"), "{html}");
         assert!(!html.contains("<script"), "{html}");
         assert!(html.contains("&lt;img"), "{html}");
@@ -417,10 +417,10 @@ mod tests {
     fn a_version_with_no_title_is_still_listed() {
         // A draft saved before it was titled is exactly the version somebody
         // wants back, so it cannot be dropped for having no title.
-        let html = row("/ghost/posts/", "6553f7a1b2c3d4e5f6a7b8c9", &revision("r1", None, None), "Etc/UTC", false, false);
+        let html = row("/vuuut/posts/", "6553f7a1b2c3d4e5f6a7b8c9", &revision("r1", None, None), "Etc/UTC", false, false);
         assert!(html.contains("(untitled)"), "{html}");
         // An empty-string title reads the same as none.
-        let html = row("/ghost/posts/", "6553f7a1b2c3d4e5f6a7b8c9", &revision("r1", Some("  "), None), "Etc/UTC", false, false);
+        let html = row("/vuuut/posts/", "6553f7a1b2c3d4e5f6a7b8c9", &revision("r1", Some("  "), None), "Etc/UTC", false, false);
         assert!(html.contains("(untitled)"), "{html}");
     }
 
@@ -429,9 +429,9 @@ mod tests {
         // The scheduler has no human behind it, and revisions written before
         // `author_id` was bound have none either. "Unknown" would read as a
         // fault; saying nothing reads as what it is.
-        let html = row("/ghost/posts/", "6553f7a1b2c3d4e5f6a7b8c9", &revision("r1", Some("A post"), None), "Etc/UTC", false, false);
+        let html = row("/vuuut/posts/", "6553f7a1b2c3d4e5f6a7b8c9", &revision("r1", Some("A post"), None), "Etc/UTC", false, false);
         assert!(!html.to_lowercase().contains("unknown"), "{html}");
-        let with = row("/ghost/posts/", "6553f7a1b2c3d4e5f6a7b8c9", &revision("r1", Some("A post"), Some("Ada")), "Etc/UTC", false, false);
+        let with = row("/vuuut/posts/", "6553f7a1b2c3d4e5f6a7b8c9", &revision("r1", Some("A post"), Some("Ada")), "Etc/UTC", false, false);
         assert!(with.contains("Ada"), "{with}");
     }
 
@@ -445,7 +445,7 @@ mod tests {
 
         let one = editor_panel("post", id, &[revision("r1", Some("A post"), None)], 1, "Etc/UTC");
         assert!(one.contains("See the earlier version"), "{one}");
-        assert!(one.contains(&format!("/ghost/posts/{id}/history/")), "{one}");
+        assert!(one.contains(&format!("/vuuut/posts/{id}/history/")), "{one}");
 
         let many: Vec<Revision> = (0..8).map(|i| revision(&format!("r{i}"), Some("A post"), None)).collect();
         let panel = editor_panel("post", id, &many, 8, "Etc/UTC");

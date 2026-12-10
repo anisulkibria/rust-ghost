@@ -170,7 +170,7 @@ async fn register(state: &AppState, c: &Connection) -> Result<Value> {
     let jwk = identity::jwk_of(&public).ok_or_else(|| fail("CMS signing key is unavailable"))?;
     c.request(
         "connect",
-        &json!({"issuer":format!("{}/ghost/api/admin/",state.site_url()),"jwks":{"keys":[jwk]}}),
+        &json!({"issuer":format!("{}/vuuut/api/admin/",state.site_url()),"jwks":{"keys":[jwk]}}),
     )
     .await
 }

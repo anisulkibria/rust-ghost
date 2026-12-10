@@ -1729,13 +1729,8 @@ fn avatar_image() -> Value {
 /// `can_comment` off the session to decide whether to show the form at all,
 /// and the write endpoints re-check it — the flag is a UI hint, not the
 /// enforcement.
-fn can_comment(state: &AppState, m: &Member) -> bool {
-    let tier_ok = match state.settings.get_str("comments_enabled").unwrap_or_else(|| "off".into()).as_str() {
-        "all" => true,
-        "paid" => m.status != "free",
-        _ => false,
-    };
-    tier_ok && m.commenting.can_comment()
+async fn can_comment(state: &AppState, m: &Member) -> bool {
+    crate::comments::member_may_comment(state, m).await && m.commenting.can_comment()
 }
 
 /// The newsletters a member is subscribed to, in Portal's shape.
@@ -1780,7 +1775,7 @@ async fn member_json(state: &AppState, m: &Member) -> Value {
         "paid": m.status != "free",
         "created_at": m.created_at,
         "enable_comment_notifications": m.enable_comment_notifications,
-        "can_comment": can_comment(state, m),
+        "can_comment": can_comment(state, m).await,
         "commenting": m.commenting.to_json(),
         "newsletters": newsletters,
         "email_suppression": crate::newsletter_events::suppression(state, &m.email).await,
@@ -1803,6 +1798,26 @@ async fn member_json(state: &AppState, m: &Member) -> Value {
 /// Note that `visitors` means a signed-out reader specifically, not "anyone":
 /// a logged-in member does not see a visitors-only announcement.
 async fn read_announcement(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    // Tools → Announcement keeps a list; when it has rows, each visitor gets
+    // the strongest live one meant for them.
+    let member = current_member(&state, &headers).await;
+    let audience = match &member {
+        None => "visitors",
+        Some(m) if m.status == "free" => "free_members",
+        Some(_) => "paid_members",
+    };
+    if let Some(pick) = crate::announcements::for_audience(&state, audience).await {
+        return match pick {
+            Some(a) if !a.content.trim().is_empty() => private_json(
+                StatusCode::OK,
+                json!({
+                    "announcement": vuuut_render::markdown::to_html(&a.content),
+                    "announcement_background": a.background,
+                }),
+            ),
+            _ => no_content(),
+        };
+    }
     let content = state
         .settings
         .get_str("announcement_content")
@@ -1818,12 +1833,7 @@ async fn read_announcement(State(state): State<AppState>, headers: HeaderMap) ->
     };
     let shown_to = |audience: &str| visibility.iter().any(|v| v.as_str() == Some(audience));
 
-    let member = current_member(&state, &headers).await;
-    let visible = match &member {
-        None => shown_to("visitors"),
-        Some(m) if m.status == "free" => shown_to("free_members"),
-        Some(_) => shown_to("paid_members"),
-    };
+    let visible = shown_to(audience);
     if !visible {
         return no_content();
     }

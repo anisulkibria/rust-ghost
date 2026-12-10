@@ -8,8 +8,8 @@
 use super::episodes::{field, select, textarea};
 use super::*;
 
-const REQUESTS: &str = "/ghost/podcast/requests/";
-const REVIEWS: &str = "/ghost/podcast/reviews/";
+const REQUESTS: &str = "/vuuut/podcast/requests/";
+const REVIEWS: &str = "/vuuut/podcast/reviews/";
 
 pub(crate) async fn requests_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {

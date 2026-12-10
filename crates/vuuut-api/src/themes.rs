@@ -664,7 +664,7 @@ fn unpack(data: &[u8], staging: &Path) -> Result<PathBuf> {
 // ---------------------------------------------------------------------------
 
 /// One theme from Ghost's "Official themes" gallery — the set the hosted admin
-/// offers under `/ghost/#/settings/design/change-theme`.
+/// offers under `/vuuut/#/settings/design/change-theme`.
 ///
 /// They are all free, MIT-licensed and published by Ghost itself from a known
 /// GitHub organisation, which is what makes a one-click install reasonable:

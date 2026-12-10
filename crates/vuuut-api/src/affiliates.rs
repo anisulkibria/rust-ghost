@@ -271,7 +271,7 @@ async fn notify_referral(state: &AppState, s: &Settings, a: &repo::Affiliate, ki
     send(state, &a.email, format!("New referral: {}", rules::amount(commission, currency)), layout(&site, &lead, &rows, Some(("Open your dashboard", &portal))), format!("{lead}\n\n{what}\nCommission: {}\n\n{portal}\n", rules::amount(commission, currency)));
     let staff = staff_address(state, s);
     if !staff.is_empty() && !s.auto_approve_referrals {
-        let admin = format!("{}/ghost/affiliates/referrals/?status=pending", site_url(state));
+        let admin = format!("{}/vuuut/affiliates/referrals/?status=pending", site_url(state));
         send(state, &staff, format!("Referral to review: {} for {}", rules::amount(commission, currency), a.name), layout(&site, &format!("{} earned a referral that needs approval.", a.name), &rows, Some(("Review referrals", &admin))), format!("{}\n{what}\n{admin}\n", a.name));
     }
 }
@@ -299,7 +299,7 @@ pub async fn apply(state: &AppState, s: &Settings, member: &crate::members::Memb
     let id = repo::insert(&state.db, &member.id, &a).await?;
     let site = state.settings.get_str("title").unwrap_or_default();
     let staff = staff_address(state, s);
-    let admin = format!("{}/ghost/affiliates/list/{id}/", site_url(state));
+    let admin = format!("{}/vuuut/affiliates/list/{id}/", site_url(state));
     let rows = vec![("Name", a.name.clone()), ("Email", a.email.clone()), ("Website", a.website.clone()), ("How they'll promote", a.promotion.clone())];
     send(state, &staff, format!("New affiliate {}: {}", if status == "active" { "joined" } else { "application" }, a.name), layout(&site, if status == "active" { "Somebody joined your affiliate programme." } else { "Somebody applied to your affiliate programme." }, &rows, Some(("Open in the admin", &admin))), format!("{}\n{admin}\n", a.name));
     if status == "active" {

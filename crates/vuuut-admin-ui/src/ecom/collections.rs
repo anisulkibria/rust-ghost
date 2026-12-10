@@ -6,7 +6,7 @@
 
 use super::*;
 
-const COLLS: &str = "/ghost/ecom/collections/";
+const COLLS: &str = "/vuuut/ecom/collections/";
 
 pub(crate) async fn collections_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
@@ -117,7 +117,7 @@ async fn collection_editor(state: &AppState, actor: &Actor, c: Option<repo::Coll
                 String::new()
             };
             format!(
-                r#"<div class="row"><a class="ec-prod" href="/ghost/ecom/products/{id}/">{thumb}<span><b>{t}</b><small class="muted">{st}</small></span></a><div class="trailing ec-row-tools">{manual_tools}</div></div>"#,
+                r#"<div class="row"><a class="ec-prod" href="/vuuut/ecom/products/{id}/">{thumb}<span><b>{t}</b><small class="muted">{st}</small></span></a><div class="trailing ec-row-tools">{manual_tools}</div></div>"#,
                 id = esc(&p.id),
                 thumb = thumb(&p.first_image().unwrap_or_default()),
                 t = esc(&p.title),

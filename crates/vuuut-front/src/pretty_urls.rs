@@ -87,7 +87,7 @@ const RESERVED_PREFIXES: &[&str] = &[
     "/webmentions/",
     // The admin, which this router does not serve anyway — listed so that a
     // mistaken fall-through 404s rather than bouncing.
-    "/ghost/",
+    "/vuuut/",
 ];
 
 /// The canonical form of `path`, or `None` if it is already canonical.
@@ -278,7 +278,7 @@ mod tests {
             "/assets/built/main",
             "/public/cards",
             "/content/images/x",
-            "/ghost/api/content/posts",
+            "/vuuut/api/content/posts",
             // and the two dotfile roots without their slash
             "/.well-known",
             "/.ghost",

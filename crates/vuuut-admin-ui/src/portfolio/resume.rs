@@ -6,7 +6,7 @@
 use super::*;
 use crate::podcast::{field, select, textarea};
 
-const RESUME: &str = "/ghost/portfolio/resume/";
+const RESUME: &str = "/vuuut/portfolio/resume/";
 
 fn entry_form(e: Option<&repo::Entry>, action: &str, button: &str) -> String {
     let get = |f: fn(&repo::Entry) -> &str| e.map(f).unwrap_or("").to_string();

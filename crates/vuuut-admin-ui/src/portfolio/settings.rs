@@ -7,7 +7,7 @@ use super::*;
 use crate::podcast::{field, media_box, select, textarea};
 use vuuut_core::portfolio as p;
 
-const SETTINGS: &str = "/ghost/portfolio/settings/";
+const SETTINGS: &str = "/vuuut/portfolio/settings/";
 
 fn switch(name: &str, on: bool) -> String {
     format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })

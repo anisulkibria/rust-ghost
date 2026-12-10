@@ -399,7 +399,7 @@ impl RouterTree {
         if let Some(c) = self.static_page_re.captures(path) {
             let slug = c.get(1).map(|m| m.as_str().to_string()).unwrap_or_default();
             // avoid swallowing reserved paths
-            if !matches!(slug.as_str(), "ghost" | "rss" | "amp" | "p" | "sitemap.xml" | "tag" | "author" | "assets" | "content" | "public" | "members") {
+            if !matches!(slug.as_str(), "vuuut" | "ghost" | "rss" | "amp" | "p" | "sitemap.xml" | "tag" | "author" | "assets" | "content" | "public" | "members") {
                 return Some(RouteMatch::StaticPage { slug });
             }
         }
@@ -596,7 +596,7 @@ mod tests {
     #[test]
     fn reserved_slugs_not_pages() {
         let t = tree_default();
-        assert!(t.match_path("/ghost/").is_none() || !matches!(t.match_path("/ghost/"), Some(RouteMatch::StaticPage { .. })));
+        assert!(t.match_path("/vuuut/").is_none() || !matches!(t.match_path("/vuuut/"), Some(RouteMatch::StaticPage { .. })));
     }
 }
 

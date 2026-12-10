@@ -7,7 +7,7 @@
 //! leads with (a person's résumé and skills, or a studio's team and
 //! services). Here:
 //!
-//! * **Overview** (`/ghost/portfolio/`) — what a visitor would find
+//! * **Overview** (`/vuuut/portfolio/`) — what a visitor would find
 //!   missing, new enquiries, the most-viewed projects.
 //! * **Projects** — the grid and the case-study editor (`portfolio/projects.rs`).
 //! * **Services**, **Disciplines** and **Clients** (`portfolio/catalogue.rs`).
@@ -46,8 +46,8 @@ pub use interior::{seed_interior_studio, BRIEF_FORM};
 pub use photo::seed_photo_studio;
 pub(crate) use settings::*;
 
-const BASE: &str = "/ghost/portfolio/";
-const PROJECTS: &str = "/ghost/portfolio/projects/";
+const BASE: &str = "/vuuut/portfolio/";
+const PROJECTS: &str = "/vuuut/portfolio/projects/";
 
 async fn guard(state: &AppState, headers: &HeaderMap, role: Role, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, role).await?;
@@ -83,20 +83,20 @@ fn tabs(active: &str, admin: bool, studio: bool, new_enquiries: i64) -> String {
     let mut out = String::from(r#"<div class="seg-bar rise" style="--i:1">"#);
     out.push_str(&tab("overview", "Overview", BASE, 0));
     out.push_str(&tab("projects", "Projects", PROJECTS, 0));
-    out.push_str(&tab("services", "Services", "/ghost/portfolio/services/", 0));
-    out.push_str(&tab("disciplines", "Disciplines", "/ghost/portfolio/disciplines/", 0));
-    out.push_str(&tab("clients", "Clients", "/ghost/portfolio/clients/", 0));
-    out.push_str(&tab("testimonials", "Testimonials", "/ghost/portfolio/testimonials/", 0));
+    out.push_str(&tab("services", "Services", "/vuuut/portfolio/services/", 0));
+    out.push_str(&tab("disciplines", "Disciplines", "/vuuut/portfolio/disciplines/", 0));
+    out.push_str(&tab("clients", "Clients", "/vuuut/portfolio/clients/", 0));
+    out.push_str(&tab("testimonials", "Testimonials", "/vuuut/portfolio/testimonials/", 0));
     if studio {
-        out.push_str(&tab("team", "Team", "/ghost/portfolio/team/", 0));
-        out.push_str(&tab("resume", "Awards & press", "/ghost/portfolio/resume/", 0));
+        out.push_str(&tab("team", "Team", "/vuuut/portfolio/team/", 0));
+        out.push_str(&tab("resume", "Awards & press", "/vuuut/portfolio/resume/", 0));
     } else {
-        out.push_str(&tab("resume", "Résumé", "/ghost/portfolio/resume/", 0));
-        out.push_str(&tab("team", "Collaborators", "/ghost/portfolio/team/", 0));
+        out.push_str(&tab("resume", "Résumé", "/vuuut/portfolio/resume/", 0));
+        out.push_str(&tab("team", "Collaborators", "/vuuut/portfolio/team/", 0));
     }
-    out.push_str(&tab("enquiries", "Enquiries", "/ghost/portfolio/enquiries/", new_enquiries));
+    out.push_str(&tab("enquiries", "Enquiries", "/vuuut/portfolio/enquiries/", new_enquiries));
     if admin {
-        out.push_str(&tab("settings", "Settings", "/ghost/portfolio/settings/", 0));
+        out.push_str(&tab("settings", "Settings", "/vuuut/portfolio/settings/", 0));
     }
     out.push_str("</div>");
     out
@@ -178,7 +178,7 @@ pub(crate) async fn portfolio_page(State(state): State<AppState>, headers: Heade
         n = list.len(),
         pct = done * 100 / list.len().max(1),
         items = list.iter().map(|(ok, label, place)| {
-            let href = match *place { "settings" => "/ghost/portfolio/settings/", "projects" => PROJECTS, "services" => "/ghost/portfolio/services/", "clients" => "/ghost/portfolio/clients/", "team" => "/ghost/portfolio/team/", "testimonials" => "/ghost/portfolio/testimonials/", _ => "/ghost/portfolio/resume/" };
+            let href = match *place { "settings" => "/vuuut/portfolio/settings/", "projects" => PROJECTS, "services" => "/vuuut/portfolio/services/", "clients" => "/vuuut/portfolio/clients/", "team" => "/vuuut/portfolio/team/", "testimonials" => "/vuuut/portfolio/testimonials/", _ => "/vuuut/portfolio/resume/" };
             format!(r#"<li class="{cls}"><span class="pf-tick">{ic}</span><a href="{href}">{l}</a></li>"#, cls = if *ok { "done" } else { "" }, ic = if *ok { svg("check") } else { String::new() }, l = esc(label))
         }).collect::<String>(),
     );
@@ -197,7 +197,7 @@ pub(crate) async fn portfolio_page(State(state): State<AppState>, headers: Heade
             r#"<div class="card padded dr-live dr-off rise" style="--i:2"><span class="ic tint-amber">{ic}</span><div><b>The portfolio isn't public yet.</b>
 <p class="muted">Add a few projects and say who you are, then switch it on in Settings.</p></div>{btn}</div>"#,
             ic = svg("hide"),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/ghost/portfolio/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/portfolio/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
         )
     };
     let total_projects: i64 = counts.values().sum();
@@ -209,8 +209,8 @@ pub(crate) async fn portfolio_page(State(state): State<AppState>, headers: Heade
             ic = svg("work"),
             add = svg("add"),
             sample = if actor.role.is_admin() { format!(
-                r#"<form method="post" action="/ghost/portfolio/sample/"><input type="hidden" name="kind" value="personal"><button class="btn tonal" type="submit">{b} Sample: a designer's portfolio</button></form>
-<form method="post" action="/ghost/portfolio/sample/"><input type="hidden" name="kind" value="studio"><button class="btn tonal" type="submit">{b} Sample: a design studio</button></form>"#, b = svg("box")) } else { String::new() },
+                r#"<form method="post" action="/vuuut/portfolio/sample/"><input type="hidden" name="kind" value="personal"><button class="btn tonal" type="submit">{b} Sample: a designer's portfolio</button></form>
+<form method="post" action="/vuuut/portfolio/sample/"><input type="hidden" name="kind" value="studio"><button class="btn tonal" type="submit">{b} Sample: a design studio</button></form>"#, b = svg("box")) } else { String::new() },
         )
     } else {
         String::new()
@@ -247,9 +247,9 @@ pub(crate) async fn portfolio_page(State(state): State<AppState>, headers: Heade
             banner = flash_banner(&q),
             a = tile("Projects", &(counts.get("published").copied().unwrap_or(0) + counts.get("protected").copied().unwrap_or(0)).to_string(), &format!("{} drafts", counts.get("draft").copied().unwrap_or(0)), Some(PROJECTS), "work", "blue"),
             b = tile("Views", &views.to_string(), "Case study page views", None, "eye", "teal"),
-            c = tile("New enquiries", &new_enq.to_string(), "Waiting for a reply", Some("/ghost/portfolio/enquiries/?status=new"), "mail", if new_enq > 0 { "amber" } else { "slate" }),
-            d = tile("Won", &won.to_string(), "Enquiries that became work", Some("/ghost/portfolio/enquiries/?status=won"), "check", "green"),
-            e = tile("Testimonials", &f.testimonials.to_string(), "Kind words on the site", Some("/ghost/portfolio/testimonials/"), "star", "pink"),
+            c = tile("New enquiries", &new_enq.to_string(), "Waiting for a reply", Some("/vuuut/portfolio/enquiries/?status=new"), "mail", if new_enq > 0 { "amber" } else { "slate" }),
+            d = tile("Won", &won.to_string(), "Enquiries that became work", Some("/vuuut/portfolio/enquiries/?status=won"), "check", "green"),
+            e = tile("Testimonials", &f.testimonials.to_string(), "Kind words on the site", Some("/vuuut/portfolio/testimonials/"), "star", "pink"),
         ),
         true,
     )

@@ -168,7 +168,7 @@ pub fn application_facts(s: &Settings, job: &repo::Job, company: Option<&repo::C
 pub async fn notify_application(state: &AppState, s: &Settings, job: &repo::Job, company: Option<&repo::Company>, app_id: &str, a: &ApplicationInput, resume: Option<&repo::Resume>) {
     let site = site_title(state);
     let rows = application_facts(s, job, company, a, resume);
-    let admin = format!("{}/ghost/jobs/applications/{app_id}/", site_url(state));
+    let admin = format!("{}/vuuut/jobs/applications/{app_id}/", site_url(state));
     let answers: String = a
         .answers
         .iter()
@@ -207,7 +207,7 @@ pub async fn notify_application(state: &AppState, s: &Settings, job: &repo::Job,
 /// and tell the poster what happens next.
 pub async fn notify_submission(state: &AppState, s: &Settings, job: &repo::Job, company: &str, live: bool) {
     let site = site_title(state);
-    let admin = format!("{}/ghost/jobs/listings/{}/", site_url(state), job.id);
+    let admin = format!("{}/vuuut/jobs/listings/{}/", site_url(state), job.id);
     let rows = vec![("Job", job.title.clone()), ("Company", company.to_string()), ("Sent by", format!("{} <{}>", job.submitter_name, job.submitter_email))];
     let lead = if live { "A job was posted from the site and is live." } else { "A job was posted from the site and is waiting for your review." };
     let html = layout(&site, lead, &rows, &job.summary, "", Some((if live { "Open the job" } else { "Review the job" }, &admin)));

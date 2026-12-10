@@ -3,13 +3,13 @@
 //! The rules are [`vuuut_core::workflows`], the queries
 //! [`vuuut_db::repos::workflows`]. What is here:
 //!
-//! * **Board** (`/ghost/workflows/`) — every draft in its stage, then what is
+//! * **Board** (`/vuuut/workflows/`) — every draft in its stage, then what is
 //!   scheduled and what went out in the last fortnight. Cards move by drag
 //!   and drop, or by the ← → buttons on each card, which are plain forms and
 //!   work without the script.
-//! * **Calendar** (`/ghost/workflows/calendar/`) — due dates, schedules and
+//! * **Calendar** (`/vuuut/workflows/calendar/`) — due dates, schedules and
 //!   publications on a month grid.
-//! * **An entry** (`/ghost/workflows/items/{post_id}/`) — `workflows/item.rs`:
+//! * **An entry** (`/vuuut/workflows/items/{post_id}/`) — `workflows/item.rs`:
 //!   stage, people, due date, priority, checklist, notes, history.
 //! * **Settings** — `workflows/settings.rs`: the stages, the approval gate,
 //!   the checklist.
@@ -37,7 +37,7 @@ mod settings;
 pub(crate) use item::*;
 pub(crate) use settings::*;
 
-const PATH: &str = "/ghost/workflows/";
+const PATH: &str = "/vuuut/workflows/";
 /// How long a published entry stays in the board's last column.
 const PUBLISHED_DAYS: i64 = 14;
 
@@ -114,8 +114,8 @@ fn tabs(active: &str, editor: bool) -> String {
     format!(
         r#"<div class="seg-bar rise" style="--i:1">{a}{b}{c}</div>"#,
         a = tab("board", "Board", PATH),
-        b = tab("calendar", "Calendar", "/ghost/workflows/calendar/"),
-        c = if editor { tab("settings", "Settings", "/ghost/workflows/settings/") } else { String::new() },
+        b = tab("calendar", "Calendar", "/vuuut/workflows/calendar/"),
+        c = if editor { tab("settings", "Settings", "/vuuut/workflows/settings/") } else { String::new() },
     )
 }
 
@@ -310,7 +310,7 @@ pub(crate) async fn board_page(
 <p class="muted rise" style="--i:4;margin:14px 4px 0">{note}</p>
 <script src="{assets}/workflows-board.js?v={hash}" defer></script>"#,
             head = crate::tools::tool_head("workflows", None, &format!(
-                r#"<a class="btn text" href="/ghost/workflows/calendar/">{cal} Calendar</a><a class="btn tonal" href="/ghost/posts/new/">{add} New post</a>"#,
+                r#"<a class="btn text" href="/vuuut/workflows/calendar/">{cal} Calendar</a><a class="btn tonal" href="/vuuut/posts/new/">{add} New post</a>"#,
                 cal = svg("calendar"),
                 add = svg("add"),
             )),

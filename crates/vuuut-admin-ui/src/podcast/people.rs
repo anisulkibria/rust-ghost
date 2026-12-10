@@ -4,8 +4,8 @@
 use super::episodes::{card, field, media_box, textarea};
 use super::*;
 
-const PEOPLE: &str = "/ghost/podcast/people/";
-const SPONSORS: &str = "/ghost/podcast/sponsors/";
+const PEOPLE: &str = "/vuuut/podcast/people/";
+const SPONSORS: &str = "/vuuut/podcast/sponsors/";
 
 pub(crate) async fn people_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {

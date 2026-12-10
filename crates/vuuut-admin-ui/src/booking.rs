@@ -5,7 +5,7 @@
 //! booking, email, payment) [`vuuut_api::booking`], and the public pages at
 //! `/book/` are `vuuut_front::booking`. Here:
 //!
-//! * **Overview** (`/ghost/booking/`) — today's agenda, what waits for
+//! * **Overview** (`/vuuut/booking/`) — today's agenda, what waits for
 //!   approval, the week ahead, bookings made over thirty days.
 //! * **Calendar** — a week, one column a day, every booking in place.
 //! * **Bookings** — the list, one booking (confirm, decline, cancel,
@@ -32,8 +32,8 @@ pub(crate) use services::*;
 pub(crate) use settings::*;
 pub(crate) use staff::*;
 
-const BASE: &str = "/ghost/booking/";
-const BOOKINGS: &str = "/ghost/booking/bookings/";
+const BASE: &str = "/vuuut/booking/";
+const BOOKINGS: &str = "/vuuut/booking/bookings/";
 
 async fn guard(state: &AppState, headers: &HeaderMap, role: Role, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, role).await?;
@@ -72,14 +72,14 @@ fn tabs(active: &str, admin: bool, pending: i64) -> String {
     };
     let mut out = String::from(r#"<div class="seg-bar rise" style="--i:1">"#);
     out.push_str(&tab("overview", "Overview", BASE, 0));
-    out.push_str(&tab("calendar", "Calendar", "/ghost/booking/calendar/", 0));
+    out.push_str(&tab("calendar", "Calendar", "/vuuut/booking/calendar/", 0));
     out.push_str(&tab("bookings", "Bookings", BOOKINGS, pending));
-    out.push_str(&tab("services", "Services", "/ghost/booking/services/", 0));
-    out.push_str(&tab("staff", "Staff", "/ghost/booking/staff/", 0));
-    out.push_str(&tab("time-off", "Time off", "/ghost/booking/time-off/", 0));
-    out.push_str(&tab("customers", "Customers", "/ghost/booking/customers/", 0));
+    out.push_str(&tab("services", "Services", "/vuuut/booking/services/", 0));
+    out.push_str(&tab("staff", "Staff", "/vuuut/booking/staff/", 0));
+    out.push_str(&tab("time-off", "Time off", "/vuuut/booking/time-off/", 0));
+    out.push_str(&tab("customers", "Customers", "/vuuut/booking/customers/", 0));
     if admin {
-        out.push_str(&tab("settings", "Settings", "/ghost/booking/settings/", 0));
+        out.push_str(&tab("settings", "Settings", "/vuuut/booking/settings/", 0));
     }
     out.push_str("</div>");
     out
@@ -204,7 +204,7 @@ pub(crate) async fn booking_page(State(state): State<AppState>, headers: HeaderM
             r#"<div class="card padded dr-live dr-off rise" style="--i:2"><span class="ic tint-amber">{ic}</span><div><b>Online booking is not open yet.</b>
 <p class="muted">Add your services and hours, then switch booking on in Settings.</p></div>{btn}</div>"#,
             ic = svg("hide"),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/ghost/booking/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/booking/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
         )
     };
 
@@ -249,10 +249,10 @@ pub(crate) async fn booking_page(State(state): State<AppState>, headers: HeaderM
         format!(
             r#"<div class="card padded lm-empty rise" style="--i:3"><span class="ic tint-teal">{ic}</span><h3>Set up booking</h3>
 <p class="muted">Add what people can book, who gives it and when you're open. Or start from a sample studio you can edit.</p>
-<div class="lm-empty-actions"><a class="btn" href="/ghost/booking/services/new/">{add} New service</a>{sample}</div></div>"#,
+<div class="lm-empty-actions"><a class="btn" href="/vuuut/booking/services/new/">{add} New service</a>{sample}</div></div>"#,
             ic = svg("calendar"),
             add = svg("add"),
-            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/ghost/booking/sample/"><button class="btn tonal" type="submit">{} Load a sample business</button></form>"#, svg("box")) } else { String::new() },
+            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/vuuut/booking/sample/"><button class="btn tonal" type="submit">{} Load a sample business</button></form>"#, svg("box")) } else { String::new() },
         )
     } else {
         String::new()
@@ -276,11 +276,11 @@ pub(crate) async fn booking_page(State(state): State<AppState>, headers: HeaderM
             tabs = tabs_for(&state, "overview", &actor).await,
             banner = flash_banner(&q),
             today_label = esc(&Utc::now().with_timezone(&tz).format("%A %-d %B").to_string()),
-            a = tile("Today", &st.today.to_string(), "Appointments today", Some("/ghost/booking/calendar/"), "calendar", "teal"),
+            a = tile("Today", &st.today.to_string(), "Appointments today", Some("/vuuut/booking/calendar/"), "calendar", "teal"),
             b = tile("Next 7 days", &st.week.to_string(), "Confirmed or waiting", Some(BOOKINGS), "trending", "blue"),
             c = tile("To approve", &st.pending.to_string(), "Requests waiting for you", Some(&format!("{BOOKINGS}?status=pending")), "check", if st.pending > 0 { "amber" } else { "slate" }),
             d = tile("Revenue", &rules::format_price(st.revenue_30d, &s.currency), "Booked in the last 30 days", None, "chart", "green"),
-            e = tile("Customers", &st.customers.to_string(), &format!("{}% cancelled or no-show", st.cancel_rate), Some("/ghost/booking/customers/"), "group", "purple"),
+            e = tile("Customers", &st.customers.to_string(), &format!("{}% cancelled or no-show", st.cancel_rate), Some("/vuuut/booking/customers/"), "group", "purple"),
             pending = if pending.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">Nothing waiting.</p></div>"#.to_string() } else { format!(r#"<div class="card rows">{}</div>"#, pending.iter().map(|b| booking_row(b, &n, tz, &s, true)).collect::<String>()) },
             upcoming = if upcoming.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">Nothing else booked yet.</p></div>"#.to_string() } else { format!(r#"<div class="card rows">{}</div>"#, upcoming.iter().map(|b| booking_row(b, &n, tz, &s, false)).collect::<String>()) },
         ),
@@ -366,7 +366,7 @@ pub(crate) async fn calendar_page(State(state): State<AppState>, headers: Header
         .collect();
     let hours: String = (first_hour..last_hour).map(|h| format!(r#"<span>{}</span>"#, vuuut_core::directory::clock_label((h * 60) as u16))).collect();
     let nav = |d: NaiveDate| {
-        let mut u = format!("/ghost/booking/calendar/?week={}", d.format("%Y-%m-%d"));
+        let mut u = format!("/vuuut/booking/calendar/?week={}", d.format("%Y-%m-%d"));
         if let Some(sf) = &staff_filter {
             u.push_str(&format!("&amp;staff={sf}"));
         }
@@ -382,9 +382,9 @@ pub(crate) async fn calendar_page(State(state): State<AppState>, headers: Header
         Some(&actor.user),
         &format!(
             r#"{head}{tabs}{banner}
-<div class="bk-cal-bar rise" style="--i:2"><div class="bk-cal-nav"><a class="icon-btn" style="transform:rotate(180deg)" href="{prev}" title="Previous week">{chev}</a><a class="btn text small" href="/ghost/booking/calendar/">Today</a><a class="icon-btn" href="{next}" title="Next week">{chev}</a>
+<div class="bk-cal-bar rise" style="--i:2"><div class="bk-cal-nav"><a class="icon-btn" style="transform:rotate(180deg)" href="{prev}" title="Previous week">{chev}</a><a class="btn text small" href="/vuuut/booking/calendar/">Today</a><a class="icon-btn" href="{next}" title="Next week">{chev}</a>
 <h2>{range}</h2></div>
-<form method="get" action="/ghost/booking/calendar/" class="bk-cal-filter"><input type="hidden" name="week" value="{week}"><label class="field fixed" style="margin:0"><select name="staff" onchange="this.form.submit()">{staff_opts}</select><span>Staff</span>{SELECT_CARET}</label></form></div>
+<form method="get" action="/vuuut/booking/calendar/" class="bk-cal-filter"><input type="hidden" name="week" value="{week}"><label class="field fixed" style="margin:0"><select name="staff" onchange="this.form.submit()">{staff_opts}</select><span>Staff</span>{SELECT_CARET}</label></form></div>
 <div class="card bk-cal rise" style="--i:3;--rows:{rows_n}"><div class="bk-hours" style="--rows:{rows_n}">{hours}</div><div class="bk-week" style="--rows:{rows_n}">{cols}</div></div>
 <p class="muted rise" style="--i:4;margin:10px 4px">Times in {tz}. {count}.</p>"#,
             head = crate::tools::tool_head_back("booking", BASE, None, &format!(r#"<a class="btn" href="{BOOKINGS}new/">{} New booking</a>"#, svg("add"))),

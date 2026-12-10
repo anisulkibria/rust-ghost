@@ -108,7 +108,7 @@ async fn unique_slug(pool: &Db, base: &str, self_id: Option<&str>) -> Result<Str
     if s.is_empty() {
         s = "author-1".into();
     }
-    for p in ["ghost", "rss", "amp"] {
+    for p in ["vuuut", "ghost", "rss", "amp"] {
         if s == p {
             s = format!("{s}-author");
         }

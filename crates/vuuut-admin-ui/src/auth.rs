@@ -65,12 +65,12 @@ pub(crate) fn auth_script_hash() -> &'static str {
 // ---------------------------------------------------------------------------
 
 /// The admin landing handler, routed inside this crate at the nest root and
-/// re-exported so the app can also bind it at `/ghost/`.
+/// re-exported so the app can also bind it at `/vuuut/`.
 ///
-/// `Router::nest("/ghost", …)` maps an inner `/` route to `/ghost` only, not to
-/// `/ghost/`, so without that second binding the canonical admin URL falls
-/// through to the site's catch-all — which bounces every `/ghost`-prefixed
-/// path straight back to `/ghost/` and loops.
+/// `Router::nest("/vuuut", …)` maps an inner `/` route to `/vuuut` only, not to
+/// `/vuuut/`, so without that second binding the canonical admin URL falls
+/// through to the site's catch-all — which bounces every `/vuuut`-prefixed
+/// path straight back to `/vuuut/` and loops.
 ///
 /// A session lands on [`ADMIN_HOME`], the dashboard, rather than on the posts
 /// list: the first screen of a session should say what is waiting, and the
@@ -78,7 +78,7 @@ pub(crate) fn auth_script_hash() -> &'static str {
 /// redirects to the same constant, so "home" is one screen however you arrive.
 pub async fn index(State(state): State<AppState>, headers: HeaderMap) -> Response {
     if !repos::users::is_setup(&state.db).await.unwrap_or(false) {
-        return Redirect::to("/ghost/setup/").into_response();
+        return Redirect::to("/vuuut/setup/").into_response();
     }
     match require_session(&state, &headers).await {
         Ok(_) => Redirect::to(ADMIN_HOME).into_response(),
@@ -88,7 +88,7 @@ pub async fn index(State(state): State<AppState>, headers: HeaderMap) -> Respons
 
 pub(crate) async fn setup_page(State(state): State<AppState>) -> Response {
     if repos::users::is_setup(&state.db).await.unwrap_or(false) {
-        return Redirect::to("/ghost/signin/").into_response();
+        return Redirect::to("/vuuut/signin/").into_response();
     }
     let title = state.settings.get_str("title").unwrap_or_else(|| vuuut_core::DEFAULT_SITE_TITLE.into());
     // The site's own minimum, so a site that has raised it on the Security
@@ -105,7 +105,7 @@ pub(crate) async fn setup_page(State(state): State<AppState>) -> Response {
 <div class="auth-logo">{logo}</div>
 <h1>Create your site</h1>
 <p class="sub">Set up the owner account for {title}</p>
-<div class="card"><form method="post" action="/ghost/setup/">
+<div class="card"><form method="post" action="/vuuut/setup/">
 <label class="field"><input name="blog_title" value="{title_v}" placeholder=" " required><span>Site title</span></label>
 <label class="field"><input name="name" placeholder=" " required autocomplete="name"><span>Your name</span></label>
 <label class="field"><input name="email" type="email" placeholder=" " required autocomplete="email" autocapitalize="none" spellcheck="false"><span>Email</span></label>
@@ -136,7 +136,7 @@ pub(crate) struct SetupForm {
 
 pub(crate) async fn setup_submit(State(state): State<AppState>, Form(form): Form<SetupForm>) -> Response {
     if repos::users::is_setup(&state.db).await.unwrap_or(false) {
-        return Redirect::to("/ghost/signin/").into_response();
+        return Redirect::to("/vuuut/signin/").into_response();
     }
     // Checked before hashing, not after: bcrypt at cost 12 is deliberately
     // expensive, and spending it on a password that is about to be refused
@@ -171,7 +171,7 @@ pub(crate) async fn setup_submit(State(state): State<AppState>, Form(form): Form
             let _ = repos::newsletters::name_after_site(&state.db, &seeded_title, &form.blog_title).await;
             let _ = sqlx::query("UPDATE posts SET title = ? WHERE slug = 'coming-soon'").bind(&form.blog_title).execute(&state.db).await;
             state.refresh_setup_flag().await;
-            Redirect::to("/ghost/signin/").into_response()
+            Redirect::to("/vuuut/signin/").into_response()
         }
         Err(e) => page_u("Setup", "", None, &format!("<div class='banner error'>{}</div>", esc(&e.message())), false).into_response(),
     }
@@ -179,7 +179,7 @@ pub(crate) async fn setup_submit(State(state): State<AppState>, Form(form): Form
 
 pub(crate) async fn login_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     if !repos::users::is_setup(&state.db).await.unwrap_or(false) {
-        return Redirect::to("/ghost/setup/").into_response();
+        return Redirect::to("/vuuut/setup/").into_response();
     }
     if current_user(&state, &headers).await.is_some() {
         return Redirect::to(ADMIN_HOME).into_response();
@@ -206,13 +206,13 @@ pub(crate) async fn login_page(State(state): State<AppState>, headers: HeaderMap
 <div class="auth-logo">{logo}</div>
 <h1>{title}</h1>
 <p class="sub">Sign in to the admin panel</p>
-<div class="card"><form method="post" action="/ghost/signin/">{err}
+<div class="card"><form method="post" action="/vuuut/signin/">{err}
 <label class="field"><input name="email" type="email" placeholder=" " required autofocus autocomplete="username" autocapitalize="none" spellcheck="false"><span>Email</span></label>
 {password}
 <button class="btn" type="submit">Sign in</button>
 </form></div>
 <div class="auth-foot">
-<a href="/ghost/forgot-password/">Forgot your password?</a>
+<a href="/vuuut/forgot-password/">Forgot your password?</a>
 <a href="/">&larr; Back to {title}</a>
 </div>
 </div></div>
@@ -269,11 +269,11 @@ pub(crate) async fn login_submit(
     let ip = vuuut_api::brute::client_ip_for(&state, &headers, peer);
     let login_key = format!("user_login:{ip}");
     if vuuut_api::brute::check(&state.db, &login_key, &vuuut_api::brute::USER_LOGIN).await.is_err() {
-        return Redirect::to("/ghost/signin/?throttled=1").into_response();
+        return Redirect::to("/vuuut/signin/?throttled=1").into_response();
     }
     let Ok(Some(user)) = repos::users::verify_password(&state.db, &form.email, &form.password).await
     else {
-        return Redirect::to("/ghost/signin/?invalid=1").into_response();
+        return Redirect::to("/vuuut/signin/?invalid=1").into_response();
     };
     vuuut_api::brute::reset(&state.db, &login_key).await;
 
@@ -289,7 +289,7 @@ pub(crate) async fn login_submit(
                 set_session_cookie(&state, &mut resp, &sid);
                 resp
             }
-            Err(_) => Redirect::to("/ghost/signin/?invalid=1").into_response(),
+            Err(_) => Redirect::to("/vuuut/signin/?invalid=1").into_response(),
         };
     }
 
@@ -297,10 +297,10 @@ pub(crate) async fn login_submit(
     // unverified, so none of the admin guards will resolve it until the code
     // that just went out by email comes back.
     let Ok(sid) = repos::sessions::create_unverified(&state.db, &user.id).await else {
-        return Redirect::to("/ghost/signin/?invalid=1").into_response();
+        return Redirect::to("/vuuut/signin/?invalid=1").into_response();
     };
     let sent = issue_signin_code(&state, &sid, &user).await;
-    let mut resp = Redirect::to(if sent { "/ghost/signin/verify/" } else { "/ghost/signin/verify/?send=failed" })
+    let mut resp = Redirect::to(if sent { "/vuuut/signin/verify/" } else { "/vuuut/signin/verify/?send=failed" })
         .into_response();
     set_session_cookie(&state, &mut resp, &sid);
     resp
@@ -364,13 +364,13 @@ pub(crate) fn session_id_from(headers: &HeaderMap) -> Option<String> {
 /// is on. Reached with an unverified session cookie already set.
 pub(crate) async fn verify_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let Some(sid) = session_id_from(&headers) else {
-        return Redirect::to("/ghost/signin/").into_response();
+        return Redirect::to("/vuuut/signin/").into_response();
     };
     // A verified session has nothing to do here; an unknown one has to start over.
     match repos::sessions::is_unverified(&state.db, &sid).await {
         Ok(true) => {}
         Ok(false) => return Redirect::to(ADMIN_HOME).into_response(),
-        Err(_) => return Redirect::to("/ghost/signin/").into_response(),
+        Err(_) => return Redirect::to("/vuuut/signin/").into_response(),
     }
 
     // Announced, not just drawn: the page has reloaded and this sentence is
@@ -407,14 +407,14 @@ pub(crate) async fn verify_page(State(state): State<AppState>, headers: HeaderMa
 <div class="auth-logo">{logo}</div>
 <h1>Check your email</h1>
 <p class="sub">We sent a six-digit code to your inbox. Enter it to finish signing in.</p>
-<div class="card"><form method="post" action="/ghost/signin/verify/">{banner}
+<div class="card"><form method="post" action="/vuuut/signin/verify/">{banner}
 <label class="field"><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" placeholder=" " required autofocus><span>Verification code</span></label>
 <button class="btn" type="submit">Verify</button>
 </form>
-<form method="post" action="/ghost/signin/resend/" style="margin-top:10px">
+<form method="post" action="/vuuut/signin/resend/" style="margin-top:10px">
 <button class="btn text" type="submit">Send a new code</button>
 </form>
-<form method="post" action="/ghost/signout/" style="margin-top:2px">
+<form method="post" action="/vuuut/signout/" style="margin-top:2px">
 <button class="btn text" type="submit">Sign in as someone else</button>
 </form></div>
 </div></div>"#,
@@ -453,7 +453,7 @@ pub(crate) async fn verify_submit(
 ) -> Response {
     use vuuut_db::repos::sessions::CodeCheck;
     let Some(sid) = session_id_from(&headers) else {
-        return Redirect::to("/ghost/signin/").into_response();
+        return Redirect::to("/vuuut/signin/").into_response();
     };
     let ip = vuuut_api::brute::client_ip_for(&state, &headers, peer);
     let verify_key = format!("user_verification:{ip}");
@@ -461,7 +461,7 @@ pub(crate) async fn verify_submit(
         .await
         .is_err()
     {
-        return Redirect::to("/ghost/signin/verify/?error=throttled").into_response();
+        return Redirect::to("/vuuut/signin/verify/?error=throttled").into_response();
     }
     match repos::sessions::verify_auth_code(&state.db, &sid, &form.code).await {
         Ok(CodeCheck::Verified) => {
@@ -474,8 +474,8 @@ pub(crate) async fn verify_submit(
             }
             Redirect::to(ADMIN_HOME).into_response()
         }
-        Ok(CodeCheck::Incorrect) => Redirect::to("/ghost/signin/verify/?error=incorrect").into_response(),
-        _ => Redirect::to("/ghost/signin/verify/?error=expired").into_response(),
+        Ok(CodeCheck::Incorrect) => Redirect::to("/vuuut/signin/verify/?error=incorrect").into_response(),
+        _ => Redirect::to("/vuuut/signin/verify/?error=expired").into_response(),
     }
 }
 
@@ -493,7 +493,7 @@ pub(crate) async fn verify_resend(
     headers: HeaderMap,
 ) -> Response {
     let Some(sid) = session_id_from(&headers) else {
-        return Redirect::to("/ghost/signin/").into_response();
+        return Redirect::to("/vuuut/signin/").into_response();
     };
     let ip = vuuut_api::brute::client_ip_for(&state, &headers, peer);
     if vuuut_api::brute::check(
@@ -504,19 +504,19 @@ pub(crate) async fn verify_resend(
     .await
     .is_err()
     {
-        return Redirect::to("/ghost/signin/verify/?error=throttled").into_response();
+        return Redirect::to("/vuuut/signin/verify/?error=throttled").into_response();
     }
     if !repos::sessions::is_unverified(&state.db, &sid).await.unwrap_or(false) {
-        return Redirect::to("/ghost/signin/").into_response();
+        return Redirect::to("/vuuut/signin/").into_response();
     }
     let Ok(Some(user_id)) = repos::sessions::get_pending_user(&state.db, &sid).await else {
-        return Redirect::to("/ghost/signin/").into_response();
+        return Redirect::to("/vuuut/signin/").into_response();
     };
     let Ok(Some(user)) = repos::users::find_by_id(&state.db, &user_id).await else {
-        return Redirect::to("/ghost/signin/").into_response();
+        return Redirect::to("/vuuut/signin/").into_response();
     };
     let sent = issue_signin_code(&state, &sid, &user).await;
-    Redirect::to(if sent { "/ghost/signin/verify/?send=resent" } else { "/ghost/signin/verify/?send=failed" })
+    Redirect::to(if sent { "/vuuut/signin/verify/?send=resent" } else { "/vuuut/signin/verify/?send=failed" })
         .into_response()
 }
 
@@ -530,8 +530,8 @@ pub(crate) async fn signout_page() -> Response {
         None,
         r#"<div class="card padded" style="text-align:center"><h1 style="margin:0 0 8px">Sign out?</h1>
 <p class="muted" style="margin:0 0 18px">You will need your password to come back in.</p>
-<form method="post" action="/ghost/signout/" data-no-boost><button class="btn" type="submit">Sign out</button>
-<a class="btn text" href="/ghost/">Stay signed in</a></form></div>"#,
+<form method="post" action="/vuuut/signout/" data-no-boost><button class="btn" type="submit">Sign out</button>
+<a class="btn text" href="/vuuut/">Stay signed in</a></form></div>"#,
         false,
     )
     .into_response()
@@ -545,7 +545,7 @@ pub(crate) async fn logout(State(state): State<AppState>, headers: HeaderMap) ->
     if let Some(sid) = session_id_from(&headers) {
         let _ = repos::sessions::destroy(&state.db, &sid).await;
     }
-    let mut resp = Redirect::to("/ghost/signin/").into_response();
+    let mut resp = Redirect::to("/vuuut/signin/").into_response();
     resp.headers_mut().insert(
         header::SET_COOKIE,
         // Name, path and `Secure` must match the cookie that was set or the
@@ -624,7 +624,7 @@ pub(crate) async fn forgot_password_page() -> Response {
 <button class="btn" type="submit">Continue</button>
 <p role="status" id="recovery-message" class="auth-status"></p></form>
 </div>
-<div class="auth-foot"><a href="/ghost/signin/">&larr; Back to sign in</a></div>
+<div class="auth-foot"><a href="/vuuut/signin/">&larr; Back to sign in</a></div>
 </div></div>"#,
             logo = BRAND_GLYPH,
             warn = svg("warning"),

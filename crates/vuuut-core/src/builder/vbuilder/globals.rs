@@ -1,4 +1,4 @@
-//! Resolve per-kit Elementor settings before converting individual widgets.
+//! Resolve per-kit VBuilder settings before converting individual widgets.
 use super::str_at;
 use serde_json::{Map, Value};
 use std::collections::HashMap;
@@ -8,7 +8,7 @@ pub(super) fn apply(document: &mut Value, kit: Option<&Value>) -> Result<bool, S
     if let Some(kit) = kit {
         let settings = &kit["page_settings"];
         if !settings.is_object() {
-            return Err("Choose the matching Elementor kit global.json file.".into());
+            return Err("Choose the matching VBuilder kit global.json file.".into());
         }
         for (section, group) in [
             ("system_colors", "colors"),
@@ -25,7 +25,7 @@ pub(super) fn apply(document: &mut Value, kit: Option<&Value>) -> Result<bool, S
         }
         if globals.is_empty() {
             return Err(
-                "The kit settings file has no Elementor global colors or typography.".into(),
+                "The kit settings file has no VBuilder global colors or typography.".into(),
             );
         }
     }

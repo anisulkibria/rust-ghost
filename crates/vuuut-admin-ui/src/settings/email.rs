@@ -88,7 +88,7 @@ pub(crate) async fn email_page(State(state): State<AppState>, headers: HeaderMap
         Some(&user),
         &format!(
             r#"{head}{banner}{status}{managed_notice}
-<form method="post" action="/ghost/settings/emails/" id="email-form">
+<form method="post" action="/vuuut/emails/" id="email-form">
 <fieldset {managed_disabled} style="border:0;padding:0;margin:0;min-width:0">
 <div class="section">Transactional email</div>
 <div class="card rows rise" style="--i:2">
@@ -131,7 +131,7 @@ pub(crate) async fn email_page(State(state): State<AppState>, headers: HeaderMap
 <label class="field fixed" style="margin:0"><select name="mailgun_base_url">{mailgun_region_opts}</select><span>Region</span>{car}</label>
 </div>
 <p class="muted" style="margin:10px 0 0">{mailgun_key_hint} Use the <strong>Sending</strong> API key, not the private account key. The region must match where the domain was created — an EU domain on the US endpoint fails with a 401 that looks like a bad key.</p>
-<p class="muted" style="margin:6px 0 0">Mailgun carries newsletters, not magic links. Which provider newsletters actually go out through is chosen in <a href="/ghost/newsletters/settings/">Newsletter settings</a>.</p>
+<p class="muted" style="margin:6px 0 0">Mailgun carries newsletters, not magic links. Which provider newsletters actually go out through is chosen in <a href="/vuuut/newsletters/settings/">Newsletter settings</a>.</p>
 </div></div>
 </div>
 <div class="section">Sender identity</div>
@@ -150,7 +150,7 @@ pub(crate) async fn email_page(State(state): State<AppState>, headers: HeaderMap
 <div class="card rows rise" style="--i:5">
 <div class="row" style="align-items:flex-start"><span class="ic tint-green">{send}</span>
 <div class="body" style="width:100%"><span class="title" style="display:block;margin-bottom:8px">Check the settings work</span>
-<form method="post" action="/ghost/settings/emails/test/" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+<form method="post" action="/vuuut/emails/test/" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
 <label class="field" style="margin:0;flex:1;min-width:220px"><input name="to" type="email" value="{owner_email}" placeholder=" " required><span>Send to</span></label>
 <button class="btn tonal small" type="submit">Send test email</button>
 </form>

@@ -279,7 +279,7 @@ async fn staff_screens_are_closed_and_categories_and_settings_are_for_administra
     assert!(repo::find(&f.state.db, &one.id).await.unwrap().is_published());
     // The hub card shows the state.
     let hub = get(&f.state, "/tools/", &cookie).await;
-    assert!(hub.body.contains("/ghost/jobs/") && hub.body.contains("Job Boards &amp; Recruitment"), "the Tools hub lists the board");
+    assert!(hub.body.contains("/vuuut/jobs/") && hub.body.contains("Job Boards &amp; Recruitment"), "the Tools hub lists the board");
 }
 
 #[tokio::test]
@@ -386,10 +386,10 @@ async fn applications_are_checked_stored_privately_and_moved_through_the_pipelin
     let a = repo::find_application(&f.state.db, &app.id).await.unwrap();
     assert_eq!((a.status.as_str(), a.rating, a.note.as_str()), ("shortlisted", 4, "Strong"));
     // The board's move form returns to the board — and never anywhere else.
-    let moved = post(&f.state, &format!("/jobs/applications/{}/stage/", app.id), &cookie, &[("status", "interview"), ("back", "/ghost/jobs/applications/?view=board")]).await;
-    assert!(moved.location.starts_with("/ghost/jobs/applications/?view=board"), "{}", moved.location);
+    let moved = post(&f.state, &format!("/jobs/applications/{}/stage/", app.id), &cookie, &[("status", "interview"), ("back", "/vuuut/jobs/applications/?view=board")]).await;
+    assert!(moved.location.starts_with("/vuuut/jobs/applications/?view=board"), "{}", moved.location);
     let evil = post(&f.state, &format!("/jobs/applications/{}/stage/", app.id), &cookie, &[("status", "interview"), ("back", "https://evil.example/")]).await;
-    assert!(evil.location.starts_with("/ghost/jobs/applications/"), "{}", evil.location);
+    assert!(evil.location.starts_with("/vuuut/jobs/applications/"), "{}", evil.location);
     assert_eq!(repo::find_application(&f.state.db, &app.id).await.unwrap().status, "interview");
     let board = get(&f.state, &format!("/jobs/applications/?view=board&job={}", job.id), &cookie).await;
     assert!(board.body.contains("jb-col-interview") && board.body.contains("Ada Lovelace"));

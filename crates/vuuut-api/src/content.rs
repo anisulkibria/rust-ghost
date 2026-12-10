@@ -1,4 +1,4 @@
-//! Content API (`/ghost/api/content/*`) — public reads with `?key=` auth.
+//! Content API (`/vuuut/api/content/*`) — public reads with `?key=` auth.
 use axum::extract::{Path, Query, State};
 use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};

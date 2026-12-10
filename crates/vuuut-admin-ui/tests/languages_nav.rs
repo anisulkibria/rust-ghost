@@ -66,7 +66,7 @@ async fn fixture() -> Fixture {
         vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
             .unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/source");
+    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/margin");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -489,11 +489,11 @@ async fn language_settings_keep_configured_variants_and_report_unpublished_trans
     post(&f.state, "/languages/settings/", &cookie, &[("locale", "en"), ("locales", "bn"), ("locales", "bn-BD")]).await;
     assert_eq!(f.state.settings.get("locales_enabled"), Some(serde_json::json!(["bn", "bn-BD"])));
     let report = get(&f.state, "/languages/", &cookie).await;
-    assert!(report.body.contains(r#"href="/ghost/navigations/#nav-bn-bd""#));
+    assert!(report.body.contains(r#"href="/vuuut/navigations/#nav-bn-bd""#));
     let menus = get(&f.state, "/navigations/", &cookie).await;
     assert!(menus.body.contains(r#"id="nav-bn-bd""#));
 
-    let draft_link = format!(r#"href="/ghost/posts/{original}/">Original article</a>"#);
+    let draft_link = format!(r#"href="/vuuut/posts/{original}/">Original article</a>"#);
     let listed_for_bengali = |body: &str| {
         body.lines()
             .skip_while(|line| !line.contains("without a published বাংলা (Bengali) translation"))
@@ -695,7 +695,7 @@ async fn a_page_slugged_with_a_language_code_supplies_that_home_pages_details() 
     // The report lists it as the home page's details, not as unreachable.
     let report = send(&f.state, "GET", "/languages/", Some(&cookie), None, None).await;
     assert!(report.body.contains("Language home pages"));
-    assert!(report.body.contains(&format!(r#"<a href="/ghost/pages/{page}/">বাংলা সাইট</a>"#)), "{}", report.body);
+    assert!(report.body.contains(&format!(r#"<a href="/vuuut/pages/{page}/">বাংলা সাইট</a>"#)), "{}", report.body);
     assert!(!report.body.contains("A language prefix is shadowing these"), "flagged as unreachable");
 }
 
@@ -709,12 +709,12 @@ async fn the_default_publication_language_is_set_in_language_settings() {
     assert!(languages.body.contains(r#"<select name="locale" data-lg-default>"#));
     assert!(languages.body.contains(r#"<option value="en" selected>"#), "the current default is not selected");
 
-    let general = send(&f.state, "GET", "/settings/general/", Some(&cookie), None, None).await;
+    let general = send(&f.state, "GET", "/general/", Some(&cookie), None, None).await;
     assert!(!general.body.contains("Publication language"), "still on General settings");
     assert!(!general.body.contains(r#"name="locale""#));
 
     // A stale General form posting a locale changes nothing.
-    send(&f.state, "POST", "/settings/general/", Some(&cookie), Some(ORIGIN), Some(&[("title", "Languages test"), ("locale", "bn")])).await;
+    send(&f.state, "POST", "/general/", Some(&cookie), Some(ORIGIN), Some(&[("title", "Languages test"), ("locale", "bn")])).await;
     // (This fixture never stored `locale`; unset reads as English.)
     assert_ne!(f.state.settings.get_str("locale").as_deref(), Some("bn"), "General changed the language");
     assert_eq!(f.state.settings.get("locales_enabled"), Some(serde_json::json!(["bn"])));

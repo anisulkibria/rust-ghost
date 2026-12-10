@@ -1,4 +1,4 @@
-//! Adapters for widgets whose PHP and JavaScript are provided by Elementor add-ons.
+//! Adapters for widgets whose PHP and JavaScript are provided by VBuilder add-ons.
 use super::{Object, number, str_at, toggle};
 use serde_json::{Value, json};
 

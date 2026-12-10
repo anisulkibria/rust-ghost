@@ -1,7 +1,7 @@
 //! Tools → Custom fields: named values on the posts and pages a site already
 //! has, for when a new content type would be too much.
 //!
-//! Screens, under `/ghost/fields/`:
+//! Screens, under `/vuuut/fields/`:
 //!
 //! * the list — every **field group**, what it holds, where it shows, how
 //!   many entries fill it in, and how a theme reads it; plus the groups the
@@ -29,7 +29,7 @@ use super::*;
 use vuuut_core::custom_fields::{self as rules, FieldDef, FieldType, GroupDef, Location};
 use vuuut_db::repos::custom_fields as repo;
 
-const BASE: &str = "/ghost/fields/";
+const BASE: &str = "/vuuut/fields/";
 
 static SCRIPT_HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../assets/custom-fields.js")));
 
@@ -196,7 +196,7 @@ pub(crate) async fn fields_page(State(state): State<AppState>, headers: HeaderMa
         String::new()
     } else {
         format!(
-            r#"<section class="cf-section rise" style="--i:6" aria-labelledby="cf-themes-title"><div class="dm-section-head"><h2 id="cf-themes-title">Field groups in your themes</h2><a href="/ghost/themes/">Manage themes</a></div>
+            r#"<section class="cf-section rise" style="--i:6" aria-labelledby="cf-themes-title"><div class="dm-section-head"><h2 id="cf-themes-title">Field groups in your themes</h2><a href="/vuuut/themes/">Manage themes</a></div>
 <p class="dm-detail dm-intro">Themes that read custom fields ship their groups in <code>demo/custom-fields.json</code>. Add them here instead of building them field by field; a theme's groups are used with that theme until you widen them.</p>
 <div class="card cf-ships">{theme_rows}</div></section>"#
         )

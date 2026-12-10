@@ -228,7 +228,7 @@ impl Kind {
 /// work here. They do it in the two places where the family is fixed by
 /// something other than the declared type:
 ///
-/// * the per-family upload endpoints (`/ghost/api/admin/images/upload/` and
+/// * the per-family upload endpoints (`/vuuut/api/admin/images/upload/` and
 ///   friends), where the editor's card names the family in the URL, so a video
 ///   card genuinely cannot be handed an executable;
 /// * replacing a file, where the file already on disk fixes the family and the

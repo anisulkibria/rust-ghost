@@ -226,7 +226,7 @@ async fn podcast_and_portfolio_samples_load_from_tool_content() {
 
     let podcast = &[("tool", "podcast")];
     let loaded = submit(&f, &cookie, "tool", podcast).await;
-    assert!(loaded.location.starts_with("/ghost/demos/?ok="), "{}", loaded.location);
+    assert!(loaded.location.starts_with("/vuuut/demos/?ok="), "{}", loaded.location);
     assert!(loaded.flash().contains("11 episodes"));
     assert!(f.state.settings.get_bool(vuuut_core::podcast::SETTING_ENABLED));
     let shows = vuuut_db::repos::podcast::shows(&f.state.db, false).await;
@@ -238,7 +238,7 @@ async fn podcast_and_portfolio_samples_load_from_tool_content() {
         let cookie = f.session().await;
         let fields = &[("tool", "portfolio"), ("variant", variant)];
         let loaded = submit(&f, &cookie, "tool", fields).await;
-        assert!(loaded.location.starts_with("/ghost/demos/?ok="), "{}", loaded.location);
+        assert!(loaded.location.starts_with("/vuuut/demos/?ok="), "{}", loaded.location);
         assert!(loaded.flash().contains("6 projects"));
         assert!(f.state.settings.get_bool(vuuut_core::portfolio::SETTING_ENABLED));
         assert_eq!(f.state.settings.get_str(vuuut_core::portfolio::SETTING_NAME).as_deref(), Some(name));

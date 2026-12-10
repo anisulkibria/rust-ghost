@@ -1,4 +1,4 @@
-//! Translate saved Elementor styling into scoped builder rules.
+//! Translate saved VBuilder styling into scoped builder rules.
 use super::{number, str_at};
 use crate::builder::{render::R, safe_url};
 use regex::Regex;
@@ -107,11 +107,11 @@ fn rule(r: &mut R, media: &str, selector: &str, css: &str) {
 }
 
 fn raw(node: &Value) -> &Value {
-    &node["elementor"]["source"]["settings"]
+    &node["vbuilder"]["source"]["settings"]
 }
 
 fn unchanged(node: &Value, key: &str) -> bool {
-    let snapshot = &node["elementor"]["snapshot"];
+    let snapshot = &node["vbuilder"]["snapshot"];
     !snapshot.is_object() || node["s"][key] == snapshot[key]
 }
 
@@ -126,11 +126,11 @@ pub(in crate::builder) fn container_row(r: &mut R, node: &Value, selector: &str)
         .as_array()
         .map(Vec::as_slice)
         .unwrap_or_default();
-    if node["elementor"]["source"]["elType"] != "container"
+    if node["vbuilder"]["source"]["elType"] != "container"
         || !layout_unchanged(node)
         || cols
             .iter()
-            .any(|c| c["elementor"]["synthetic"] != true || c["s"] != c["elementor"]["snapshot"])
+            .any(|c| c["vbuilder"]["synthetic"] != true || c["s"] != c["vbuilder"]["snapshot"])
     {
         return false;
     }
@@ -345,8 +345,8 @@ pub(in crate::builder) fn node(
     if !source.is_object() {
         return;
     }
-    r.has_elementor = true;
-    let container = node["elementor"]["source"]["elType"] == "container";
+    r.has_vbuilder = true;
+    let container = node["vbuilder"]["source"]["elType"] == "container";
     let widget = str_at(node, "t");
     let prefix = if section || container || widget.is_empty() {
         ""
@@ -526,7 +526,7 @@ pub(in crate::builder) fn node(
                 let width = width.or_else(|| {
                     (remote == "_mobile"
                         && source["width"]["unit"] == "%"
-                        && node["elementor"]["source"]["elType"] == "container")
+                        && node["vbuilder"]["source"]["elType"] == "container")
                         .then(|| "100%".into())
                 });
                 append(&mut css, "width", width);
@@ -926,7 +926,7 @@ fn custom_css(input: &str, scope: &str, row: Option<&str>) -> String {
     scoped_rules(&COMMENTS.replace_all(input, ""), scope, row, true, false)
 }
 
-/// Elementor exports page-level CSS as HTML widgets containing only style tags.
+/// VBuilder exports page-level CSS as HTML widgets containing only style tags.
 pub(super) fn style_blocks(mut html: &str) -> Option<Vec<&str>> {
     if html.len() > 16_000 {
         return None;
@@ -941,13 +941,13 @@ pub(super) fn style_blocks(mut html: &str) -> Option<Vec<&str>> {
 }
 
 pub(in crate::builder) fn stylesheet_widget(r: &mut R, node: &Value) -> bool {
-    if node["elementor"]["source"]["widgetType"] != "html" {
+    if node["vbuilder"]["source"]["widgetType"] != "html" {
         return false;
     }
     let Some(blocks) = style_blocks(str_at(raw(node), "html")) else {
         return false;
     };
-    r.has_elementor = true;
+    r.has_vbuilder = true;
     let scope = format!(".vb-L{}", r.ctx.scope);
     for css in blocks {
         r.imported(&scoped_rules(&COMMENTS.replace_all(css, ""), &scope, None, true, true));
@@ -1094,7 +1094,7 @@ pub(in crate::builder) fn form(r: &mut R, node: &Value, selector: &str) -> Strin
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::builder::{elementor, normalise, render, Settings};
+    use crate::builder::{vbuilder, normalise, render, Settings};
     use serde_json::json;
 
     #[test]
@@ -1137,14 +1137,14 @@ mod tests {
                 ]
             }]
         });
-        let imported = elementor::import(&document).unwrap();
+        let imported = vbuilder::import(&document).unwrap();
         assert!(imported.warnings.is_empty());
         let html = render(&imported.layout, &Settings::default());
         assert!(html.contains(".vb-Lp #design .card{border-bottom-width:1px;}"));
         assert!(html.contains("@media(max-width:480px){.vb-Lp #design .card{padding:8px;}}"));
         assert!(html.contains("> .vb-row{width:100%;max-width:800px;margin-inline:auto;}"));
         assert!(html.contains("align-self:center;width:600px;max-width:100%;"));
-        assert!(!html.contains("example.test") && !html.contains("vb-w-elementor-widget"));
+        assert!(!html.contains("example.test") && !html.contains("vb-w-vbuilder-widget"));
     }
 
     #[test]
@@ -1175,14 +1175,14 @@ mod tests {
                 ]
             }]
         });
-        let mut imported = elementor::import(&document).unwrap().layout;
+        let mut imported = vbuilder::import(&document).unwrap().layout;
         let column = &mut imported["sections"][0]["cols"][0]["items"];
-        column[2]["t"] = json!("elementor-widget");
+        column[2]["t"] = json!("vbuilder-widget");
         column[2]["s"] = json!({"label":"icon-list"});
         let imported = normalise(&imported).unwrap();
         let html = render(&imported, &Settings::default());
         for expected in [
-            elementor::STYLE_MARKER,
+            vbuilder::STYLE_MARKER,
             "repeat(2,minmax(0,1fr))",
             "grid-template-columns:minmax(0px, 0.8fr) minmax(0px, 1.2fr)",
             "grid-template-columns:minmax(0px, 1fr)",

@@ -21,7 +21,7 @@ pub(crate) async fn general_page(State(state): State<AppState>, headers: HeaderM
         Some(&user),
         &format!(
             r#"{head}{banner}
-<form method="post" action="/ghost/settings/general/" id="general-form" data-unsplash="{unsplash_headers}" data-meta-previews data-site-title="{title}" data-site-description="{description}">
+<form method="post" action="/vuuut/general/" id="general-form" data-unsplash="{unsplash_headers}" data-meta-previews data-site-title="{title}" data-site-description="{description}">
 <div class="section">Name, title &amp; description</div>
 <div class="card rows rise" style="--i:1">
 <div class="row" style="align-items:center"><span class="ic tint-pink">{title_ic}</span>
@@ -144,7 +144,7 @@ fn admin_address_form(state: &AppState) -> String {
     let checked = if state.settings.get(address::REDIRECT_KEY).is_none()
         || state.settings.get_bool(address::REDIRECT_KEY) { " checked" } else { "" };
     format!(r#"<div class="section" id="admin-address">Admin address</div>
-<form class="card padded rise" method="post" action="/ghost/settings/general/admin-address/">
+<form class="card padded rise" method="post" action="/vuuut/general/admin-address/">
 <label class="ec-urlfield"><span class="ec-urlfield-label">Dashboard path</span><span class="ec-urlfield-box">
 <span class="ec-urlfield-site">{site}/</span><input name="admin_path" value="{path}" placeholder="{default}" maxlength="64" required spellcheck="false"><span class="ec-urlfield-site">/</span></span></label>
 <p><label><input type="checkbox" name="admin_default_redirect" value="1"{checked}> Redirect the default /{default}/ address to the current dashboard</label></p>

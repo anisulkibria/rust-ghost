@@ -105,15 +105,15 @@
 
       var note;
       if (!tables.length) {
-        note = e('p', {className: 'vfc-note'}, 'There are no tables yet. ', link('Build one in Tables', '/ghost/tables/new/'), ', then reload this page.');
+        note = e('p', {className: 'vfc-note'}, 'There are no tables yet. ', link('Build one in Tables', '/vuuut/tables/new/'), ', then reload this page.');
       } else if (props.tableId && !selected) {
         note = e('p', {className: 'vfc-note'}, 'This table has been deleted, so nothing shows here on the site. Choose another, or remove this card.');
       } else if (selected && !selected.active) {
-        note = e('p', {className: 'vfc-note'}, 'This table is a draft, so it shows nowhere yet. ', link('Open it', '/ghost/tables/' + selected.id + '/'), ' and set it live.');
+        note = e('p', {className: 'vfc-note'}, 'This table is a draft, so it shows nowhere yet. ', link('Open it', '/vuuut/tables/' + selected.id + '/'), ' and set it live.');
       } else if (selected) {
-        note = e('p', {className: 'vfc-note'}, 'Visitors see the table as it is now — changes to it show here too. ', link('Edit this table', '/ghost/tables/' + selected.id + '/'));
+        note = e('p', {className: 'vfc-note'}, 'Visitors see the table as it is now — changes to it show here too. ', link('Edit this table', '/vuuut/tables/' + selected.id + '/'));
       } else {
-        note = e('p', {className: 'vfc-note'}, 'Pick the table to show here. ', link('Build a new one', '/ghost/tables/new/'));
+        note = e('p', {className: 'vfc-note'}, 'Pick the table to show here. ', link('Build a new one', '/vuuut/tables/new/'));
       }
 
       return e('div', {className: 'vfc vtc not-kg-prose', 'data-kg-allow-clickthrough': 'true'},

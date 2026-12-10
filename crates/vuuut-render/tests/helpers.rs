@@ -928,8 +928,8 @@ fn comments_emits_the_widget_script_tag() {
     for attr in [
         r#"data-locale="en""#,
         r#"data-ghost-comments="https://site.test/""#,
-        r#"data-api="https://site.test/ghost/api/content/""#,
-        r#"data-admin="https://site.test/ghost/""#,
+        r#"data-api="https://site.test/vuuut/api/content/""#,
+        r#"data-admin="https://site.test/vuuut/""#,
         r#"data-key="abc123""#,
         // the literal string "null" — the widget tests for it to pick its
         // own default heading

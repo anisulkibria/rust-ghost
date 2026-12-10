@@ -77,7 +77,7 @@ pub const DEFAULT_REFERRER_POLICY: &str = "no-referrer-when-downgrade";
 pub const DEFAULT_ROBOTS: &str = "\
 User-agent: *
 Sitemap: {{sitemap}}
-Disallow: /ghost/
+Disallow: /vuuut/
 Disallow: /p/
 Disallow: /email/
 Disallow: /members/api/comments/counts/

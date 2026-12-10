@@ -1,4 +1,4 @@
-//! Admin uploads — `/ghost/api/admin/{images,media,files}/upload/`.
+//! Admin uploads — `/vuuut/api/admin/{images,media,files}/upload/`.
 //!
 //! Multipart in, a URL under `/content/…` out. The three families differ only
 //! in where they land and what they accept; which types each one takes, and

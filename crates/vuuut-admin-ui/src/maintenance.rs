@@ -1,4 +1,4 @@
-//! Tools → Maintenance & Coming soon (`/ghost/maintenance/`).
+//! Tools → Maintenance & Coming soon (`/vuuut/maintenance/`).
 //!
 //! Close the site behind one page: a coming-soon page for a site that is not
 //! open yet (200, `noindex`) or a maintenance page while work is done (503,
@@ -21,8 +21,8 @@ use axum::http::HeaderValue;
 use vuuut_core::maintenance::{self as rules, Frame, Mode, Settings};
 use vuuut_db::repos::builder as brepo;
 
-pub(crate) const BASE: &str = "/ghost/maintenance/";
-const EDITOR: &str = "/ghost/builder/templates/";
+pub(crate) const BASE: &str = "/vuuut/maintenance/";
+const EDITOR: &str = "/vuuut/builder/templates/";
 
 async fn guard(state: &AppState, headers: &HeaderMap, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, Role::Administrator).await?;

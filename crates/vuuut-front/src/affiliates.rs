@@ -138,7 +138,7 @@ pub(crate) async fn track(
         }
     }
 
-    if !s.enabled || path.starts_with("/ghost") || path.starts_with("/members/api") || path.contains("/assets/") || path.starts_with("/content/") {
+    if !s.enabled || path.starts_with("/vuuut") || path.starts_with("/members/api") || path.contains("/assets/") || path.starts_with("/content/") {
         return PATHS.scope(paths, next.run(req)).await;
     }
 

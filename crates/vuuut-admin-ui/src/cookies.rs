@@ -5,16 +5,16 @@
 //! the server-side blocking of trackers, the consent log endpoint — is
 //! `vuuut_api::cookies`. What is here:
 //!
-//! * **Overview** (`/ghost/cookies/`) — is the site asking, what did people
+//! * **Overview** (`/vuuut/cookies/`) — is the site asking, what did people
 //!   answer, what trackers are on the site and whether each is held back,
 //!   and a compliance check in order of how much each gap exposes the site.
-//! * **Cookies** (`/ghost/cookies/declarations/`) — the declaration visitors
+//! * **Cookies** (`/vuuut/cookies/declarations/`) — the declaration visitors
 //!   read: the CMS's own cookies, which cannot be edited, and the ones staff
 //!   add, by hand or in one click from what the scan found.
-//! * **Consent log** (`/ghost/cookies/log/`) — the proof of consent, with a
+//! * **Consent log** (`/vuuut/cookies/log/`) — the proof of consent, with a
 //!   search by consent id (the id a visitor sees in their choices panel and
 //!   can quote in a request), a CSV export and a retention sweep.
-//! * **Cookies → Settings** (`/ghost/cookies/settings/`) — the banner itself.
+//! * **Cookies → Settings** (`/vuuut/cookies/settings/`) — the banner itself.
 //!
 //! ## Where the scan looks, and why there
 //!
@@ -39,8 +39,8 @@ use super::*;
 use vuuut_core::cookies::{self as rules, Action, Category, Layout, Level, Mode, Settings, Tracker};
 use vuuut_db::repos::cookies as repo;
 
-const PATH: &str = "/ghost/cookies/";
-const SETTINGS_PATH: &str = "/ghost/cookies/settings/";
+const PATH: &str = "/vuuut/cookies/";
+const SETTINGS_PATH: &str = "/vuuut/cookies/settings/";
 const TITLE: &str = "Cookie Consent & Privacy";
 const SUB: &str = "Ask before tracking, block what has not been agreed to, and keep the proof.";
 /// Enough to read; the export has everything.
@@ -131,7 +131,7 @@ pub(crate) async fn scan(state: &AppState) -> Scan {
 
     for (key, label) in [("codeinjection_head", "Site header code injection"), ("codeinjection_foot", "Site footer code injection")] {
         if let Some(code) = state.settings.get_str(key).filter(|c| !c.trim().is_empty()) {
-            add(&code, Place { label: label.into(), href: Some("/ghost/settings/advanced/".into()) });
+            add(&code, Place { label: label.into(), href: Some("/vuuut/settings/advanced/".into()) });
         }
     }
 
@@ -140,7 +140,7 @@ pub(crate) async fn scan(state: &AppState) -> Scan {
         let kind = if p.kind == "page" { "Page" } else { "Post" };
         add(&p.markup, Place {
             label: format!("{kind}: {}", p.title),
-            href: vuuut_core::ids::is_objectid(&p.id).then(|| format!("/ghost/editor/{}/{}/", p.kind, p.id)),
+            href: vuuut_core::ids::is_objectid(&p.id).then(|| format!("/vuuut/editor/{}/{}/", p.kind, p.id)),
         });
     }
 
@@ -163,7 +163,7 @@ pub(crate) async fn scan(state: &AppState) -> Scan {
                     templates += 1;
                     if let Ok(source) = std::fs::read_to_string(&path) {
                         let rel = path.strip_prefix(&root).map(|p| p.display().to_string()).unwrap_or(name);
-                        add(&source, Place { label: format!("Theme “{theme}”: {rel}"), href: Some("/ghost/settings/design/".into()) });
+                        add(&source, Place { label: format!("Theme “{theme}”: {rel}"), href: Some("/vuuut/settings/design/".into()) });
                     }
                 }
             }
@@ -225,8 +225,8 @@ fn tabs(active: &str) -> String {
     format!(
         r#"<div class="seg-bar rise" style="--i:1">{a}{b}{c}</div>"#,
         a = tab("overview", "Overview", PATH),
-        b = tab("declarations", "Cookies", "/ghost/cookies/declarations/"),
-        c = tab("log", "Consent log", "/ghost/cookies/log/"),
+        b = tab("declarations", "Cookies", "/vuuut/cookies/declarations/"),
+        c = tab("log", "Consent log", "/vuuut/cookies/log/"),
     )
 }
 
@@ -347,7 +347,7 @@ pub(crate) async fn cookies_page(
             "Decisions",
             &summary.total.to_string(),
             "Answers to the banner, last 30 days",
-            (summary.total > 0).then_some("/ghost/cookies/log/"),
+            (summary.total > 0).then_some("/vuuut/cookies/log/"),
             "check",
             "pink",
         ),
@@ -733,7 +733,7 @@ pub(crate) async fn declaration_create(
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
-    let back = "/ghost/cookies/declarations/";
+    let back = "/vuuut/cookies/declarations/";
     let d = match rules::declaration(&form.name, &form.provider, &form.category, &form.duration, &form.purpose) {
         Ok(d) => d,
         Err(message) => return flash_to(back, "error", message),
@@ -800,7 +800,7 @@ pub(crate) async fn declaration_delete(
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
-    let back = "/ghost/cookies/declarations/";
+    let back = "/vuuut/cookies/declarations/";
     if !vuuut_core::ids::is_objectid(&id) {
         return flash_to(back, "error", "That cookie could not be found.");
     }
@@ -974,7 +974,7 @@ pub(crate) async fn log_purge(State(state): State<AppState>, headers: HeaderMap)
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
-    let back = "/ghost/cookies/log/";
+    let back = "/vuuut/cookies/log/";
     let days = settings(&state).log_days;
     match repo::purge_older_than(&state.db, days).await {
         Ok(n) => flash_to(back, "ok", &format!("{} older than {days} days deleted.", countable(n as i64, "record"))),

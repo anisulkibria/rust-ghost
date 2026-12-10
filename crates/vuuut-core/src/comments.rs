@@ -706,6 +706,64 @@ pub fn check_post_tier_access(visibility: &str, member_status: Option<&str>, pos
     check_post_access("paid", member_status) && post_tiers.iter().any(|id| member_tiers.contains(id))
 }
 
+/// Who may *read* a site's comments (`comments_visibility`), as
+/// `(setting value, label)`. Separate from who may write them, which is
+/// Ghost's `comments_enabled`.
+pub const VISIBILITIES: &[(&str, &str)] = &[
+    ("everyone", "Everyone"),
+    ("members", "Signed-in members"),
+    ("paid", "Paid members"),
+];
+
+/// Whether someone with this member status (None = not signed in) may see
+/// the comments under a post. An unknown setting reads as `everyone`, which
+/// is what every site did before the setting existed.
+pub fn may_read(visibility: &str, member_status: Option<&str>) -> bool {
+    match visibility {
+        "members" => member_status.is_some(),
+        "paid" => matches!(member_status, Some("paid" | "comped" | "gift")),
+        _ => true,
+    }
+}
+
+/// Whether a member clears the site's commenting level: `comments_enabled`
+/// (`off` / `all` / `paid`), narrowed for `paid` to `allowed_tiers` when that
+/// list is not empty.
+pub fn may_write(enabled: &str, allowed_tiers: &[String], member_status: &str, member_tiers: &[String]) -> bool {
+    match enabled {
+        "all" => true,
+        "paid" => {
+            check_post_access("paid", Some(member_status))
+                && (allowed_tiers.is_empty() || member_tiers.iter().any(|t| allowed_tiers.contains(t)))
+        }
+        _ => false,
+    }
+}
+
+#[cfg(test)]
+mod audience_tests {
+    use super::*;
+
+    #[test]
+    fn reading_follows_the_visibility_setting() {
+        assert!(may_read("everyone", None));
+        assert!(may_read("junk", None));
+        assert!(!may_read("members", None) && may_read("members", Some("free")));
+        assert!(!may_read("paid", Some("free")) && may_read("paid", Some("comped")));
+    }
+
+    #[test]
+    fn writing_can_be_narrowed_to_chosen_tiers() {
+        let gold = vec!["gold".to_string()];
+        assert!(may_write("all", &[], "free", &[]));
+        assert!(!may_write("off", &[], "paid", &gold));
+        assert!(!may_write("paid", &[], "free", &[]));
+        assert!(may_write("paid", &[], "paid", &[]));
+        assert!(may_write("paid", &gold, "paid", &gold));
+        assert!(!may_write("paid", &gold, "paid", &["silver".to_string()]));
+    }
+}
+
 /// The initials Ghost puts in the avatar bubble of a notification email:
 /// first and last initial for a multi-word name, otherwise just the first.
 pub fn initials(name: &str) -> String {

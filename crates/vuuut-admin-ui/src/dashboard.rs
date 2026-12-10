@@ -1,9 +1,9 @@
-//! The admin home screen at `/ghost/dashboard/`.
+//! The admin home screen at `/vuuut/dashboard/`.
 //!
 //! This is the first thing a signed-in staff member sees, and it answers one
 //! question: **what should I do next?** Everything on it is either work
 //! waiting, something broken, or a way to start. It is deliberately not a
-//! second Analytics screen — `/ghost/analytics/` owns the reporting, and the
+//! second Analytics screen — `/vuuut/analytics/` owns the reporting, and the
 //! figures here are a glance with a link to it.
 //!
 //! The order down the page is the order the questions matter in:
@@ -34,7 +34,7 @@
 //!
 //! ## Who sees what
 //!
-//! Every signed-in role may open this page — it is where `/ghost/` lands, so
+//! Every signed-in role may open this page — it is where `/vuuut/` lands, so
 //! refusing it below Administrator would mean a Contributor signs in to a
 //! "Not allowed" screen. It is the *sections* that are gated, by the same
 //! capabilities the handlers they link to enforce: a card whose only
@@ -209,14 +209,14 @@ fn header(actor: &Actor, timezone: &str, now: chrono::DateTime<chrono::Utc>) -> 
     let mut actions = String::new();
     if role.is_admin() {
         actions.push_str(&format!(
-            r#"<a class="btn text" href="/ghost/media/">{ic} Media</a>"#,
+            r#"<a class="btn text" href="/vuuut/media/">{ic} Media</a>"#,
             ic = svg("library"),
         ));
     }
     actions.push_str(&format!(
         r#"<a class="btn text" href="/" target="_blank" rel="noopener">{ic} View site</a>
-<a class="btn tonal" href="/ghost/pages/new/">New page</a>
-<a class="btn" href="/ghost/posts/new/">{add} New post</a>"#,
+<a class="btn tonal" href="/vuuut/pages/new/">New page</a>
+<a class="btn" href="/vuuut/posts/new/">{add} New post</a>"#,
         ic = svg("open"),
         add = svg("add"),
     ));
@@ -290,7 +290,7 @@ fn setup_row(step: Setup) -> String {
             "blue",
             "Publish your first post",
             "The site is live but there is nothing on it yet.",
-            "/ghost/posts/new/",
+            "/vuuut/posts/new/",
             "Write one",
         ),
         Setup::Describe => (
@@ -298,7 +298,7 @@ fn setup_row(step: Setup) -> String {
             "amber",
             "Say what this site is about",
             "The description is what search results and most themes show under the title.",
-            "/ghost/settings/general/",
+            "/vuuut/general/",
             "Add one",
         ),
         Setup::Icon => (
@@ -306,7 +306,7 @@ fn setup_row(step: Setup) -> String {
             "purple",
             "Add a site icon",
             "Browser tabs and bookmarks have nothing to show without one.",
-            "/ghost/settings/general/",
+            "/vuuut/general/",
             "Upload",
         ),
         Setup::ConnectStripe => (
@@ -314,7 +314,7 @@ fn setup_row(step: Setup) -> String {
             "green",
             "Connect Stripe",
             "Paid tiers are on offer, but nobody can pay for one yet.",
-            "/ghost/memberships/settings/",
+            "/vuuut/memberships/settings/",
             "Connect",
         ),
         Setup::TurnOnAnalytics => (
@@ -322,7 +322,7 @@ fn setup_row(step: Setup) -> String {
             "teal",
             "Turn on web analytics",
             "No visits are being recorded, so every figure here stays at zero.",
-            "/ghost/analytics/settings/",
+            "/vuuut/analytics/settings/",
             "Switch on",
         ),
     };
@@ -404,33 +404,33 @@ fn pending_row(item: Pending) -> String {
             "red",
             countable(n, "scheduled post"),
             "Past the time it should have gone out. The publishing scheduler may have stopped.".to_string(),
-            "/ghost/posts/?filter=scheduled",
+            "/vuuut/posts/?filter=scheduled",
         ),
         // Editions, not the posts list: a failed send is a *send* that failed,
         // and the editions screen is the only one that says why and offers to
         // try again. Before the Newsletters module existed this row had
-        // nowhere better to go than `/ghost/posts/?filter=sent`, which showed
+        // nowhere better to go than `/vuuut/posts/?filter=sent`, which showed
         // the post looking perfectly published.
         Pending::FailedEmails(n) => (
             "mail",
             "red",
             format!("{} that failed to send", countable(n, "newsletter")),
             "The post published, but the email did not reach its recipients. Sending again reaches only the subscribers the first attempt missed.".to_string(),
-            "/ghost/newsletters/editions/",
+            "/vuuut/newsletters/editions/",
         ),
         Pending::ReportedComments(n) => (
             "flag",
             "amber",
             countable(n, "reported comment"),
             "A reader flagged these for moderation.".to_string(),
-            "/ghost/comments/?filter=reported",
+            "/vuuut/comments/?filter=reported",
         ),
         Pending::NewResponses(n) => (
             "form",
             "blue",
             countable(n, "new form response"),
             "Somebody wrote in through a form and nobody has read it.".to_string(),
-            "/ghost/forms/responses/?status=new",
+            "/vuuut/forms/responses/?status=new",
         ),
     };
     format!(
@@ -536,7 +536,7 @@ fn health_card(audits: &Audits) -> String {
     }
     let rows: String = items.iter().map(|item| health_row(*item)).collect();
     format!(
-        r#"<div class="section dash-head">Your tools report<a class="dash-more" href="/ghost/tools/">All tools {chev}</a></div>
+        r#"<div class="section dash-head">Your tools report<a class="dash-more" href="/vuuut/tools/">All tools {chev}</a></div>
 <div class="card rows dash-rows rise" style="--i:3">{rows}</div>"#,
         chev = svg("chevron"),
     )
@@ -557,7 +557,7 @@ fn health_row(item: Health) -> String {
             format!(
                 "A defence this site relies on is absent or bypassable. The posture score is {score} out of 100.",
             ),
-            "/ghost/security/",
+            "/vuuut/security/",
         ),
         // Written out rather than built with `countable`, which pluralises by
         // adding an `s` to what it is given — "3 addresss".
@@ -569,21 +569,21 @@ fn health_row(item: Health) -> String {
                 n => format!("{n} addresses locked out of signing in"),
             },
             "Either somebody is guessing at a password, or a colleague cannot get into their own account.".to_string(),
-            "/ghost/security/sessions/",
+            "/vuuut/security/sessions/",
         ),
         Health::Newsletters(n) => (
             "send",
             "red",
             format!("{} the newsletter from reaching anybody", stopping(n)),
             "A post emailed today would be lost. Nothing recovers a send that never happened.".to_string(),
-            "/ghost/newsletters/",
+            "/vuuut/newsletters/",
         ),
         Health::Memberships(n) => (
             "group",
             "red",
             format!("{} somebody joining or paying", stopping(n)),
             "A visitor who wanted to pay cannot, and leaves without saying so.".to_string(),
-            "/ghost/memberships/",
+            "/vuuut/memberships/",
         ),
         // "Security could be stronger" rather than "Security is reasonable":
         // the grade is a reading and this row is a thing to do. The grade and
@@ -604,7 +604,7 @@ fn health_row(item: Health) -> String {
                     grade = vuuut_core::security::grade(score).0.to_lowercase(),
                 ),
             },
-            "/ghost/security/",
+            "/vuuut/security/",
         ),
     };
     let count = match item {
@@ -657,7 +657,7 @@ fn work_card(entries: &[repo::Entry], timezone: &str, role: Role) -> String {
             r#"<div class="row"><span class="ic tint-green">{ic}</span>
 <div class="body"><span class="title">All caught up</span>
 <span class="detail">{what} or scheduled posts waiting.</span></div>
-<div class="trailing"><a class="btn text" href="/ghost/posts/new/">Start a post</a></div></div>"#,
+<div class="trailing"><a class="btn text" href="/vuuut/posts/new/">Start a post</a></div></div>"#,
             ic = svg("check"),
             what = esc(what),
         )
@@ -665,7 +665,7 @@ fn work_card(entries: &[repo::Entry], timezone: &str, role: Role) -> String {
         rows
     };
     format!(
-        r#"<div class="section dash-head">Pick up where you left off<a class="dash-more" href="/ghost/posts/?filter=draft">All drafts {chev}</a></div>
+        r#"<div class="section dash-head">Pick up where you left off<a class="dash-more" href="/vuuut/posts/?filter=draft">All drafts {chev}</a></div>
 <div class="card rows dash-rows rise" style="--i:4">{body}</div>"#,
         chev = svg("chevron"),
     )
@@ -704,7 +704,7 @@ fn work_row(entry: &repo::Entry, timezone: &str) -> String {
     let body = if vuuut_core::ids::is_objectid(&entry.id) {
         format!(
             r#"<a class="body" href="{base}{id}/"><span class="title">{title}</span><span class="detail">{detail}</span></a>"#,
-            base = if is_page { "/ghost/pages/" } else { "/ghost/posts/" },
+            base = if is_page { "/vuuut/pages/" } else { "/vuuut/posts/" },
             id = esc(&entry.id),
             title = esc(title),
             detail = detail,
@@ -775,7 +775,7 @@ async fn figures_section(
     // tiles — the same kind of statement in the same place, so it is reused
     // rather than restyled.
     let members_note = format!(
-        r#"<p class="live-note rise" style="--i:5">{joined} in the last 30 days · <a href="/ghost/members/">Manage members</a></p>"#,
+        r#"<p class="live-note rise" style="--i:5">{joined} in the last 30 days · <a href="/vuuut/members/">Manage members</a></p>"#,
         // "new member" rather than "member joined": `countable` pluralises by
         // adding an `s` to what it is given, which would make "3 member joineds".
         joined = esc(&countable(snapshot.new_members, "new member")),
@@ -789,7 +789,7 @@ async fn figures_section(
 {members_note}
 <div class="card padded rise" style="--i:6"><p class="muted" style="margin:0">
 Web traffic for this site is reported by Vuuut Click.
-<a href="/ghost/analytics/">Open the report</a></p></div>"#,
+<a href="/vuuut/analytics/">Open the report</a></p></div>"#,
         ),
         // Not connected, or Click could not be reached. Either way the local
         // `page_views` table is this site's own record and is what is shown;
@@ -809,7 +809,7 @@ Web traffic for this site is reported by Vuuut Click.
             );
             let chart = sparkline(&state.db, &window.from).await;
             format!(
-                r#"<div class="section dash-head">Your publication<a class="dash-more" href="/ghost/analytics/">Full report {chev}</a></div>
+                r#"<div class="section dash-head">Your publication<a class="dash-more" href="/vuuut/analytics/">Full report {chev}</a></div>
 <div class="tiles rise" style="--i:5">{visitors_tile}{members_tile}{mrr_tile}{content_tile}</div>
 {members_note}
 <div class="card padded rise" style="--i:6">{chart}</div>"#,
@@ -905,7 +905,7 @@ async fn published_card(
             // link to the live site in this admin does — losing the admin to a
             // back button is the one thing a row like this must not do.
             let (href, target) = match role.can_publish() && vuuut_core::ids::is_objectid(&entry.id) {
-                true => (format!("/ghost/posts/{}/analytics/", esc(&entry.id)), ""),
+                true => (format!("/vuuut/posts/{}/analytics/", esc(&entry.id)), ""),
                 false => (format!("/{}/", esc(&entry.slug)), r#" target="_blank" rel="noopener""#),
             };
             let visitors = views.get(&entry.path()).copied().unwrap_or(0);
@@ -1031,8 +1031,8 @@ mod tests {
         let mut page = entry("draft", Some("About"));
         page.kind = "page".into();
         let html = work_row(&page, "Etc/UTC");
-        assert!(html.contains("/ghost/pages/6553f7a1b2c3d4e5f6a7b8c9/"), "{html}");
-        assert!(!html.contains("/ghost/posts/6553"), "{html}");
+        assert!(html.contains("/vuuut/pages/6553f7a1b2c3d4e5f6a7b8c9/"), "{html}");
+        assert!(!html.contains("/vuuut/posts/6553"), "{html}");
     }
 
     /// An empty queue offers to start something instead of showing a bare
@@ -1041,7 +1041,7 @@ mod tests {
     fn an_empty_queue_offers_a_way_to_start() {
         let mine = work_card(&[], "Etc/UTC", Role::Author);
         assert!(mine.contains("You have no drafts"), "{mine}");
-        assert!(mine.contains("/ghost/posts/new/"), "{mine}");
+        assert!(mine.contains("/vuuut/posts/new/"), "{mine}");
 
         let all = work_card(&[], "Etc/UTC", Role::Editor);
         assert!(all.contains("No drafts"), "{all}");
@@ -1085,14 +1085,14 @@ mod tests {
             Pending::NewResponses(1),
         ] {
             let html = pending_row(item);
-            assert!(html.contains(r#"href="/ghost/"#), "{item:?} -> {html}");
+            assert!(html.contains(r#"href="/vuuut/"#), "{item:?} -> {html}");
         }
         assert!(pending_row(Pending::ReportedComments(1)).contains("filter=reported"));
         assert!(pending_row(Pending::NewResponses(1)).contains("status=new"));
         assert!(pending_row(Pending::OverdueScheduled(1)).contains("filter=scheduled"));
         // A failed send goes to the editions list, which is the only screen
         // that says why it failed and offers to try again.
-        assert!(pending_row(Pending::FailedEmails(1)).contains("/ghost/newsletters/editions/"));
+        assert!(pending_row(Pending::FailedEmails(1)).contains("/vuuut/newsletters/editions/"));
     }
 
     /// Nothing wrong means no module card at all — and an unmeasured site
@@ -1116,11 +1116,11 @@ mod tests {
     #[test]
     fn every_module_row_links_to_the_module_that_reported_it() {
         let cases = [
-            (Health::SecurityCritical { critical: 2, score: 50 }, "/ghost/security/"),
-            (Health::Lockouts(1), "/ghost/security/sessions/"),
-            (Health::Newsletters(1), "/ghost/newsletters/"),
-            (Health::Memberships(3), "/ghost/memberships/"),
-            (Health::SecurityPosture { score: 80, warnings: 2 }, "/ghost/security/"),
+            (Health::SecurityCritical { critical: 2, score: 50 }, "/vuuut/security/"),
+            (Health::Lockouts(1), "/vuuut/security/sessions/"),
+            (Health::Newsletters(1), "/vuuut/newsletters/"),
+            (Health::Memberships(3), "/vuuut/memberships/"),
+            (Health::SecurityPosture { score: 80, warnings: 2 }, "/vuuut/security/"),
         ];
         for (item, href) in cases {
             let html = health_row(item);
@@ -1178,7 +1178,7 @@ mod tests {
         let security_at = html.find("critical security finding").unwrap();
         let members_at = html.find("joining or paying").unwrap();
         assert!(security_at < members_at, "{html}");
-        assert!(html.contains(r#"href="/ghost/tools/""#), "{html}");
+        assert!(html.contains(r#"href="/vuuut/tools/""#), "{html}");
     }
 
     /// Counts agree with their nouns, which is the detail that makes a row
@@ -1200,7 +1200,7 @@ mod tests {
             Setup::TurnOnAnalytics,
         ] {
             let html = setup_row(step);
-            assert!(html.contains(r#"href="/ghost/"#), "{step:?} -> {html}");
+            assert!(html.contains(r#"href="/vuuut/"#), "{step:?} -> {html}");
             assert!(html.contains("btn text"), "{step:?} -> {html}");
         }
     }
@@ -1252,13 +1252,13 @@ mod tests {
     fn the_header_only_offers_actions_the_viewer_may_take() {
         let actor = Actor { user: blank_user(), role: Role::Contributor };
         let html = header(&actor, "Etc/UTC", chrono::Utc::now());
-        assert!(!html.contains("/ghost/media/"), "{html}");
-        assert!(html.contains("/ghost/posts/new/"), "{html}");
-        assert!(html.contains("/ghost/pages/new/"), "{html}");
+        assert!(!html.contains("/vuuut/media/"), "{html}");
+        assert!(html.contains("/vuuut/posts/new/"), "{html}");
+        assert!(html.contains("/vuuut/pages/new/"), "{html}");
 
         let admin = Actor { user: blank_user(), role: Role::Administrator };
         let html = header(&admin, "Etc/UTC", chrono::Utc::now());
-        assert!(html.contains("/ghost/media/"), "{html}");
+        assert!(html.contains("/vuuut/media/"), "{html}");
     }
 
     /// Relative while that is useful, absolute once it is not.

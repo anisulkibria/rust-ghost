@@ -1,4 +1,4 @@
-//! Elementor template JSON interchange and scoped rendering of supported styles.
+//! VBuilder template JSON interchange and scoped rendering of supported styles.
 
 pub(super) mod style;
 mod addons;
@@ -10,7 +10,7 @@ use serde_json::{json, Map, Value};
 use std::collections::{BTreeSet, HashSet};
 
 const VERSION: &str = "0.4";
-pub const STYLE_MARKER: &str = r#"data-vb-elementor="6""#;
+pub const STYLE_MARKER: &str = r#"data-vb-vbuilder="7""#;
 pub const MAX_COMPANION_BYTES: usize = 1_000_000;
 pub const MAX_UPLOAD_BYTES: usize = 64 * 1024 * 1024;
 pub const MAX_KIT_SETTINGS_BYTES: usize = 1_000_000;
@@ -692,12 +692,12 @@ impl Importer<'_> {
         match str_at(element, "elType") {
             "container" if depth < MAX_CONTAINER_DEPTH => {
                 let (settings, cols) = self.container(element, false, depth + 1);
-                json!({"id": self.id(), "t": "inner", "s": settings, "cols": cols, "elementor": source(element, false)})
+                json!({"id": self.id(), "t": "inner", "s": settings, "cols": cols, "vbuilder": source(element, false)})
             }
             "section" if depth == 0 => {
                 let settings = structure_settings(&element["settings"], false, false);
                 let cols = self.legacy_columns(element, depth + 1);
-                json!({"id": self.id(), "t": "inner", "s": settings, "cols": cols, "elementor": source(element, false)})
+                json!({"id": self.id(), "t": "inner", "s": settings, "cols": cols, "vbuilder": source(element, false)})
             }
             "widget" if matches!(nested_kind(element), Some("tabs" | "accordion")) && depth < MAX_CONTAINER_DEPTH => {
                 let native = nested_kind(element).unwrap();
@@ -722,12 +722,12 @@ impl Importer<'_> {
                     let item = self.item(panel, depth + 1);
                     self.column(Object::new(), vec![item])
                 }).collect();
-                json!({"id": self.id(), "t":native, "s":settings, "cols":cols, "elementor":source(element, false)})
+                json!({"id": self.id(), "t":native, "s":settings, "cols":cols, "vbuilder":source(element, false)})
             }
             "widget" if children(element).is_empty() && native_widget(kind).is_some() => {
                 let native = native_widget(kind).expect("matched widget");
                 let settings = widget_import(native, kind, &element["settings"]);
-                json!({"id": self.id(), "t": native, "s": settings, "elementor": source(element, false)})
+                json!({"id": self.id(), "t": native, "s": settings, "vbuilder": source(element, false)})
             }
             _ => {
                 let label: String = if kind.is_empty() {
@@ -741,7 +741,7 @@ impl Importer<'_> {
                 if label != "html" || style::style_blocks(str_at(&element["settings"], "html")).is_none() {
                     self.unsupported.insert(label.clone());
                 }
-                json!({"id": self.id(), "t": "elementor-widget", "s": {"label": label}, "elementor": source(element, true)})
+                json!({"id": self.id(), "t": "vbuilder-widget", "s": {"label": label}, "vbuilder": source(element, true)})
             }
         }
     }
@@ -777,7 +777,7 @@ impl Importer<'_> {
         if let Some(speed) = autoplay {
             style.insert("speed".into(), json!(speed / 1000.0));
         }
-        Some(json!({"id":self.id(),"t":"slides","s":style,"cols":cols,"elementor":source(element,true)}))
+        Some(json!({"id":self.id(),"t":"slides","s":style,"cols":cols,"vbuilder":source(element,true)}))
     }
 
     fn legacy_columns(&mut self, element: &Value, depth: u8) -> Vec<Value> {
@@ -812,7 +812,7 @@ impl Importer<'_> {
                     .map(|child| self.item(child, depth))
                     .collect();
                 let mut converted = self.column(settings, items);
-                converted["elementor"] = source(col, false);
+                converted["vbuilder"] = source(col, false);
                 converted
             })
             .collect()
@@ -859,7 +859,7 @@ impl Importer<'_> {
                     }
                     let item = self.item(child, depth);
                     let mut column = self.column(settings, vec![item]);
-                    column["elementor"] = json!({"synthetic": true});
+                    column["vbuilder"] = json!({"synthetic": true});
                     column
                 })
                 .collect()
@@ -871,7 +871,7 @@ impl Importer<'_> {
             let mut column = Object::new();
             copy_value(&mut column, "gap", &json!(container_gap(raw, "row")));
             let mut column = self.column(column, items);
-            column["elementor"] = json!({"synthetic": true});
+            column["vbuilder"] = json!({"synthetic": true});
             vec![column]
         };
         (settings, cols)
@@ -889,7 +889,7 @@ impl Importer<'_> {
                 return json!({"id": self.id(), "s": {}, "cols": [self.column(Object::new(), vec![item])]});
             }
         };
-        json!({"id": self.id(), "s": settings, "cols": cols, "elementor": source(element, false)})
+        json!({"id": self.id(), "s": settings, "cols": cols, "vbuilder": source(element, false)})
     }
 }
 
@@ -945,8 +945,8 @@ fn structure_settings(raw: &Value, section: bool, container: bool) -> Object {
 }
 
 fn snapshot(node: &mut Value) {
-    if node["elementor"].is_object() {
-        node["elementor"]["snapshot"] = node["s"].clone();
+    if node["vbuilder"].is_object() {
+        node["vbuilder"]["snapshot"] = node["s"].clone();
     }
     for key in ["sections", "cols", "items"] {
         if let Some(items) = node[key].as_array_mut() {
@@ -968,9 +968,9 @@ pub fn import(input: &Value) -> Result<Import, String> {
 fn import_with_html(input: &Value, html: Option<&str>, linked: &std::collections::HashMap<String, Vec<Value>>) -> Result<Import, String> {
     let content = input["content"]
         .as_array()
-        .ok_or("Choose a single Elementor template JSON file exported from WordPress.")?;
+        .ok_or("Choose a single VBuilder template JSON file exported from WordPress.")?;
     if !input["type"].is_string() || !input["version"].is_string() {
-        return Err("The file is missing the Elementor template type or version.".into());
+        return Err("The file is missing the VBuilder template type or version.".into());
     }
     fn valid_elements(elements: &[Value]) -> bool {
         elements.iter().all(|element| {
@@ -984,7 +984,7 @@ fn import_with_html(input: &Value, html: Option<&str>, linked: &std::collections
         })
     }
     if !valid_elements(content) {
-        return Err("The Elementor file contains invalid elements.".into());
+        return Err("The VBuilder file contains invalid elements.".into());
     }
     let mut importer = Importer {
         next_id: 0,
@@ -1001,10 +1001,10 @@ fn import_with_html(input: &Value, html: Option<&str>, linked: &std::collections
     let mut layout = super::normalise(&json!({
         "page": page,
         "sections": sections,
-        "elementor": {"document": metadata},
+        "vbuilder": {"document": metadata},
     }))?;
     snapshot(&mut layout);
-    layout["elementor"]["snapshot"] = layout["page"].clone();
+    layout["vbuilder"]["snapshot"] = layout["page"].clone();
     let missing_images = media::restore(&mut layout, html);
     spec::check_layout_size(&layout)?;
     let mut warnings = Vec::new();
@@ -1020,7 +1020,7 @@ fn import_with_html(input: &Value, html: Option<&str>, linked: &std::collections
             .cloned()
             .collect::<Vec<_>>()
             .join(", ");
-        warnings.push(format!("These elements are preserved for Elementor export and hidden on the Vuuut page ({names})."));
+        warnings.push(format!("These elements are preserved for VBuilder export and hidden on the Vuuut page ({names})."));
         if importer.unsupported.contains("premium-carousel-widget") {
             warnings.push("Add the carousel’s linked template JSON files along with its main layout.".into());
         }
@@ -1033,7 +1033,7 @@ fn import_with_html(input: &Value, html: Option<&str>, linked: &std::collections
     let title: String = str_at(input, "title").trim().chars().take(200).collect();
     Ok(Import {
         title: if title.is_empty() {
-            "Imported Elementor template".into()
+            "Imported VBuilder template".into()
         } else {
             title
         },
@@ -1042,7 +1042,7 @@ fn import_with_html(input: &Value, html: Option<&str>, linked: &std::collections
     })
 }
 
-/// The existing Vuuut clipboard format and Elementor files share the same
+/// The existing Vuuut clipboard format and VBuilder files share the same
 /// import action. A native import keeps the original section insertion behavior.
 pub fn import_layout(input: &Value) -> Result<Import, String> {
     import_layout_with_html(input, None)
@@ -1070,7 +1070,7 @@ pub fn import_layout_with_links(input: &Value, html: Option<&str>, kit: Option<&
             unresolved |= globals::apply(&mut file, kit)?;
             let content = file.get_mut("content").and_then(Value::as_array_mut)
                 .filter(|nodes| !nodes.is_empty() && nodes.iter().all(|node| node["elType"] == "container"))
-                .ok_or("A linked carousel template must contain Elementor containers.")?;
+                .ok_or("A linked carousel template must contain VBuilder containers.")?;
             if title.is_empty() || linked.insert(title, std::mem::take(content)).is_some() {
                 return Err("Every linked carousel template needs a unique title.".into());
             }
@@ -1088,7 +1088,7 @@ pub fn import_layout_with_links(input: &Value, html: Option<&str>, kit: Option<&
     let sections = input
         .as_array()
         .or_else(|| input["sections"].as_array())
-        .ok_or("Choose an Elementor or Vuuut layout JSON file.")?;
+        .ok_or("Choose an VBuilder or Vuuut layout JSON file.")?;
     if !sections.iter().all(|section| section["cols"].is_array()) {
         return Err("The Vuuut file contains invalid sections.".into());
     }
@@ -1184,7 +1184,7 @@ fn export_controls(
 }
 
 fn setting_changed(node: &Value, key: &str) -> bool {
-    node["s"][key] != node["elementor"]["snapshot"][key]
+    node["s"][key] != node["vbuilder"]["snapshot"][key]
 }
 
 struct Exporter<'a> {
@@ -1217,7 +1217,7 @@ impl Exporter<'_> {
         elements: Vec<Value>,
         inner: bool,
     ) -> Value {
-        let mut element = node["elementor"]["source"]
+        let mut element = node["vbuilder"]["source"]
             .as_object()
             .cloned()
             .unwrap_or_default();
@@ -1249,14 +1249,14 @@ impl Exporter<'_> {
         if kind == "inner" {
             return Some(self.structure(node, false, legacy));
         }
-        if kind == "elementor-widget" {
-            return node["elementor"]["source"]
+        if kind == "vbuilder-widget" {
+            return node["vbuilder"]["source"]
                 .is_object()
-                .then(|| node["elementor"]["source"].clone());
+                .then(|| node["vbuilder"]["source"].clone());
         }
-        let original = &node["elementor"]["source"];
+        let original = &node["vbuilder"]["source"];
         if original["widgetType"] == "premium-carousel-widget" && kind == "slides" {
-            return Some(if node["s"] == node["elementor"]["snapshot"] { original.clone() } else { self.fallback(node) });
+            return Some(if node["s"] == node["vbuilder"]["snapshot"] { original.clone() } else { self.fallback(node) });
         }
         if nested_kind(original) == Some(kind) {
             let mut settings = source_settings(node);
@@ -1275,11 +1275,11 @@ impl Exporter<'_> {
             return Some(self.element(node, "widget", original["widgetType"].as_str(), settings, panels, false));
         }
         if addons::native(str_at(original, "widgetType")).is_some() || original["widgetType"] == "rating" {
-            return Some(if node["s"] == node["elementor"]["snapshot"] {
+            return Some(if node["s"] == node["vbuilder"]["snapshot"] {
                 self.element(node, "widget", original["widgetType"].as_str(), source_settings(node), Vec::new(), false)
             } else { self.fallback(node) });
         }
-        if !node["elementor"]["source"].is_object()
+        if !node["vbuilder"]["source"].is_object()
             && matches!(
                 kind,
                 "icon" | "list" | "form" | "accordion" | "carousel" | "social"
@@ -1291,8 +1291,8 @@ impl Exporter<'_> {
             return Some(self.fallback(node));
         };
         let m = &node["s"];
-        let snapshot = &node["elementor"]["snapshot"];
-        let imported = node["elementor"]["source"].is_object();
+        let snapshot = &node["vbuilder"]["snapshot"];
+        let imported = node["vbuilder"]["source"].is_object();
         let mut settings = source_settings(node);
         export_controls(m, snapshot, &mut settings, ADVANCED, self);
         write_background(node, "box_bg", &mut settings, "_");
@@ -1429,7 +1429,7 @@ impl Exporter<'_> {
             }
             _ => {}
         }
-        let external = node["elementor"]["source"]["widgetType"]
+        let external = node["vbuilder"]["source"]["widgetType"]
             .as_str()
             .unwrap_or(external);
         Some(self.element(node, "widget", Some(external), settings, Vec::new(), false))
@@ -1441,7 +1441,7 @@ impl Exporter<'_> {
             "Exported as HTML: {}.",
             spec::widget(kind).map_or(kind, |widget| widget.label)
         ));
-        let scope = format!("elementor{}", self.generated_id());
+        let scope = format!("vbuilder{}", self.generated_id());
         let layout = json!({"sections": [{"id": "section", "s": {"pt": 0, "pb": 0, "layout": "full"},
             "cols": [{"id": "column", "s": {}, "items": [node]}]}]});
         let ctx = super::Ctx {
@@ -1475,8 +1475,8 @@ impl Exporter<'_> {
     fn column(&mut self, node: &Value, legacy: bool, width: f64) -> Value {
         let mut settings = source_settings(node);
         let m = &node["s"];
-        let snapshot = &node["elementor"]["snapshot"];
-        let imported = node["elementor"]["source"].is_object();
+        let snapshot = &node["vbuilder"]["snapshot"];
+        let imported = node["vbuilder"]["source"].is_object();
         export_controls(m, snapshot, &mut settings, STRUCTURE, self);
         export_controls(m, snapshot, &mut settings, BOX, self);
         write_background(node, "box_bg", &mut settings, "");
@@ -1516,11 +1516,11 @@ impl Exporter<'_> {
     }
 
     fn structure(&mut self, node: &Value, section: bool, legacy_parent: bool) -> Value {
-        let original = &node["elementor"]["source"];
+        let original = &node["vbuilder"]["source"];
         let imported = original.is_object();
         let legacy = original["elType"] == "section" || (!imported && legacy_parent);
         let m = &node["s"];
-        let snapshot = &node["elementor"]["snapshot"];
+        let snapshot = &node["vbuilder"]["snapshot"];
         let mut settings = source_settings(node);
         export_controls(m, snapshot, &mut settings, STRUCTURE, self);
         let cols: Vec<_> = node["cols"].as_array().into_iter().flatten().collect();
@@ -1636,8 +1636,8 @@ impl Exporter<'_> {
         let mut elements = Vec::new();
         for column in cols {
             let items = column["items"].as_array().into_iter().flatten();
-            let unchanged = column["elementor"]["synthetic"] == true
-                && column["s"] == column["elementor"]["snapshot"];
+            let unchanged = column["vbuilder"]["synthetic"] == true
+                && column["s"] == column["vbuilder"]["snapshot"];
             if !legacy && imported && unchanged && (!row || items.clone().count() == 1) {
                 elements.extend(items.filter_map(|widget| self.widget(widget, false)));
             } else {
@@ -1668,7 +1668,7 @@ fn write_background(node: &Value, key: &str, settings: &mut Object, prefix: &str
 }
 
 fn source_settings(node: &Value) -> Object {
-    node["elementor"]["source"]["settings"]
+    node["vbuilder"]["source"]["settings"]
         .as_object()
         .cloned()
         .unwrap_or_default()
@@ -1684,7 +1684,7 @@ fn visit_source_ids(node: &Value, ids: &mut HashSet<String>) {
 }
 
 fn reserve_source_ids(node: &Value, ids: &mut HashSet<String>) {
-    visit_source_ids(&node["elementor"]["source"], ids);
+    visit_source_ids(&node["vbuilder"]["source"], ids);
     for key in ["sections", "cols", "items"] {
         for child in node[key].as_array().into_iter().flatten() {
             reserve_source_ids(child, ids);
@@ -1741,7 +1741,7 @@ pub fn export(
         return Err("Add a section before exporting this layout.".into());
     }
     make_ids_unique(&mut content, &mut HashSet::new(), &mut export);
-    let metadata = &layout["elementor"];
+    let metadata = &layout["vbuilder"];
     let mut document = metadata["document"]
         .as_object()
         .cloned()
@@ -1825,7 +1825,7 @@ mod tests {
     }
 
     #[test]
-    fn legacy_sections_and_opaque_widgets_keep_their_elementor_data() {
+    fn legacy_sections_and_opaque_widgets_keep_their_vbuilder_data() {
         let elements = json!([{
             "id": "ae123ff", "elType": "section", "isInner": false,
             "settings": {"layout": "boxed", "padding_mobile": {"unit": "%", "top": "4"}, "custom_css": "selector { opacity: .9 }"},

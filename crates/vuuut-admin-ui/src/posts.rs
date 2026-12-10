@@ -753,31 +753,31 @@ mod tests {
     #[test]
     fn paging_and_filter_controls_keep_search_and_all_other_constraints() {
         let state = ListState { filter: "draft", sort: "oldest", nql: "featured:true", tag: "hash-internal", search: "C++ & Rust" };
-        let html = pager("/ghost/posts/", &state, 2, 25, 85);
+        let html = pager("/vuuut/posts/", &state, 2, 25, 85);
         assert!(html.contains("Page 2 of 4"), "{html}");
         assert!(html.contains("page=1") && html.contains("page=3"));
         for value in ["filter=draft", "sort=oldest", "nql=featured%3Atrue", "tag=hash-internal", "search=C%2B%2B+%26+Rust"] {
             assert!(html.contains(value), "missing {value}: {html}");
         }
-        assert!(!pager("/ghost/pages/", &state, 1, 25, 85).contains("rel=\"prev\""));
-        assert!(!pager("/ghost/pages/", &state, 4, 25, 85).contains("rel=\"next\""));
-        assert!(pager("/ghost/pages/", &state, 1, 25, 0).is_empty());
-        assert!(sort_picker("/ghost/posts/", "draft", "oldest", "", "", "needle").contains("search=needle"));
-        assert!(filter_bar("/ghost/posts/", "draft", "oldest", "", "", "needle", &HashMap::new()).contains("search=needle"));
-        assert!(filter_menu("/ghost/posts/", "draft", "oldest", "", "", "needle").contains(r#"name="search" value="needle""#));
-        assert!(tag_picker("/ghost/posts/", "draft", "oldest", "", "", "needle", &[]).contains("search=needle"));
+        assert!(!pager("/vuuut/pages/", &state, 1, 25, 85).contains("rel=\"prev\""));
+        assert!(!pager("/vuuut/pages/", &state, 4, 25, 85).contains("rel=\"next\""));
+        assert!(pager("/vuuut/pages/", &state, 1, 25, 0).is_empty());
+        assert!(sort_picker("/vuuut/posts/", "draft", "oldest", "", "", "needle").contains("search=needle"));
+        assert!(filter_bar("/vuuut/posts/", "draft", "oldest", "", "", "needle", &HashMap::new()).contains("search=needle"));
+        assert!(filter_menu("/vuuut/posts/", "draft", "oldest", "", "", "needle").contains(r#"name="search" value="needle""#));
+        assert!(tag_picker("/vuuut/posts/", "draft", "oldest", "", "", "needle", &[]).contains("search=needle"));
     }
 
     #[test]
     fn tag_selection_survives_status_sort_and_advanced_filters() {
         let tags = vec![("hash-internal".into(), "#Internal & notes".into())];
-        let picker = tag_picker("/ghost/posts/", "draft", "views", "featured:true", "hash-internal", "", &tags);
+        let picker = tag_picker("/vuuut/posts/", "draft", "views", "featured:true", "hash-internal", "", &tags);
         assert!(picker.contains("#Internal &amp; notes"));
         assert!(picker.contains("filter=draft&amp;sort=views&amp;nql=featured%3Atrue&amp;tag="));
         assert!(picker.contains("All tags"));
-        assert!(sort_picker("/ghost/posts/", "draft", "views", "", "hash-internal", "").contains("&amp;tag=hash-internal"));
-        assert!(filter_bar("/ghost/posts/", "all", "newest", "", "hash-internal", "", &HashMap::new()).contains("&amp;tag=hash-internal"));
-        assert!(filter_menu("/ghost/posts/", "all", "newest", "", "hash-internal", "").contains(r#"name="tag" value="hash-internal""#));
+        assert!(sort_picker("/vuuut/posts/", "draft", "views", "", "hash-internal", "").contains("&amp;tag=hash-internal"));
+        assert!(filter_bar("/vuuut/posts/", "all", "newest", "", "hash-internal", "", &HashMap::new()).contains("&amp;tag=hash-internal"));
+        assert!(filter_menu("/vuuut/posts/", "all", "newest", "", "hash-internal", "").contains(r#"name="tag" value="hash-internal""#));
     }
 
     #[test]
@@ -830,13 +830,13 @@ mod tests {
     fn the_filter_bar_hides_empty_buckets_but_keeps_the_active_one() {
         let counts: HashMap<String, i64> =
             [("published".to_string(), 3i64)].into_iter().collect();
-        let bar = filter_bar("/ghost/posts/", "all", "newest", "", "", "", &counts);
+        let bar = filter_bar("/vuuut/posts/", "all", "newest", "", "", "", &counts);
         assert!(bar.contains(">Published<"), "{bar}");
         // nothing is scheduled, so that tab is not offered
         assert!(!bar.contains(">Scheduled<"), "{bar}");
 
         // unless it is the one in force, which must stay clickable
-        let bar = filter_bar("/ghost/posts/", "scheduled", "newest", "", "", "", &counts);
+        let bar = filter_bar("/vuuut/posts/", "scheduled", "newest", "", "", "", &counts);
         assert!(bar.contains(">Scheduled<"), "{bar}");
         assert!(bar.contains(r#"class="seg on""#), "{bar}");
     }
@@ -911,13 +911,13 @@ mod tests {
 
     #[test]
     fn the_sort_picker_keeps_the_current_filter() {
-        let picker = sort_picker("/ghost/posts/", "draft", "views", "", "", "");
+        let picker = sort_picker("/vuuut/posts/", "draft", "views", "", "", "");
         assert!(picker.contains("filter=draft"), "{picker}");
         // the active order is both what the closed menu shows and the one
         // item carrying the check
         assert!(picker.contains("Most viewed"), "{picker}");
         assert_eq!(picker.matches(svg("check").as_str()).count(), 1, "{picker}");
-        assert!(picker.contains(r#"href="/ghost/posts/?filter=draft&amp;sort=oldest""#), "{picker}");
+        assert!(picker.contains(r#"href="/vuuut/posts/?filter=draft&amp;sort=oldest""#), "{picker}");
     }
 
     /// Changing the order must not silently move you back to "All", and
@@ -925,7 +925,7 @@ mod tests {
     #[test]
     fn filter_and_sort_survive_each_other() {
         let counts: HashMap<String, i64> = [("draft".to_string(), 2i64)].into_iter().collect();
-        let bar = filter_bar("/ghost/posts/", "draft", "views", "", "", "", &counts);
+        let bar = filter_bar("/vuuut/posts/", "draft", "views", "", "", "", &counts);
         assert!(bar.contains("sort=views"), "{bar}");
     }
 
@@ -959,18 +959,18 @@ mod tests {
     /// here would tick boxes that submit nothing.
     #[test]
     fn rows_and_bar_share_the_batch_form() {
-        let html = grid(&[one_card("p1"), one_card("p2")], "/ghost/posts/", &[]);
+        let html = grid(&[one_card("p1"), one_card("p2")], "/vuuut/posts/", &[]);
         assert_eq!(html.matches(r#"form="batch-list""#).count(), 3, "{html}");
-        assert!(html.contains(r#"<form id="batch-list" class="batch" method="post" action="/ghost/posts/bulk/""#), "{html}");
-        assert!(html.contains(r#"action="/ghost/pages/bulk/""#) == false);
+        assert!(html.contains(r#"<form id="batch-list" class="batch" method="post" action="/vuuut/posts/bulk/""#), "{html}");
+        assert!(html.contains(r#"action="/vuuut/pages/bulk/""#) == false);
         // every row can be named for screen readers
         assert!(html.matches(r#"aria-label="Select A title""#).count() == 2, "{html}");
     }
 
     #[test]
     fn the_pages_list_points_its_own_bulk_endpoint() {
-        let html = grid(&[one_card("pg1")], "/ghost/pages/", &[]);
-        assert!(html.contains(r#"action="/ghost/pages/bulk/""#), "{html}");
+        let html = grid(&[one_card("pg1")], "/vuuut/pages/", &[]);
+        assert!(html.contains(r#"action="/vuuut/pages/bulk/""#), "{html}");
         assert!(html.contains("data-word=\"page\""), "{html}");
     }
 
@@ -978,11 +978,11 @@ mod tests {
     /// them, or it would label empty space.
     #[test]
     fn the_header_mirrors_the_email_columns() {
-        let quiet = grid(&[one_card("p1")], "/ghost/posts/", &[]);
+        let quiet = grid(&[one_card("p1")], "/vuuut/posts/", &[]);
         assert!(!quiet.contains(">Sent<"), "{quiet}");
         let mut emailed = one_card("p2");
         emailed.sent = 12;
-        let loud = grid(&[emailed], "/ghost/posts/", &[]);
+        let loud = grid(&[emailed], "/vuuut/posts/", &[]);
         assert!(loud.contains(">Sent<") && loud.contains(">Opened<"), "{loud}");
     }
 
@@ -991,7 +991,7 @@ mod tests {
     /// column of raw checkboxes on every row looked like from the outside.
     #[test]
     fn a_row_offers_exactly_one_checkbox() {
-        let html = grid(&[one_card("p1"), one_card("p2")], "/ghost/posts/", &[]);
+        let html = grid(&[one_card("p1"), one_card("p2")], "/vuuut/posts/", &[]);
         assert_eq!(html.matches(r#"type="checkbox""#).count(), 3, "{html}");
         assert_eq!(html.matches("data-select-all").count(), 1, "{html}");
         // and every one of them is the drawn control, never a bare input
@@ -1003,7 +1003,7 @@ mod tests {
     #[test]
     fn the_batch_bar_carries_every_bulk_action() {
         let tags = [("t1".to_string(), "News".to_string())];
-        let html = grid(&[one_card("p1")], "/ghost/posts/", &tags);
+        let html = grid(&[one_card("p1")], "/vuuut/posts/", &tags);
         for action in ["publish", "draft", "feature", "unfeature", "visibility", "tags", "delete"] {
             assert!(html.contains(&format!(r#"name="action" value="{action}""#)), "no {action}: {html}");
         }
@@ -1021,7 +1021,7 @@ mod tests {
     #[test]
     fn only_the_access_button_waits_for_the_access_radios() {
         let tags = [("t1".to_string(), "News".to_string())];
-        let html = grid(&[one_card("p1")], "/ghost/posts/", &tags);
+        let html = grid(&[one_card("p1")], "/vuuut/posts/", &tags);
         assert!(html.contains(r#"name="visibility" value="public" required"#), "{html}");
         for action in ["publish", "draft", "feature", "unfeature", "tags", "delete"] {
             assert!(
@@ -1037,7 +1037,7 @@ mod tests {
     /// an empty popover that looks broken.
     #[test]
     fn the_tag_picker_says_when_there_is_nothing_to_pick() {
-        let html = grid(&[one_card("p1")], "/ghost/posts/", &[]);
+        let html = grid(&[one_card("p1")], "/vuuut/posts/", &[]);
         assert!(html.contains("No tags exist yet."), "{html}");
     }
 
@@ -1046,15 +1046,15 @@ mod tests {
     #[test]
     fn the_toolbar_carries_an_active_filter_between_its_controls() {
         let nql = "status:draft+featured:true";
-        let picker = sort_picker("/ghost/posts/", "all", "newest", nql, "", "");
+        let picker = sort_picker("/vuuut/posts/", "all", "newest", nql, "", "");
         assert!(picker.contains("nql=status%3Adraft%2Bfeatured%3Atrue"), "{picker}");
 
         let counts: HashMap<String, i64> = [("draft".to_string(), 3i64)].into_iter().collect();
-        let bar = filter_bar("/ghost/posts/", "all", "newest", nql, "", "", &counts);
+        let bar = filter_bar("/vuuut/posts/", "all", "newest", nql, "", "", &counts);
         assert!(bar.contains("nql=status%3Adraft%2Bfeatured%3Atrue"), "{bar}");
 
         // and with no filter nothing extra is appended
-        assert!(!sort_picker("/ghost/posts/", "all", "newest", "", "", "").contains("nql="));
+        assert!(!sort_picker("/vuuut/posts/", "all", "newest", "", "", "").contains("nql="));
     }
 
     /// The filter menu reflects its own state: the field is filled, the pill
@@ -1062,11 +1062,11 @@ mod tests {
     /// looks identical to no filter is how people lose rows.
     #[test]
     fn the_filter_menu_shows_whether_a_filter_is_on() {
-        let off = filter_menu("/ghost/posts/", "all", "newest", "", "", "");
+        let off = filter_menu("/vuuut/posts/", "all", "newest", "", "", "");
         assert!(!off.contains("fm-dot"), "{off}");
         assert!(!off.contains(">Clear<"), "{off}");
 
-        let on = filter_menu("/ghost/posts/", "all", "newest", "tag:news", "", "");
+        let on = filter_menu("/vuuut/posts/", "all", "newest", "tag:news", "", "");
         assert!(on.contains(r#"class="sort-menu filter-menu on""#), "{on}");
         assert!(on.contains("fm-dot") && on.contains(">Clear<"), "{on}");
         assert!(on.contains(r#"value="tag:news""#), "{on}");
@@ -1075,12 +1075,12 @@ mod tests {
         assert!(on.contains(r#"name="sort" value="newest""#), "{on}");
         // and the saved-views slot names what the script should fetch
         assert!(on.contains(r#"data-views="posts""#), "{on}");
-        assert!(filter_menu("/ghost/pages/", "all", "newest", "", "", "").contains(r#"data-views="pages""#));
+        assert!(filter_menu("/vuuut/pages/", "all", "newest", "", "", "").contains(r#"data-views="pages""#));
     }
 }
 
 // -------------------------------------------------------------------------
-// The list handlers behind /ghost/posts/ and /ghost/pages/.
+// The list handlers behind /vuuut/posts/ and /vuuut/pages/.
 // -------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
@@ -1136,7 +1136,7 @@ pub(crate) async fn posts_list_impl(state: &AppState, headers: &HeaderMap, post_
     };
     let listing = result.listing;
     let counts = result.counts;
-    let base = if post_type == "page" { "/ghost/pages/" } else { "/ghost/posts/" };
+    let base = if post_type == "page" { "/vuuut/pages/" } else { "/vuuut/posts/" };
     let singular = if post_type == "page" { "page" } else { "post" };
     let plural = if post_type == "page" { "pages" } else { "posts" };
     let list_state = posts::ListState { filter: selected.0, sort, nql, tag: selected_tag, search };

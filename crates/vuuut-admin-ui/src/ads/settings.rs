@@ -6,7 +6,7 @@
 
 use super::*;
 
-const SETTINGS: &str = "/ghost/ads/settings/";
+const SETTINGS: &str = "/vuuut/ads/settings/";
 
 fn switch(name: &str, on: bool) -> String {
     format!(

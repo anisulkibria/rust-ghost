@@ -106,7 +106,7 @@ pub(crate) async fn require_actor(state: &AppState, headers: &HeaderMap) -> Resu
 /// says so and no API client does.
 pub(crate) fn unauthenticated(headers: &HeaderMap) -> Response {
     if accepts_html(headers) {
-        return Redirect::to("/ghost/signin/").into_response();
+        return Redirect::to("/vuuut/signin/").into_response();
     }
     (
         StatusCode::UNAUTHORIZED,
@@ -167,7 +167,7 @@ pub(crate) fn forbidden_page(actor: &Actor, needed: Role) -> Response {
                 r#"<header class="page-head rise"><div><h1>Not allowed</h1><p class="sub">You are signed in as {role}</p></div></header>
 <div class="card padded rise" style="--i:1;text-align:center">
 <p class="muted" style="margin:8px 0 16px">This area needs the {needed} role or higher. Ask an administrator if you need access.</p>
-<a class="btn tonal" href="/ghost/posts/">Back to posts</a></div>"#,
+<a class="btn tonal" href="/vuuut/posts/">Back to posts</a></div>"#,
                 role = actor.role.label(),
                 needed = needed.label(),
             ),
@@ -195,13 +195,13 @@ pub(crate) async fn may_edit_post(state: &AppState, actor: &Actor, post_id: &str
 pub(crate) async fn require_session(state: &AppState, headers: &HeaderMap) -> Result<vuuut_core::models::User, Redirect> {
     match current_user(state, headers).await {
         Some(u) => Ok(u),
-        None => Err(Redirect::to("/ghost/signin/")),
+        None => Err(Redirect::to("/vuuut/signin/")),
     }
 }
 
 pub(crate) async fn current_user(state: &AppState, headers: &HeaderMap) -> Option<vuuut_core::models::User> {
     // An Admin API key, when one is presented. These handlers also back the
-    // REST routes merged into `/ghost/api/admin` — the content export, the
+    // REST routes merged into `/vuuut/api/admin` — the content export, the
     // theme endpoints, the routing files — and reading only the session
     // cookie made every one of them unreachable to an integration. Ghost's
     // DB Backup integration exists precisely to call the export with a key.

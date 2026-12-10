@@ -1,13 +1,13 @@
-//! The Admin API's comment endpoints (`/ghost/api/admin/comments/*`) and the
+//! The Admin API's comment endpoints (`/vuuut/api/admin/comments/*`) and the
 //! auth frame that lets the front-end widget reach them.
 //!
 //! Two different clients use these:
 //!
 //! 1. **The comments widget, acting for a signed-in moderator.** It cannot
 //!    call the Admin API directly — it runs on the site origin, the Admin
-//!    API is under `/ghost`, and the session cookie is scoped to that path,
+//!    API is under `/vuuut`, and the session cookie is scoped to that path,
 //!    so a cross-path `fetch` would carry no credentials. Ghost's answer is
-//!    an invisible iframe at `/ghost/auth-frame/` which *is* same-origin
+//!    an invisible iframe at `/vuuut/auth-frame/` which *is* same-origin
 //!    with the Admin API: the widget posts messages to it, the frame makes
 //!    the request with the cookie attached, and posts the JSON back. That is
 //!    why [`auth_frame`] exists and why it serves a script rather than data.
@@ -33,7 +33,7 @@ use std::collections::HashMap;
 use crate::comments::{comment_json, list_params, page_json, Audience, Commenting};
 use crate::AppState;
 
-/// Mounted under `/ghost/api/admin` alongside the rest of the Admin API.
+/// Mounted under `/vuuut/api/admin` alongside the rest of the Admin API.
 pub fn admin_comments_router() -> Router<AppState> {
     Router::new()
         // The flat, every-post list the moderation screen uses.
@@ -577,7 +577,7 @@ async fn save_commenting(
 /// the ObjectId shape before use.
 const ADMIN_AUTH_JS: &str = r#""use strict";const adminUrl=window.location.href.replace("auth-frame/","")+"api/admin",siteOrigin="{{SITE_ORIGIN}}";function id(e){if(typeof e!="string"||!/^[a-f0-9]{24}$/i.test(e))throw new Error("Invalid identifier");return e}function qs(e){const t=new URLSearchParams(e).toString();return t?"?"+t:""}function setCommentStatus(e,t){const s=id(e);return fetch(`${adminUrl}/comments/${s}/`,{method:"PUT",body:JSON.stringify({comments:[{id:s,status:t}]}),headers:{"Content-Type":"application/json"}})}const actions={browseComments:e=>fetch(`${adminUrl}/comments/post/${id(e.postId)}/${qs(e.params)}`),getReplies:e=>fetch(`${adminUrl}/comments/${id(e.commentId)}/replies/${qs(e.params)}`),readComment:e=>fetch(`${adminUrl}/comments/${id(e.commentId)}/${qs(e.params)}`),getUser:()=>fetch(`${adminUrl}/users/me/?include=roles`),hideComment:e=>setCommentStatus(e.id,"hidden"),showComment:e=>setCommentStatus(e.id,"published")};window.addEventListener("message",async function(e){if(e.origin!==siteOrigin){console.warn("Ignored message to admin auth iframe because of mismatch in origin","expected",siteOrigin,"got",e.origin,"with data",e.data);return}let t;try{t=JSON.parse(e.data)}catch(n){console.error("Admin auth iframe failed to parse message from site origin:",e.data,n);return}function s(n,o){e.source.postMessage(JSON.stringify({uid:t.uid,error:n?n.message:null,result:o}),siteOrigin)}const i=actions[t.action];if(i)try{const o=await(await i(t)).json();s(null,o)}catch(n){s(n,null)}});"#;
 
-/// `GET /ghost/auth-frame/` — the HTML shell that loads the script above.
+/// `GET /vuuut/auth-frame/` — the HTML shell that loads the script above.
 ///
 /// With no admin session this answers 204 rather than the page, exactly as
 /// Ghost does: every visitor's browser loads this iframe, and serving the
@@ -605,7 +605,7 @@ pub async fn auth_frame(State(state): State<AppState>, headers: HeaderMap) -> Re
         .into_response()
 }
 
-/// `GET /ghost/auth-frame/admin-auth.min.js`.
+/// `GET /vuuut/auth-frame/admin-auth.min.js`.
 pub async fn auth_frame_script(State(state): State<AppState>) -> Response {
     // The frame only accepts messages from, and replies to, this one origin.
     // Ghost substitutes it at build time; here it comes from the configured

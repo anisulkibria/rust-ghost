@@ -64,7 +64,7 @@ that a feature is missing.
 
 ## Confirmed Admin API contract omissions
 
-These paths are relative to `/ghost/api/admin`. The initial automated inventory
+These paths are relative to `/vuuut/api/admin`. The initial automated inventory
 covered 240 method/path declarations in the upstream main registry. Parameterized
 Rust loops, mounted uploads and the separately merged retry router were checked
 manually to avoid falsely calling them missing.

@@ -236,7 +236,7 @@ pub async fn public_guard(State(state): State<AppState>, req: Request, next: Nex
     next.run(req).await
 }
 
-/// The firewall on `/ghost/`. Mount it outermost, before the session is read
+/// The firewall on `/vuuut/`. Mount it outermost, before the session is read
 /// — an address that is barred is barred whether or not it has a cookie.
 pub async fn admin_guard(State(state): State<AppState>, req: Request, next: Next) -> Response {
     let peer = peer_of(&req);
@@ -281,7 +281,7 @@ mod tests {
         assert!(ADMIN_REFUSAL.contains("firewall_enabled"));
         // And it is self-contained — no stylesheet, no template, nothing of
         // the application runs for somebody the firewall refused.
-        assert!(!ADMIN_REFUSAL.contains("/ghost/assets/"));
+        assert!(!ADMIN_REFUSAL.contains("/vuuut/assets/"));
     }
 
     #[test]

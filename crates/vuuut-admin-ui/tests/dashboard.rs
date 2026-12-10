@@ -2,7 +2,7 @@
 //!
 //! The refusals come first, as the module pattern asks — but this module's
 //! refusals are a different shape from every other one's. The dashboard is
-//! where `/ghost/` lands, so it must *not* be closed below Administrator:
+//! where `/vuuut/` lands, so it must *not* be closed below Administrator:
 //! refusing it would mean a Contributor signs in to a "Not allowed" page.
 //! What is closed is the content. So the first two tests are the pair that
 //! matters:
@@ -175,7 +175,7 @@ async fn fixture_with(extra_settings: Vec<(String, serde_json::Value)>) -> Fixtu
         vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
             .unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/source");
+    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/margin");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -248,7 +248,7 @@ async fn nobody_without_a_session_gets_in() {
 }
 
 /// The page opens for every signed-in role — that is the whole point of it
-/// being where `/ghost/` lands — but a Contributor is shown none of the
+/// being where `/vuuut/` lands — but a Contributor is shown none of the
 /// Administrator-only sections and no link into one.
 #[tokio::test]
 async fn a_contributor_gets_the_page_but_none_of_the_administrators_sections() {
@@ -261,12 +261,12 @@ async fn a_contributor_gets_the_page_but_none_of_the_administrators_sections() {
     assert_eq!(reply.status, StatusCode::OK);
     // The page itself, and the actions anybody may take.
     assert!(reply.body.contains("Pick up where you left off"), "{}", reply.body);
-    assert!(reply.body.contains("/ghost/posts/new/"), "{}", reply.body);
+    assert!(reply.body.contains("/vuuut/posts/new/"), "{}", reply.body);
 
     // None of the Administrator-only sections, and nothing linking into them.
-    // `/ghost/settings/` is deliberately not on this list: the rail's account
+    // `/vuuut/settings/` is deliberately not on this list: the rail's account
     // block links a signed-in person to their *own* profile at
-    // `/ghost/staffs/<slug>/`, which every role may open. The three
+    // `/vuuut/staffs/<slug>/`, which every role may open. The three
     // settings screens the checklist would have linked to are covered by
     // "Finish setting up" not being here.
     for forbidden in [
@@ -278,13 +278,13 @@ async fn a_contributor_gets_the_page_but_none_of_the_administrators_sections() {
         // link to — a writer has no business with the posture score or with
         // what is stopping a payment.
         "Your tools report",
-        "/ghost/security/",
-        "/ghost/memberships/",
-        "/ghost/newsletters/",
-        "/ghost/media/",
-        "/ghost/comments/",
-        "/ghost/settings/general/",
-        "/ghost/analytics/settings/",
+        "/vuuut/security/",
+        "/vuuut/memberships/",
+        "/vuuut/newsletters/",
+        "/vuuut/media/",
+        "/vuuut/comments/",
+        "/vuuut/general/",
+        "/vuuut/analytics/settings/",
         "MRR",
     ] {
         assert!(
@@ -412,7 +412,7 @@ async fn the_setup_checklist_appears_only_while_something_is_undone() {
         "Memberships did not report the shop it cannot run:\n{}",
         reply.body
     );
-    assert!(reply.body.contains(r#"href="/ghost/memberships/""#), "{}", reply.body);
+    assert!(reply.body.contains(r#"href="/vuuut/memberships/""#), "{}", reply.body);
     assert!(
         !reply.body.contains("Connect Stripe"),
         "the checklist repeated what Memberships already said:\n{}",
@@ -437,7 +437,7 @@ async fn the_home_screen_reports_what_the_modules_found() {
     // Newsletters: a seeded site has no working bulk transport, so a post
     // emailed today reaches nobody — and that outranks the shop below it.
     assert!(reply.body.contains("the newsletter from reaching anybody"), "{}", reply.body);
-    assert!(reply.body.contains(r#"href="/ghost/newsletters/""#), "{}", reply.body);
+    assert!(reply.body.contains(r#"href="/vuuut/newsletters/""#), "{}", reply.body);
     let sending_at = reply.body.find("the newsletter from reaching").unwrap();
     let modules_at = reply.body.find("Your tools report").unwrap();
     assert!(modules_at < sending_at, "{}", reply.body);
@@ -447,17 +447,17 @@ async fn the_home_screen_reports_what_the_modules_found() {
     assert!(!reply.body.contains("gap-no-transport"), "{}", reply.body);
 }
 
-/// `/ghost/` is the dashboard, which is the change this module exists to make.
+/// `/vuuut/` is the dashboard, which is the change this module exists to make.
 /// Signed out it still goes to sign-in.
 #[tokio::test]
 async fn the_admin_root_lands_on_the_dashboard() {
     let f = fixture().await;
     let signed_in = get(&f.state, "/", &f.session().await).await;
     assert!(signed_in.status.is_redirection(), "{}", signed_in.status);
-    assert_eq!(signed_in.location, "/ghost/dashboard/");
+    assert_eq!(signed_in.location, "/vuuut/dashboard/");
 
     let anon = send(&f.state, "GET", "/", None).await;
-    assert_eq!(anon.location, "/ghost/signin/");
+    assert_eq!(anon.location, "/vuuut/signin/");
 }
 
 /// The rail's brand link leads home, and it is the *only* thing that does.
@@ -471,17 +471,17 @@ async fn the_rail_leads_home_once() {
     let f = fixture().await;
     let reply = get(&f.state, "/posts/", &f.session().await).await;
     assert!(
-        reply.body.contains(r#"<a class="brand" href="/ghost/dashboard/""#),
+        reply.body.contains(r#"<a class="brand" href="/vuuut/dashboard/""#),
         "the brand link does not lead home:\n{}",
         reply.body
     );
     assert!(
-        !reply.body.contains(r#"class="nav-item" href="/ghost/dashboard/""#),
+        !reply.body.contains(r#"class="nav-item" href="/vuuut/dashboard/""#),
         "the Dashboard nav item is back beside the brand:\n{}",
         reply.body
     );
     assert_eq!(
-        reply.body.matches("/ghost/dashboard/").count(),
+        reply.body.matches("/vuuut/dashboard/").count(),
         1,
         "something other than the brand links home:\n{}",
         reply.body
@@ -518,7 +518,7 @@ async fn recently_published_carries_its_reader_count() {
     assert!(reply.body.contains("A popular post"), "{}", reply.body);
     // Two distinct viewers, three hits: readers, not page loads.
     assert!(reply.body.contains("2 readers"), "{}", reply.body);
-    assert!(reply.body.contains(&format!("/ghost/posts/{id}/analytics/")), "{}", reply.body);
+    assert!(reply.body.contains(&format!("/vuuut/posts/{id}/analytics/")), "{}", reply.body);
 }
 
 /// A title carrying markup survives the whole round trip escaped. The unit

@@ -728,14 +728,14 @@ mod tests {
             (Some("US".to_string()), 90i64, 140i64),
             (None, 20, 30),
         ];
-        let html = locations_card(&rows, "/ghost/assets/x", false);
+        let html = locations_card(&rows, "/vuuut/assets/x", false);
         assert!(html.contains(r#"data-values='{"US":90}'"#), "{html}");
         // The unknown row is still readable in the table.
         assert!(html.contains("Unknown"), "{html}");
         assert!(html.contains("United States of America"), "{html}");
 
         // Nothing placeable at all: a sentence explaining why, not an empty world.
-        let only_unknown = locations_card(&[(None, 5, 9)], "/ghost/assets/x", true);
+        let only_unknown = locations_card(&[(None, 5, 9)], "/vuuut/assets/x", true);
         assert!(!only_unknown.contains("data-world-map"), "{only_unknown}");
         assert!(only_unknown.contains("geoipDatabase"), "{only_unknown}");
     }
@@ -755,7 +755,7 @@ mod tests {
             (Some("US".to_string()), 227, 260),
             (Some("GB".to_string()), 109, 120),
         ];
-        let html = locations_card(&rows, "/ghost/assets/x", false);
+        let html = locations_card(&rows, "/vuuut/assets/x", false);
         // The US is the top of the scale, so it wears the darkest step — the
         // same one the map paints it.
         let us_row = html
@@ -1111,7 +1111,7 @@ pub(crate) fn analytics_settings_button(role: Role) -> String {
     if !crate::permissions::current_grants(role).settings.access("analytics").may_read() {
         return String::new();
     }
-    format!(r#"<a class="btn tonal" href="/ghost/analytics/settings/">{} Settings</a>"#, svg("settings"))
+    format!(r#"<a class="btn tonal" href="/vuuut/analytics/settings/">{} Settings</a>"#, svg("settings"))
 }
 
 pub(crate) async fn analytics_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
@@ -1124,7 +1124,7 @@ pub(crate) async fn analytics_page(State(state): State<AppState>, headers: Heade
     match vuuut_api::click::connection(&state).await {
         Ok(Some(_)) => return click::analytics_home(&state, &headers, &q).await,
         Err(e) => return page_for_role(actor_role, "Analytics", "analytics", Some(&user),
-            &format!("<p role=\"alert\">{}</p><a href=\"/ghost/analytics/click/\">Connection settings</a>{}", esc(&e.message()), analytics_settings_button(actor_role)), true).into_response(),
+            &format!("<p role=\"alert\">{}</p><a href=\"/vuuut/analytics/click/\">Connection settings</a>{}", esc(&e.message()), analytics_settings_button(actor_role)), true).into_response(),
         Ok(None) => {},
     }
     let range = AnalyticsRange::from_query(&q);
@@ -1149,7 +1149,7 @@ pub(crate) async fn analytics_page(State(state): State<AppState>, headers: Heade
     let tracking_off = !state.settings.get_bool("web_analytics");
     let notice = if tracking_off && matches!(tab, "overview" | "web") {
         format!(
-            r#"<div class="banner info rise" style="--i:1">{ic}<span class="msg">Web analytics is switched off, so no new visits are being recorded. Turn it on in <a href="/ghost/analytics/settings/">Analytics settings</a>.</span></div>"#,
+            r#"<div class="banner info rise" style="--i:1">{ic}<span class="msg">Web analytics is switched off, so no new visits are being recorded. Turn it on in <a href="/vuuut/analytics/settings/">Analytics settings</a>.</span></div>"#,
             ic = svg("chart"),
         )
     } else {
@@ -1157,7 +1157,7 @@ pub(crate) async fn analytics_page(State(state): State<AppState>, headers: Heade
     };
 
     let link = |tab: &str, range_slug: &str, audience: &str| {
-        let mut url = format!("/ghost/analytics/?tab={tab}&range={range_slug}");
+        let mut url = format!("/vuuut/analytics/?tab={tab}&range={range_slug}");
         if audience != "all" {
             url.push_str(&format!("&audience={audience}"));
         }
@@ -1241,7 +1241,7 @@ pub(crate) async fn analytics_page(State(state): State<AppState>, headers: Heade
         "analytics",
         Some(&user),
         &format!(
-            r#"<p><a class="btn tonal" href="/ghost/analytics/click/">Vuuut Click reports &amp; connection</a></p><header class="page-head rise"><div><h1>Analytics</h1><p class="sub">{sub}</p></div>
+            r#"<p><a class="btn tonal" href="/vuuut/analytics/click/">Vuuut Click reports &amp; connection</a></p><header class="page-head rise"><div><h1>Analytics</h1><p class="sub">{sub}</p></div>
 <div class="actions">{settings}<div class="range-tabs">{ranges}</div></div></header>
 <div class="seg-bar">{tabs}</div>
 {notice}{body}
@@ -1334,7 +1334,7 @@ pub(crate) async fn analytics_overview_tab(state: &AppState, range: &AnalyticsRa
 {visitors_tile}{views_tile}{members_tile}
 <div class="tile"><div class="label">MRR</div><div class="value">{mrr}</div><div class="delta">from active subscriptions</div></div>
 </div>
-<p class="live-note rise" style="--i:1">{live} reading in the last 5 minutes · {paid} paid {paid_word} · <a href="/ghost/members/">Manage members</a></p>
+<p class="live-note rise" style="--i:1">{live} reading in the last 5 minutes · {paid} paid {paid_word} · <a href="/vuuut/members/">Manage members</a></p>
 <div class="section">Unique visitors per day</div>
 <div class="card padded rise" style="--i:2">{chart}</div>
 <div class="section">Top content</div>
@@ -1654,7 +1654,7 @@ pub(crate) async fn analytics_newsletters_tab(state: &AppState, range: &Analytic
 <div class="section">Newsletters sent</div>
 <div class="card rows rise" style="--i:2">{rows}</div>
 <p class="muted" style="margin:10px 2px 0">Open rates need <strong>Email opens</strong> switched on in
-<a href="/ghost/analytics/settings/">Analytics settings</a>. Enable <strong>Email clicks</strong> to track links. Open <strong>Newsletter links</strong> in the post editor to view clicks and update destinations after sending.</p>"#,
+<a href="/vuuut/analytics/settings/">Analytics settings</a>. Enable <strong>Email clicks</strong> to track links. Open <strong>Newsletter links</strong> in the post editor to view clicks and update destinations after sending.</p>"#,
         subscribers = compact(subscribers),
         sent = compact(sent),
         open_rate = open_rate,

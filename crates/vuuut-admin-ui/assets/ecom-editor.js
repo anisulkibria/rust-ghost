@@ -161,7 +161,7 @@
           var data = new FormData();
           data.append('file', file, file.name);
           data.append('purpose', 'image');
-          fetch(base + '/ghost/api/admin/images/upload/', {method: 'POST', body: data, credentials: 'same-origin'})
+          fetch(base + '/vuuut/api/admin/images/upload/', {method: 'POST', body: data, credentials: 'same-origin'})
             .then(function (r) { return r.json().then(function (b) { return {ok: r.ok, body: b}; }); })
             .then(function (res) {
               var list = Array.isArray(res.body) ? res.body : (res.body && res.body.images);

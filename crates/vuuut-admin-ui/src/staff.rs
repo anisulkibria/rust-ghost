@@ -13,7 +13,7 @@ pub(crate) fn staff_flash(kind: &str, message: &str) -> Response {
     let encoded: String = form_urlencoded::Serializer::new(String::new())
         .append_pair(kind, message)
         .finish();
-    Redirect::to(&format!("/ghost/staffs/?{encoded}")).into_response()
+    Redirect::to(&format!("/vuuut/staffs/?{encoded}")).into_response()
 }
 
 /// Whether `user` may administer other staff. Ghost allows Owner and
@@ -70,6 +70,17 @@ pub(crate) fn role_options_for(actor: Role, selected: &str) -> String {
         .collect()
 }
 
+/// A role's colour on the Staffs screen: the same tint everywhere it shows.
+fn role_tint(role: &str) -> &'static str {
+    match role {
+        "Owner" => "amber",
+        "Administrator" => "purple",
+        "Editor" => "blue",
+        "Author" => "teal",
+        _ => "slate",
+    }
+}
+
 pub(crate) async fn staff_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let user = match require_session(&state, &headers).await {
         Ok(u) => u,
@@ -77,40 +88,61 @@ pub(crate) async fn staff_page(State(state): State<AppState>, headers: HeaderMap
     };
     let actor_role = role_of(&state, &user).await;
     let manage = actor_role.can_manage_staff();
+    let owner = actor_role == Role::Owner;
     let staff = repos::staff::list_staff(&state.db).await.unwrap_or_default();
     let invites = if manage { repos::staff::list_invites(&state.db).await.unwrap_or_default() } else { vec![] };
+    // Custom roles are shown to those who manage staff, so a "Shop manager"
+    // reads as one and not as a plain Editor.
+    let (custom, assigned) = if manage {
+        (vuuut_db::repos::staff_roles::roles(&state.db).await, vuuut_db::repos::staff_roles::assignments(&state.db).await)
+    } else {
+        (vec![], HashMap::new())
+    };
+    let timezone = state.settings.get_str("timezone").unwrap_or_else(|| "Etc/UTC".into());
 
     let rows: String = staff
         .iter()
         .map(|m| {
-            let initial = m.name.as_deref().unwrap_or("?").chars().next().unwrap_or('?').to_uppercase().to_string();
+            let name = m.name.as_deref().unwrap_or("");
+            let initial = name.chars().next().unwrap_or('?').to_uppercase().to_string();
             let suspended = m.status.as_deref() == Some("inactive");
-            let is_owner = m.role == "Owner";
             let is_me = m.id == user.id;
             // You can open your own profile, or anyone's if you manage staff.
             let openable = manage || is_me;
+            let avatar = match m.profile_image.as_deref().filter(|i| !i.is_empty()) {
+                Some(img) => format!(r#"<span class="avatar st-avatar"><img src="{}" alt="" loading="lazy"></span>"#, esc(&vuuut_core::url::base_asset(img))),
+                None => format!(r#"<span class="avatar st-avatar tint-{}">{}</span>"#, role_tint(&m.role), esc(&initial)),
+            };
+            let seen = match m.last_seen.as_deref() {
+                Some(at) => format!("Last seen {}", esc(&vuuut_core::dates::short_date_in_zone(at, &timezone))),
+                None => "Never signed in".to_string(),
+            };
             let body = format!(
-                r#"<span class="title">{name}{you}</span><span class="detail">{email}</span>"#,
-                name = esc(m.name.as_deref().unwrap_or("")),
-                you = if is_me { r#" <span class="muted">· you</span>"# } else { "" },
+                r#"<span class="title">{name}{you}</span><span class="detail">{email} · {seen}</span>"#,
+                name = esc(name),
+                you = if is_me { r#" <span class="chip tonal st-you">You</span>"# } else { "" },
                 email = esc(m.email.as_deref().unwrap_or("")),
             );
             let body = if openable {
-                format!(
-                    r#"<a class="body" href="/ghost/staffs/{slug}/">{body}</a>"#,
-                    slug = esc(m.slug.as_deref().unwrap_or("")),
-                    body = body,
-                )
+                format!(r#"<a class="body" href="/vuuut/staffs/{slug}/">{body}</a>"#, slug = esc(m.slug.as_deref().unwrap_or("")))
             } else {
                 format!(r#"<div class="body">{body}</div>"#)
             };
+            let custom_chip = assigned
+                .get(&m.id)
+                .and_then(|slug| custom.iter().find(|c| &c.slug == slug))
+                .map(|c| {
+                    let link = if owner { format!(r#" href="/vuuut/permissions/?role={}""#, esc(&c.slug)) } else { String::new() };
+                    format!(r#"<a class="chip st-custom"{link} title="Custom role, based on {base}"><span class="pm-dot tint-{tint}"></span>{name}</a>"#,
+                        base = esc(&c.base), tint = esc(&c.color), name = esc(&c.name))
+                })
+                .unwrap_or_default();
             format!(
-                r#"<div class="row" data-filterable><span class="avatar">{initial}</span>{body}
-<div class="trailing">{suspended_chip}<span class="chip {chip}">{role}</span>{chev}</div></div>"#,
-                initial = esc(&initial),
-                body = body,
-                suspended_chip = if suspended { r#"<span class="chip draft">suspended</span>"# } else { "" },
-                chip = if is_owner { "published" } else { "tonal" },
+                r#"<div class="row{dim}" data-filterable>{avatar}{body}
+<div class="trailing">{suspended_chip}{custom_chip}<span class="chip st-role tint-{tint}">{role}</span>{chev}</div></div>"#,
+                dim = if suspended { " st-suspended" } else { "" },
+                suspended_chip = if suspended { r#"<span class="chip draft">Suspended</span>"# } else { "" },
+                tint = role_tint(&m.role),
                 role = esc(&m.role),
                 chev = if openable { svg("chevron") } else { String::new() },
             )
@@ -123,15 +155,15 @@ pub(crate) async fn staff_page(State(state): State<AppState>, headers: HeaderMap
             let expired = i.is_expired();
             format!(
                 r#"<div class="row"><span class="ic tint-blue">{ic}</span>
-<div class="body"><span class="title">{email}</span><span class="detail">Invited as {role} · {state_label}</span></div>
-<div class="trailing">
-<form method="post" action="/ghost/staffs/invite/{id}/resend/"><button class="btn tonal small" type="submit">Resend</button></form>
-<form method="post" action="/ghost/staffs/invite/{id}/revoke/" data-confirm="Revoke invitation|The link emailed to {email} will stop working.">
+<div class="body"><span class="title">{email}</span><span class="detail">Invited as {role}</span></div>
+<div class="trailing">{state_chip}
+<form method="post" action="/vuuut/staffs/invite/{id}/resend/"><button class="btn tonal small" type="submit">Resend</button></form>
+<form method="post" action="/vuuut/staffs/invite/{id}/revoke/" data-confirm="Revoke invitation|The link emailed to {email} will stop working.">
 <button class="icon-btn danger" title="Revoke" aria-label="Revoke">{del}</button></form></div></div>"#,
                 ic = svg("mail"),
                 email = esc(&i.email),
                 role = esc(&i.role),
-                state_label = if expired { "expired".to_string() } else { format!("{} · expires in a week", i.status) },
+                state_chip = if expired { r#"<span class="chip error">Expired</span>"#.to_string() } else { format!(r#"<span class="chip scheduled">{}</span>"#, esc(&i.status)) },
                 id = esc(&i.id),
                 del = svg("delete"),
             )
@@ -139,31 +171,34 @@ pub(crate) async fn staff_page(State(state): State<AppState>, headers: HeaderMap
         .collect();
 
     let invite_card = if manage {
+        let role_guide: String = assignable_by(actor_role)
+            .into_iter()
+            .map(|(n, d)| format!(r#"<div class="st-role-guide"><span class="chip st-role tint-{t}">{n}</span><span>{d}</span></div>"#, t = role_tint(n), n = esc(n), d = esc(d)))
+            .collect();
         format!(
-            r#"<div class="section">Invite people</div>
-<div class="card padded rise" style="--i:2">
-<form method="post" action="/ghost/staffs/invite/" class="inline-form">
+            r#"<div class="section" id="invite">Invite people</div>
+<div class="card padded rise" style="--i:4">
+<form method="post" action="/vuuut/staffs/invite/" class="inline-form">
 <label class="field" style="flex:1;min-width:220px;margin:0"><input name="email" type="email" placeholder=" " required><span>Email address</span></label>
 <label class="field fixed" style="min-width:190px;margin:0"><select name="role">{roles}</select><span>Role</span>{car}</label>
-<button class="btn tonal" type="submit">{add} Send invitation</button>
+<button class="btn" type="submit">{add} Send invitation</button>
 </form>
-<p class="muted" style="margin:12px 0 0">{roles_help}</p>
+<div class="st-role-guides">{role_guide}</div>
+{custom_hint}
 </div>
 {invite_list}"#,
             roles = role_options_for(actor_role, "Contributor"),
             car = SELECT_CARET,
             add = svg("mail"),
-            roles_help = repos::staff::ASSIGNABLE_ROLES
-                .iter()
-                .map(|(n, d)| format!("<strong>{}</strong> — {}", esc(n), esc(d)))
-                .collect::<Vec<_>>()
-                .join("<br>"),
+            custom_hint = if owner {
+                r#"<p class="muted st-hint">Need something in between — a shop manager, a moderator? <a href="/vuuut/permissions/roles/new/">Create a custom role</a>, then give it to someone from their access page.</p>"#
+            } else {
+                ""
+            },
             invite_list = if invites.is_empty() {
                 String::new()
             } else {
-                format!(
-                    r#"<div class="section">Pending invitations</div><div class="card rows rise" style="--i:3">{invite_rows}</div>"#
-                )
+                format!(r#"<div class="section">Pending invitations</div><div class="card rows rise" style="--i:5">{invite_rows}</div>"#)
             },
         )
     } else {
@@ -174,45 +209,60 @@ pub(crate) async fn staff_page(State(state): State<AppState>, headers: HeaderMap
     };
 
     // Only the owner and administrators can change how everyone else signs in.
+    let mfa = state.settings.get_bool("require_email_mfa");
     let security_card = if manage {
         format!(
-            r#"<div class="section">Security settings</div>
-<div class="card rows rise" style="--i:4">
-<form method="post" action="/ghost/staffs/security/" id="staff-security">
+            r#"<div class="section">Sign-in security</div>
+<div class="card rows rise" style="--i:6">
+<form method="post" action="/vuuut/staffs/security/" id="staff-security">
 <div class="row"><span class="ic tint-amber">{lock}</span>
 <div class="body"><span class="title">Require email 2FA codes on staff logins</span>
-<span class="detail">Require email 2FA codes to be used on all staff logins</span></div>
+<span class="detail">A correct password is not enough: everyone gets a six-digit code by email and has five minutes to enter it. Sessions already signed in stay signed in.</span></div>
 <div class="trailing"><label class="switch"><input type="checkbox" name="require_email_mfa" value="1" {checked} onchange="this.form.requestSubmit()"><span class="track"><span class="thumb"></span></span></label></div></div>
-</form></div>
-<p class="muted" style="margin:10px 2px 0">With this on, a correct password is not enough: everyone gets a six-digit
-code by email and has five minutes to enter it. Sessions already signed in stay signed in.</p>"#,
+</form></div>"#,
             lock = svg("lock"),
-            checked = if state.settings.get_bool("require_email_mfa") { "checked" } else { "" },
+            checked = if mfa { "checked" } else { "" },
         )
     } else {
         String::new()
     };
 
+    let suspended = staff.iter().filter(|m| m.status.as_deref() == Some("inactive")).count();
+    let admins = staff.iter().filter(|m| m.role == "Owner" || m.role == "Administrator").count();
+    let tiles = format!(
+        r#"<div class="dr-tiles rise" style="--i:2">{a}{b}{c}{d}</div>"#,
+        a = crate::crm::tile("Team", &(staff.len() - suspended).to_string(), &if suspended > 0 { format!("active · {suspended} suspended") } else { "active".to_string() }, None, "group", "teal"),
+        b = crate::crm::tile("Administrators", &admins.to_string(), "the owner included", None, "lock", "purple"),
+        c = if manage {
+            crate::crm::tile("Invitations", &invites.len().to_string(), "waiting to be accepted", Some("#invite"), "mail", "blue")
+        } else {
+            crate::crm::tile("Writers", &staff.iter().filter(|m| m.role == "Author" || m.role == "Contributor").count().to_string(), "authors and contributors", None, "edit", "blue")
+        },
+        d = if owner {
+            crate::crm::tile("Custom roles", &vuuut_db::repos::staff_roles::roles(&state.db).await.len().to_string(), "set in Roles", Some("/vuuut/permissions/"), "tune", "amber")
+        } else {
+            crate::crm::tile("Email 2FA", if mfa { "On" } else { "Off" }, "for every staff sign-in", None, "lock", if mfa { "green" } else { "amber" })
+        },
+    );
+
+    let head = crate::tools::tool_head("staff", None, if manage { r##"<a class="btn" href="#invite">Invite people</a>"## } else { "" });
     page_for(
-        "Staffs",
+        "Staffs, Roles & Permissions",
         "tools",
         Some(&user),
         actor_role,
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/tools/" title="Back to tools">{back}</a>
-<div><h1>Staffs</h1><p class="sub">{count} {word}</p></div></header>
+            r#"{head}{tabs}
 {banner}
-<div class="section">Active people</div>
-<div class="card rows rise" style="--i:1">{rows}</div>
+{tiles}
+<div class="st-listhead rise" style="--i:3"><div class="section" style="margin:0">People</div>
+<label class="field st-search" style="margin:0"><input type="search" data-filter placeholder=" " aria-label="Search people"><span>Search people</span></label></div>
+<div class="card rows rise" style="--i:3">{rows}
+<div class="row st-empty" data-filter-empty><div class="body"><span class="muted">Nobody matches &#8220;<span data-query></span>&#8221;.</span></div></div></div>
 {invite_card}
 {security_card}"#,
-            back = svg("chevron"),
+            tabs = crate::permissions::tabs("people", owner),
             banner = flash_banner(&q),
-            count = staff.len(),
-            word = if staff.len() == 1 { "person" } else { "people" },
-            rows = rows,
-            invite_card = invite_card,
-            security_card = security_card,
         ),
         true,
     )
@@ -275,7 +325,7 @@ pub(crate) async fn staff_security_save(State(state): State<AppState>, headers: 
     };
     let kind = if saved { "ok" } else { "error" };
     let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
-    Redirect::to(&format!("/ghost/staffs/?{encoded}")).into_response()
+    Redirect::to(&format!("/vuuut/staffs/?{encoded}")).into_response()
 }
 
 pub(crate) async fn staff_invite(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<InviteForm>) -> Response {
@@ -526,7 +576,7 @@ pub(crate) async fn invite_accept_page(State(state): State<AppState>, Path(token
 <div class="auth-logo">{logo}</div>
 <h1>Join {title}</h1>
 <p class="sub">You were invited as {role}. Choose a name and password to finish.</p>
-<div class="card"><form method="post" action="/ghost/invite/{token}/">
+<div class="card"><form method="post" action="/vuuut/invite/{token}/">
 <label class="field"><input value="{email}" disabled><span>Email</span></label>
 <label class="field"><input name="name" placeholder=" " required autocomplete="name" autofocus><span>Your name</span></label>
 {password}
@@ -550,7 +600,7 @@ pub(crate) async fn invite_accept_page(State(state): State<AppState>, Path(token
             r#"<div class="auth"><div class="auth-box"><div class="auth-logo">{logo}</div>
 <h1>Invitation not valid</h1>
 <p class="sub">This invitation has expired or has already been used. Ask whoever invited you to send a new one.</p>
-<div class="card"><a class="btn tonal" href="/ghost/signin/">Go to sign in</a></div></div></div>"#,
+<div class="card"><a class="btn tonal" href="/vuuut/signin/">Go to sign in</a></div></div></div>"#,
             logo = BRAND_GLYPH,
         ),
     };
@@ -570,19 +620,19 @@ pub(crate) async fn invite_accept_submit(
     Form(form): Form<AcceptInviteForm>,
 ) -> Response {
     let Some(invite) = repos::staff::find_invite_by_token(&state.db, &token).await.ok().flatten() else {
-        return Redirect::to("/ghost/signin/").into_response();
+        return Redirect::to("/vuuut/signin/").into_response();
     };
     if invite.is_expired() {
-        return Redirect::to("/ghost/signin/").into_response();
+        return Redirect::to("/vuuut/signin/").into_response();
     }
     let name = form.name.trim();
     if name.is_empty() || form.password.chars().count() < 10 {
-        return Redirect::to(&format!("/ghost/invite/{token}/")).into_response();
+        return Redirect::to(&format!("/vuuut/invite/{token}/")).into_response();
     }
     let pw = form.password.clone();
     let hash = match tokio::task::spawn_blocking(move || bcrypt::hash(pw.as_str(), 12)).await {
         Ok(Ok(h)) => h,
-        _ => return Redirect::to(&format!("/ghost/invite/{token}/")).into_response(),
+        _ => return Redirect::to(&format!("/vuuut/invite/{token}/")).into_response(),
     };
     let created = repos::users::insert_staff(&state.db, name, &invite.email, &hash, &invite.role).await;
     match created {
@@ -605,12 +655,12 @@ pub(crate) async fn invite_accept_submit(
                     }
                     resp
                 }
-                Err(_) => Redirect::to("/ghost/signin/").into_response(),
+                Err(_) => Redirect::to("/vuuut/signin/").into_response(),
             }
         }
         Err(e) => {
             tracing::error!("staff: could not create invited user {}: {}", invite.email, e.message());
-            Redirect::to(&format!("/ghost/invite/{token}/")).into_response()
+            Redirect::to(&format!("/vuuut/invite/{token}/")).into_response()
         }
     }
 }
@@ -681,7 +731,7 @@ pub(crate) fn profile_flash_tab(slug: &str, tab: &str, kind: &str, message: &str
     let encoded: String = form_urlencoded::Serializer::new(String::new())
         .append_pair(kind, message)
         .finish();
-    Redirect::to(&format!("/ghost/staffs/{slug}/?tab={tab}&{encoded}")).into_response()
+    Redirect::to(&format!("/vuuut/staffs/{slug}/?tab={tab}&{encoded}")).into_response()
 }
 
 /// Ghost lets an owner/admin open any staff member's profile, and everyone
@@ -748,7 +798,7 @@ pub(crate) async fn profile_page(
 <div class="card rows rise" style="--i:5">
 <div class="row" style="align-items:flex-start"><span class="ic tint-pink">{people}</span>
 <div class="body" style="width:100%">
-<form method="post" action="/ghost/staffs/{slug}/role/" class="inline-form">
+<form method="post" action="/vuuut/staffs/{slug}/role/" class="inline-form">
 <label class="field fixed" style="min-width:200px;margin:0"><select name="role">{role_opts}</select><span>Role</span>{car}</label>
 <button class="btn tonal small" type="submit">Change role</button>
 </form>
@@ -775,7 +825,7 @@ pub(crate) async fn profile_page(
                 format!(
                     r#"<div class="row"><span class="ic tint-amber">{flag}</span>
 <div class="body"><span class="title">{title}</span><span class="detail">{detail}</span></div>
-<div class="trailing"><form method="post" action="/ghost/staffs/{slug}/status/">
+<div class="trailing"><form method="post" action="/vuuut/staffs/{slug}/status/">
 <input type="hidden" name="status" value="{next}">
 <button class="btn tonal small" type="submit">{label}</button></form></div></div>"#,
                     flag = svg("flag"),
@@ -794,7 +844,7 @@ pub(crate) async fn profile_page(
                 r#"<button class="btn tonal small" disabled>Delete</button>"#.to_string()
             } else {
                 format!(
-                    r#"<form method="post" action="/ghost/staffs/{slug}/delete/" data-confirm="Remove staff member|&#8220;{name}&#8221; will lose access to this site.">
+                    r#"<form method="post" action="/vuuut/staffs/{slug}/delete/" data-confirm="Remove staff member|&#8220;{name}&#8221; will lose access to this site.">
 <button class="btn tonal small danger" type="submit">Delete</button></form>"#,
                     slug = esc(&slug),
                     name = esc(target.name.as_deref().unwrap_or("")),
@@ -815,7 +865,7 @@ pub(crate) async fn profile_page(
 <div class="card rows rise" style="--i:4">
 <div class="row" style="align-items:flex-start"><span class="ic tint-red">{lock}</span>
 <div class="body" style="width:100%">
-<form method="post" action="/ghost/staffs/{slug}/password/" class="grid2" style="gap:12px">
+<form method="post" action="/vuuut/staffs/{slug}/password/" class="grid2" style="gap:12px">
 {current_row}
 <label class="field" style="margin:0"><input type="password" name="new_password" placeholder=" " autocomplete="new-password" minlength="10" required><span>New password · min 10 characters</span></label>
 <label class="field" style="margin:0"><input type="password" name="confirm_password" placeholder=" " autocomplete="new-password" minlength="10" required><span>Confirm new password</span></label>
@@ -850,7 +900,7 @@ pub(crate) async fn profile_page(
             .iter()
             .map(|(key, label)| {
                 format!(
-                    r#"<a class="seg{on}" href="/ghost/staffs/{slug}/?tab={key}">{label}</a>"#,
+                    r#"<a class="seg{on}" href="/vuuut/staffs/{slug}/?tab={key}">{label}</a>"#,
                     on = if *key == tab { " on" } else { "" },
                     slug = esc(&slug),
                     key = key,
@@ -868,7 +918,7 @@ pub(crate) async fn profile_page(
     // --- Profile: Ghost's field order (name, slug, email, location, bio) --
     let profile_body = if tab == "profile" {
         format!(
-            r#"<form method="post" action="/ghost/staffs/{slug}/" id="profile-form">
+            r#"<form method="post" action="/vuuut/staffs/{slug}/" id="profile-form">
 <div class="section">Details</div>
 <div class="card rows rise" style="--i:2">
 <div class="row" style="align-items:flex-start"><span class="ic tint-pink">{person}</span>
@@ -931,7 +981,7 @@ pub(crate) async fn profile_page(
             )
         };
         format!(
-            r#"<form method="post" action="/ghost/staffs/{slug}/social/" id="social-form">
+            r#"<form method="post" action="/vuuut/staffs/{slug}/social/" id="social-form">
 <div class="section">Social links</div>
 <div class="card rows rise" style="--i:2">
 <div class="row" style="align-items:flex-start"><span class="ic tint-blue">{link}</span>
@@ -1067,7 +1117,7 @@ pub(crate) async fn profile_page(
             String::new()
         };
         format!(
-            r#"<form method="post" action="/ghost/staffs/{slug}/notifications/" id="notify-form">{engagement}{growth}</form>"#,
+            r#"<form method="post" action="/vuuut/staffs/{slug}/notifications/" id="notify-form">{engagement}{growth}</form>"#,
             slug = esc(&slug),
             engagement = engagement,
             growth = growth,
@@ -1082,7 +1132,7 @@ pub(crate) async fn profile_page(
         Some(&user),
         viewer_role,
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/staffs/" title="Back to staff">{back}</a>
+            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/staffs/" title="Back to staff">{back}</a>
 <div><h1>{name}</h1><p class="sub">{role_label}</p></div>
 <div class="actions"><button class="btn" type="submit" form="{save_form}">{check} Save</button></div></header>
 {banner}

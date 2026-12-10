@@ -4,7 +4,7 @@
 //! the emails, CV files and alert mailer `vuuut_api::jobs`, and the public
 //! board at `/jobs/` is `vuuut_front::jobs`. Here:
 //!
-//! * **Overview** (`/ghost/jobs/`) — what is on the board, applications over
+//! * **Overview** (`/vuuut/jobs/`) — what is on the board, applications over
 //!   the last thirty days, the newest applications, jobs waiting for review
 //!   and jobs about to expire.
 //! * **Jobs** — every job, filtered, and the job editor (`jobs/editor.rs`):
@@ -50,10 +50,10 @@ pub(crate) use sample::sample_load;
 pub use sample::{seed_sample_jobs, Loaded};
 pub(crate) use settings::*;
 
-const BASE: &str = "/ghost/jobs/";
-const LISTINGS: &str = "/ghost/jobs/listings/";
-const APPLICATIONS: &str = "/ghost/jobs/applications/";
-const COMPANIES: &str = "/ghost/jobs/companies/";
+const BASE: &str = "/vuuut/jobs/";
+const LISTINGS: &str = "/vuuut/jobs/listings/";
+const APPLICATIONS: &str = "/vuuut/jobs/applications/";
+const COMPANIES: &str = "/vuuut/jobs/companies/";
 
 async fn guard(state: &AppState, headers: &HeaderMap, role: Role, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, role).await?;
@@ -98,9 +98,9 @@ fn tabs(active: &str, admin: bool, new_apps: i64, pending: i64) -> String {
         tab("listings", "Jobs", LISTINGS, pending),
         tab("applications", "Applications", APPLICATIONS, new_apps),
         tab("companies", "Companies", COMPANIES, 0),
-        tab("alerts", "Alerts", "/ghost/jobs/alerts/", 0),
-        if admin { tab("categories", "Categories", "/ghost/jobs/categories/", 0) } else { String::new() },
-        if admin { tab("settings", "Settings", "/ghost/jobs/settings/", 0) } else { String::new() },
+        tab("alerts", "Alerts", "/vuuut/jobs/alerts/", 0),
+        if admin { tab("categories", "Categories", "/vuuut/jobs/categories/", 0) } else { String::new() },
+        if admin { tab("settings", "Settings", "/vuuut/jobs/settings/", 0) } else { String::new() },
     )
 }
 
@@ -229,7 +229,7 @@ pub(crate) async fn jobs_page(State(state): State<AppState>, headers: HeaderMap,
 <p class="muted">Switch it on in Settings to publish your jobs at {home}.</p></div>{btn}</div>"#,
             ic = svg("hide"),
             home = esc(&s.paths.public_path("/jobs/")),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/ghost/jobs/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/jobs/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
         )
     };
 
@@ -281,7 +281,7 @@ pub(crate) async fn jobs_page(State(state): State<AppState>, headers: HeaderMap,
 <div class="lm-empty-actions"><a class="btn" href="{LISTINGS}new/">{add} New job</a>{sample}</div></div>"#,
             ic = svg("work"),
             add = svg("add"),
-            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/ghost/jobs/sample/"><button class="btn tonal" type="submit">{} Load sample jobs</button></form>"#, svg("box")) } else { String::new() },
+            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/vuuut/jobs/sample/"><button class="btn tonal" type="submit">{} Load sample jobs</button></form>"#, svg("box")) } else { String::new() },
         )
     } else {
         format!(r#"<div class="card rows">{}</div>"#, top.iter().map(|j| job_row(&s, j, &companies, &categories, &today)).collect::<String>())
@@ -309,7 +309,7 @@ pub(crate) async fn jobs_page(State(state): State<AppState>, headers: HeaderMap,
             b = tile("New applications", &new_apps.to_string(), &format!("{in_pipeline} in the pipeline"), Some(&format!("{APPLICATIONS}?status=new")), "group", if new_apps > 0 { "amber" } else { "slate" }),
             c = tile("Hired", &hired.to_string(), "Candidates marked hired", Some(&format!("{APPLICATIONS}?status=hired")), "check", "green"),
             d = tile("To review", &n("status:pending").to_string(), &format!("{} expired", n("expired")), Some(&format!("{LISTINGS}?status=pending")), "inbox", if n("status:pending") > 0 { "amber" } else { "slate" }),
-            e = tile("Job views", &views.to_string(), &format!("{} alert subscribers", alerts.get("active").copied().unwrap_or(0)), Some("/ghost/jobs/alerts/"), "eye", "purple"),
+            e = tile("Job views", &views.to_string(), &format!("{} alert subscribers", alerts.get("active").copied().unwrap_or(0)), Some("/vuuut/jobs/alerts/"), "eye", "purple"),
         ),
         true,
     )

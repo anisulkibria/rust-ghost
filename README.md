@@ -95,8 +95,11 @@ To try the Content API, the seeded key is printed to the boot log and shown in
 Admin → Integrations:
 
 ```bash
-curl "http://localhost:1971/ghost/api/content/posts/?key=<content key>"
+curl "http://localhost:1971/vuuut/api/content/posts/?key=<content key>"
 ```
+
+The API also answers at `/ghost/api/…`, so Ghost SDKs, themes and the Portal
+and Search scripts work unchanged. Every other `/ghost/…` address is a 404.
 
 ---
 
@@ -415,7 +418,7 @@ DNS knows about.
 
 Three things are worth knowing:
 
-- **Reserved paths.** `/ghost`, `/content`, `/assets`, `/members`, `/public`,
+- **Reserved paths.** `/vuuut`, `/ghost`, `/content`, `/assets`, `/members`, `/public`,
   `/rss` and the other segments the app serves itself cannot be used as the
   base path. Picking one is refused at startup with the reason.
 
@@ -473,7 +476,7 @@ Three things make this work:
 - **Sessions do not leak.** Admin cookies are scoped per host and per base
   path, so signing in to one site does not sign you in to another — including
   two installs on one domain under different paths (`/blog` and `/shop` get
-  `Path=/blog/ghost` and `Path=/shop/ghost`).
+  `Path=/blog/vuuut` and `Path=/shop/vuuut`).
 
 ### HTTPS for several sites
 
@@ -787,7 +790,7 @@ be set as an environment variable with `GHOST_` and `__` for nesting —
 |---|---|
 | Theme engine (Handlebars) | ✅ layouts (`{{!< default}}`), theme partials override builtins, `@site`/`@config` data, `{{^helper}}` inverted sections, ~40 helpers incl. `foreach`, `content`, `excerpt`, `img_url`, `date`, `is`, `has`, `pagination`, `ghost_head`/`ghost_foot`, `asset` fingerprinting, `tags`/`authors`, `navigation`, `{{#get}}` with NQL filters + `{{path}}` interpolation, `prev_post`/`next_post`, `match`, `plural`, `t` |
 | Dynamic routing | ✅ `content/routes.yaml` (routes/collections/taxonomies, permalinks, `/page/N/`, RSS mounts), `content/redirects.yaml` (301/302 + regex + `$n` captures) |
-| Content API | ✅ `/ghost/api/content/{posts,pages,tags,authors,settings,tiers,newsletters}` browse + read by id/slug, `?key=` auth (required Content key), NQL `filter=`/`include=`/`order=`/`limit=`/`fields=`/`formats=`, Ghost envelope shapes |
+| Content API | ✅ `/vuuut/api/content/{posts,pages,tags,authors,settings,tiers,newsletters}` browse + read by id/slug, `?key=` auth (required Content key), NQL `filter=`/`include=`/`order=`/`limit=`/`fields=`/`formats=`, Ghost envelope shapes |
 | Admin API | ✅ setup flow, bcrypt session login (DB-backed, `ghost-admin-api-session` cookie), posts/pages/tags/users/settings/integrations CRUD, actions audit log, image/media upload |
 | Admin UI | ✅ server-rendered: setup wizard, sign in/out, posts/pages list, Koenig/Lexical editor with Markdown cards (tags, featured, status), tags, full Ghost-style settings hub — general, meta data, social accounts, analytics, site (announcement bar w/ server-rendered bar), membership (access, tiers, signup portal, newsletters), growth (recommendations, signup forms, native social web and Explore synchronization), advanced (integrations, Ghost-format import/export, code injection, labs), history (audit log), danger zone — plus navigation editor (primary + secondary menus) |
 | Integrations | ✅ built-in apps — Zapier (Admin API key + URL), Slack (incoming webhook, test send, notify on publish), Unsplash (editor picker, own access key) — plus custom integrations with a Content and Admin API key each |

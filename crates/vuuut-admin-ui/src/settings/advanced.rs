@@ -1,90 +1,11 @@
-//! Settings -> Advanced: code injection, migration, exports, imports, redirects, history and the danger zone.
+//! Settings -> Advanced: code injection, exports, the importer, history and the danger zone.
+//! The screens for exports and imports are Tools → Backup & Migration (`backups.rs`).
 
 use super::*;
 
 // --- advanced: integrations (existing page), import/export, code injection, labs ---
 
 // --- migration tools: import and export ------------------------------------
-
-/// The platforms a publisher most often arrives from, and what to feed the
-/// universal importer with in each case.
-///
-/// Ghost answers this with a hosted service at `migrate.ghost.org`, embedded
-/// in an iframe and handed an Admin API key. A self-hosted port cannot stand
-/// that service up, and handing a third party an owner-level key to do it
-/// would be a poor trade — so these are directions to the file each platform
-/// exports, which the universal importer below reads.
-pub(crate) const MIGRATION_SOURCES: &[(&str, &str)] = &[
-    ("Ghost", "Settings → Migration tools → Export on the old site gives the JSON or zip this screen reads directly."),
-    ("WordPress", "Install the Ghost plugin on WordPress and use its export, which writes a Ghost-format zip."),
-    ("Substack", "Settings → Exports → New export. Unzip it; the posts CSV imports here, the rest is already HTML."),
-    ("Medium", "Settings → Account → Download your information. The archive holds one HTML file per post."),
-    ("Squarespace", "Settings → Import & Export → Export, which produces a WordPress-format file."),
-];
-
-/// Tools → Migrations: bringing content in. Taking it out — exports and
-/// backups — is Settings → Backups.
-pub(crate) async fn migrations_page(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Query(q): Query<HashMap<String, String>>,
-) -> Response {
-    let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
-        Ok(a) => (a.user, a.role),
-        Err(r) => return r,
-    };
-    let sources: String = MIGRATION_SOURCES
-        .iter()
-        .map(|(platform, how)| {
-            format!(
-                r#"<div class="row" style="align-items:flex-start"><span class="ic tint-blue">{ic}</span>
-<div class="body"><span class="title">{platform}</span><span class="detail">{how}</span></div></div>"#,
-                ic = svg("globe"),
-                platform = esc(platform),
-                how = esc(how),
-            )
-        })
-        .collect();
-
-    page_for_role(
-        actor_role,
-        "Migrations",
-        "tools",
-        Some(&user),
-        &format!(
-            r#"{head}{banner}
-<div class="section">Universal import</div>
-<div class="card padded rise" style="--i:1">
-<form method="post" action="/ghost/migrations/import/" enctype="multipart/form-data" class="inline-form" style="align-items:center">
-<input type="file" name="file" accept=".json,.zip,application/json,application/zip" required class="filefield">
-<button class="btn tonal" type="submit">{upload} Import</button>
-</form>
-<p class="muted" style="margin:12px 0 0">A Ghost export — either the <code>.json</code> file or a <code>.zip</code> holding one.
-A zip's <code>content/images</code> and <code>content/files</code> are restored alongside the content, so posts keep their pictures.</p>
-<p class="muted" style="margin:8px 0 0">Posts, pages and tags are added; Markdown is re-rendered on the way in. Nothing already on this
-site is replaced or removed, so importing the same file twice gives you two copies rather than one updated one.
-To put the whole site back as it was instead, restore a backup in <a href="/ghost/backups/">Settings → Backups</a>.</p>
-</div>
-<div class="section">Members</div>
-<div class="card rows rise" style="--i:2">
-<div class="row"><span class="ic tint-blue">{people}</span>
-<div class="body"><span class="title">Import members from CSV</span><span class="detail">Map the columns of any CSV onto member fields, labels and tiers</span></div>
-<div class="trailing"><a class="btn tonal small" href="/ghost/members/">Go to Members</a></div></div>
-</div>
-<div class="section">Coming from another platform</div>
-<div class="card rows rise" style="--i:3">{sources}</div>
-<p class="muted" style="margin:10px 2px 0">Ghost(Pro) runs a hosted migration service for these. This is a self-hosted site, so
-the route is the same but manual: export from the old platform, then feed the file to the importer above.</p>"#,
-            head = crate::tools::tool_head("migrations", None, ""),
-            banner = flash_banner(&q),
-            upload = svg("upload"),
-            people = svg("person"),
-            sources = sources,
-        ),
-        true,
-    )
-    .into_response()
-}
 
 // --- code injection: a page of its own under Settings ------------------
 
@@ -100,7 +21,7 @@ pub(crate) async fn code_injection_page(State(state): State<AppState>, headers: 
         Some(&user),
         &format!(
             r#"{head}{banner}
-<form method="post" action="/ghost/code-injection/" id="codeinjection-form">
+<form method="post" action="/vuuut/code-injection/" id="codeinjection-form">
 <div class="section">Site head</div>
 <div class="card rows rise" style="--i:1">
 <div class="row" style="align-items:flex-start"><span class="ic tint-purple">{code}</span>
@@ -135,9 +56,9 @@ pub(crate) async fn code_injection_save(State(state): State<AppState>, headers: 
         ok &= state.settings.set(&state.db, key, &serde_json::json!(value)).await.is_ok();
     }
     if ok {
-        crate::tools::tool_saved(&state, "/ghost/code-injection/", "Code injection saved.")
+        crate::tools::tool_saved(&state, "/vuuut/code-injection/", "Code injection saved.")
     } else {
-        crate::tools::tool_flash("/ghost/code-injection/", "error", "Saving failed — check the logs.")
+        crate::tools::tool_flash("/vuuut/code-injection/", "error", "Saving failed — check the logs.")
     }
 }
 
@@ -248,7 +169,7 @@ pub(crate) async fn migration_export_content(State(state): State<AppState>, head
         .into_response()
 }
 
-/// `GET /ghost/backups/export/ghost/` — the content export reshaped for stock
+/// `GET /vuuut/backups/export/ghost/` — the content export reshaped for stock
 /// Ghost's importer (see `vuuut_db::ghost_compat`): only the columns and
 /// settings Ghost has, with Ghost's required values filled in.
 pub(crate) async fn migration_export_for_ghost(State(state): State<AppState>, headers: HeaderMap) -> Response {
@@ -418,7 +339,7 @@ pub(crate) async fn migration_export_analytics(State(state): State<AppState>, he
     }
     match build_post_analytics_csv(&state).await {
         Some(body) => csv_download(&format!("posts.analytics.{}.csv", export_date_stamp()), body),
-        None => settings_flash("backups", "error", "Could not build the analytics export."),
+        None => crate::tools::tool_flash("/vuuut/backups/exports/", "error", "Could not build the analytics export."),
     }
 }
 
@@ -498,7 +419,7 @@ pub(crate) async fn notify_export_ready(state: &AppState, id: &str, filename: &s
     let Some((name, Some(email))) = requester else { return };
     let title = state.settings.site_name();
     let site = state.site_url();
-    let link = format!("{}/ghost/api/admin/exports/{id}/download/", site.trim_end_matches('/'));
+    let link = format!("{}/vuuut/api/admin/exports/{id}/download/", site.trim_end_matches('/'));
     let megabytes = (size as f64) / (1024.0 * 1024.0);
     let html = format!(
         r#"<p>Hi {},</p><p>The export of {} you asked for is ready.</p>
@@ -685,7 +606,23 @@ pub(crate) async fn write_export_archive<W: std::io::Write + std::io::Seek>(
         }
         if want("media") {
             for (dir,prefix) in archive_media_paths(&state.config) {
-                zip_add_dir(&mut zip, &dir, prefix, opts).ok()?;
+                if prefix != "content/private" {
+                    zip_add_dir(&mut zip, &dir, prefix, opts).ok()?;
+                }
+            }
+        }
+        // Tools' data: `tools.json`, read back by the importer. The shop's
+        // downloadable files ride along with its data.
+        let tools: Vec<&str> = vuuut_db::snapshot::TOOL_GROUPS.iter().map(|(k, ..)| *k).filter(|k| want(&format!("tool_{k}"))).collect();
+        if !tools.is_empty() {
+            let (file, _) = vuuut_db::snapshot::dump_tools(&state.db, &tools).await.ok()?;
+            zip.start_file("tools.json", opts).ok()?;
+            zip.write_all(file.to_string().as_bytes()).ok()?;
+            if tools.contains(&"shop") {
+                let dir = state.config.content_path().join("private").join("ecom");
+                if dir.is_dir() {
+                    zip_add_dir(&mut zip, &dir, "content/private/ecom", opts).ok()?;
+                }
             }
         }
         zip.finish().ok()?;
@@ -714,14 +651,15 @@ pub(crate) async fn migration_export_all(
         return r;
     }
     let want = |key: &str| q.get(key).map(|v| v == "1").unwrap_or(false);
-    if !EXPORT_COMPONENTS.iter().any(|(k, _, _, _)| want(k)) {
-        return settings_flash("backups", "error", "Pick at least one thing to export.");
+    let any_tool = vuuut_db::snapshot::TOOL_GROUPS.iter().any(|(k, ..)| want(&format!("tool_{k}")));
+    if !any_tool && !EXPORT_COMPONENTS.iter().any(|(k, _, _, _)| want(k)) {
+        return crate::tools::tool_flash("/vuuut/backups/exports/", "error", "Pick at least one thing to export.");
     }
     match build_export_archive(&state, &want).await {
         Some(body) => {
-            zip_download(&format!("ghost-backup.{}.zip", export_date_stamp()), body)
+            zip_download(&format!("site-export.{}.zip", export_date_stamp()), body)
         }
-        None => settings_flash("backups", "error", "Could not build the archive."),
+        None => crate::tools::tool_flash("/vuuut/backups/exports/", "error", "Could not build the archive."),
     }
 }
 
@@ -732,7 +670,7 @@ pub(crate) async fn migration_export_themes(State(state): State<AppState>, heade
     let only_themes = |key: &str| key == "themes";
     match build_export_archive(&state, &only_themes).await {
         Some(body) => zip_download(&format!("themes.{}.zip", export_date_stamp()), body),
-        None => settings_flash("backups", "error", "Could not build the themes archive."),
+        None => crate::tools::tool_flash("/vuuut/backups/exports/", "error", "Could not build the themes archive."),
     }
 }
 
@@ -774,12 +712,14 @@ pub(crate) async fn run_import(state: &AppState, owner_id: &str, data: &serde_js
 pub(crate) struct ArchiveContents {
     /// The Ghost export JSON found inside, if there was one.
     export: Option<Vec<u8>>,
+    /// The tools' data (`tools.json`), if the archive carries it.
+    tools: Option<serde_json::Value>,
     /// Media restored to `content/`, counted for the report.
     media_restored: usize,
 }
 
-pub(crate) fn archive_media_paths(config: &vuuut_core::config::Config) -> [(std::path::PathBuf, &'static str);3] {
-    [(config.images_dir(),"content/images"), (config.files_dir(),"content/files"), (config.media_dir(),"content/media")]
+pub(crate) fn archive_media_paths(config: &vuuut_core::config::Config) -> [(std::path::PathBuf, &'static str);4] {
+    [(config.images_dir(),"content/images"), (config.files_dir(),"content/files"), (config.media_dir(),"content/media"), (config.content_path().join("private"),"content/private")]
 }
 
 pub(crate) fn archive_media_target(config: &vuuut_core::config::Config, path: &str) -> Option<std::path::PathBuf> {
@@ -806,6 +746,7 @@ pub(crate) fn unpack_import_archive(
     let mut archive = zip::ZipArchive::new(std::io::Cursor::new(data))
         .map_err(|e| vuuut_core::GhostError::BadRequest(format!("Not a readable zip: {e}")))?;
     let mut export = None;
+    let mut tools = None;
     let mut media_restored = 0;
 
     for i in 0..archive.len() {
@@ -822,6 +763,12 @@ pub(crate) fn unpack_import_archive(
             continue;
         }
 
+        if tools.is_none() && rel.to_lowercase().ends_with("tools.json") {
+            if let Some(v) = serde_json::from_slice::<serde_json::Value>(&bytes).ok().filter(|v| v["format"] == "vuuut-tools") {
+                tools = Some(v);
+                continue;
+            }
+        }
         if export.is_none() && rel.to_lowercase().ends_with(".json") {
             // A theme's package.json is also a .json; only something shaped
             // like an export counts.
@@ -845,7 +792,7 @@ pub(crate) fn unpack_import_archive(
             }
         }
     }
-    Ok(ArchiveContents { export, media_restored })
+    Ok(ArchiveContents { export, tools, media_restored })
 }
 
 /// The part of `path` after `marker`, if the marker is a whole-segment match.
@@ -865,7 +812,109 @@ pub(crate) fn after_segment(path: &str, marker: &str) -> Option<String> {
     Some(rest.to_string())
 }
 
-/// The universal importer: a Ghost export as JSON, or a zip holding one.
+/// Where the importer reports back to.
+pub(crate) const IMPORT_PAGE: &str = "/vuuut/backups/import/";
+
+/// Another platform's export, read out of an uploaded zip, if it is one.
+///
+/// Substack's export is a `posts.csv` beside a `posts/` folder of HTML;
+/// Medium's is a `posts/` folder of complete HTML pages. A Ghost zip has
+/// neither, and falls through to [`unpack_import_archive`].
+fn other_platform_zip(data: &[u8]) -> Option<vuuut_core::content_import::Converted> {
+    use vuuut_core::content_import as ci;
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(data)).ok()?;
+    let names: Vec<String> = zip.file_names().map(str::to_string).collect();
+    let read = |zip: &mut zip::ZipArchive<std::io::Cursor<&[u8]>>, name: &str| -> Option<String> {
+        let mut entry = zip.by_name(name).ok()?;
+        if entry.size() > 50 * 1024 * 1024 {
+            return None;
+        }
+        let mut text = String::new();
+        std::io::Read::read_to_string(&mut entry, &mut text).ok()?;
+        Some(text)
+    };
+
+    if let Some(csv_name) = names.iter().find(|n| n.rsplit('/').next() == Some("posts.csv")).cloned() {
+        let base = csv_name.trim_end_matches("posts.csv").to_string();
+        let text = read(&mut zip, &csv_name)?;
+        let mut rdr = csv::ReaderBuilder::new().flexible(true).from_reader(text.as_bytes());
+        let headers = rdr.headers().ok()?.clone();
+        let col = |row: &csv::StringRecord, k: &str| -> String {
+            headers.iter().position(|h| h == k).and_then(|i| row.get(i)).unwrap_or("").to_string()
+        };
+        let mut out = ci::Converted { source: "Substack", ..Default::default() };
+        for row in rdr.records().flatten() {
+            let id = col(&row, "post_id");
+            let html = read(&mut zip, &format!("{base}posts/{id}.html")).unwrap_or_default();
+            let fields = [col(&row, "post_date"), col(&row, "is_published"), col(&row, "type"), col(&row, "audience"), col(&row, "title"), col(&row, "subtitle")];
+            let r = ci::SubstackRow {
+                post_id: &id,
+                post_date: &fields[0],
+                is_published: &fields[1],
+                kind: &fields[2],
+                audience: &fields[3],
+                title: &fields[4],
+                subtitle: &fields[5],
+            };
+            match ci::substack_post(&r, &html) {
+                Some(p) => out.posts.push(p),
+                None => out.skipped += 1,
+            }
+        }
+        return Some(out);
+    }
+
+    let pages: Vec<String> = names
+        .iter()
+        .filter(|n| n.contains("posts/") && n.to_ascii_lowercase().ends_with(".html"))
+        .cloned()
+        .collect();
+    if pages.is_empty() {
+        return None;
+    }
+    let mut out = ci::Converted { source: "Medium", ..Default::default() };
+    let mut medium = false;
+    for name in &pages {
+        let Some(html) = read(&mut zip, name) else { continue };
+        if !html.contains("data-field=\"body\"") {
+            out.skipped += 1;
+            continue;
+        }
+        medium = true;
+        match ci::medium_post(&html, name) {
+            Some(p) => out.posts.push(p),
+            None => out.skipped += 1,
+        }
+    }
+    medium.then_some(out)
+}
+
+/// Import another platform's posts, credited to whoever is importing.
+async fn import_converted(state: &AppState, owner_id: &str, converted: &vuuut_core::content_import::Converted) -> Result<String, String> {
+    if converted.posts.is_empty() {
+        return Err(format!("That {} export holds no posts this importer can read.", converted.source));
+    }
+    let mut data = converted.to_ghost_data();
+    if let Some(posts) = data["posts"].as_array_mut() {
+        for p in posts {
+            p["authors"] = serde_json::json!([{"id": owner_id}]);
+        }
+    }
+    let counts = run_import(state, owner_id, &data).await.map_err(|e| e.message())?;
+    let mut msg = format!("From {}: {}", converted.source, counts.message());
+    if converted.skipped > 0 {
+        msg.push_str(&format!(
+            " {} {} skipped (attachments, menu items, threads or other things that are not posts).",
+            converted.skipped,
+            if converted.skipped == 1 { "item was" } else { "items were" }
+        ));
+    }
+    msg.push_str(" Images still load from the old site's addresses.");
+    Ok(msg)
+}
+
+/// The universal importer: a Ghost export as JSON or a zip holding one, a
+/// WordPress export (`.xml`), or a Medium or Substack export (`.zip`).
 pub(crate) async fn migration_import(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -875,6 +924,7 @@ pub(crate) async fn migration_import(
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
     };
+    let back = IMPORT_PAGE;
     while let Ok(Some(field)) = multipart.next_field().await {
         if !matches!(field.name(), Some("file" | "importfile")) {
             continue;
@@ -882,43 +932,77 @@ pub(crate) async fn migration_import(
         let filename = field.file_name().unwrap_or_default().to_ascii_lowercase();
         let data = match field.bytes().await {
             Ok(d) => d.to_vec(),
-            Err(e) => return crate::tools::tool_flash_or_json(&headers, "/ghost/migrations/", "error", &format!("Upload failed: {e}")),
+            Err(e) => return crate::tools::tool_flash_or_json(&headers, back, "error", &format!("Upload failed: {e}")),
         };
         if data.is_empty() {
-            return crate::tools::tool_flash_or_json(&headers, "/ghost/migrations/", "error", "That file is empty.");
+            return crate::tools::tool_flash_or_json(&headers, back, "error", "That file is empty.");
         }
 
         // A zip starts "PK\x03\x04". Sniffing the bytes rather than trusting
         // the extension means a correctly-named file that is not a zip fails
         // with "not valid JSON" instead of a confusing zip error.
         let is_zip = data.starts_with(b"PK\x03\x04") || filename.ends_with(".zip");
+
+        // WordPress: an XML file, never zipped by WordPress itself.
+        if !is_zip {
+            let text = String::from_utf8_lossy(&data);
+            if vuuut_core::content_import::is_wordpress(&text) {
+                let result = match vuuut_core::content_import::wordpress(&text) {
+                    Ok(c) => import_converted(&state, &user.id, &c).await,
+                    Err(e) => Err(e),
+                };
+                fire_site_changed(&state);
+                return match result {
+                    Ok(msg) => crate::tools::tool_flash_or_json(&headers, back, "ok", &msg),
+                    Err(e) => crate::tools::tool_flash_or_json(&headers, back, "error", &e),
+                };
+            }
+        }
+        // Medium and Substack: zips with their own layout.
+        if is_zip {
+            let bytes = data.clone();
+            let other = tokio::task::spawn_blocking(move || other_platform_zip(&bytes)).await.ok().flatten();
+            if let Some(converted) = other {
+                let result = import_converted(&state, &user.id, &converted).await;
+                fire_site_changed(&state);
+                return match result {
+                    Ok(msg) => crate::tools::tool_flash_or_json(&headers, back, "ok", &msg),
+                    Err(e) => crate::tools::tool_flash_or_json(&headers, back, "error", &e),
+                };
+            }
+        }
+
         let (json, media_note) = if is_zip {
             match unpack_import_archive(&state, &data) {
                 Ok(contents) => {
-                    let note = match contents.media_restored {
+                    let mut note = match contents.media_restored {
                         0 => String::new(),
-                        1 => " 1 media file was restored.".to_string(),
-                        n => format!(" {n} media files were restored."),
+                        1 => " 1 file was restored.".to_string(),
+                        n => format!(" {n} files were restored."),
                     };
+                    if let Some(tools) = &contents.tools {
+                        match vuuut_db::snapshot::merge_tools(&state.db, tools).await {
+                            Ok(c) => note.push_str(&format!(" Tools' data: {} rows in {} tables added or updated.", c.rows, c.tables)),
+                            Err(e) => note.push_str(&format!(" The tools' data could not be imported: {}", e.message())),
+                        }
+                        fire_site_changed(&state);
+                    }
                     match contents.export {
                         Some(bytes) => (bytes, note),
-                        None if contents.media_restored > 0 => {
-                            return crate::tools::tool_flash_or_json(&headers,
-                                "/ghost/migrations/",
-                                "ok",
-                                &format!("No export file in that archive, but{note}"),
-                            )
+                        None if contents.media_restored > 0 || contents.tools.is_some() => {
+                            return crate::tools::tool_flash_or_json(&headers, back, "ok", note.trim())
                         }
                         None => {
-                            return crate::tools::tool_flash_or_json(&headers,
-                                "/ghost/migrations/",
+                            return crate::tools::tool_flash_or_json(
+                                &headers,
+                                back,
                                 "error",
-                                "That archive holds no Ghost export file and no media.",
+                                "That archive is not an export this importer knows: no Ghost export file, no Substack posts.csv, no Medium posts and no media. A Vuuut backup is uploaded on the Backups tab instead.",
                             )
                         }
                     }
                 }
-                Err(e) => return crate::tools::tool_flash_or_json(&headers, "/ghost/migrations/", "error", &e.message()),
+                Err(e) => return crate::tools::tool_flash_or_json(&headers, back, "error", &e.message()),
             }
         } else {
             (data, String::new())
@@ -926,9 +1010,7 @@ pub(crate) async fn migration_import(
 
         let parsed: serde_json::Value = match serde_json::from_slice(&json) {
             Ok(v) => v,
-            Err(e) => {
-                return crate::tools::tool_flash_or_json(&headers, "/ghost/migrations/", "error", &format!("Not a valid JSON file: {e}"))
-            }
+            Err(e) => return crate::tools::tool_flash_or_json(&headers, back, "error", &format!("Not a valid JSON file: {e}")),
         };
         let data = parsed
             .get("db")
@@ -938,18 +1020,15 @@ pub(crate) async fn migration_import(
         return match data {
             Some(data) => match run_import(&state, &user.id, data).await {
                 Ok(counts) => {
-                    crate::tools::tool_flash_or_json(&headers, "/ghost/migrations/", "ok", &format!("{}{media_note}", counts.message()))
+                    fire_site_changed(&state);
+                    crate::tools::tool_flash_or_json(&headers, back, "ok", &format!("{}{media_note}", counts.message()))
                 }
-                Err(e) => crate::tools::tool_flash_or_json(&headers, "/ghost/migrations/", "error", &e.message()),
+                Err(e) => crate::tools::tool_flash_or_json(&headers, back, "error", &e.message()),
             },
-            None => crate::tools::tool_flash_or_json(&headers,
-                "/ghost/migrations/",
-                "error",
-                "That file doesn't look like a Ghost export (no db[0].data).",
-            ),
+            None => crate::tools::tool_flash_or_json(&headers, back, "error", "That file doesn't look like a Ghost export (no db[0].data)."),
         };
     }
-    crate::tools::tool_flash_or_json(&headers, "/ghost/migrations/", "error", "No file was uploaded.")
+    crate::tools::tool_flash_or_json(&headers, back, "error", "No file was uploaded.")
 }
 
 // --- history: the actions audit log ---
@@ -1023,7 +1102,7 @@ pub(crate) async fn history_page(
         )
     };
     let filter_bar = format!(
-        r#"<form method="get" action="/ghost/history/" class="card padded rise" style="--i:1">
+        r#"<form method="get" action="/vuuut/history/" class="card padded rise" style="--i:1">
 <input type="hidden" name="f" value="1">
 <span class="detail" style="display:block;margin-bottom:8px">Event</span>
 <div class="chips">{events}</div>
@@ -1163,6 +1242,10 @@ pub(crate) const SITE_TABLES: &[&str] = &[
     "support_messages", "support_conversations", "support_visitors", "support_presence", "support_canned", "support_articles",
     // Jobs: alerts and applications, then jobs, companies and categories.
     "job_alerts", "job_applications", "jobs", "job_companies", "job_categories",
+    // Institute: marks, registers, payments and invoices, then the people and the structure.
+    "ims_marks", "ims_attendance", "ims_payments", "ims_invoices", "ims_fee_plans", "ims_timetable", "ims_exams", "ims_grades",
+    "ims_applications", "ims_students", "ims_subjects", "ims_sections", "ims_programs", "ims_staff", "ims_departments", "ims_sessions",
+    "ims_notices", "ims_calendar",
     // Forums: reading state and notices, then posts, topics, the board and profiles.
     "forum_reports", "forum_notifications", "forum_bookmarks", "forum_subscriptions", "forum_reads", "forum_likes",
     "forum_posts", "forum_topics", "forum_forums", "forum_profiles",
@@ -1206,25 +1289,25 @@ pub(crate) async fn danger_page(State(state): State<AppState>, headers: HeaderMa
 <div class="row"><span class="ic tint-red">{posts}</span>
 <div class="body"><span class="title">Delete all content</span><span class="detail">Permanently remove every post, page, tag and email draft. Users and settings are kept.</span></div>
 <div class="trailing">
-<form method="post" action="/ghost/settings/danger/content/" data-confirm="Delete all content|Every post, page and tag will be permanently deleted. This cannot be undone.">
+<form method="post" action="/vuuut/danger/content/" data-confirm="Delete all content|Every post, page and tag will be permanently deleted. This cannot be undone.">
 <button class="btn text danger" type="submit">Delete…</button></form></div></div>
 <div class="row"><span class="ic tint-red">{lock}</span>
 <div class="body"><span class="title">Reset all authentication</span><span class="detail">Sign every staff member and member out everywhere, and invalidate every outstanding magic link. Nobody loses their account.</span></div>
 <div class="trailing">
-<form method="post" action="/ghost/settings/danger/auth/" data-confirm="Reset all authentication|Everyone — staff and members — will be signed out on every device, and any magic links already emailed will stop working. You will be signed out too.">
+<form method="post" action="/vuuut/danger/auth/" data-confirm="Reset all authentication|Everyone — staff and members — will be signed out on every device, and any magic links already emailed will stop working. You will be signed out too.">
 <button class="btn text danger" type="submit">Reset…</button></form></div></div>
 <div class="row"><span class="ic tint-red">{gift}</span>
 <div class="body"><span class="title">Reset all gift links</span><span class="detail">Invalidate every gift subscription link that has been shared but not yet redeemed.</span></div>
 <div class="trailing">
-<form method="post" action="/ghost/settings/danger/gifts/" data-confirm="Reset all gift links|Every unredeemed gift link stops working. Gifts already redeemed are unaffected.">
+<form method="post" action="/vuuut/danger/gifts/" data-confirm="Reset all gift links|Every unredeemed gift link stops working. Gifts already redeemed are unaffected.">
 <button class="btn text danger" type="submit">Reset…</button></form></div></div>
 <div class="row"><span class="ic tint-red">{ghost}</span>
 <div class="body"><span class="title">Delete site</span><span class="detail">Wipe everything — content, users, members and integrations — and restart at the setup screen. Settings return to their defaults.</span></div>
 <div class="trailing">
-<form method="post" action="/ghost/settings/danger/site/" data-confirm="Delete this site|ALL content, users and integrations will be permanently deleted and you will be signed out. This cannot be undone.">
+<form method="post" action="/vuuut/danger/site/" data-confirm="Delete this site|ALL content, users and integrations will be permanently deleted and you will be signed out. This cannot be undone.">
 <button class="btn text danger" type="submit">Delete…</button></form></div></div>
 </div>
-<p class="muted" style="margin:14px 0 0 16px">Ghost version {version} · {env} · SQLite · <a href="/ghost/settings/about/">About this site</a></p>"#,
+<p class="muted" style="margin:14px 0 0 16px">Ghost version {version} · {env} · SQLite · <a href="/vuuut/about/">About this site</a></p>"#,
             head = group_head(group, None),
             banner = flash_banner(&q),
             posts = svg("delete"),
@@ -1257,7 +1340,7 @@ pub(crate) async fn danger_delete_site(State(state): State<AppState>, headers: H
     let _ = wipe_tables(&state.db, SITE_TABLES).await;
     state.refresh_setup_flag().await;
     // the session row is gone too — straight back to setup
-    Redirect::to("/ghost/setup/").into_response()
+    Redirect::to("/vuuut/setup/").into_response()
 }
 
 /// Sign everyone out, everywhere.
@@ -1281,7 +1364,7 @@ pub(crate) async fn danger_reset_auth(State(state): State<AppState>, headers: He
     }
 
     // No session of our own survives, so there is nowhere to flash to.
-    Redirect::to("/ghost/signin/?reset=1").into_response()
+    Redirect::to("/vuuut/signin/?reset=1").into_response()
 }
 
 /// Invalidate every unredeemed gift link.
@@ -1347,7 +1430,7 @@ pub(crate) async fn about_page(State(state): State<AppState>, headers: HeaderMap
         "settings",
         Some(&user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/settings/" title="Back to settings">{back}</a>
+            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/settings/" title="Back to settings">{back}</a>
 <div><h1>About</h1><p class="sub">What is running on this site</p></div></header>
 <div class="card rows rise" style="--i:1">
 {version_row}{port_row}{env_row}{db_row}{mail_row}{theme_row}
@@ -1389,5 +1472,5 @@ pub(crate) async fn machine_payments_page(State(state):State<AppState>,headers:H
 
 pub(crate) async fn checkout_design_page(State(state):State<AppState>,headers:HeaderMap)->Response {
     let actor=match require_role(&state,&headers,Role::Administrator).await {Ok(actor)=>actor,Err(response)=>return response};
-    page_for_role(actor.role,"Checkout design","tools",Some(&actor.user),&format!(r#"<header class="page-head"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/memberships/settings/" title="Back to membership settings">{back}</a><div><h1>Checkout design</h1><p class="sub">Style the payment page for paid memberships</p></div></header><div id="checkout-design"><div class="card padded"><p role="status">Loading checkout design…</p></div></div><script src="{assets}/checkout-design.js" defer></script>"#, assets = ASSETS, back = svg("chevron")),true).into_response()
+    page_for_role(actor.role,"Checkout design","tools",Some(&actor.user),&format!(r#"<header class="page-head"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/memberships/settings/" title="Back to membership settings">{back}</a><div><h1>Checkout design</h1><p class="sub">Style the payment page for paid memberships</p></div></header><div id="checkout-design"><div class="card padded"><p role="status">Loading checkout design…</p></div></div><script src="{assets}/checkout-design.js" defer></script>"#, assets = ASSETS, back = svg("chevron")),true).into_response()
 }

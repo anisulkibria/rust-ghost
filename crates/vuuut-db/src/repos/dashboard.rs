@@ -305,6 +305,8 @@ pub struct ToolQueues {
     pub submissions_to_grade: i64,
     /// CRM tasks past their due time and not done.
     pub crm_overdue: i64,
+    /// Admission applications to the institute nobody has looked at.
+    pub admissions_new: i64,
 }
 
 pub async fn tool_queues(db: &Db, now: &str) -> Result<ToolQueues> {
@@ -330,7 +332,8 @@ pub async fn tool_queues(db: &Db, now: &str) -> Result<ToolQueues> {
          (SELECT COUNT(*) FROM podcast_requests WHERE status = 'new') AS podcast_requests, \
          (SELECT COUNT(*) FROM lms_submissions WHERE status = 'submitted') AS submissions_to_grade, \
          (SELECT COUNT(*) FROM crm_activities WHERE done_at IS NULL AND due_at IS NOT NULL \
-           AND due_at <> '' AND due_at < ?) AS crm_overdue",
+           AND due_at <> '' AND due_at < ?) AS crm_overdue, \
+         (SELECT COUNT(*) FROM ims_applications WHERE status = 'new') AS admissions_new",
     )
     .bind(now)
     .fetch_one(db)

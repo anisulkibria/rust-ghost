@@ -63,7 +63,7 @@
     list.insertBefore(card, list.firstChild);
     count(col); count(from.closest('.wf-col'));
     var body = 'to=' + encodeURIComponent(to);
-    fetch(board.baseURI.split('/ghost/')[0] + '/ghost/workflows/items/' + encodeURIComponent(id) + '/move/', {
+    fetch(board.baseURI.split('/vuuut/')[0] + '/vuuut/workflows/items/' + encodeURIComponent(id) + '/move/', {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
       body: body

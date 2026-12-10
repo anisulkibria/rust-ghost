@@ -203,7 +203,7 @@ pub(crate) async fn student_page(State(state): State<AppState>, headers: HeaderM
         Some(&actor.user),
         &format!(
             r#"{head}{tabs}{banner}
-<div class="card padded lm-student rise" style="--i:2"><span class="lm-avatar lm-avatar-lg">{initial}</span><div><h2>{who}</h2><p class="muted"><a href="mailto:{email}">{email}</a> · {status} member · <a href="/ghost/members/{id}/">Member profile</a></p></div></div>
+<div class="card padded lm-student rise" style="--i:2"><span class="lm-avatar lm-avatar-lg">{initial}</span><div><h2>{who}</h2><p class="muted"><a href="mailto:{email}">{email}</a> · {status} member · <a href="/vuuut/members/{id}/">Member profile</a></p></div></div>
 <div class="section">Courses</div><div class="rise" style="--i:3">{cards}</div>"#,
             head = crate::tools::tool_head_back("lms", STUDENTS, None, ""),
             tabs = tabs_for(&state, "students", &actor).await,

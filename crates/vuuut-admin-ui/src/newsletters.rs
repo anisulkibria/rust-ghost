@@ -1,6 +1,6 @@
 //! The Newsletters module: what goes out, who gets it, and what stopped it.
 //!
-//! Two screens under `/ghost/newsletters/`, plus the newsletter list it
+//! Two screens under `/vuuut/newsletters/`, plus the newsletter list it
 //! adopted and the settings it links to:
 //!
 //! * **Overview** — reach, deliverability and engagement in six figures,
@@ -42,10 +42,10 @@
 //!
 //! ## Where the list is
 //!
-//! The newsletters themselves stay at `/ghost/newsletters/settings/`, which is
+//! The newsletters themselves stay at `/vuuut/newsletters/settings/`, which is
 //! where their design editor lives and where every link in this admin points.
 //! The module's third tab goes there, exactly as the Memberships module's
-//! Members tab goes to `/ghost/members/`: to somebody using the admin it is
+//! Members tab goes to `/vuuut/members/`: to somebody using the admin it is
 //! one of this module's screens, and where its handler happens to be routed
 //! is not their problem.
 //!
@@ -109,15 +109,15 @@ pub(crate) fn flash_to(path: &str, kind: &str, message: &str) -> Response {
     Redirect::to(&format!("{path}{joiner}{encoded}")).into_response()
 }
 
-pub(crate) const EDITIONS_PATH: &str = "/ghost/newsletters/editions/";
+pub(crate) const EDITIONS_PATH: &str = "/vuuut/newsletters/editions/";
 
 /// The page header, shared by both of this module's screens.
 fn head(active: &str) -> String {
     format!(
         r#"<header class="page-head rise"><div><h1>Newsletters</h1>
 <p class="sub">What goes out, who gets it, and what stopped it.</p></div>
-<div class="actions"><a class="btn tonal" href="/ghost/settings/emails/">{mail} Email settings</a>
-<a class="btn" href="/ghost/newsletters/settings/">{gear} Newsletter settings</a></div></header>
+<div class="actions"><a class="btn tonal" href="/vuuut/emails/">{mail} Email settings</a>
+<a class="btn" href="/vuuut/newsletters/settings/">{gear} Newsletter settings</a></div></header>
 {tabs}"#,
         mail = svg("mail"),
         gear = svg("settings"),
@@ -142,9 +142,9 @@ fn tabs(active: &str) -> String {
     };
     format!(
         r#"<div class="seg-bar rise" style="--i:1">{overview}{editions}{list}</div>"#,
-        overview = tab("overview", "Overview", "/ghost/newsletters/"),
+        overview = tab("overview", "Overview", "/vuuut/newsletters/"),
         editions = tab("editions", "Editions", EDITIONS_PATH),
-        list = tab("list", "Newsletters", "/ghost/newsletters/settings/"),
+        list = tab("list", "Newsletters", "/vuuut/newsletters/settings/"),
     )
 }
 
@@ -380,7 +380,7 @@ pub async fn newsletters_page(
             "Subscribers",
             &crate::compact(p.subscribers),
             &format!("{} across every newsletter", countable(p.subscriptions, "subscription")),
-            Some("/ghost/newsletters/settings/"),
+            Some("/vuuut/newsletters/settings/"),
             "send",
             "purple",
         ),
@@ -388,7 +388,7 @@ pub async fn newsletters_page(
             "Reach",
             &percent(p.reach()),
             &format!("Of {}", countable(p.members, "member")),
-            Some("/ghost/memberships/"),
+            Some("/vuuut/memberships/"),
             "group",
             "blue",
         ),
@@ -424,7 +424,7 @@ pub async fn newsletters_page(
             } else {
                 "Open tracking is off".to_string()
             },
-            Some("/ghost/analytics/settings/"),
+            Some("/vuuut/analytics/settings/"),
             "eye",
             if p.track_opens { "amber" } else { "slate" },
         ),
@@ -436,7 +436,7 @@ pub async fn newsletters_page(
             } else {
                 "Click tracking is off".to_string()
             },
-            Some("/ghost/analytics/settings/"),
+            Some("/vuuut/analytics/settings/"),
             "link",
             if p.track_clicks { "pink" } else { "slate" },
         ),
@@ -480,7 +480,7 @@ pub async fn newsletters_page(
             banner = flash_banner(&q),
             verdict = esc(&verdict),
             summary = esc(&summary),
-            window = window_bar("/ghost/newsletters/", days),
+            window = window_bar("/vuuut/newsletters/", days),
             tiles = tiles,
             gaps = gap_card,
             delivery = delivery,
@@ -521,7 +521,7 @@ fn delivery_card(p: &Programme) -> String {
             &format!("{} of {limit} messages this period", p.allowance_used),
             if used >= rules::ALLOWANCE_WARN_PERCENT { "error" } else { "tonal" },
             &format!("{used:.0}%"),
-            "/ghost/newsletters/settings/",
+            "/vuuut/newsletters/settings/",
         ),
         // No allowance is the normal self-hosted case, and a row saying
         // "unlimited" would be a row about nothing.
@@ -541,7 +541,7 @@ fn delivery_card(p: &Programme) -> String {
             },
             if p.sending_on { "published" } else { "error" },
             if p.sending_on { "On" } else { "Off" },
-            "/ghost/newsletters/settings/",
+            "/vuuut/newsletters/settings/",
         ),
         transport = match p.transport.as_deref() {
             Some(name) => row(
@@ -551,7 +551,7 @@ fn delivery_card(p: &Programme) -> String {
                 "The transport the send loop will actually use",
                 "published",
                 name,
-                "/ghost/newsletters/settings/",
+                "/vuuut/newsletters/settings/",
             ),
             None => row(
                 "warning",
@@ -560,7 +560,7 @@ fn delivery_card(p: &Programme) -> String {
                 p.transport_error.as_deref().unwrap_or("Nothing is configured"),
                 "error",
                 "Nothing",
-                "/ghost/newsletters/settings/",
+                "/vuuut/newsletters/settings/",
             ),
         },
         opens = row(
@@ -574,7 +574,7 @@ fn delivery_card(p: &Programme) -> String {
             },
             if p.track_opens { "published" } else { "tonal" },
             if p.track_opens { "On" } else { "Off" },
-            "/ghost/analytics/settings/",
+            "/vuuut/analytics/settings/",
         ),
         clicks = row(
             "link",
@@ -587,7 +587,7 @@ fn delivery_card(p: &Programme) -> String {
             },
             if p.track_clicks { "published" } else { "tonal" },
             if p.track_clicks { "On" } else { "Off" },
-            "/ghost/analytics/settings/",
+            "/vuuut/analytics/settings/",
         ),
         allowance = allowance,
     )
@@ -619,7 +619,7 @@ async fn newsletter_list_card(state: &AppState) -> String {
         return format!(
             r#"<div class="section">Newsletters</div>
 <div class="card padded rise" style="--i:5"><p style="margin:0 0 12px">There is no newsletter, so a post has nowhere to be emailed to.</p>
-<a class="btn tonal" href="/ghost/newsletters/settings/">{send} Set one up</a></div>"#,
+<a class="btn tonal" href="/vuuut/newsletters/settings/">{send} Set one up</a></div>"#,
             send = svg("send"),
         );
     }
@@ -643,7 +643,7 @@ async fn newsletter_list_card(state: &AppState) -> String {
             );
             if vuuut_core::ids::is_objectid(&n.id) {
                 format!(
-                    r#"<a class="row" href="/ghost/newsletters/settings/{id}/">{inner}</a>"#,
+                    r#"<a class="row" href="/vuuut/newsletters/settings/{id}/">{inner}</a>"#,
                     id = esc(&n.id),
                 )
             } else {
@@ -722,7 +722,7 @@ mod tests {
         let card = delivery_card(&programme());
         assert!(card.contains("Carried by"));
         assert!(card.contains(">Mailgun<"), "{card}");
-        assert!(card.contains(r#"href="/ghost/analytics/settings/""#));
+        assert!(card.contains(r#"href="/vuuut/analytics/settings/""#));
     }
 
     #[test]
@@ -751,7 +751,7 @@ mod tests {
 
     #[test]
     fn a_tile_without_a_destination_is_not_drawn_as_a_link() {
-        let linked = tile("Subscribers", "12", "d", Some("/ghost/newsletters/"), "send", "purple");
+        let linked = tile("Subscribers", "12", "d", Some("/vuuut/newsletters/"), "send", "purple");
         assert!(linked.starts_with("<a class=\"card padded nl-tile\""));
         let plain = tile("Subscribers", "12", "d", None, "send", "purple");
         assert!(plain.starts_with("<div class=\"card padded nl-tile\""));
@@ -765,11 +765,11 @@ mod tests {
             severity: Severity::Blocking,
             title: "Nothing is configured to send newsletters",
             detail: "Set up Mailgun.".into(),
-            fix: Some(("Newsletter settings", "/ghost/newsletters/settings/")),
+            fix: Some(("Newsletter settings", "/vuuut/newsletters/settings/")),
         };
         let row = gap_row(&gap);
         assert!(row.contains(r#"id="gap-no-transport""#));
-        assert!(row.contains(r#"href="/ghost/newsletters/settings/""#));
+        assert!(row.contains(r#"href="/vuuut/newsletters/settings/""#));
         assert!(row.contains("chip error"));
     }
 
@@ -790,20 +790,20 @@ mod tests {
         for active in ["overview", "editions", "list"] {
             assert_eq!(tabs(active).matches("seg on").count(), 1, "{active}");
         }
-        assert!(tabs("overview").contains(r#"href="/ghost/newsletters/settings/""#));
+        assert!(tabs("overview").contains(r#"href="/vuuut/newsletters/settings/""#));
     }
 
     #[test]
     fn the_window_bar_offers_only_windows_the_reducer_accepts() {
         for (key, days, _) in rules::WINDOWS {
-            let bar = window_bar("/ghost/newsletters/", *days);
-            assert!(bar.contains(&format!(r#"href="/ghost/newsletters/?days={key}""#)), "{bar}");
+            let bar = window_bar("/vuuut/newsletters/", *days);
+            assert!(bar.contains(&format!(r#"href="/vuuut/newsletters/?days={key}""#)), "{bar}");
             assert_eq!(rules::window_days(Some(key)), *days);
         }
-        assert_eq!(window_bar("/ghost/newsletters/", 30).matches("seg on").count(), 1);
+        assert_eq!(window_bar("/vuuut/newsletters/", 30).matches("seg on").count(), 1);
         // A forged window still marks exactly one tab, the default's.
         let forged = rules::window_days(Some("4000"));
-        assert_eq!(window_bar("/ghost/newsletters/", forged).matches("seg on").count(), 1);
+        assert_eq!(window_bar("/vuuut/newsletters/", forged).matches("seg on").count(), 1);
     }
 
     #[test]

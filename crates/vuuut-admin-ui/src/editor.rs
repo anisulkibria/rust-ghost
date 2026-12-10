@@ -140,9 +140,9 @@ impl Editor<'_> {
 
     fn base(&self) -> &'static str {
         if self.post_type == "page" {
-            "/ghost/pages/"
+            "/vuuut/pages/"
         } else {
-            "/ghost/posts/"
+            "/vuuut/posts/"
         }
     }
 

@@ -3,7 +3,7 @@
 
 use super::*;
 
-const SETTINGS: &str = "/ghost/ecom/settings/";
+const SETTINGS: &str = "/vuuut/ecom/settings/";
 static EDITOR_HASH: std::sync::LazyLock<String> =
     std::sync::LazyLock::new(|| crate::asset_hash(crate::assets::ECOM_EDITOR_JS));
 
@@ -87,7 +87,7 @@ pub(crate) async fn ecom_settings_page(State(state): State<AppState>, headers: H
 <div class="card padded ec-set rise" style="--i:2">
 {open}
 <div class="ec-grid2 ec-set-fields"><label class="field"><input name="ecom_store_name" value="{name}" placeholder=" " maxlength="80"><span>Store name (blank uses “{site}”)</span></label>
-<p>Currency <a href="/ghost/settings/payments/#currency">{currency}</a></p></div>
+<p>Currency <a href="/vuuut/payments/#currency">{currency}</a></p></div>
 <div class="ec-set-fields"><label class="field"><textarea name="ecom_intro" rows="2" placeholder=" " maxlength="400">{intro}</textarea><span>Welcome line on the store's home</span></label>
 <div class="ec-grid2"><label class="field"><input name="ecom_per_page" type="number" min="1" step="1" value="{per}" placeholder="{default_per}"><span>Products per page</span></label>
 <label class="field"><input name="ecom_low_stock" value="{low}" type="number" min="0" placeholder=" "><span>“Low stock” at or under</span></label></div></div>
@@ -95,7 +95,7 @@ pub(crate) async fn ecom_settings_page(State(state): State<AppState>, headers: H
 
 {addr}
 <div class="section" id="payments">Payments</div>
-<div class="card rows"><a class="row" href="/ghost/settings/payments/#store"><span class="ic tint-purple">{payment_icon}</span><span class="body"><span class="title">Store payment methods</span><span class="detail">Manage them in Payments</span></span>{payment_chevron}</a></div>
+<div class="card rows"><a class="row" href="/vuuut/payments/#store"><span class="ic tint-purple">{payment_icon}</span><span class="body"><span class="title">Store payment methods</span><span class="detail">Manage them in Payments</span></span>{payment_chevron}</a></div>
 
 <div class="section">Taxes</div>
 <div class="card padded ec-set rise" style="--i:3">

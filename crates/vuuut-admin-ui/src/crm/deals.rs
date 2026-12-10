@@ -53,8 +53,8 @@ pub(crate) async fn deals_page(State(state): State<AppState>, headers: HeaderMap
         r#"<div class="crm-task-bar rise" style="--i:2"><div class="seg-bar">{a}{b}{c}</div>{who}
 <p class="muted crm-deal-sum">{open} open · {value} · weighted {weighted}</p></div>"#,
         a = seg("board", "Pipeline", DEALS),
-        b = seg("won", "Won", "/ghost/crm/deals/?view=won"),
-        c = seg("lost", "Lost", "/ghost/crm/deals/?view=lost"),
+        b = seg("won", "Won", "/vuuut/crm/deals/?view=won"),
+        c = seg("lost", "Lost", "/vuuut/crm/deals/?view=lost"),
         who = if view == "board" { format!(r#"<div class="seg-bar"><a class="seg{}" href="{DEALS}">Everyone's</a><a class="seg{}" href="{DEALS}?who=me">Mine</a></div>"#, if mine { "" } else { " on" }, if mine { " on" } else { "" }) } else { String::new() },
         open = stats.open,
         value = esc(&rules::money(stats.open_value, &cfg.currency)),

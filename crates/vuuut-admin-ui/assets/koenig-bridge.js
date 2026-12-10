@@ -54,7 +54,7 @@
   // The install's base path ('' at a domain root, '/blog' under a
   // subdirectory). Every endpoint below is written in site terms and prefixed
   // with this, because a reverse proxy fronting a subdirectory install only
-  // forwards paths under it — an unprefixed '/ghost/api/...' would be
+  // forwards paths under it — an unprefixed '/vuuut/api/...' would be
   // somebody else's URL.
   var base = config.basePath || '';
 
@@ -588,7 +588,7 @@
     if (!isNew) { return; }
     isNew = false;
 
-    var url = base + (config.postType === 'page' ? '/ghost/pages/' : '/ghost/posts/') + json.id + '/';
+    var url = base + (config.postType === 'page' ? '/vuuut/pages/' : '/vuuut/posts/') + json.id + '/';
     form.setAttribute('action', url);
     try { history.replaceState(history.state, '', url); } catch (err) { /* the form's action still moved */ }
 

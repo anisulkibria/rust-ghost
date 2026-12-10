@@ -255,8 +255,8 @@
     list = list.map(function (s) { return reid(imported ? s : clone(s)); });
     if (imported) {
       var next = Object.assign({}, S.layout, {sections: imported.replaceBlank ? [] : sections().slice()});
-      if (!next.elementor && imported.layout.elementor) {
-        next.elementor = imported.layout.elementor;
+      if (!next.vbuilder && imported.layout.vbuilder) {
+        next.vbuilder = imported.layout.vbuilder;
         next.page = Object.assign({}, imported.layout.page, next.page);
       }
       Array.prototype.splice.apply(next.sections, [loc && !imported.replaceBlank ? loc.si + 1 : next.sections.length, 0].concat(list));
@@ -1172,7 +1172,7 @@
     wrap.appendChild(sel);
     var about = obj.block && THEME_BLOCKS[obj.block] ? THEME_BLOCKS[obj.block].about : '';
     wrap.appendChild(h('div', {class: 'vbe-hint', text: about || 'A section a theme draws from its builder/ folder, with the site\'s live content.'}));
-    if (obj.block && !THEME_BLOCKS[obj.block]) wrap.appendChild(h('div', {class: 'vbe-source', html: '<b>Theme needed</b><span>' + (obj.theme ? 'The “' + esc(obj.theme) + '” theme should be installed: this section comes from it. It doesn\'t need to be active.' : 'The theme this layout was made for should be installed.') + '</span><a href="/ghost/themes/" target="_blank" rel="noopener">Themes ↗</a>'}));
+    if (obj.block && !THEME_BLOCKS[obj.block]) wrap.appendChild(h('div', {class: 'vbe-source', html: '<b>Theme needed</b><span>' + (obj.theme ? 'The “' + esc(obj.theme) + '” theme should be installed: this section comes from it. It doesn\'t need to be active.' : 'The theme this layout was made for should be installed.') + '</span><a href="/vuuut/themes/" target="_blank" rel="noopener">Themes ↗</a>'}));
     var cur = obj.block && THEME_BLOCKS[obj.block];
     if (cur && !cur.active) wrap.appendChild(h('div', {class: 'vbe-hint', text: 'From the ' + cur.theme + ' theme, which isn\'t active: it is drawn with that theme\'s templates, so it works anyway.'}));
     var src = obj.block && THEME_BLOCKS[obj.block] ? THEME_BLOCKS[obj.block].sources || [] : [];
@@ -1190,7 +1190,7 @@
   // the posts widget: where its cards come from, linked to that list
   function postsSource(o) {
     var page = o.kind === 'page', noun = page ? 'Pages' : 'Posts';
-    var base = '/ghost/' + (page ? 'pages' : 'posts') + '/';
+    var base = '/vuuut/' + (page ? 'pages' : 'posts') + '/';
     var what, href = base;
     if (o.source === 'tag' && o.tag) { what = noun + ' tagged “' + o.tag.replace(/^hash-/, '#') + '”'; href = base + '?tag=' + encodeURIComponent(o.tag); }
     else if (o.source === 'featured') what = 'Featured ' + noun.toLowerCase();
@@ -2100,7 +2100,7 @@
       if (!ok) return;
       if (!name.value.trim()) { toast('A template needs a name.', true); return; }
       var layout = {v: 2, page: data.page || {}, sections: data.sections};
-      if (kind === 'page' && data.elementor) layout.elementor = data.elementor;
+      if (kind === 'page' && data.vbuilder) layout.vbuilder = data.vbuilder;
       post(BOOT.endpoints.templates, {name: name.value.trim(), kind: kind, data: layout}).then(function (j) {
         S.templates = j.templates || S.templates; S.refs = j.refs || S.refs;
         toast('Template saved.');
@@ -2113,7 +2113,7 @@
     var title = (IS_TEMPLATE ? T.name : BOOT.post.title) || 'Layout';
     var filename = title.replace(/[^a-z0-9_-]+/gi, '-').replace(/^-|-$/g, '') || 'layout';
     var format = h('select', {class: 'vbe-in', 'aria-label': 'JSON format'}, [
-      h('option', {value: 'elementor', text: 'Elementor JSON'}),
+      h('option', {value: 'vbuilder', text: 'VBuilder JSON'}),
       h('option', {value: 'vuuut', text: 'Vuuut JSON'})
     ]);
     var content = h('textarea', {class: 'vbe-ta code', readonly: true, 'aria-label': 'Exported JSON'});
@@ -2146,7 +2146,7 @@
     }
     format.addEventListener('change', load);
     load();
-    dialog('Export layout', 'Use Elementor JSON to import this layout into WordPress.', h('div', {}, [format, content, status, download]), 'Copy JSON').then(function (ok) {
+    dialog('Export layout', 'Use VBuilder JSON to import this layout into WordPress.', h('div', {}, [format, content, status, download]), 'Copy JSON').then(function (ok) {
       if (!ok || !content.value) return;
       if (navigator.clipboard) {
         navigator.clipboard.writeText(content.value).then(function () { toast('Copied.'); }, function () { toast('Clipboard access was denied. You can download the JSON instead.', true); });
@@ -2172,7 +2172,7 @@
       ]);
     }
     var fields = h('div', {class:'vbe-import-fields'}, [
-      uploadField('Layout file', 'Elementor or Vuuut JSON', file),
+      uploadField('Layout file', 'VBuilder or Vuuut JSON', file),
       h('details', {class:'vbe-import-paste'}, [h('summary', {text:'Paste JSON instead'}), content]),
       h('fieldset', {class:'vbe-import-companions'}, [
         h('legend', {text:'Companion files (optional)'}),
@@ -2229,8 +2229,8 @@
         var list = result.layout.sections;
         if (!list.length) throw new Error('The file has no sections.');
         var first = sections()[0];
-        var replaceBlank = result.elementor && sections().length === 1 && first.cols.length === 1 &&
-          !first.cols[0].items.length && !first.elementor && !Object.keys(first.s).length &&
+        var replaceBlank = result.vbuilder && sections().length === 1 && first.cols.length === 1 &&
+          !first.cols[0].items.length && !first.vbuilder && !Object.keys(first.s).length &&
           !Object.keys(first.cols[0].s).length;
         var total = list.length + (replaceBlank ? 0 : sections().length);
         if (total > BOOT.layoutLimits.sections) throw new Error('The imported sections would exceed the page’s section limit.');

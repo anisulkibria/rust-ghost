@@ -1,7 +1,7 @@
 //! Tools → Dummy content: fill a site with demonstration content, and take it
 //! away again.
 //!
-//! One screen, `/ghost/dummies/`, organised by where the content belongs:
+//! One screen, `/vuuut/dummies/`, organised by where the content belongs:
 //!
 //! * **Tool content** — each platform tool that keeps a kind of post of its
 //!   own gets its sample: store products, directory listings, courses, a
@@ -51,7 +51,7 @@ use vuuut_db::repos::dummies as repo;
 pub(crate) mod theme_files;
 use theme_files::ThemeDemo;
 
-const BASE: &str = "/ghost/demos/";
+const BASE: &str = "/vuuut/demos/";
 // Concurrent demo requests share the batch tables and the site's menus.
 static DUMMY_WRITES: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
@@ -89,17 +89,18 @@ struct ToolCard {
 }
 
 const TOOL_CARDS: &[ToolCard] = &[
-    ToolCard { key: "store", name: "Store products", tool: "E-commerce", href: "/ghost/ecom/", icon: "store", tint: "green", hint: "Products with prices, physical and digital, ready to sell.", photos: false },
-    ToolCard { key: "directory", name: "Directory listings", tool: "Directory", href: "/ghost/directories/", icon: "library", tint: "teal", hint: "Places in four cities with categories, hours, maps and contact details. Switches the public directory on.", photos: true },
-    ToolCard { key: "courses", name: "Courses", tool: "LMS", href: "/ghost/lms/", icon: "school", tint: "amber", hint: "Complete courses with lessons, quizzes, students and reviews; paid ones get a store product. Switches the catalogue on.", photos: false },
-    ToolCard { key: "booking", name: "Booking business", tool: "Booking", href: "/ghost/booking/", icon: "calendar", tint: "teal", hint: "A wellness studio's services, team, weekly hours and two weeks of sample bookings. Switches booking on.", photos: false },
-    ToolCard { key: "podcast", name: "Open Workshop", tool: "Podcast", href: "/ghost/podcast/", icon: "mic", tint: "purple", hint: "A show with 11 episodes, hosts, guests, sponsors, reviews and six weeks of downloads.", photos: false },
-    ToolCard { key: "portfolio", name: "Portfolio", tool: "Portfolio", href: "/ghost/portfolio/", icon: "work", tint: "blue", hint: "Six projects with a profile: a designer's résumé and skills, or a studio's services, clients and team.", photos: false },
-    ToolCard { key: "events", name: "Events programme", tool: "Events", href: "/ghost/events/", icon: "event", tint: "red", hint: "Ten events in four calendars and three venues: workshops, talks, a market and a retreat, with tickets and attendees.", photos: false },
-    ToolCard { key: "jobs", name: "Job board", tool: "Jobs", href: "/ghost/jobs/", icon: "badge", tint: "blue", hint: "Fourteen jobs from six companies in six categories, with salaries, skills and applications at every stage.", photos: false },
-    ToolCard { key: "properties", name: "Harbor & Pine Realty", tool: "Properties", href: "/ghost/properties/", icon: "house", tint: "green", hint: "Twelve homes for sale and to rent with photos, map pins, floor plans, open houses, three agents and enquiries.", photos: false },
-    ToolCard { key: "forums", name: "Fieldnotes forums", tool: "Forums", href: "/ghost/forums/", icon: "forum", tint: "blue", hint: "Ten forums in four categories, ten members and two weeks of topics, replies, accepted answers and a report.", photos: false },
-    ToolCard { key: "community", name: "Makers community", tool: "Community", href: "/ghost/networks/", icon: "group", tint: "purple", hint: "Ten member profiles, four groups, follows and two weeks of posts with comments, likes and a conversation.", photos: false },
+    ToolCard { key: "store", name: "Store products", tool: "E-commerce", href: "/vuuut/ecom/", icon: "store", tint: "green", hint: "Products with prices, physical and digital, ready to sell.", photos: false },
+    ToolCard { key: "directory", name: "Directory listings", tool: "Directory", href: "/vuuut/directories/", icon: "library", tint: "teal", hint: "Places in four cities with categories, hours, maps and contact details. Switches the public directory on.", photos: true },
+    ToolCard { key: "courses", name: "Courses", tool: "LMS", href: "/vuuut/lms/", icon: "school", tint: "amber", hint: "Complete courses with lessons, quizzes, students and reviews; paid ones get a store product. Switches the catalogue on.", photos: false },
+    ToolCard { key: "booking", name: "Booking business", tool: "Booking", href: "/vuuut/booking/", icon: "calendar", tint: "teal", hint: "A wellness studio's services, team, weekly hours and two weeks of sample bookings. Switches booking on.", photos: false },
+    ToolCard { key: "podcast", name: "Open Workshop", tool: "Podcast", href: "/vuuut/podcast/", icon: "mic", tint: "purple", hint: "A show with 11 episodes, hosts, guests, sponsors, reviews and six weeks of downloads.", photos: false },
+    ToolCard { key: "portfolio", name: "Portfolio", tool: "Portfolio", href: "/vuuut/portfolio/", icon: "work", tint: "blue", hint: "Six projects with a profile: a designer's résumé and skills, or a studio's services, clients and team.", photos: false },
+    ToolCard { key: "events", name: "Events programme", tool: "Events", href: "/vuuut/events/", icon: "event", tint: "red", hint: "Ten events in four calendars and three venues: workshops, talks, a market and a retreat, with tickets and attendees.", photos: false },
+    ToolCard { key: "jobs", name: "Job board", tool: "Jobs", href: "/vuuut/jobs/", icon: "badge", tint: "blue", hint: "Fourteen jobs from six companies in six categories, with salaries, skills and applications at every stage.", photos: false },
+    ToolCard { key: "ims", name: "Greenfield Model School", tool: "Institute", href: "/vuuut/ims/", icon: "school", tint: "blue", hint: "A school with five grades, ten teachers, a hundred students and guardians, a timetable, two weeks of attendance, published results, fees and notices. Opens its website.", photos: false },
+    ToolCard { key: "properties", name: "Harbor & Pine Realty", tool: "Properties", href: "/vuuut/properties/", icon: "house", tint: "green", hint: "Twelve homes for sale and to rent with photos, map pins, floor plans, open houses, three agents and enquiries.", photos: false },
+    ToolCard { key: "forums", name: "Fieldnotes forums", tool: "Forums", href: "/vuuut/forums/", icon: "forum", tint: "blue", hint: "Ten forums in four categories, ten members and two weeks of topics, replies, accepted answers and a report.", photos: false },
+    ToolCard { key: "community", name: "Makers community", tool: "Community", href: "/vuuut/networks/", icon: "group", tint: "purple", hint: "Ten member profiles, four groups, follows and two weeks of posts with comments, likes and a conversation.", photos: false },
 ];
 
 /// What a batch is called on the screen.
@@ -267,12 +268,12 @@ pub(crate) async fn dummies_page(
 </nav>
 
 <section class="dm-sec" id="dm-themes" aria-labelledby="dm-themes-title">
-<div class="dm-section-head"><div><h2 id="dm-themes-title">Theme demos</h2><p class="dm-detail">A whole site in one click: the posts, pages, menus and tool samples a theme ships in its <code>demo/</code> folder. Existing posts, pages and menu links are kept.</p></div><a href="/ghost/themes/">Manage themes</a></div>
+<div class="dm-section-head"><div><h2 id="dm-themes-title">Theme demos</h2><p class="dm-detail">A whole site in one click: the posts, pages, menus and tool samples a theme ships in its <code>demo/</code> folder. Existing posts, pages and menu links are kept.</p></div><a href="/vuuut/themes/">Manage themes</a></div>
 <div class="dm-tiles">{theme_cards}</div>
 </section>
 
 <section class="dm-sec" id="dm-tools" aria-labelledby="dm-tools-title">
-<div class="dm-section-head"><div><h2 id="dm-tools-title">Tool samples</h2><p class="dm-detail">Sample content for each tool with its own kind of post. Every batch can be removed again below.</p></div><a href="/ghost/tools/">All tools</a></div>
+<div class="dm-section-head"><div><h2 id="dm-tools-title">Tool samples</h2><p class="dm-detail">Sample content for each tool with its own kind of post. Every batch can be removed again below.</p></div><a href="/vuuut/tools/">All tools</a></div>
 <div class="dm-tiles">{tool_cards}</div>
 </section>
 
@@ -450,6 +451,7 @@ async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, key:
         "photo-studio" => (crate::portfolio::seed_photo_studio(db, settings).await, "Maren Holt's photography", "stories and sessions", "the photographer's stories and sessions"),
         "events" => (crate::events::seed_sample_events(db, settings).await, "the sample programme", "events", "events"),
         "jobs" => (crate::jobs::seed_sample_jobs(db, settings).await.map(|l| l.jobs), "the sample job board", "jobs", "the sample jobs"),
+        "ims" => (crate::ims::seed_sample_institute(db, settings, vuuut_core::ims::Kind::School).await.map(|l| l.students), "Greenfield Model School", "students", "an institute"),
         "properties" => (crate::properties::seed_sample_properties(db, settings).await.map(|l| l.properties), "Harbor & Pine Realty", "listings", "the sample properties"),
         "forums" => (crate::forums::seed_sample_forums(db, settings).await, "the Fieldnotes forums", "topics", "forums"),
         "community" => (crate::communities::seed_sample_community(db, settings).await, "the makers community", "member profiles", "community members"),

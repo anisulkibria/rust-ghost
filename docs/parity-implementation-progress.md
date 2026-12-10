@@ -391,7 +391,7 @@ Checked live on `localhost:1971` from a release build:
   have been refused its only job.
 - One pre-existing gap surfaced while verifying and was fixed: the admin's
   REST handlers resolved the caller from the session cookie alone, so every
-  route merged into `/ghost/api/admin` from that crate — the content export,
+  route merged into `/vuuut/api/admin` from that crate — the content export,
   themes, the routing files — was unreachable with an API key. The DB Backup
   integration exists precisely to call the export with one.
 

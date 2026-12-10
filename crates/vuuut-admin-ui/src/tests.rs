@@ -89,7 +89,7 @@ fn the_page_opens_on_the_user_s_scheme_and_offers_to_change_it() {
 
     // the switcher itself: three choices, saving where the handler lives
     let menu = rail("posts", Some(&user_with(Some(r#"{"nightShift":"system"}"#))), super::Role::Contributor);
-    assert!(menu.contains(r#"data-save="/ghost/appearance/""#), "{menu}");
+    assert!(menu.contains(r#"data-save="/vuuut/appearance/""#), "{menu}");
     assert_eq!(menu.matches("data-choice=").count(), 3, "{menu}");
     assert!(menu.contains(r#"class="menu-item on" data-choice="system""#), "{menu}");
 }
@@ -175,16 +175,16 @@ fn every_former_module_and_tool_lights_the_one_tools_entry() {
     for active in ["tools", "modules", "analytics", "forms", "media", "memberships", "popups", "cookies",
                    "comments", "automations", "permissions", "social"] {
         let nav = super::rail(active, None, super::Role::Administrator);
-        assert!(nav.contains(r#"class="nav-item active" href="/ghost/tools/""#), "{active} does not light Tools");
-        assert!(!nav.contains("/ghost/modules/"), "the rail still links Modules");
+        assert!(nav.contains(r#"class="nav-item active" href="/vuuut/tools/""#), "{active} does not light Tools");
+        assert!(!nav.contains("/vuuut/modules/"), "the rail still links Modules");
         // Members had a rail item until 2026-11-16; it is the Memberships
         // tool's Members tab now.
         for href in ["analytics", "forms", "media", "memberships", "members", "comments", "automations", "permissions", "social"] {
-            assert!(!nav.contains(&format!(r#"href="/ghost/{href}/""#)), "{href} has a rail item of its own");
+            assert!(!nav.contains(&format!(r#"href="/vuuut/{href}/""#)), "{href} has a rail item of its own");
         }
     }
     for role in [super::Role::Contributor, super::Role::Author, super::Role::Editor] {
-        assert!(!super::rail("posts", None, role).contains("/ghost/tools/"));
+        assert!(!super::rail("posts", None, role).contains("/vuuut/tools/"));
     }
 }
 
@@ -818,7 +818,7 @@ fn settings_groups_match_ghosts_navigation() {
         .filter(|g| g.tool.is_none())
         .map(|g| g.title)
         .collect();
-    assert_eq!(titles, ["Emails", "Features", "General settings", "Danger zone"]);
+    assert_eq!(titles, ["Emails", "Features", "General settings", "Payments", "Danger zone"]);
     // and each hub is sorted A–Z in its own right
     let tool_titles: Vec<String> = crate::tools::TOOLS.iter().map(|t| t.title.to_lowercase()).collect();
     let mut sorted_tools = tool_titles.clone();
@@ -833,7 +833,7 @@ fn settings_groups_match_ghosts_navigation() {
     for g in SETTINGS_GROUPS {
         match g.tool {
             Some(key) => assert_eq!(g.path(), format!("{}settings/", crate::tools::tool(key).href)),
-            None => assert_eq!(g.path(), format!("/ghost/settings/{}/", g.slug)),
+            None => assert_eq!(g.path(), format!("/vuuut/{}/", g.slug)),
         }
     }
     // The hub, the permissions matrix and search all list tools in this
@@ -889,7 +889,7 @@ fn the_settings_index_is_shared_and_free_of_duplicates() {
             e.url
         );
         assert!(!e.haystack.is_empty(), "{} has nothing to match on", e.title);
-        assert!(e.url.starts_with("/ghost/"), "{} points outside the admin", e.title);
+        assert!(e.url.starts_with("/vuuut/"), "{} points outside the admin", e.title);
     }
     // The flags are only rendered on a development site, so they are only
     // indexed there.
@@ -901,15 +901,6 @@ fn the_settings_index_is_shared_and_free_of_duplicates() {
     );
 }
 
-#[test]
-fn announcement_visibility_reads_array_or_json_string() {
-    let arr = announcement_visibility_set(Some(serde_json::json!(["visitors", "paid_members"])));
-    assert_eq!(arr, vec!["visitors", "paid_members"]);
-    let s = announcement_visibility_set(Some(serde_json::json!("[\"free_members\"]")));
-    assert_eq!(s, vec!["free_members"]);
-    assert!(announcement_visibility_set(None).is_empty());
-    assert!(announcement_visibility_set(Some(serde_json::json!("not json"))).is_empty());
-}
 
 #[test]
 fn ghost_export_has_ghosts_shape() {

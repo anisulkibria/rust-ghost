@@ -11,9 +11,9 @@ use super::editor::{check, select};
 use super::*;
 use vuuut_core::events as ev;
 
-const CALS: &str = "/ghost/events/calendars/";
-const VENUES: &str = "/ghost/events/venues/";
-const SETTINGS: &str = "/ghost/events/settings/";
+const CALS: &str = "/vuuut/events/calendars/";
+const VENUES: &str = "/vuuut/events/venues/";
+const SETTINGS: &str = "/vuuut/events/settings/";
 
 fn tints() -> Vec<(String, String)> {
     ev::TINTS.iter().map(|t| (t.to_string(), t[..1].to_uppercase() + &t[1..])).collect()
@@ -43,7 +43,7 @@ pub(crate) async fn calendars_page(State(state): State<AppState>, headers: Heade
 <label class="field"><input name="description" value="{desc}" maxlength="400" placeholder=" "><span>Description (shown on its page)</span></label>
 {public}
 <p class="muted ec-hint">Page <a href="{page}" target="_blank" rel="noopener">{page_path}</a> · subscribe feed <code class="ev-mono">{feed}</code></p>
-<div class="dr-cat-actions"><button class="btn tonal small danger" type="submit" form="del-{id}">Delete</button><a class="btn text small" href="/ghost/events/new/?calendar={id}">{add} Event in this calendar</a><button class="btn small" type="submit">Save</button></div></form>
+<div class="dr-cat-actions"><button class="btn tonal small danger" type="submit" form="del-{id}">Delete</button><a class="btn text small" href="/vuuut/events/new/?calendar={id}">{add} Event in this calendar</a><button class="btn small" type="submit">Save</button></div></form>
 <form method="post" action="{CALS}{id}/delete/" id="del-{id}" data-confirm="Delete {name}?|Its events stay, without a calendar."></form></details>"#,
                 tint = esc(&c.tint),
                 ic = svg("event"),

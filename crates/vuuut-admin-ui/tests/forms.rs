@@ -36,7 +36,7 @@ async fn fixture_with(extra_settings: Vec<(String, serde_json::Value)>) -> (vuuu
     .unwrap();
     let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/source");
+    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/atrium");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -169,9 +169,9 @@ async fn a_form_is_built_sent_read_exported_and_deleted() {
 
     // The module is on the Modules page and in Settings.
     let modules = admin(&state, "GET", "/tools/", cookie, None, None).await;
-    assert!(modules.body.contains(r#"href="/ghost/forms/""#), "Forms is not on the Tools page");
+    assert!(modules.body.contains(r#"href="/vuuut/forms/""#), "Forms is not on the Tools page");
     let settings = admin(&state, "GET", "/settings/", cookie, None, None).await;
-    assert!(!settings.body.contains(r#"href="/ghost/forms/settings/""#), "Forms settings still appear on the Settings page");
+    assert!(!settings.body.contains(r#"href="/vuuut/forms/settings/""#), "Forms settings still appear on the Settings page");
 
     // --- a state-changing request from another site is refused, signed in or not
     let forged = admin(&state, "POST", "/forms/new/", cookie, Some("https://evil.test"), Some("")).await;
@@ -181,13 +181,13 @@ async fn a_form_is_built_sent_read_exported_and_deleted() {
     // --- build
     let created = admin(&state, "POST", "/forms/new/", cookie, Some(ORIGIN), Some("")).await;
     assert!(created.status.is_redirection(), "{}", created.status);
-    let form_id = between(&created.location, "/ghost/forms/", "/").to_string();
+    let form_id = between(&created.location, "/vuuut/forms/", "/").to_string();
     assert!(vuuut_core::ids::is_objectid(&form_id), "{}", created.location);
 
     let builder = admin(&state, "GET", &format!("/forms/{form_id}/"), cookie, None, None).await;
     assert_eq!(builder.status, StatusCode::OK);
     assert!(builder.body.contains("forms-builder.js?v=") && builder.body.contains("data-builder="));
-    assert!(builder.body.contains(r#"id="fb-upload""#) && builder.body.contains("/ghost/api/admin/files/upload/"), "the upload control is not on the builder");
+    assert!(builder.body.contains(r#"id="fb-upload""#) && builder.body.contains("/vuuut/api/admin/files/upload/"), "the upload control is not on the builder");
 
     // Save a definition the way the builder posts it — with a hostile label,
     // a forged field key and a property the builder never sends.
@@ -567,7 +567,7 @@ async fn a_response_is_emailed_to_the_owner_by_default_through_the_sites_mail_se
     let session = vuuut_db::repos::sessions::create(&state.db, &owner).await.unwrap();
     let cookie = format!("vuuut-admin-session={session}");
     let created = admin(&state, "POST", "/forms/new/", Some(&cookie), Some(ORIGIN), Some("")).await;
-    let form_id = between(&created.location, "/ghost/forms/", "/").to_string();
+    let form_id = between(&created.location, "/vuuut/forms/", "/").to_string();
 
     // --- nobody assigned anywhere: the owner hears about it
     let mail = respond_and_collect(&state, &form_id, &received, 1).await;

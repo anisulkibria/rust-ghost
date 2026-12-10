@@ -1,4 +1,4 @@
-//! Match missing Elementor image URLs to the images in a companion HTML file.
+//! Match missing VBuilder image URLs to the images in a companion HTML file.
 use html5ever::tokenizer::states::RawKind;
 use html5ever::tokenizer::{BufferQueue, TagKind, Token, TokenSink, TokenSinkResult, Tokenizer};
 use serde_json::{Map, Value, json};
@@ -61,7 +61,7 @@ impl TokenSink for Images {
 
 fn image_slots<'a>(node: &'a mut Value, slots: &mut Vec<&'a mut Map<String, Value>>) {
     if matches!(node["t"].as_str(), Some("image" | "image-box"))
-        && node["elementor"]["source"]["settings"]["image"].is_object()
+        && node["vbuilder"]["source"]["settings"]["image"].is_object()
     {
         if let Some(settings) = node["s"].as_object_mut() {
             slots.push(settings);

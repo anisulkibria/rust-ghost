@@ -4,7 +4,7 @@
 //! [`vuuut_db::repos::ecom`], the mail and Stripe calls [`vuuut_api::ecom`],
 //! and the storefront at `/shop/` is `vuuut_front::shop`. What is here:
 //!
-//! * **Home** (`/ghost/ecom/`) — today's and this month's sales, a 30-day
+//! * **Home** (`/vuuut/ecom/`) — today's and this month's sales, a 30-day
 //!   chart, what needs doing (orders to ship, unpaid, low stock), and the
 //!   store's switch.
 //! * **Orders** — `ecom/orders.rs`: list, detail, pay, fulfil, refund,
@@ -51,7 +51,7 @@ pub(crate) use products::*;
 pub(crate) use settings::*;
 pub(crate) use transfer::*;
 
-pub(crate) const BASE: &str = "/ghost/ecom/";
+pub(crate) const BASE: &str = "/vuuut/ecom/";
 
 pub(crate) async fn guard(state: &AppState, headers: &HeaderMap, role: Role, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, role).await?;
@@ -84,15 +84,15 @@ pub(crate) fn valid_id(id: &str) -> bool {
 /// The tool's tabs. Discounts and Settings only for Administrators.
 pub(crate) fn tabs(active: &str, admin: bool) -> String {
     let items: [(&str, &str, &str, bool); 9] = [
-        ("home", "Home", "/ghost/ecom/", true),
-        ("orders", "Orders", "/ghost/ecom/orders/", true),
-        ("products", "Products", "/ghost/ecom/products/", true),
-        ("collections", "Collections", "/ghost/ecom/collections/", true),
-        ("inventory", "Inventory", "/ghost/ecom/inventory/", true),
-        ("customers", "Customers", "/ghost/ecom/customers/", true),
-        ("discounts", "Discounts", "/ghost/ecom/discounts/", admin),
-        ("analytics", "Analytics", "/ghost/ecom/analytics/", true),
-        ("settings", "Settings", "/ghost/ecom/settings/", admin),
+        ("home", "Home", "/vuuut/ecom/", true),
+        ("orders", "Orders", "/vuuut/ecom/orders/", true),
+        ("products", "Products", "/vuuut/ecom/products/", true),
+        ("collections", "Collections", "/vuuut/ecom/collections/", true),
+        ("inventory", "Inventory", "/vuuut/ecom/inventory/", true),
+        ("customers", "Customers", "/vuuut/ecom/customers/", true),
+        ("discounts", "Discounts", "/vuuut/ecom/discounts/", admin),
+        ("analytics", "Analytics", "/vuuut/ecom/analytics/", true),
+        ("settings", "Settings", "/vuuut/ecom/settings/", admin),
     ];
     format!(
         r#"<div class="seg-bar ec-tabs rise" style="--i:1">{}</div>"#,
@@ -291,15 +291,15 @@ pub(crate) async fn ecom_home(State(state): State<AppState>, headers: HeaderMap,
 <p class="muted">Add products, set up payments and shipping, then open the store and it appears at {public} inside your theme.</p></div>{btn}</div>"#,
             public = esc(&vuuut_api::ecom::paths(&state).public_path("/shop/")),
             ic = svg("hide"),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/ghost/ecom/settings/">{} Set up</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/ecom/settings/">{} Set up</a>"#, svg("settings")) } else { String::new() },
         )
     };
     let setup = {
         let steps = [
-            (pc.values().sum::<i64>() > 0, "Add your first product", "/ghost/ecom/products/new/"),
-            (!s.payment_methods(vuuut_api::ecom::stripe(&state).is_some()).is_empty(), "Choose how customers pay", "/ghost/ecom/settings/#payments"),
-            (!repo::shipping_rates(&state.db).await.is_empty(), "Set your shipping rates", "/ghost/ecom/settings/#shipping"),
-            (s.enabled, "Open the store", "/ghost/ecom/settings/"),
+            (pc.values().sum::<i64>() > 0, "Add your first product", "/vuuut/ecom/products/new/"),
+            (!s.payment_methods(vuuut_api::ecom::stripe(&state).is_some()).is_empty(), "Choose how customers pay", "/vuuut/ecom/settings/#payments"),
+            (!repo::shipping_rates(&state.db).await.is_empty(), "Set your shipping rates", "/vuuut/ecom/settings/#shipping"),
+            (s.enabled, "Open the store", "/vuuut/ecom/settings/"),
         ];
         let done = steps.iter().filter(|x| x.0).count();
         if done == steps.len() {
@@ -315,10 +315,10 @@ pub(crate) async fn ecom_home(State(state): State<AppState>, headers: HeaderMap,
         }
     };
     let todo: String = [
-        (n("unfulfilled"), "order", "to fulfil", "/ghost/ecom/orders/?view=unfulfilled", "truck", "blue"),
-        (n("unpaid"), "order", "awaiting payment", "/ghost/ecom/orders/?view=unpaid", "card", "amber"),
-        (out, "variant", "out of stock", "/ghost/ecom/inventory/?low=1", "box", "red"),
-        (low, "variant", "low on stock", "/ghost/ecom/inventory/?low=1", "warning", "amber"),
+        (n("unfulfilled"), "order", "to fulfil", "/vuuut/ecom/orders/?view=unfulfilled", "truck", "blue"),
+        (n("unpaid"), "order", "awaiting payment", "/vuuut/ecom/orders/?view=unpaid", "card", "amber"),
+        (out, "variant", "out of stock", "/vuuut/ecom/inventory/?low=1", "box", "red"),
+        (low, "variant", "low on stock", "/vuuut/ecom/inventory/?low=1", "warning", "amber"),
     ]
     .into_iter()
     .filter(|task| task.0 > 0)
@@ -338,7 +338,7 @@ pub(crate) async fn ecom_home(State(state): State<AppState>, headers: HeaderMap,
             let name = o.address().name();
             let customer = if name.is_empty() { &o.email } else { &name };
             format!(
-                r#"<a class="row ec-home-row ec-recent-row" href="/ghost/ecom/orders/{id}/">
+                r#"<a class="row ec-home-row ec-recent-row" href="/vuuut/ecom/orders/{id}/">
 <div class="body"><span class="title">#{number}{customer}</span><span class="detail">{date}</span></div>
 <span class="ec-order-summary">{status}<b class="ec-home-amount">{total}</b></span></a>"#,
                 id = esc(&o.id),
@@ -359,7 +359,7 @@ pub(crate) async fn ecom_home(State(state): State<AppState>, headers: HeaderMap,
                 revenue = money(*revenue, &s),
             );
             if valid_id(id) {
-                format!(r#"<a class="row ec-home-row ec-seller-row" href="/ghost/ecom/products/{id}/">{row}</a>"#)
+                format!(r#"<a class="row ec-home-row ec-seller-row" href="/vuuut/ecom/products/{id}/">{row}</a>"#)
             } else {
                 format!(r#"<div class="row ec-home-row ec-seller-row">{row}</div>"#)
             }
@@ -376,17 +376,17 @@ pub(crate) async fn ecom_home(State(state): State<AppState>, headers: HeaderMap,
 <header class="ec-home-panel-head"><h2 id="ec-home-todo">To do</h2></header>
 {todo}</section>
 <section class="card rows ec-home-panel rise" aria-labelledby="ec-home-recent" style="--i:5">
-<header class="ec-home-panel-head"><h2 id="ec-home-recent">Recent orders</h2><a class="btn text small" href="/ghost/ecom/orders/">View orders</a></header>
+<header class="ec-home-panel-head"><h2 id="ec-home-recent">Recent orders</h2><a class="btn text small" href="/vuuut/ecom/orders/">View orders</a></header>
 {recent}</section>
 <section class="card rows ec-home-panel rise" aria-labelledby="ec-home-sellers" style="--i:5">
-<header class="ec-home-panel-head"><div class="ec-home-heading"><h2 id="ec-home-sellers">Best sellers</h2><span class="ec-home-period">Last 30 days</span></div><a class="btn text small" href="/ghost/ecom/analytics/?days=30">View analytics</a></header>
+<header class="ec-home-panel-head"><div class="ec-home-heading"><h2 id="ec-home-sellers">Best sellers</h2><span class="ec-home-period">Last 30 days</span></div><a class="btn text small" href="/vuuut/ecom/analytics/?days=30">View analytics</a></header>
 {top}</section>
 </div>"#,
         currency = esc(&s.currency),
-        a = tile("Today", &rules::format_money(today.0, &s.currency), &countable(today.1, "order"), Some("/ghost/ecom/orders/"), "chart", "green"),
-        b = tile("30 days", &rules::format_money(month, &s.currency), &countable(month_orders, "order"), Some("/ghost/ecom/analytics/"), "trending", "blue"),
-        c = tile("To fulfil", &n("unfulfilled").to_string(), "Open orders not yet shipped", Some("/ghost/ecom/orders/?view=unfulfilled"), "truck", if n("unfulfilled") > 0 { "amber" } else { "slate" }),
-        d = tile("Products", &pc.get("active").copied().unwrap_or(0).to_string(), &format!("Active · {} drafts", pc.get("draft").copied().unwrap_or(0)), Some("/ghost/ecom/products/"), "bag", "pink"),
+        a = tile("Today", &rules::format_money(today.0, &s.currency), &countable(today.1, "order"), Some("/vuuut/ecom/orders/"), "chart", "green"),
+        b = tile("30 days", &rules::format_money(month, &s.currency), &countable(month_orders, "order"), Some("/vuuut/ecom/analytics/"), "trending", "blue"),
+        c = tile("To fulfil", &n("unfulfilled").to_string(), "Open orders not yet shipped", Some("/vuuut/ecom/orders/?view=unfulfilled"), "truck", if n("unfulfilled") > 0 { "amber" } else { "slate" }),
+        d = tile("Products", &pc.get("active").copied().unwrap_or(0).to_string(), &format!("Active · {} drafts", pc.get("draft").copied().unwrap_or(0)), Some("/vuuut/ecom/products/"), "bag", "pink"),
         chart = if month_orders == 0 {
             home_empty("chart", "green", "No orders in the last 30 days.")
         } else {
@@ -401,7 +401,7 @@ pub(crate) async fn ecom_home(State(state): State<AppState>, headers: HeaderMap,
         "E-commerce & Online Stores",
         "home",
         &q,
-        &format!(r#"<a class="btn text" href="/ghost/ecom/orders/new/">{} Create order</a><a class="btn" href="/ghost/ecom/products/new/">{} Add product</a>"#, svg("receipt"), svg("add")),
+        &format!(r#"<a class="btn text" href="/vuuut/ecom/orders/new/">{} Create order</a><a class="btn" href="/vuuut/ecom/products/new/">{} Add product</a>"#, svg("receipt"), svg("add")),
         None,
         &body,
     )
@@ -456,9 +456,9 @@ pub(crate) async fn ecom_analytics(State(state): State<AppState>, headers: Heade
 <div><div class="section">Best-selling products</div><div class="card padded rise" style="--i:5">{top}</div></div>
 </div>"#,
         a = tile("Net sales", &rules::format_money(gross - refunds, &s.currency), &format!("Last {days} days"), None, "chart", "green"),
-        b = tile("Orders", &orders.to_string(), "Not counting cancelled", Some("/ghost/ecom/orders/"), "receipt", "blue"),
+        b = tile("Orders", &orders.to_string(), "Not counting cancelled", Some("/vuuut/ecom/orders/"), "receipt", "blue"),
         c = tile("Average order", &rules::format_money(aov, &s.currency), "Gross ÷ orders", None, "trending", "purple"),
-        d = tile("Customers", &customers.len().to_string(), "Who ordered in this period", Some("/ghost/ecom/customers/"), "group", "teal"),
+        d = tile("Customers", &customers.len().to_string(), "Who ordered in this period", Some("/vuuut/ecom/customers/"), "group", "teal"),
         chart = sales_chart(&points, &s),
         gross = money(gross, &s),
         disc = money(discounts, &s),

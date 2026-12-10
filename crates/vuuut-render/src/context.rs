@@ -26,7 +26,7 @@ const PUBLIC_KEYS: &[&str] = &[
     "portal_signup_gift_promotion", "portal_account_gift_promotion",
     "transistor_portal_heading", "transistor_portal_description",
     "transistor_portal_button_text", "transistor_portal_url_template",
-    "comments_enabled", "recommendations_enabled", "outbound_link_tagging",
+    "comments_enabled", "comments_visibility", "recommendations_enabled", "outbound_link_tagging",
     "default_email_address", "support_email_address",
     "editor_default_email_recipients", "labs", "site_uuid",
     // `ghost_head` decides whether to advertise the Markdown source from
@@ -155,6 +155,7 @@ pub fn build_site_for_page(
     m.insert("portal_plans".into(), json!(vuuut_core::memberships::offered_plans(&signup_access, &chosen, stripe_connected)));
     m.insert("donations_enabled".into(), json!(stripe_connected));
     m.entry("comments_enabled".to_string()).or_insert(json!("off"));
+    m.entry("comments_visibility".to_string()).or_insert(json!("everyone"));
     m.entry("recommendations_enabled".to_string()).or_insert(json!(false));
 
     // Portal loads FirstPromoter from this derived account field, not the
@@ -450,7 +451,7 @@ mod tests {
         let cache = SettingsCache::from_values(
             pairs.iter().map(|(k, v)| ((*k).to_string(), v.clone())),
         );
-        build_site(&cache, "https://site.test", "https://site.test/ghost")
+        build_site(&cache, "https://site.test", "https://site.test/vuuut")
     }
 
     #[test]

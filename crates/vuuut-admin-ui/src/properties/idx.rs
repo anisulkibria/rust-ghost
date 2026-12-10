@@ -13,7 +13,7 @@ use super::*;
 use vuuut_core::properties_idx::{self as idx, FeedKind, IdxSettings};
 use vuuut_db::repos::property_idx as feeds;
 
-const IDX: &str = "/ghost/properties/idx/";
+const IDX: &str = "/vuuut/properties/idx/";
 
 fn when(t: Option<&str>) -> String {
     t.and_then(vuuut_core::dates::from_db_string).map(|d| vuuut_core::community::ago(d, chrono::Utc::now())).unwrap_or_else(|| "never".into())

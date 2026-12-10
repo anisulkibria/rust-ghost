@@ -22,7 +22,7 @@
     var data = new FormData();
     data.append('file', file, file.name);
     data.append('purpose', kind === 'file' ? 'file' : 'image');
-    var endpoint = kind === 'file' ? '/ghost/api/admin/files/upload/' : '/ghost/api/admin/images/upload/';
+    var endpoint = kind === 'file' ? '/vuuut/api/admin/files/upload/' : '/vuuut/api/admin/images/upload/';
     return fetch(basePath() + endpoint, { method: 'POST', body: data, credentials: 'same-origin' })
       .then(function (r) { if (!r.ok) { throw new Error('upload'); } return r.json(); })
       .then(function (b) {

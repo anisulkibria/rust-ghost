@@ -6,7 +6,7 @@
 
 use super::*;
 
-const DISCOUNTS: &str = "/ghost/ecom/discounts/";
+const DISCOUNTS: &str = "/vuuut/ecom/discounts/";
 
 fn status(d: &repo::Discount, now: &str) -> (&'static str, &'static str) {
     if d.active == 0 {

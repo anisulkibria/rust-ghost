@@ -6,7 +6,7 @@
 use super::*;
 use vuuut_core::directory as d;
 
-const SETTINGS: &str = "/ghost/directories/settings/";
+const SETTINGS: &str = "/vuuut/directories/settings/";
 
 fn switch(name: &str, on: bool) -> String {
     format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
@@ -100,7 +100,7 @@ pub(crate) async fn dir_settings_page(State(state): State<AppState>, headers: He
                 default = d::DEFAULT_PER_PAGE,
             )),
             contact = row("mail", "teal", "Show email and phone", "Off shows only each listing's website.", &switch(d::SETTING_SHOW_CONTACT, s.show_contact)),
-            currency = row("tags", "amber", "Currency", "Set in Payments.", &format!(r#"<a href="/ghost/settings/payments/#currency">{}</a>"#, esc(&s.currency))),
+            currency = row("tags", "amber", "Currency", "Set in Payments.", &format!(r#"<a href="/vuuut/payments/#currency">{}</a>"#, esc(&s.currency))),
             subs = row("add", "pink", "Let visitors add listings", &format!("Submission form at {submit}"), &switch(d::SETTING_SUBMISSIONS, s.submissions)),
             members = row("person", "purple", "Members only", "Only signed-in members can use the form.", &switch(d::SETTING_MEMBERS_ONLY, s.members_only)),
             moderate = row("check", "green", "Review before publishing", "New listings wait in Overview until an editor approves them.", &switch(d::SETTING_MODERATE, s.moderate)),

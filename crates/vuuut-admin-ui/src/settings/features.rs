@@ -56,9 +56,9 @@ pub(crate) async fn analytics_settings_page(State(state): State<AppState>, heade
         Some(&user),
         &format!(
             r#"{head}{banner}
-<form method="post" action="/ghost/analytics/settings/" id="analytics-form">
+<form method="post" action="/vuuut/analytics/settings/" id="analytics-form">
 <div class="section">Analytics</div>
-<p><a class="btn tonal" href="/ghost/analytics/click/">Vuuut Click connection &amp; measurement settings</a></p>
+<p><a class="btn tonal" href="/vuuut/analytics/click/">Vuuut Click connection &amp; measurement settings</a></p>
 <div class="card rows rise" style="--i:1">
 {web}{opens}{clicks}{sources}{outbound}
 </div>
@@ -153,7 +153,7 @@ because this site is running in development.</p>"#,
         Some(&user),
         &format!(
             r#"{head}{banner}
-<form method="post" action="/ghost/settings/features/" id="features-form">
+<form method="post" action="/vuuut/features/" id="features-form">
 <div class="section">Comments</div>
 <div class="card rows rise" style="--i:1">
 <div class="row"><span class="ic tint-purple">{comment}</span>
@@ -246,149 +246,3 @@ pub(crate) async fn features_save(State(state): State<AppState>, headers: Header
 
 // --- site: theme (the existing design page) + announcement bar ---
 
-/// Ghost's announcement visibility audiences (AnnouncementVisibilityValues).
-pub(crate) const ANNOUNCEMENT_VISIBILITIES: &[(&str, &str)] = &[
-    ("visitors", "Visitors"),
-    ("free_members", "Free members"),
-    ("paid_members", "Paid members"),
-];
-
-/// Read `announcement_visibility` (a JSON array) into the checked set.
-pub(crate) fn announcement_visibility_set(v: Option<serde_json::Value>) -> Vec<String> {
-    match v {
-        Some(serde_json::Value::Array(a)) => a
-            .into_iter()
-            .filter_map(|x| x.as_str().map(str::to_string))
-            .collect(),
-        Some(serde_json::Value::String(s)) => {
-            serde_json::from_str::<Vec<String>>(&s).unwrap_or_default()
-        }
-        _ => vec![],
-    }
-}
-
-pub(crate) async fn site_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
-    let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
-        Ok(a) => (a.user, a.role),
-        Err(r) => return r,
-    };
-    let s = |k: &str| esc(&state.settings.get_str(k).unwrap_or_default());
-    let checked: Vec<String> = announcement_visibility_set(state.settings.get("announcement_visibility"));
-    let vis_chips: String = ANNOUNCEMENT_VISIBILITIES
-        .iter()
-        .map(|(value, label)| {
-            let ck = if checked.iter().any(|c| c == value) { "checked" } else { "" };
-            format!(
-                r#"<label class="fchip"><input type="checkbox" name="visibility" value="{value}" {ck}><span class="ck">{check}</span>{label}</label>"#,
-                value = esc(value),
-                ck = ck,
-                check = svg("check"),
-                label = esc(label),
-            )
-        })
-        .collect();
-    page_for_role(actor_role,
-        "Announcement",
-        "tools",
-        Some(&user),
-        &format!(
-            r#"{head}{banner}
-<form method="post" action="/ghost/announcement/" id="site-form">
-<div class="section">Announcement bar</div>
-<div class="card rows rise" style="--i:1">
-<div class="row" style="align-items:flex-start"><span class="ic tint-amber">{megaphone}</span>
-<div class="body" style="width:100%"><label class="field" style="margin:0"><textarea name="announcement_content" rows="3" placeholder=" ">{content}</textarea><span>Announcement · Markdown supported</span></label>
-<p class="muted" style="margin:8px 0 0">Leave empty to hide the bar. Shown at the top of every page.</p></div></div>
-<div class="row"><span class="ic tint-amber">{palette}</span>
-<div class="body"><label class="field fixed" style="margin:0;max-width:260px"><select name="announcement_background">{bg_opts}</select><span>Background</span>{car}</label></div></div>
-<div class="row" style="align-items:flex-start"><span class="ic tint-amber">{visibility}</span>
-<div class="body"><span class="title" style="display:block;margin-bottom:8px">Visibility</span>
-<div class="chips">{vis_chips}</div>
-<p class="muted" style="margin:8px 0 0">At least one audience must be selected for the bar to appear. Member audiences take effect once members are available.</p></div></div>
-</div>
-</form>"#,
-            head = crate::tools::tool_head("announcement", Some("site-form"), ""),
-            banner = flash_banner(&q),
-            megaphone = svg("flag"),
-            palette = svg("themes"),
-            visibility = svg("globe"),
-            car = SELECT_CARET,
-            content = s("announcement_content"),
-            bg_opts = select_options(&[("dark", "Dark"), ("light", "Light"), ("accent", "Accent color")], &state.settings.get_str("announcement_background").unwrap_or_else(|| "dark".into())),
-            vis_chips = vis_chips,
-        ),
-        true,
-    )
-    .into_response()
-}
-
-/// The announcement-bar form: the visibility checkboxes all post under
-/// `visibility`, so this needs the same hand-rolled parsing as the editor's
-/// tag checkboxes.
-#[derive(Default)]
-pub(crate) struct SiteForm {
-    announcement_content: String,
-    announcement_background: String,
-    visibility: Vec<String>,
-}
-
-impl SiteForm {
-    pub(crate) fn parse(body: &str) -> Self {
-        let mut form = SiteForm::default();
-        for (key, value) in form_urlencoded::parse(body.as_bytes()) {
-            match key.as_ref() {
-                "announcement_content" => form.announcement_content = value.into_owned(),
-                "announcement_background" => form.announcement_background = value.into_owned(),
-                "visibility" => form.visibility.push(value.into_owned()),
-                _ => {}
-            }
-        }
-        form
-    }
-}
-
-impl<S: Send + Sync> axum::extract::FromRequest<S> for SiteForm {
-    type Rejection = Response;
-
-    async fn from_request(req: axum::extract::Request, state: &S) -> Result<Self, Self::Rejection> {
-        let bytes = axum::body::Bytes::from_request(req, state)
-            .await
-            .map_err(axum::response::IntoResponse::into_response)?;
-        let body = String::from_utf8_lossy(&bytes);
-        Ok(SiteForm::parse(&body))
-    }
-}
-
-pub(crate) async fn site_save(State(state): State<AppState>, headers: HeaderMap, form: SiteForm) -> Response {
-    if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
-        return r;
-    }
-    // only Ghost's backgrounds and audiences are addressable; anything else
-    // falls back to the stored value
-    let background = if ["dark", "light", "accent"].contains(&form.announcement_background.as_str()) {
-        form.announcement_background
-    } else {
-        state.settings.get_str("announcement_background").unwrap_or_else(|| "dark".into())
-    };
-    let visibility: Vec<String> = form
-        .visibility
-        .into_iter()
-        .filter(|v| ANNOUNCEMENT_VISIBILITIES.iter().any(|(val, _)| val == v))
-        .collect();
-    let ok = state
-        .settings
-        .set(&state.db, "announcement_content", &serde_json::json!(form.announcement_content))
-        .await
-        .is_ok()
-        && state.settings.set(&state.db, "announcement_background", &serde_json::json!(background)).await.is_ok()
-        && state
-            .settings
-            .set(&state.db, "announcement_visibility", &serde_json::json!(visibility))
-            .await
-            .is_ok();
-    if ok {
-        crate::tools::tool_saved(&state, "/ghost/announcement/", "Announcement saved.")
-    } else {
-        crate::tools::tool_flash("/ghost/announcement/", "error", "Saving failed — check the logs.")
-    }
-}

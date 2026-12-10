@@ -1,6 +1,6 @@
 //! What the admin home decides to say, with no database and no HTML in it.
 //!
-//! The dashboard at `/ghost/dashboard/` is the first screen a signed-in staff
+//! The dashboard at `/vuuut/dashboard/` is the first screen a signed-in staff
 //! member sees. It answers one question — *what should I do next?* — and
 //! almost all of it is a direct reading of counts. The judgements that are not
 //! direct live here:

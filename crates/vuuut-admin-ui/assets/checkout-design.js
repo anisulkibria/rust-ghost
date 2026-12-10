@@ -2,7 +2,7 @@
     'use strict';
     var host = document.getElementById('checkout-design');
     if (!host) return;
-    var base = location.pathname.split('/ghost/')[0] + '/ghost/api/admin/';
+    var base = location.pathname.split('/vuuut/')[0] + '/vuuut/api/admin/';
     async function request(path, method, body) {
         var response = await fetch(base + path, {method: method || 'GET', credentials: 'same-origin', cache: 'no-store', headers: {'Content-Type': 'application/json'}, body: body === undefined ? undefined : JSON.stringify(body)});
         var data = await response.json();

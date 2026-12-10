@@ -219,7 +219,7 @@ async fn editor(state: &AppState, actor: &Actor, j: Option<repo::Job>, q: &HashM
         links = if companies.is_empty() {
             format!(r#"<p class="muted ec-hint"><a href="{COMPANIES}new/">Add a company</a> to show its logo and send it applications.</p>"#)
         } else if actor.role.is_admin() && categories.is_empty() {
-            r#"<p class="muted ec-hint"><a href="/ghost/jobs/categories/">Add categories</a> — Engineering, Design, Sales… — to group jobs.</p>"#.to_string()
+            r#"<p class="muted ec-hint"><a href="/vuuut/jobs/categories/">Add categories</a> — Engineering, Design, Sales… — to group jobs.</p>"#.to_string()
         } else {
             String::new()
         },

@@ -6,7 +6,7 @@
 
 use super::*;
 
-const LIST: &str = "/ghost/ads/advertisers/";
+const LIST: &str = "/vuuut/ads/advertisers/";
 
 pub(crate) async fn advertisers_page(
     State(state): State<AppState>,

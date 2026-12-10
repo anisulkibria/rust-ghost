@@ -1059,8 +1059,8 @@ pub struct Inputs {
     pub click_needs_consent: Option<bool>,
 }
 
-pub const FIX_SETTINGS: (&str, &str) = ("/ghost/cookies/settings/", "Cookie settings");
-pub const FIX_DECLARATION: (&str, &str) = ("/ghost/cookies/declarations/", "Cookie declaration");
+pub const FIX_SETTINGS: (&str, &str) = ("/vuuut/cookies/settings/", "Cookie settings");
+pub const FIX_DECLARATION: (&str, &str) = ("/vuuut/cookies/declarations/", "Cookie declaration");
 
 /// The report, most serious first. An empty list is a clean bill.
 pub fn audit(input: &Inputs) -> Vec<Finding> {

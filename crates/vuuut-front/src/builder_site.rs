@@ -587,7 +587,7 @@ pub async fn expand(state: &AppState, html: &str, post: Option<&Value>, original
 
 /// System addresses no part is ever added to.
 pub(crate) fn system_path(path: &str) -> bool {
-    ["/ghost", "/members/", "/content/", "/public/", "/assets/", "/.well-known/", "/email/", "/r/", "/webmentions/"].iter().any(|p| path.starts_with(p))
+    ["/vuuut", "/members/", "/content/", "/public/", "/assets/", "/.well-known/", "/email/", "/r/", "/webmentions/"].iter().any(|p| path.starts_with(p))
         || path.ends_with(".xml")
         || path.ends_with(".txt")
         || path.ends_with(".json")

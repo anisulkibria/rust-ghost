@@ -410,7 +410,7 @@ pub fn load_and_activate(
     // The directory does the same with `directory/*.hbs` (see
     // `vuuut_front::directory`), and the LMS with `lms/*.hbs`
     // (`vuuut_front::lms`); events and jobs likewise.
-    for app in ["shop", "directory", "lms", "booking", "podcast", "portfolio", "events", "jobs", "properties", "community", "builder"] {
+    for app in ["shop", "directory", "lms", "booking", "podcast", "portfolio", "events", "jobs", "ims", "properties", "community", "builder"] {
     let shop_dir = theme_dir.join(app);
     if shop_dir.is_dir() {
         for entry in walkdir::WalkDir::new(&shop_dir).max_depth(1) {

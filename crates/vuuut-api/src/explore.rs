@@ -1,15 +1,11 @@
 //! Explore synchronization uses Ghost's public registration contract directly.
 use crate::AppState;
 use serde_json::json;
+/// Vuuut Explore is not open yet (the admin shows it as coming soon), so the
+/// daily sync does not start: nothing about the site is sent to Ghost's
+/// directory any more. `ping` stays for when Explore has its own endpoint.
 pub fn spawn(state: AppState) {
-    tokio::spawn(async move {
-        loop {
-            if let Err(e) = ping(&state).await {
-                tracing::warn!("Explore synchronization failed: {}", e.message());
-            }
-            tokio::time::sleep(std::time::Duration::from_secs(24 * 60 * 60)).await;
-        }
-    });
+    let _ = state;
 }
 pub async fn ping(state: &AppState) -> vuuut_core::Result<()> {
     if !state.settings.get_bool("explore_ping") {

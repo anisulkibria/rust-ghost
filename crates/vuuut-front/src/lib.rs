@@ -13,6 +13,7 @@ mod booking;
 mod events;
 mod community;
 mod forums;
+mod ims;
 mod jobs;
 mod affiliates;
 mod properties;
@@ -67,6 +68,7 @@ pub fn site_router(state: AppState) -> Router {
         .layer(axum::middleware::from_fn_with_state(state.clone(), community::addresses))
         .layer(axum::middleware::from_fn_with_state(state.clone(), forums::addresses))
         .layer(axum::middleware::from_fn_with_state(state.clone(), jobs::addresses))
+        .layer(axum::middleware::from_fn_with_state(state.clone(), ims::addresses))
         // Tools → Affiliates: cloaked links, ?ref= visits, the portal's address.
         .layer(axum::middleware::from_fn_with_state(state.clone(), affiliates::track))
         .layer(axum::middleware::from_fn_with_state(state.clone(), properties::addresses))
@@ -104,6 +106,8 @@ fn site_routes(state: AppState) -> Router {
         .merge(forums::router())
         // Tools → Job Boards & Recruitment: the board at /jobs/.
         .merge(jobs::router())
+        // Apps → Institute Management System: the institute at /institute/.
+        .merge(ims::router())
         // Tools → Affiliate Marketing: the portal at /affiliates/.
         .merge(affiliates::router())
         // Tools → Real Estate & Property: the catalogue at /properties/.
@@ -141,7 +145,7 @@ fn site_routes(state: AppState) -> Router {
         .route("/public/cards.min.js", get(cards::cards_js))
         .route("/public/staff-toolbar.js", get(|axum::extract::State(state): axum::extract::State<AppState>| async move {
             use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
-            let script = vuuut_core::dev_asset!(include_str!("staff_toolbar.js"), "staff_toolbar.js").replace("base+'ghost/", &format!("base+'{}/", state.admin_slug()));
+            let script = vuuut_core::dev_asset!(include_str!("staff_toolbar.js"), "staff_toolbar.js").replace("base+'vuuut/", &format!("base+'{}/", state.admin_slug()));
             ([(CONTENT_TYPE, "text/javascript; charset=utf-8"), (CACHE_CONTROL, "no-store")], script)
         }))
         .route("/public/comment-counts.min.js", get(comment_counts::comment_counts_js))

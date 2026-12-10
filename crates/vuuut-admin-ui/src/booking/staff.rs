@@ -7,8 +7,8 @@ use super::*;
 use vuuut_core::booking::TINTS;
 use vuuut_core::directory::{Day, DAYS_OF_WEEK};
 
-const STAFF: &str = "/ghost/booking/staff/";
-const OFF: &str = "/ghost/booking/time-off/";
+const STAFF: &str = "/vuuut/booking/staff/";
+const OFF: &str = "/vuuut/booking/time-off/";
 
 fn field(name: &str, label: &str, value: &str, kind: &str, extra: &str) -> String {
     format!(r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))

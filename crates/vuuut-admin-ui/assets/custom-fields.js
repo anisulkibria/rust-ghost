@@ -187,7 +187,7 @@
         data.append('file', f, f.name);
         data.append('purpose', 'image');
         box.classList.add('is-busy');
-        fetch(basePath() + '/ghost/api/admin/images/upload/', {method: 'POST', body: data, credentials: 'same-origin'})
+        fetch(basePath() + '/vuuut/api/admin/images/upload/', {method: 'POST', body: data, credentials: 'same-origin'})
           .then(function (r) { return r.json(); })
           .then(function (b) {
             var list = Array.isArray(b) ? b : (b && b.images);

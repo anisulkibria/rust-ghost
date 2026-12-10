@@ -54,7 +54,7 @@ async fn fixture_with(
     .unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/source");
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/atrium");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -249,7 +249,7 @@ async fn the_module_is_closed_to_every_staff_role_below_administrator() {
         // is that no link leads to a refusal.
         let modules = admin(&state, "GET", "/tools/", Some(&cookie), None, None).await;
         assert!(
-            !modules.body.contains(r#"href="/ghost/security/""#),
+            !modules.body.contains(r#"href="/vuuut/security/""#),
             "{role} was offered a link to a page they cannot open"
         );
     }
@@ -293,12 +293,12 @@ async fn security_is_in_tools_with_its_own_settings() {
 
     let modules = admin(&state, "GET", "/tools/", Some(&cookie), None, None).await;
     assert!(
-        modules.body.contains(r#"href="/ghost/security/""#),
+        modules.body.contains(r#"href="/vuuut/security/""#),
         "Security is not on the Tools page"
     );
     let settings = admin(&state, "GET", "/settings/", Some(&cookie), None, None).await;
     assert!(
-        !settings.body.contains(r#"href="/ghost/security/settings/""#),
+        !settings.body.contains(r#"href="/vuuut/security/settings/""#),
         "Security settings still appear on the Settings page"
     );
 }
@@ -316,7 +316,7 @@ async fn the_report_names_the_two_findings_that_make_everything_else_advisory() 
     let r = admin(&state, "GET", "/security/", Some(&cookie), None, None).await;
     assert_eq!(r.status, StatusCode::OK);
     assert!(r.body.contains(r#"id="finding-trust_proxy""#), "the forwarded-address finding is missing");
-    assert!(r.body.contains(r#"href="/ghost/security/settings/""#));
+    assert!(r.body.contains(r#"href="/vuuut/security/settings/""#));
     assert!(r.body.contains("Critical"));
     // The score ring is drawn and labelled.
     assert!(r.body.contains("Security posture"));

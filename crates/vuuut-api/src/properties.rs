@@ -68,7 +68,7 @@ pub async fn notify_enquiry(state: &AppState, s: &Settings, property: Option<&re
         EnquiryKind::Viewing => format!("Viewing request: {what}"),
         EnquiryKind::Info => format!("Enquiry: {what}"),
     };
-    let admin = format!("{}/ghost/properties/enquiries/", state.site_url().trim_end_matches('/'));
+    let admin = format!("{}/vuuut/properties/enquiries/", state.site_url().trim_end_matches('/'));
     let table: String = rows
         .iter()
         .map(|(k, v)| format!(r#"<tr><td style="padding:9px 0;color:#77736b;width:96px;vertical-align:top;border-top:1px solid #efebe4">{k}</td><td style="padding:9px 0;border-top:1px solid #efebe4">{}</td></tr>"#, esc(v)))

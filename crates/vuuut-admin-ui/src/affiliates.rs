@@ -45,11 +45,11 @@ pub(crate) use sample::sample_load;
 pub use sample::{seed_sample_affiliates, Loaded};
 pub(crate) use settings::*;
 
-const BASE: &str = "/ghost/affiliates/";
-const PEOPLE: &str = "/ghost/affiliates/list/";
-const REFERRALS: &str = "/ghost/affiliates/referrals/";
-const PAYOUTS: &str = "/ghost/affiliates/payouts/";
-const LINKS: &str = "/ghost/affiliates/links/";
+const BASE: &str = "/vuuut/affiliates/";
+const PEOPLE: &str = "/vuuut/affiliates/list/";
+const REFERRALS: &str = "/vuuut/affiliates/referrals/";
+const PAYOUTS: &str = "/vuuut/affiliates/payouts/";
+const LINKS: &str = "/vuuut/affiliates/links/";
 
 async fn guard(state: &AppState, headers: &HeaderMap, role: Role, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, role).await?;
@@ -93,10 +93,10 @@ fn tabs(active: &str, admin: bool, pending_people: i64, pending_refs: i64) -> St
         tab("people", "Affiliates", PEOPLE, pending_people),
         tab("referrals", "Referrals", REFERRALS, pending_refs),
         tab("payouts", "Payouts", PAYOUTS, 0),
-        tab("visits", "Visits", "/ghost/affiliates/visits/", 0),
-        tab("creatives", "Creatives", "/ghost/affiliates/creatives/", 0),
+        tab("visits", "Visits", "/vuuut/affiliates/visits/", 0),
+        tab("creatives", "Creatives", "/vuuut/affiliates/creatives/", 0),
         tab("links", "Links", LINKS, 0),
-        if admin { tab("settings", "Settings", "/ghost/affiliates/settings/", 0) } else { String::new() },
+        if admin { tab("settings", "Settings", "/vuuut/affiliates/settings/", 0) } else { String::new() },
     )
 }
 
@@ -216,7 +216,7 @@ pub(crate) async fn affiliates_page(State(state): State<AppState>, headers: Head
             ic = svg("hide"),
             prefix = esc(&s.link_prefix),
             links_off = if s.links { "" } else { " — but they are switched off too" },
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/ghost/affiliates/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/affiliates/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
         )
     };
 
@@ -247,7 +247,7 @@ pub(crate) async fn affiliates_page(State(state): State<AppState>, headers: Head
 <div class="lm-empty-actions"><a class="btn" href="{PEOPLE}new/">{add} New affiliate</a>{sample}</div></div>"#,
             ic = svg("handshake"),
             add = svg("add"),
-            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/ghost/affiliates/sample/"><button class="btn tonal" type="submit">{} Load sample programme</button></form>"#, svg("box")) } else { String::new() },
+            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/vuuut/affiliates/sample/"><button class="btn tonal" type="submit">{} Load sample programme</button></form>"#, svg("box")) } else { String::new() },
         )
     } else {
         format!(r#"<div class="card rows">{}</div>"#, people.iter().take(6).map(|a| affiliate_row(&s, a, &stats.get(&a.id).copied().unwrap_or_default())).collect::<String>())

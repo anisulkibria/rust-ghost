@@ -1,11 +1,11 @@
 //! Attendees and registrations.
 //!
-//! * One event's attendees (`/ghost/events/{id}/attendees/`), for one
+//! * One event's attendees (`/vuuut/events/{id}/attendees/`), for one
 //!   session of a series (`?at=`): how full it is, the list with a check-in
 //!   button on every row, a check-in box that takes a reference or a name,
 //!   adding someone by hand, emailing everyone going, a printable guest list
 //!   and the CSV.
-//! * Every registration (`/ghost/events/registrations/`) and one
+//! * Every registration (`/vuuut/events/registrations/`) and one
 //!   registration: confirm, waitlist, cancel, check in, mark paid or
 //!   refunded, resend the confirmation, edit the contact, a private note.
 //!
@@ -17,7 +17,7 @@ use super::*;
 
 /// Where an action returns to: a page of this tool, or the registration.
 fn safe_back(back: Option<&String>, fallback: &str) -> String {
-    back.filter(|b| b.starts_with("/ghost/events/") && !b.contains("//") && !b.contains('\\') && !b.contains('"') && !b.contains('<')).cloned().unwrap_or_else(|| fallback.to_string())
+    back.filter(|b| b.starts_with("/vuuut/events/") && !b.contains("//") && !b.contains('\\') && !b.contains('"') && !b.contains('<')).cloned().unwrap_or_else(|| fallback.to_string())
 }
 
 /// The session `?at=` names, else the next one, else the last.
@@ -658,9 +658,9 @@ mod tests {
 
     #[test]
     fn an_action_only_returns_to_this_tools_own_pages() {
-        let ok = "/ghost/events/abc/attendees/?at=1".to_string();
+        let ok = "/vuuut/events/abc/attendees/?at=1".to_string();
         assert_eq!(safe_back(Some(&ok), "/x"), ok);
-        for bad in ["https://evil.example/", "//evil.example/ghost/events/", "/ghost/events//evil", "/ghost/members/", "/ghost/events/\"><script>"] {
+        for bad in ["https://evil.example/", "//evil.example/ghost/events/", "/vuuut/events//evil", "/vuuut/members/", "/vuuut/events/\"><script>"] {
             assert_eq!(safe_back(Some(&bad.to_string()), "/fallback"), "/fallback", "{bad}");
         }
     }

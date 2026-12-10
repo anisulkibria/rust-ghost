@@ -33,7 +33,7 @@
 //!
 //! Site-scoped rules apply to the admin as well. An address barred from the
 //! site is barred from everything; the `Admin` scope exists to bar somebody
-//! from `/ghost/` *without* barring them from reading the publication.
+//! from `/vuuut/` *without* barring them from reading the publication.
 //!
 //! ## Why this cannot lock you out by accident
 //!
@@ -226,7 +226,7 @@ impl Action {
 pub enum Scope {
     /// The whole site, admin included.
     Site,
-    /// `/ghost/` only. The publication stays readable.
+    /// `/vuuut/` only. The publication stays readable.
     Admin,
 }
 
@@ -265,7 +265,7 @@ pub struct Rule {
 /// Which half of the site a request is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Surface {
-    /// Anything under `/ghost/`.
+    /// Anything under `/vuuut/`.
     Admin,
     /// The published site and its public APIs.
     Public,

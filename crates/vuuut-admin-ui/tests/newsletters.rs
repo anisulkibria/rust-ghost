@@ -55,7 +55,7 @@ async fn fixture_with(
     .unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/source");
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/atrium");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -339,7 +339,7 @@ async fn the_modules_hub_carries_a_newsletters_card() {
     let cookie = owner_cookie(&state, &owner).await;
     let r = get(&state, "/tools/", &cookie).await;
     assert_eq!(r.status, StatusCode::OK);
-    assert!(r.body.contains(r#"href="/ghost/newsletters/""#), "no Newsletters card on the hub");
+    assert!(r.body.contains(r#"href="/vuuut/newsletters/""#), "no Newsletters card on the hub");
     assert!(r.body.contains("<h2>Newsletters</h2>"));
 }
 
@@ -351,7 +351,7 @@ async fn every_screen_of_the_module_lights_modules_in_the_rail() {
         let r = get(&state, uri, &cookie).await;
         assert_eq!(r.status, StatusCode::OK, "{uri}");
         assert!(
-            r.body.contains(r#"class="nav-item active" href="/ghost/tools/""#),
+            r.body.contains(r#"class="nav-item active" href="/vuuut/tools/""#),
             "{uri} does not light Tools in the rail"
         );
     }
@@ -362,7 +362,7 @@ async fn the_third_tab_points_at_the_settings_screen_that_owns_the_newsletters()
     let (_db, state, owner) = fixture().await;
     let cookie = owner_cookie(&state, &owner).await;
     let r = get(&state, "/newsletters/", &cookie).await;
-    assert!(r.body.contains(r#"class="seg" href="/ghost/newsletters/settings/""#));
+    assert!(r.body.contains(r#"class="seg" href="/vuuut/newsletters/settings/""#));
     // …and that screen still works, with its subscriber counts intact after
     // the move to one query.
     member_on_the_newsletter(&state, "reader@example.test").await;
@@ -466,7 +466,7 @@ async fn a_failed_edition_is_reported_on_the_overview_with_the_way_to_fix_it() {
     let r = get(&state, "/newsletters/", &cookie).await;
     assert!(r.body.contains("gap-failed-editions"));
     assert!(r.body.contains("without mailing anybody twice"));
-    assert!(r.body.contains(r#"href="/ghost/newsletters/editions/""#));
+    assert!(r.body.contains(r#"href="/vuuut/newsletters/editions/""#));
     // The latest-editions card shows it, and offers no button there.
     assert!(r.body.contains("Latest editions"));
     assert!(!r.body.contains("Send again"), "the overview card grew a button");
@@ -521,7 +521,7 @@ async fn an_edition_is_listed_with_what_became_of_it_and_a_failure_offers_a_retr
     assert!(r.body.contains("The provider refused the domain"));
     // Exactly one retry form, for the failed one. Counted by its action
     // rather than by its label, which also appears in the button's tooltip.
-    assert_eq!(r.body.matches(r#"action="/ghost/newsletters/editions/retry/""#).count(), 1);
+    assert_eq!(r.body.matches(r#"action="/vuuut/newsletters/editions/retry/""#).count(), 1);
     assert!(r.body.contains(&format!(r#"value="{failed}""#)));
 }
 

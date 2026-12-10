@@ -49,7 +49,7 @@
         var data = new FormData();
         data.append('file', f, f.name);
         data.append('purpose', 'image');
-        fetch(basePath() + '/ghost/api/admin/images/upload/', { method: 'POST', body: data, credentials: 'same-origin' })
+        fetch(basePath() + '/vuuut/api/admin/images/upload/', { method: 'POST', body: data, credentials: 'same-origin' })
           .then(function (r) { if (!r.ok) { throw new Error('upload'); } return r.json(); })
           .then(function (b) {
             var list = Array.isArray(b) ? b : (b && b.images);

@@ -36,7 +36,7 @@ async fn main() {
             }
             return;
         }
-        cli::Command::Doctor | cli::Command::SeedDemo | cli::Command::SeedDirectory | cli::Command::SeedLms | cli::Command::SeedLanguages | cli::Command::SeedBooking | cli::Command::SeedEvents | cli::Command::SeedCommunity | cli::Command::SeedForums | cli::Command::SeedJobs | cli::Command::SeedAffiliates | cli::Command::SeedSupport | cli::Command::SeedProperties | cli::Command::SeedPodcast | cli::Command::SeedPortfolio(_) | cli::Command::SeedThemeDemo(_) | cli::Command::ImportContent(_) | cli::Command::Start => {}
+        cli::Command::Doctor | cli::Command::SeedDemo | cli::Command::SeedDirectory | cli::Command::SeedLms | cli::Command::SeedLanguages | cli::Command::SeedBooking | cli::Command::SeedEvents | cli::Command::SeedCommunity | cli::Command::SeedForums | cli::Command::SeedJobs | cli::Command::SeedIms(_) | cli::Command::SeedAffiliates | cli::Command::SeedSupport | cli::Command::SeedProperties | cli::Command::SeedPodcast | cli::Command::SeedPortfolio(_) | cli::Command::SeedThemeDemo(_) | cli::Command::ImportContent(_) | cli::Command::Start => {}
     }
 
     tracing_subscriber::fmt()
@@ -268,6 +268,21 @@ async fn main() {
         return;
     }
 
+    // `vuuut seed-ims`: a sample institute for Apps → Institute Management System.
+    if let cli::Command::SeedIms(kind) = &command {
+        let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+        let kind = vuuut_core::ims::Kind::from_key(kind);
+        match vuuut_admin_ui::ims::seed_sample_institute(&db, &settings, kind).await {
+            Ok(l) if l.students == 0 => tracing::info!("the institute already has programs; nothing was seeded"),
+            Ok(l) => tracing::info!("sample {} seeded: {} programs, {} staff, {} students", kind.label().to_lowercase(), l.programs, l.staff, l.students),
+            Err(e) => {
+                tracing::error!("institute seeding failed: {}", e.message());
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
+
     // `vuuut seed-properties`: the sample agency for Tools → Properties.
     if matches!(command, cli::Command::SeedProperties) {
         let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
@@ -482,7 +497,7 @@ async fn main() {
 
     };
     state.refresh_setup_flag().await;
-    vuuut_admin_ui::builder::refresh_elementor_layouts(&state).await;
+    vuuut_admin_ui::builder::refresh_vbuilder_layouts(&state).await;
     // the configured theme may be gone — record whichever one we fell back to
     if theme_name != active_name {
         let _ = settings.set(&state.db, "active_theme", &serde_json::json!(theme_name)).await;
@@ -518,6 +533,7 @@ async fn main() {
     vuuut_api::tinybird_sync::spawn(state.clone());
     vuuut_api::click::spawn(state.clone());
     vuuut_api::explore::spawn(state.clone());
+    vuuut_api::announcements::spawn(state.clone());
     // Automatic backups, on the schedule set in Settings → Backups.
     vuuut_api::backups::spawn(state.clone());
     vuuut_api::federation::spawn(state.clone());
@@ -618,7 +634,7 @@ fn build_app(state: AppState) -> axum::Router {
 
     let site = vuuut_front::site_router(state.clone());
 
-    // /ghost/api/content/* (+ legacy /vN/ prefixes tolerated like Ghost)
+    // /vuuut/api/content/* (+ legacy /vN/ prefixes tolerated like Ghost)
     let api = axum::Router::new()
         .nest("/content", vuuut_api::content::content_router(state.clone()))
         .nest("/admin", vuuut_api::admin::admin_router()
@@ -647,7 +663,7 @@ fn build_app(state: AppState) -> axum::Router {
         .with_state(state.clone());
 
     // The invisible iframe the comments widget talks to when a moderator is
-    // signed in. It lives under /ghost because that is where the admin
+    // signed in. It lives under /vuuut because that is where the admin
     // session cookie is scoped — the whole point is that it can reach the
     // Admin API with credentials, which a script on the site origin cannot.
     let auth_frame = axum::Router::new()
@@ -666,7 +682,7 @@ fn build_app(state: AppState) -> axum::Router {
     }
     let backend = axum::Router::new().nest("/api", compatible_api).merge(auth_frame);
 
-    // built-in admin UI at /ghost
+    // built-in admin UI at /vuuut
     let admin_ui = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
 
     // /members/* — Portal's backend. Merged (not nested) at the site root,
@@ -688,12 +704,12 @@ fn build_app(state: AppState) -> axum::Router {
         .merge(vuuut_api::payments::router())
         .with_state(state.clone());
 
-    // `nest` binds the admin UI's own `/` route at `/ghost` but not at
-    // `/ghost/`, so the canonical admin URL would otherwise fall through to
+    // `nest` binds the admin UI's own `/` route at `/vuuut` but not at
+    // `/vuuut/`, so the canonical admin URL would otherwise fall through to
     // the site's `/{*path}` catch-all and bounce back to itself.
     let admin_root = vuuut_admin_ui::admin_root_router().with_state(state.clone());
 
-    site.nest("/ghost", backend.merge(admin_ui))
+    site.nest("/vuuut", backend.merge(admin_ui))
         .merge(admin_root)
         .merge(members)
         .merge(open_endpoints)

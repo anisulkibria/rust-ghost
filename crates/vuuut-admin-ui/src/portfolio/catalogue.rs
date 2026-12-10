@@ -4,9 +4,9 @@
 use super::*;
 use crate::podcast::{card, check, field, media_box, select, textarea};
 
-const SERVICES: &str = "/ghost/portfolio/services/";
-const DISCIPLINES: &str = "/ghost/portfolio/disciplines/";
-const CLIENTS: &str = "/ghost/portfolio/clients/";
+const SERVICES: &str = "/vuuut/portfolio/services/";
+const DISCIPLINES: &str = "/vuuut/portfolio/disciplines/";
+const CLIENTS: &str = "/vuuut/portfolio/clients/";
 
 // ---------------------------------------------------------------------------
 // services

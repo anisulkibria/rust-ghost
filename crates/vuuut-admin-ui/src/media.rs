@@ -88,7 +88,7 @@ fn flash_to(path: &str, kind: &str, message: &str) -> Response {
 
 /// Back to one file's own screen.
 fn back_to(at: &Location) -> String {
-    format!("/ghost/media/item/?{}", form_urlencoded::Serializer::new(String::new()).append_pair("path", &at.path()).finish())
+    format!("/vuuut/media/item/?{}", form_urlencoded::Serializer::new(String::new()).append_pair("path", &at.path()).finish())
 }
 
 fn server_error(message: &str) -> Response {
@@ -307,9 +307,9 @@ impl Filters {
     fn href<'a>(&'a self, over: &[(&'a str, &'a str)]) -> String {
         let query = self.query(over);
         if query.is_empty() {
-            "/ghost/media/".to_string()
+            "/vuuut/media/".to_string()
         } else {
-            format!("/ghost/media/?{query}")
+            format!("/vuuut/media/?{query}")
         }
     }
 
@@ -463,13 +463,13 @@ pub(crate) async fn library_page(
         "media",
         Some(&actor.user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/tools/" title="Back to tools">{back}</a>
+            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/tools/" title="Back to tools">{back}</a>
 <div><h1>Media</h1><p class="sub">{summary}</p></div>
 <div class="actions">{upload_form}</div></header>
 {banner}{note}
 {optimise}
 <div class="seg-bar rise" style="--i:1">{tabs}</div>
-<form class="card padded ml-bar rise" style="--i:2" method="get" action="/ghost/media/">
+<form class="card padded ml-bar rise" style="--i:2" method="get" action="/vuuut/media/">
 {kept}
 <label class="field ml-search" style="margin:0"><input name="q" value="{query}" placeholder=" " maxlength="80" autocomplete="off"><span>Search names, titles and captions</span></label>
 <label class="field fixed" style="margin:0"><select name="folder">{folder_opts}</select><span>Month</span>{car}</label>
@@ -522,7 +522,7 @@ pub(crate) async fn library_page(
             config = esc(&serde_json::json!({
                 // The script cannot read the base path off its own already
                 // rewritten URL, so it is handed the prefix to post to.
-                "uploadUrl": format!("{}/ghost/media/upload/", vuuut_core::url::subdir()),
+                "uploadUrl": format!("{}/vuuut/media/upload/", vuuut_core::url::subdir()),
                 "maxBytes": Kind::ALL.iter().map(|k| k.max_bytes()).max().unwrap_or(0),
             }).to_string()),
             upload_ic = svg("upload"),
@@ -566,7 +566,7 @@ fn summary(library: &Library, total_bytes: u64) -> String {
 /// shows progress, and hides the submit button it no longer needs.
 fn upload_form() -> String {
     format!(
-        r#"<form class="ml-upload" method="post" action="/ghost/media/upload/" enctype="multipart/form-data" data-ml-upload>
+        r#"<form class="ml-upload" method="post" action="/vuuut/media/upload/" enctype="multipart/form-data" data-ml-upload>
 <input class="ml-pick" type="file" name="file" id="ml-file" multiple>
 <label class="btn" for="ml-file">{upload} Upload</label>
 <button class="btn tonal" type="submit" data-ml-submit>Send selected files</button>
@@ -583,7 +583,7 @@ fn upload_form() -> String {
 /// the posts list does. Visibility is CSS, so selecting needs no script.
 fn batch_bar() -> String {
     format!(
-        r#"<form id="batch-media" class="batch" method="post" action="/ghost/media/delete/" data-word="file">
+        r#"<form id="batch-media" class="batch" method="post" action="/vuuut/media/delete/" data-word="file">
 <div class="batch-bar">
 <span class="bb-count"><b data-count>0 files</b> selected</span>
 <button class="bb-btn danger" type="submit" formnovalidate
@@ -741,11 +741,11 @@ pub(crate) async fn upload(State(state): State<AppState>, headers: HeaderMap, mu
         return (status, axum::Json(serde_json::json!({ "stored": stored, "refused": refused }))).into_response();
     }
     match (stored.len(), refused.len()) {
-        (0, 0) => flash_to("/ghost/media/", "error", "Choose a file to upload first."),
-        (0, _) => flash_to("/ghost/media/", "error", &format!("Nothing was uploaded. {}", refused.join("; "))),
-        (n, 0) => flash_to("/ghost/media/", "ok", &format!("Uploaded {}.", countable(n as i64, "file"))),
+        (0, 0) => flash_to("/vuuut/media/", "error", "Choose a file to upload first."),
+        (0, _) => flash_to("/vuuut/media/", "error", &format!("Nothing was uploaded. {}", refused.join("; "))),
+        (n, 0) => flash_to("/vuuut/media/", "ok", &format!("Uploaded {}.", countable(n as i64, "file"))),
         (n, _) => flash_to(
-            "/ghost/media/",
+            "/vuuut/media/",
             "error",
             &format!("Uploaded {}, but not all of them. {}", countable(n as i64, "file"), refused.join("; ")),
         ),
@@ -832,7 +832,7 @@ pub(crate) async fn item_page(
         let rows: String = used_by
             .iter()
             .map(|u| {
-                let base = if u.post_type == "page" { "/ghost/pages/" } else { "/ghost/posts/" };
+                let base = if u.post_type == "page" { "/vuuut/pages/" } else { "/vuuut/posts/" };
                 format!(
                     r#"<div class="row"><span class="ic tint-blue">{ic}</span>
 <div class="body"><a class="title" style="color:inherit" href="{base}{id}/">{title}</a>
@@ -866,7 +866,7 @@ pub(crate) async fn item_page(
         "media",
         Some(&actor.user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/media/" title="Back to the library">{chev}</a>
+            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/media/" title="Back to the library">{chev}</a>
 <div><h1>{heading}</h1><p class="sub">{family} · {size}{dot}{when}</p></div>
 <div class="actions"><button class="btn tonal" type="button" data-copy="{link}">{copy} Copy link</button>
 <a class="btn text" href="{site}" target="_blank" rel="noopener">{open} Open</a></div></header>
@@ -874,20 +874,20 @@ pub(crate) async fn item_page(
 <div class="ml-item rise" style="--i:1">
 <div class="ml-preview">{preview}</div>
 <div class="ml-side">
-<form method="post" action="/ghost/media/item/save/" class="card padded">
+<form method="post" action="/vuuut/media/item/save/" class="card padded">
 <input type="hidden" name="path" value="{path}">
 <label class="field"><input name="title" value="{title}" placeholder=" " maxlength="{max_title}"><span>Title · shown in this library</span></label>
 <label class="field"><input name="alt" value="{alt}" placeholder=" " maxlength="{max_alt}"><span>Alt text · describes the image to a screen reader</span></label>
 <label class="field" style="margin:0 0 14px"><textarea name="caption" placeholder=" " maxlength="{max_caption}" rows="2">{caption}</textarea><span>Caption</span></label>
 <button class="btn" type="submit">{check} Save details</button>
 </form>
-<form method="post" action="/ghost/media/item/rename/" class="card padded">
+<form method="post" action="/vuuut/media/item/rename/" class="card padded">
 <input type="hidden" name="path" value="{path}">
 <label class="field" style="margin:0 0 6px"><input name="name" value="{name}" placeholder=" " maxlength="{max_name}" autocomplete="off" spellcheck="false"><span>File name</span></label>
 <p class="muted" style="margin:0 0 14px">The extension stays as it is. Every post that links to the old name will stop finding it, so rename before a file is used rather than after.</p>
 <button class="btn tonal" type="submit">{edit} Rename</button>
 </form>
-<form method="post" action="/ghost/media/item/replace/" class="card padded" enctype="multipart/form-data">
+<form method="post" action="/vuuut/media/item/replace/" class="card padded" enctype="multipart/form-data">
 <input type="hidden" name="path" value="{path}">
 <input class="ml-pick" type="file" name="file" id="ml-replace" accept="{accept}">
 <label class="btn tonal" for="ml-replace">{upload} Choose a replacement</label>
@@ -909,7 +909,7 @@ pub(crate) async fn item_page(
 <div class="section">Delete</div>
 <div class="card padded rise" style="--i:6">
 <p class="muted" style="margin:0 0 12px">{warning}</p>
-<form method="post" action="/ghost/media/item/delete/" data-confirm="Delete file|&#8220;{name_attr}&#8221; will be permanently deleted from this server.{used_warning}">
+<form method="post" action="/vuuut/media/item/delete/" data-confirm="Delete file|&#8220;{name_attr}&#8221; will be permanently deleted from this server.{used_warning}">
 <input type="hidden" name="path" value="{path}">
 <button class="btn tonal small danger" type="submit">{del} Delete this file</button></form>
 </div>"#,
@@ -1032,10 +1032,10 @@ pub(crate) async fn item_save(
         return r;
     }
     let Some(at) = requested(&posted) else {
-        return flash_to("/ghost/media/", "error", "That is not a file in this library.");
+        return flash_to("/vuuut/media/", "error", "That is not a file in this library.");
     };
     if stat(&state, &at).await.is_none() {
-        return flash_to("/ghost/media/", "error", "That file is no longer in this library.");
+        return flash_to("/vuuut/media/", "error", "That file is no longer in this library.");
     }
     let value = |key: &str| posted.get(key).map(String::as_str).unwrap_or("");
     let title = rules::clean_text(value("title"), false, rules::MAX_TITLE);
@@ -1063,10 +1063,10 @@ pub(crate) async fn item_rename(
         return r;
     }
     let Some(at) = requested(&posted) else {
-        return flash_to("/ghost/media/", "error", "That is not a file in this library.");
+        return flash_to("/vuuut/media/", "error", "That is not a file in this library.");
     };
     if stat(&state, &at).await.is_none() {
-        return flash_to("/ghost/media/", "error", "That file is no longer in this library.");
+        return flash_to("/vuuut/media/", "error", "That file is no longer in this library.");
     }
     let name = match rules::rename_target(at.name(), posted.get("name").map(String::as_str).unwrap_or("")) {
         Ok(name) => name,
@@ -1129,10 +1129,10 @@ pub(crate) async fn item_replace(
         }
     }
     let Some(at) = at else {
-        return flash_to("/ghost/media/", "error", "That is not a file in this library.");
+        return flash_to("/vuuut/media/", "error", "That is not a file in this library.");
     };
     if stat(&state, &at).await.is_none() {
-        return flash_to("/ghost/media/", "error", "That file is no longer in this library.");
+        return flash_to("/vuuut/media/", "error", "That file is no longer in this library.");
     }
     let Some((filename, content_type, data)) = upload else {
         return flash_to(&back_to(&at), "error", "Choose the replacement file first.");
@@ -1194,11 +1194,11 @@ pub(crate) async fn item_delete(
         return r;
     }
     let Some(at) = requested(&posted) else {
-        return flash_to("/ghost/media/", "error", "That is not a file in this library.");
+        return flash_to("/vuuut/media/", "error", "That is not a file in this library.");
     };
     match remove(&state, &at).await {
-        Ok(true) => flash_to("/ghost/media/", "ok", &format!("{} deleted.", shown_name(Some(at.name())))),
-        Ok(false) => flash_to("/ghost/media/", "error", "That file is no longer in this library."),
+        Ok(true) => flash_to("/vuuut/media/", "ok", &format!("{} deleted.", shown_name(Some(at.name())))),
+        Ok(false) => flash_to("/vuuut/media/", "error", "That file is no longer in this library."),
         Err(e) => server_error(&e),
     }
 }
@@ -1222,7 +1222,7 @@ pub(crate) async fn bulk_delete(
         .filter_map(|(_, value)| rules::parse_location(value))
         .collect();
     if paths.is_empty() {
-        return flash_to("/ghost/media/", "error", "Nothing was selected.");
+        return flash_to("/vuuut/media/", "error", "Nothing was selected.");
     }
     let mut gone = 0usize;
     let mut failed = 0usize;
@@ -1237,10 +1237,10 @@ pub(crate) async fn bulk_delete(
         }
     }
     match (gone, failed) {
-        (0, _) => flash_to("/ghost/media/", "error", "Nothing could be deleted — check the logs."),
-        (n, 0) => flash_to("/ghost/media/", "ok", &format!("{} deleted.", countable(n as i64, "file"))),
+        (0, _) => flash_to("/vuuut/media/", "error", "Nothing could be deleted — check the logs."),
+        (n, 0) => flash_to("/vuuut/media/", "ok", &format!("{} deleted.", countable(n as i64, "file"))),
         (n, f) => flash_to(
-            "/ghost/media/",
+            "/vuuut/media/",
             "error",
             &format!("{} deleted; {} could not be.", countable(n as i64, "file"), f),
         ),
@@ -1322,18 +1322,18 @@ mod tests {
     fn a_filter_link_keeps_the_other_filters_and_resets_the_page() {
         let f = filters(&query(&[("kind", "images"), ("folder", "2026/11"), ("q", "cover")]), &["2026/11".into()]);
         let href = f.href(&[("kind", "files"), ("page", "1")]);
-        assert!(href.starts_with("/ghost/media/?"), "{href}");
+        assert!(href.starts_with("/vuuut/media/?"), "{href}");
         for part in ["kind=files", "folder=2026%2F11", "q=cover"] {
             assert!(href.contains(part), "{href} is missing {part}");
         }
         assert!(!href.contains("page="), "a new filter starts at page one: {href}");
         // and "all" is the absence of the parameter, not a value
-        assert_eq!(f.href(&[("kind", "all"), ("folder", ""), ("sort", "new")]), "/ghost/media/?q=cover");
+        assert_eq!(f.href(&[("kind", "all"), ("folder", ""), ("sort", "new")]), "/vuuut/media/?q=cover");
         // Clear empties every filter in the toolbar, search included, and
         // leaves the family tab where it was.
         assert_eq!(
             f.href(&[("q", ""), ("folder", ""), ("sort", "new"), ("page", "1")]),
-            "/ghost/media/?kind=images"
+            "/vuuut/media/?kind=images"
         );
     }
 
@@ -1364,7 +1364,7 @@ mod tests {
         assert!(html.contains("&lt;img src=x"), "{html}");
         // the tile links to the item screen with the path as a parameter, and
         // offers the public URL to copy
-        assert!(html.contains("/ghost/media/item/?path=images%2F2026%2F11%2Fa-b.jpg"), "{html}");
+        assert!(html.contains("/vuuut/media/item/?path=images%2F2026%2F11%2Fa-b.jpg"), "{html}");
         assert!(html.contains(r#"data-copy="/content/images/2026/11/a-b.jpg""#), "{html}");
         // an image shows itself; the checkbox joins the batch form
         assert!(html.contains(r#"<img src="/content/images/2026/11/a-b.jpg" alt="" loading="lazy""#), "{html}");
@@ -1457,7 +1457,7 @@ mod tests {
 /// Tiles per page in the picker.
 const PICK_PER_PAGE: usize = 48;
 
-/// `GET /ghost/media/pick/?type=image|video&q=&page=` — the library, newest
+/// `GET /vuuut/media/pick/?type=image|video&q=&page=` — the library, newest
 /// first, as JSON for `assets/media-picker.js`.
 ///
 /// The same walk and the same search as the Media screen, so a file uploaded

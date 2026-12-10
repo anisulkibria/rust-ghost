@@ -21,7 +21,7 @@ pub(crate) async fn grading_page(State(state): State<AppState>, headers: HeaderM
                 r#"<section class="card padded lm-sub"><div class="lm-sub-head"><span class="lm-avatar">{initial}</span><div><b><a href="{STUDENTS}{mid}/">{who}</a></b> <span class="chip {chip}">{label}</span>
 <p class="muted">{lesson} · {course} · handed in {when}</p></div></div>
 {body}{link}
-<form method="post" action="/ghost/lms/grading/{id}/" class="lm-grade"><div class="lm-grade-row">
+<form method="post" action="/vuuut/lms/grading/{id}/" class="lm-grade"><div class="lm-grade-row">
 <label class="field" style="margin:0;max-width:150px"><input type="number" name="grade" min="0" max="{max}" value="{grade}" placeholder=" "><span>Grade / {max}</span></label>
 <label class="field" style="margin:0;flex:1"><input name="feedback" value="{fb}" maxlength="2000" placeholder=" "><span>Feedback for the student</span></label></div>
 <div class="lm-grade-actions"><button class="btn tonal small" name="status" value="failed" type="submit">Return for another go</button><button class="btn small" name="status" value="passed" type="submit">{ok} Pass</button></div></form></section>"#,
@@ -43,7 +43,7 @@ pub(crate) async fn grading_page(State(state): State<AppState>, headers: HeaderM
         .collect();
     let filter = [("submitted", "Waiting"), ("passed", "Passed"), ("failed", "Returned"), ("all", "All")]
         .iter()
-        .map(|(k, l)| format!(r#"<a class="chip{on}" href="/ghost/lms/grading/?show={k}">{l}</a>"#, on = if *k == show { " tonal" } else { "" }))
+        .map(|(k, l)| format!(r#"<a class="chip{on}" href="/vuuut/lms/grading/?show={k}">{l}</a>"#, on = if *k == show { " tonal" } else { "" }))
         .collect::<String>();
     let attempt_rows: String = attempts
         .iter()
@@ -99,7 +99,7 @@ pub(crate) async fn grade_save(State(state): State<AppState>, headers: HeaderMap
         Ok(a) => a,
         Err(r) => return r,
     };
-    const BACK: &str = "/ghost/lms/grading/";
+    const BACK: &str = "/vuuut/lms/grading/";
     if !vuuut_core::ids::is_objectid(&id) {
         return flash_to(BACK, "error", "That submission could not be found.");
     }

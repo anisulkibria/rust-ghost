@@ -3,7 +3,7 @@
 //! The rules are [`vuuut_core::lms`], the queries [`vuuut_db::repos::lms`],
 //! and the public catalogue at `/courses/` is `vuuut_front::lms`. Here:
 //!
-//! * **Overview** (`/ghost/lms/`) — what is live, enrolments over the last
+//! * **Overview** (`/vuuut/lms/`) — what is live, enrolments over the last
 //!   thirty days, what needs grading or approving, the busiest courses.
 //! * **Courses** — every course, and the course editor with its
 //!   curriculum builder (`lms/courses.rs`); lessons, quizzes and
@@ -47,10 +47,10 @@ pub use sample::{load_courses, seed_sample_academy, Loaded};
 pub(crate) use settings::*;
 pub(crate) use students::*;
 
-const BASE: &str = "/ghost/lms/";
-const COURSES: &str = "/ghost/lms/courses/";
-const LESSONS: &str = "/ghost/lms/lessons/";
-const STUDENTS: &str = "/ghost/lms/students/";
+const BASE: &str = "/vuuut/lms/";
+const COURSES: &str = "/vuuut/lms/courses/";
+const LESSONS: &str = "/vuuut/lms/lessons/";
+const STUDENTS: &str = "/vuuut/lms/students/";
 
 async fn guard(state: &AppState, headers: &HeaderMap, role: Role, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, role).await?;
@@ -89,10 +89,10 @@ fn tabs(active: &str, admin: bool, waiting: i64) -> String {
         tab("overview", "Overview", BASE, 0),
         tab("courses", "Courses", COURSES, 0),
         tab("students", "Students", STUDENTS, 0),
-        tab("grading", "Grading", "/ghost/lms/grading/", waiting),
-        tab("reviews", "Reviews", "/ghost/lms/reviews/", 0),
-        if admin { tab("categories", "Categories", "/ghost/lms/categories/", 0) } else { String::new() },
-        if admin { tab("settings", "Settings", "/ghost/lms/settings/", 0) } else { String::new() },
+        tab("grading", "Grading", "/vuuut/lms/grading/", waiting),
+        tab("reviews", "Reviews", "/vuuut/lms/reviews/", 0),
+        if admin { tab("categories", "Categories", "/vuuut/lms/categories/", 0) } else { String::new() },
+        if admin { tab("settings", "Settings", "/vuuut/lms/settings/", 0) } else { String::new() },
     )
 }
 
@@ -198,7 +198,7 @@ pub(crate) async fn lms_page(State(state): State<AppState>, headers: HeaderMap, 
 <p class="muted">Switch it on in Settings to publish your courses at {home}.</p></div>{btn}</div>"#,
             ic = svg("hide"),
             home = esc(&s.paths.public_path("/courses/")),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/ghost/lms/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/lms/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
         )
     };
 
@@ -238,7 +238,7 @@ pub(crate) async fn lms_page(State(state): State<AppState>, headers: HeaderMap, 
 <div class="lm-empty-actions"><a class="btn" href="{COURSES}new/">{add} New course</a>{sample}</div></div>"#,
             ic = svg("school"),
             add = svg("add"),
-            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/ghost/lms/sample/"><button class="btn tonal" type="submit">{} Load a sample academy</button></form>"#, svg("box")) } else { String::new() },
+            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/vuuut/lms/sample/"><button class="btn tonal" type="submit">{} Load a sample academy</button></form>"#, svg("box")) } else { String::new() },
         )
     } else {
         format!(r#"<div class="card rows">{}</div>"#, top.iter().take(6).map(|c| course_row(&s, c, &x)).collect::<String>())
@@ -271,7 +271,7 @@ pub(crate) async fn lms_page(State(state): State<AppState>, headers: HeaderMap, 
             b = tile("Students", &students.to_string(), &format!("{active} learning now"), Some(STUDENTS), "group", "blue"),
             c = tile("New enrolments", &recent.to_string(), "In the last 30 days", Some(STUDENTS), "trending", "green"),
             d = tile("Completion", &format!("{rate}%"), &format!("{done} finished a course"), Some(&format!("{STUDENTS}?status=completed")), "check", "teal"),
-            e = tile("To grade", &waiting.to_string(), &format!("Assignments · {pending_reviews} reviews to approve"), Some("/ghost/lms/grading/"), "edit", if waiting > 0 { "amber" } else { "slate" }),
+            e = tile("To grade", &waiting.to_string(), &format!("Assignments · {pending_reviews} reviews to approve"), Some("/vuuut/lms/grading/"), "edit", if waiting > 0 { "amber" } else { "slate" }),
         ),
         true,
     )

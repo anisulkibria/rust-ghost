@@ -15,7 +15,7 @@ the Admin API.
 
 This example uses `fetch` and works in a server-side Next.js, Nuxt, Astro, or other
 JavaScript build. `GHOST_URL` is the site origin, including any installation
-subdirectory, without `/ghost/api`.
+subdirectory, without `/vuuut/api`.
 
 ```js
 const origin = process.env.GHOST_URL.replace(/\/$/, '');
@@ -27,7 +27,7 @@ do {
         key, limit: '100', page: String(page), include: 'tags,authors',
         formats: 'html,plaintext'
     });
-    const response = await fetch(`${origin}/ghost/api/content/posts/?${query}`, {
+    const response = await fetch(`${origin}/vuuut/api/content/posts/?${query}`, {
         headers: {'Accept-Version': 'v6.0'}
     });
     if (!response.ok) throw new Error(`Ghost API returned ${response.status}`);
@@ -37,7 +37,7 @@ do {
 } while (page);
 ```
 
-Read one post with `/ghost/api/content/posts/slug/{slug}/?key=...`.
+Read one post with `/vuuut/api/content/posts/slug/{slug}/?key=...`.
 `fields=title,slug,url` selects the returned fields on reads and lists.
 `formats=plaintext` requests text instead of HTML. `include=authors,tags` includes
 relations and their primary values. Returned post, author, tag, and image URLs
@@ -61,8 +61,8 @@ from hex. Set `iat` to now, `exp` to at most five minutes later, and `aud` to
 {"posts":[{"title":"Hello","html":"<p>Published through the API</p>","status":"published"}]}
 ```
 
-POST this to `/ghost/api/admin/posts/?source=html`. PUT edits to
-`/ghost/api/admin/posts/{id}/`. Use `formats=lexical` to read saved Lexical source,
+POST this to `/vuuut/api/admin/posts/?source=html`. PUT edits to
+`/vuuut/api/admin/posts/{id}/`. Use `formats=lexical` to read saved Lexical source,
 or `formats=html,plaintext` to read rendered formats. Explicit null metadata
 values clear those fields; omitted fields retain their current values.
 Scheduled posts require a future ISO8601 `published_at` date.
@@ -82,14 +82,14 @@ Markdown exports and the LLM index expose only public text or public previews,
 even when the browser has a member session.
 
 The standard paths work with or without a trailing slash. The server also
-accepts legacy `/ghost/api/v5/content/` and `/ghost/api/v5/admin/` prefixes.
+accepts legacy `/vuuut/api/v5/content/` and `/vuuut/api/v5/admin/` prefixes.
 Content responses allow cross-origin reads, including `Accept-Version`
 preflights. Responses include `Content-Version`.
 
 ## Trigger rebuilds and automations
 
 Add a webhook in the custom integration screen, or POST to
-`/ghost/api/admin/webhooks/` with an integration token:
+`/vuuut/api/admin/webhooks/` with an integration token:
 
 ```json
 {"webhooks":[{"event":"post.published","target_url":"https://frontend.example/hooks/ghost","secret":"your-webhook-secret"}]}

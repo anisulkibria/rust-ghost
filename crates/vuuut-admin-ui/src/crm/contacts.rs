@@ -512,7 +512,7 @@ pub(crate) async fn contact_page(State(state): State<AppState>, headers: HeaderM
         });
     }
     for e in &events {
-        let link = if e.link.starts_with("/ghost/") { format!(r#" <a class="crm-tl-link" href="{}">Open</a>"#, esc(&e.link)) } else { String::new() };
+        let link = if e.link.starts_with("/vuuut/") { format!(r#" <a class="crm-tl-link" href="{}">Open</a>"#, esc(&e.link)) } else { String::new() };
         items.push(Item {
             at: e.occurred_at.clone(),
             html: format!(
@@ -607,7 +607,7 @@ pub(crate) async fn contact_page(State(state): State<AppState>, headers: HeaderM
         email = esc(&c.email),
         mail = svg("mail"),
         phone = if c.phone.is_empty() { String::new() } else { format!(r#"<a href="tel:{p}">{p}</a>"#, p = esc(&c.phone)) },
-        member = c.member_id.as_ref().map(|m| format!(r#"<a href="/ghost/members/{}/">{} Member</a>"#, esc(m), svg("person"))).unwrap_or_default(),
+        member = c.member_id.as_ref().map(|m| format!(r#"<a href="/vuuut/members/{}/">{} Member</a>"#, esc(m), svg("person"))).unwrap_or_default(),
         stage = stage_chip(&c.stage),
         tags = tag_chips(&c.tags),
         ms = c.manual_score,

@@ -4,7 +4,7 @@
 
 use super::*;
 
-const REPORTS: &str = "/ghost/forums/reports/";
+const REPORTS: &str = "/vuuut/forums/reports/";
 
 pub(crate) async fn reports_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
@@ -30,7 +30,7 @@ pub(crate) async fn reports_page(State(state): State<AppState>, headers: HeaderM
         };
         let suspend = posts.get(&r.post_id).and_then(|p| people.get(&p.member_id)).filter(|a| a.active()).map(|a| {
             format!(
-                r#"<form method="post" action="/ghost/forums/members/{}/" data-confirm="Suspend @{}?|They can still read, but cannot post, like or report."><input type="hidden" name="action" value="suspend"><input type="hidden" name="back" value="{}"><button class="btn text small" type="submit">Suspend the author</button></form>"#,
+                r#"<form method="post" action="/vuuut/forums/members/{}/" data-confirm="Suspend @{}?|They can still read, but cannot post, like or report."><input type="hidden" name="action" value="suspend"><input type="hidden" name="back" value="{}"><button class="btn text small" type="submit">Suspend the author</button></form>"#,
                 esc(&a.member_id), esc(&a.username), esc(&back),
             )
         }).unwrap_or_default();

@@ -246,7 +246,7 @@ async fn a_visitor_chats_with_the_team_end_to_end() {
     let unread: i64 = sqlx::query_scalar("SELECT unread_agent FROM support_conversations").fetch_one(&f.state.db).await.unwrap();
     assert_eq!(unread, 0, "opening the thread reads it");
     let r = post(&f.state, &format!("/support/inbox/{id}/reply/"), &owner, &[("body", "Hi Vera, yes!"), ("kind", "reply")]).await;
-    assert!(r.location.starts_with(&format!("/ghost/support/inbox/{id}/")), "{}", r.location);
+    assert!(r.location.starts_with(&format!("/vuuut/support/inbox/{id}/")), "{}", r.location);
     let r = admin(&f.state, "POST", &format!("/support/inbox/{id}/reply/"), Some(&owner), Some(ORIGIN), Some(&[("body", "VIP customer"), ("kind", "note")]), "application/json").await;
     assert_eq!(r.json()["ok"], true);
     let r = admin(&f.state, "POST", &format!("/support/inbox/{id}/reply/"), Some(&owner), Some("https://evil.example"), Some(&[("body", "forged")]), "text/html").await;

@@ -5,7 +5,7 @@
 //! [`vuuut_api::podcast`], and the public pages, feeds and download counter
 //! at `/podcast/` are `vuuut_front::podcast`. Here:
 //!
-//! * **Overview** (`/ghost/podcast/`) — downloads over thirty days, the
+//! * **Overview** (`/vuuut/podcast/`) — downloads over thirty days, the
 //!   latest episodes, what is scheduled, new requests, and the feed check:
 //!   what would make Apple Podcasts or Spotify refuse each show.
 //! * **Episodes** — the list and the episode editor: audio (upload or
@@ -43,9 +43,9 @@ pub use sample::seed_sample_podcast;
 pub(crate) use settings::*;
 pub(crate) use shows::*;
 
-const BASE: &str = "/ghost/podcast/";
-const EPISODES: &str = "/ghost/podcast/episodes/";
-const SHOWS: &str = "/ghost/podcast/shows/";
+const BASE: &str = "/vuuut/podcast/";
+const EPISODES: &str = "/vuuut/podcast/episodes/";
+const SHOWS: &str = "/vuuut/podcast/shows/";
 
 async fn guard(state: &AppState, headers: &HeaderMap, role: Role, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, role).await?;
@@ -87,13 +87,13 @@ fn tabs(active: &str, admin: bool, new_requests: i64) -> String {
     out.push_str(&tab("overview", "Overview", BASE, 0));
     out.push_str(&tab("episodes", "Episodes", EPISODES, 0));
     out.push_str(&tab("shows", "Shows", SHOWS, 0));
-    out.push_str(&tab("people", "Hosts & guests", "/ghost/podcast/people/", 0));
-    out.push_str(&tab("sponsors", "Sponsors", "/ghost/podcast/sponsors/", 0));
-    out.push_str(&tab("requests", "Inbox", "/ghost/podcast/requests/", new_requests));
-    out.push_str(&tab("reviews", "Reviews", "/ghost/podcast/reviews/", 0));
-    out.push_str(&tab("analytics", "Analytics", "/ghost/podcast/analytics/", 0));
+    out.push_str(&tab("people", "Hosts & guests", "/vuuut/podcast/people/", 0));
+    out.push_str(&tab("sponsors", "Sponsors", "/vuuut/podcast/sponsors/", 0));
+    out.push_str(&tab("requests", "Inbox", "/vuuut/podcast/requests/", new_requests));
+    out.push_str(&tab("reviews", "Reviews", "/vuuut/podcast/reviews/", 0));
+    out.push_str(&tab("analytics", "Analytics", "/vuuut/podcast/analytics/", 0));
     if admin {
-        out.push_str(&tab("settings", "Settings", "/ghost/podcast/settings/", 0));
+        out.push_str(&tab("settings", "Settings", "/vuuut/podcast/settings/", 0));
     }
     out.push_str("</div>");
     out
@@ -250,7 +250,7 @@ pub(crate) async fn podcast_page(State(state): State<AppState>, headers: HeaderM
             r#"<div class="card padded dr-live dr-off rise" style="--i:2"><span class="ic tint-amber">{ic}</span><div><b>The podcast pages and feeds are not public yet.</b>
 <p class="muted">Set up a show and its first episode, then switch the podcast on in Settings.</p></div>{btn}</div>"#,
             ic = svg("hide"),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/ghost/podcast/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/podcast/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
         )
     };
     let empty_state = if shows.is_empty() {
@@ -261,7 +261,7 @@ pub(crate) async fn podcast_page(State(state): State<AppState>, headers: HeaderM
             ic = svg("mic"),
             add = svg("add"),
             imp = svg("import"),
-            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/ghost/podcast/sample/"><button class="btn tonal" type="submit">{} Load a sample show</button></form>"#, svg("box")) } else { String::new() },
+            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/vuuut/podcast/sample/"><button class="btn tonal" type="submit">{} Load a sample show</button></form>"#, svg("box")) } else { String::new() },
         )
     } else {
         String::new()
@@ -282,7 +282,7 @@ pub(crate) async fn podcast_page(State(state): State<AppState>, headers: HeaderM
         r#"<div class="card padded"><p class="muted" style="margin:0">No new requests.</p></div>"#.to_string()
     } else {
         format!(r#"<div class="card rows">{}</div>"#, requests.iter().map(|r| format!(
-            r#"<a class="row" href="/ghost/podcast/requests/#r-{id}"><span class="ic tint-{tint}">{ic}</span><div class="body"><span class="title">{n}</span><span class="detail">{k} · {topic}</span></div></a>"#,
+            r#"<a class="row" href="/vuuut/podcast/requests/#r-{id}"><span class="ic tint-{tint}">{ic}</span><div class="body"><span class="title">{n}</span><span class="detail">{k} · {topic}</span></div></a>"#,
             id = esc(&r.id), tint = if r.kind == "guest" { "purple" } else { "blue" }, ic = svg(if r.kind == "guest" { "mic" } else { "comment" }),
             n = esc(&r.name), k = esc(rules::RequestKind::from_key(&r.kind).label()), topic = esc(if r.topic.is_empty() { &r.message } else { &r.topic }),
         )).collect::<String>())
@@ -302,11 +302,11 @@ pub(crate) async fn podcast_page(State(state): State<AppState>, headers: HeaderM
             head = crate::tools::tool_head("podcast", None, &format!(r#"<a class="btn text" href="{SHOWS}new/">{show} New show</a><a class="btn" href="{EPISODES}new/">{add} New episode</a>"#, show = svg("mic"), add = svg("add"))),
             tabs = tabs_for(&state, "overview", &actor).await,
             banner = flash_banner(&q),
-            a = tile("Downloads", &compact(downloads_30), &format!("{} in the last 7 days", compact(downloads_7)), Some("/ghost/podcast/analytics/"), "trending", "purple"),
+            a = tile("Downloads", &compact(downloads_30), &format!("{} in the last 7 days", compact(downloads_7)), Some("/vuuut/podcast/analytics/"), "trending", "purple"),
             b = tile("Episodes", &live.to_string(), &format!("{} scheduled", scheduled), Some(EPISODES), "mic", "pink"),
             c = tile("Shows", &shows.len().to_string(), "On this site", Some(SHOWS), "library", "blue"),
             d = tile("Average", &compact(if live > 0 { downloads_30 / live.max(1) } else { 0 }), "Downloads per episode, 30 days", None, "chart", "teal"),
-            e = tile("Inbox", &repo::new_requests(&state.db).await.to_string(), "Guest pitches and questions", Some("/ghost/podcast/requests/"), "mail", "amber"),
+            e = tile("Inbox", &repo::new_requests(&state.db).await.to_string(), "Guest pitches and questions", Some("/vuuut/podcast/requests/"), "mail", "amber"),
             chart = bars(&per, 30, "downloads"),
             recent = if recent.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">No episodes yet.</p></div>"#.to_string() } else { format!(r#"<div class="card rows">{}</div>"#, recent.iter().map(|e| episode_line(e, &shows, tz)).collect::<String>()) },
             upcoming = if upcoming.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">Nothing scheduled. Set a future publish time on an episode to release it automatically.</p></div>"#.to_string() } else { format!(r#"<div class="card rows">{}</div>"#, upcoming.iter().map(|e| episode_line(e, &shows, tz)).collect::<String>()) },

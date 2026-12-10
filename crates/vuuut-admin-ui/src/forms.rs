@@ -1,6 +1,6 @@
 //! The Forms module: build forms, and read what visitors send through them.
 //!
-//! Two halves share `/ghost/forms/`:
+//! Two halves share `/vuuut/forms/`:
 //!
 //! * the **builder** — the list of forms, and one screen per form for its
 //!   fields, wording and notifications;
@@ -71,8 +71,8 @@ fn tabs(active: &str, new_count: i64) -> String {
     };
     format!(
         r#"<div class="seg-bar rise" style="--i:1">{forms}{responses}</div>"#,
-        forms = tab("forms", "/ghost/forms/", "Forms", None),
-        responses = tab("responses", "/ghost/forms/responses/", "Responses", Some(new_count)),
+        forms = tab("forms", "/vuuut/forms/", "Forms", None),
+        responses = tab("responses", "/vuuut/forms/responses/", "Responses", Some(new_count)),
     )
 }
 
@@ -108,10 +108,10 @@ pub async fn forms_page(State(state): State<AppState>, headers: HeaderMap, Query
             };
             format!(
                 r#"<div class="row"><span class="ic tint-blue">{ic}</span>
-<div class="body"><a class="title" style="color:inherit;text-decoration:none" href="/ghost/forms/{id}/">{name}</a>
-<span class="detail">{fields} · <a href="/ghost/forms/responses/?form={id}">{responses}</a></span></div>
-<div class="trailing">{unread}{chip}<a class="btn tonal small" href="/ghost/forms/responses/?form={id}">Responses</a>
-<a class="icon-btn" href="/ghost/forms/{id}/" title="Edit form" aria-label="Edit form">{edit}</a></div></div>"#,
+<div class="body"><a class="title" style="color:inherit;text-decoration:none" href="/vuuut/forms/{id}/">{name}</a>
+<span class="detail">{fields} · <a href="/vuuut/forms/responses/?form={id}">{responses}</a></span></div>
+<div class="trailing">{unread}{chip}<a class="btn tonal small" href="/vuuut/forms/responses/?form={id}">Responses</a>
+<a class="icon-btn" href="/vuuut/forms/{id}/" title="Edit form" aria-label="Edit form">{edit}</a></div></div>"#,
                 ic = svg("form"),
                 id = esc(&f.form.id),
                 name = esc(&f.form.name),
@@ -129,7 +129,7 @@ pub async fn forms_page(State(state): State<AppState>, headers: HeaderMap, Query
             r#"<div class="card padded rise" style="--i:2;text-align:center">
 <p style="margin:10px 0 4px;font-size:17px;font-weight:600">No forms yet</p>
 <p class="muted" style="margin:0 0 16px">Create a form, then add it to any post or page from the editor’s card menu.</p>
-<form method="post" action="/ghost/forms/new/" style="display:inline-block"><button class="btn" type="submit">{add} Create a contact form</button></form>
+<form method="post" action="/vuuut/forms/new/" style="display:inline-block"><button class="btn" type="submit">{add} Create a contact form</button></form>
 </div>"#,
             add = svg("add"),
         )
@@ -146,10 +146,10 @@ pub async fn forms_page(State(state): State<AppState>, headers: HeaderMap, Query
         "forms",
         Some(&actor.user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/tools/" title="Back to tools">{back}</a>
+            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/tools/" title="Back to tools">{back}</a>
 <div><h1>Forms</h1><p class="sub">Build forms and read what visitors send you.</p></div>
-<div class="actions"><a class="btn text" href="/ghost/forms/settings/">{tune} Settings</a>
-<form method="post" action="/ghost/forms/new/"><button class="btn" type="submit">{add} New form</button></form></div></header>
+<div class="actions"><a class="btn text" href="/vuuut/forms/settings/">{tune} Settings</a>
+<form method="post" action="/vuuut/forms/new/"><button class="btn" type="submit">{add} New form</button></form></div></header>
 {banner}{tabs}{list}"#,
             back = svg("chevron"),
             tune = svg("tune"),
@@ -169,7 +169,7 @@ pub async fn form_create(State(state): State<AppState>, headers: HeaderMap) -> R
     }
     let existing = repo::list(&state.db).await.map(|f| f.len()).unwrap_or(0);
     if existing >= 200 {
-        return flash_to("/ghost/forms/", "error", "This site already has 200 forms. Delete one to add another.");
+        return flash_to("/vuuut/forms/", "error", "This site already has 200 forms. Delete one to add another.");
     }
     let fields = rules::default_fields();
     let name = if existing == 0 { "Contact form".to_string() } else { format!("Contact form {}", existing + 1) };
@@ -185,7 +185,7 @@ pub async fn form_create(State(state): State<AppState>, headers: HeaderMap) -> R
         success_link_label: "",
     };
     match repo::create(&state.db, &input).await {
-        Ok(id) => flash_to(&format!("/ghost/forms/{id}/"), "ok", "Form created. Adjust its fields, then add it to a post or page."),
+        Ok(id) => flash_to(&format!("/vuuut/forms/{id}/"), "ok", "Form created. Adjust its fields, then add it to a post or page."),
         Err(e) => server_error(&e),
     }
 }
@@ -222,7 +222,7 @@ pub async fn form_page(
         "maxOptions": rules::MAX_OPTIONS,
         // the upload button posts here; the script cannot read the base path
         // off its own, already rewritten, URL
-        "uploadUrl": format!("{}/ghost/api/admin/files/upload/", vuuut_core::url::subdir()),
+        "uploadUrl": format!("{}/vuuut/api/admin/files/upload/", vuuut_core::url::subdir()),
         "basePath": vuuut_core::url::subdir(),
     });
 
@@ -232,12 +232,12 @@ pub async fn form_page(
         "forms",
         Some(&actor.user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/forms/" title="Back to forms">{back}</a>
-<div><h1>{name}</h1><p class="sub">{fields} · <a href="/ghost/forms/responses/?form={id}">{responses}</a></p></div>
-<div class="actions">{chip}<a class="btn tonal" href="/ghost/forms/responses/?form={id}">Responses</a>
+            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/forms/" title="Back to forms">{back}</a>
+<div><h1>{name}</h1><p class="sub">{fields} · <a href="/vuuut/forms/responses/?form={id}">{responses}</a></p></div>
+<div class="actions">{chip}<a class="btn tonal" href="/vuuut/forms/responses/?form={id}">Responses</a>
 <button class="btn" type="submit" form="form-builder">{check} Save</button></div></header>
 {banner}
-<form method="post" action="/ghost/forms/{id}/" id="form-builder" data-builder="{builder}">
+<form method="post" action="/vuuut/forms/{id}/" id="form-builder" data-builder="{builder}">
 <input type="hidden" name="fields" id="fb-fields-json" value="">
 
 <div class="section">Form</div>
@@ -280,7 +280,7 @@ pub async fn form_page(
 <div class="section">Notifications</div>
 <div class="card padded rise" style="--i:5">
 <label class="field" style="margin:0 0 8px"><input name="notify_emails" value="{notify_emails}" placeholder=" " maxlength="900" inputmode="email" autocomplete="off"><span>Email these addresses about each response</span></label>
-<p class="muted" style="margin:0">Separate addresses with commas. Leave empty to use the addresses in <a href="/ghost/forms/settings/">Forms settings</a> — by default, the site owner. Sent with the site’s <a href="/ghost/settings/emails/">transactional email</a>.</p>
+<p class="muted" style="margin:0">Separate addresses with commas. Leave empty to use the addresses in <a href="/vuuut/forms/settings/">Forms settings</a> — by default, the site owner. Sent with the site’s <a href="/vuuut/emails/">transactional email</a>.</p>
 </div>
 </form>
 
@@ -293,7 +293,7 @@ pub async fn form_page(
 <div class="section">Delete</div>
 <div class="card padded rise" style="--i:7">
 <p class="muted" style="margin:0 0 12px">Deleting a form also deletes its {all} and removes it from every post and page it was added to.</p>
-<form method="post" action="/ghost/forms/{id}/delete/" data-confirm="Delete form|“{name}” and all of its responses will be permanently deleted.">
+<form method="post" action="/vuuut/forms/{id}/delete/" data-confirm="Delete form|“{name}” and all of its responses will be permanently deleted.">
 <button class="btn tonal small danger" type="submit">{del} Delete form</button></form>
 </div>
 <script src="{assets}/forms-builder.js?v={builder_hash}" defer></script>"#,
@@ -356,10 +356,10 @@ pub async fn form_save(
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
-    let back = format!("/ghost/forms/{id}/");
+    let back = format!("/vuuut/forms/{id}/");
     match repo::find(&state.db, &id).await {
         Ok(Some(_)) => {}
-        Ok(None) => return flash_to("/ghost/forms/", "error", "That form no longer exists."),
+        Ok(None) => return flash_to("/vuuut/forms/", "error", "That form no longer exists."),
         Err(e) => return server_error(&e),
     }
     let value = |key: &str| posted.get(key).map(String::as_str).unwrap_or("");
@@ -412,7 +412,7 @@ pub async fn form_save(
     };
     match repo::update(&state.db, &id, &input).await {
         Ok(true) => flash_to(&back, "ok", "Form saved."),
-        Ok(false) => flash_to("/ghost/forms/", "error", "That form no longer exists."),
+        Ok(false) => flash_to("/vuuut/forms/", "error", "That form no longer exists."),
         Err(e) => server_error(&e),
     }
 }
@@ -422,8 +422,8 @@ pub async fn form_delete(State(state): State<AppState>, Path(id): Path<String>, 
         return r;
     }
     match repo::delete(&state.db, &id).await {
-        Ok(true) => flash_to("/ghost/forms/", "ok", "Form and its responses deleted."),
-        Ok(false) => flash_to("/ghost/forms/", "error", "That form no longer exists."),
+        Ok(true) => flash_to("/vuuut/forms/", "ok", "Form and its responses deleted."),
+        Ok(false) => flash_to("/vuuut/forms/", "error", "That form no longer exists."),
         Err(e) => server_error(&e),
     }
 }
@@ -491,7 +491,7 @@ pub async fn responses_page(State(state): State<AppState>, headers: HeaderMap, Q
                 _ => new_count + read_count,
             };
             format!(
-                r#"<a class="seg{on}" href="/ghost/forms/responses/?{query}">{label}<span class="seg-count">{count}</span></a>"#,
+                r#"<a class="seg{on}" href="/vuuut/forms/responses/?{query}">{label}<span class="seg-count">{count}</span></a>"#,
                 on = if *value == status { " on" } else { "" },
                 query = esc(&filter_query(form_filter.as_deref(), value)),
             )
@@ -524,9 +524,9 @@ pub async fn responses_page(State(state): State<AppState>, headers: HeaderMap, Q
         "forms",
         Some(&actor.user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/tools/" title="Back to tools">{back}</a>
+            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/tools/" title="Back to tools">{back}</a>
 <div><h1>Forms</h1><p class="sub">{new} new · {read} read · {spam} spam</p></div>
-<div class="actions"><a class="btn tonal" href="/ghost/forms/responses/export/?{export_query}">{import} Export CSV</a></div></header>
+<div class="actions"><a class="btn tonal" href="/vuuut/forms/responses/export/?{export_query}">{import} Export CSV</a></div></header>
 {banner}{tabs}
 <div class="card rows rise" style="--i:2"><div class="row"><span class="ic tint-blue">{form_ic}</span>
 <div class="body"><label class="field fixed" style="margin:0;max-width:320px">
@@ -582,7 +582,7 @@ fn response_row(s: &repo::Submission) -> String {
         _ => "",
     };
     format!(
-        r#"<a class="row" href="/ghost/forms/responses/{id}/"{weight}><span class="avatar">{initial}</span>
+        r#"<a class="row" href="/vuuut/forms/responses/{id}/"{weight}><span class="avatar">{initial}</span>
 <div class="body"><span class="title">{who}</span>
 <span class="detail">{summary}</span>
 <span class="detail">{form} · {date}</span></div>
@@ -608,7 +608,7 @@ fn pager(form: Option<&str>, status: &str, page: i64, total: i64) -> String {
         // Written into an attribute, so the separator is escaped like the
         // rest of the query.
         let joiner = if base.is_empty() { "" } else { "&amp;" };
-        format!(r#"<a class="btn tonal small" href="/ghost/forms/responses/?{base}{joiner}page={p}">{label}</a>"#, base = esc(&base))
+        format!(r#"<a class="btn tonal small" href="/vuuut/forms/responses/?{base}{joiner}page={p}">{label}</a>"#, base = esc(&base))
     };
     format!(
         r#"<div style="display:flex;gap:10px;align-items:center;padding:14px 4px">
@@ -653,7 +653,7 @@ pub async fn response_page(
 
     let status_form = |status: &str, label: &str, icon: &str| {
         format!(
-            r#"<form method="post" action="/ghost/forms/responses/{id}/status/"><input type="hidden" name="status" value="{status}">
+            r#"<form method="post" action="/vuuut/forms/responses/{id}/status/"><input type="hidden" name="status" value="{status}">
 <button class="btn tonal small" type="submit">{icon} {label}</button></form>"#,
             id = esc(&s.id),
             icon = svg(icon),
@@ -688,7 +688,7 @@ pub async fn response_page(
         "Form",
         if form_exists {
             format!(
-                r#"<a href="/ghost/forms/{id}/">{name}</a> · <a href="/ghost/forms/responses/?form={id}">all its responses</a>"#,
+                r#"<a href="/vuuut/forms/{id}/">{name}</a> · <a href="/vuuut/forms/responses/?form={id}">all its responses</a>"#,
                 id = esc(&s.form_id),
                 name = esc(&s.form_name),
             )
@@ -708,7 +708,7 @@ pub async fn response_page(
         .member_id
         .as_deref()
         .filter(|id| vuuut_core::ids::is_objectid(id))
-        .map(|id| row("ghost", "teal", "Signed-in member", format!(r#"<a href="/ghost/members/{id}/">Open their profile</a>"#, id = esc(id))))
+        .map(|id| row("ghost", "teal", "Signed-in member", format!(r#"<a href="/vuuut/members/{id}/">Open their profile</a>"#, id = esc(id))))
         .unwrap_or_default();
     let ip_row = s.ip.as_deref().map(|ip| row("globe", "slate", "IP address", esc(ip))).unwrap_or_default();
     let ua_row = s.user_agent.as_deref().map(|ua| row("code", "slate", "Browser", esc(ua))).unwrap_or_default();
@@ -724,7 +724,7 @@ pub async fn response_page(
         "forms",
         Some(&actor.user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/forms/responses/?form={form_id}" title="Back to responses">{back}</a>
+            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/forms/responses/?form={form_id}" title="Back to responses">{back}</a>
 <div><h1>Response</h1><p class="sub">{form_name} · {created}</p></div>
 <div class="actions">{chip}{reply}</div></header>
 {banner}
@@ -732,7 +732,7 @@ pub async fn response_page(
 <div class="card padded rise" style="--i:1">{answers}
 <div style="display:flex;gap:10px;align-items:center;margin-top:18px;flex-wrap:wrap">
 {actions}
-<form method="post" action="/ghost/forms/responses/{id}/delete/" data-confirm="Delete response|This response will be permanently deleted.">
+<form method="post" action="/vuuut/forms/responses/{id}/delete/" data-confirm="Delete response|This response will be permanently deleted.">
 <button class="btn tonal small danger" type="submit">{del} Delete</button></form>
 </div></div>
 <div class="section">Details</div>
@@ -767,17 +767,17 @@ pub async fn response_status(
     }
     let status = posted.get("status").map(String::as_str).unwrap_or("");
     let (message, back) = match status {
-        "new" => ("Marked as unread.", "/ghost/forms/responses/".to_string()),
-        "read" => ("Moved out of spam.", format!("/ghost/forms/responses/{id}/")),
-        "spam" => ("Filed as spam.", "/ghost/forms/responses/".to_string()),
-        _ => return flash_to("/ghost/forms/responses/", "error", "That is not something a response can be marked as."),
+        "new" => ("Marked as unread.", "/vuuut/forms/responses/".to_string()),
+        "read" => ("Moved out of spam.", format!("/vuuut/forms/responses/{id}/")),
+        "spam" => ("Filed as spam.", "/vuuut/forms/responses/".to_string()),
+        _ => return flash_to("/vuuut/forms/responses/", "error", "That is not something a response can be marked as."),
     };
     if !vuuut_core::ids::is_objectid(&id) {
-        return flash_to("/ghost/forms/responses/", "error", "That response no longer exists.");
+        return flash_to("/vuuut/forms/responses/", "error", "That response no longer exists.");
     }
     match repo::set_submission_status(&state.db, &id, status).await {
         Ok(true) => flash_to(&back, "ok", message),
-        Ok(false) => flash_to("/ghost/forms/responses/", "error", "That response no longer exists."),
+        Ok(false) => flash_to("/vuuut/forms/responses/", "error", "That response no longer exists."),
         Err(e) => server_error(&e),
     }
 }
@@ -787,11 +787,11 @@ pub async fn response_delete(State(state): State<AppState>, Path(id): Path<Strin
         return r;
     }
     if !vuuut_core::ids::is_objectid(&id) {
-        return flash_to("/ghost/forms/responses/", "error", "That response no longer exists.");
+        return flash_to("/vuuut/forms/responses/", "error", "That response no longer exists.");
     }
     match repo::delete_submission(&state.db, &id).await {
-        Ok(true) => flash_to("/ghost/forms/responses/", "ok", "Response deleted."),
-        Ok(false) => flash_to("/ghost/forms/responses/", "error", "That response no longer exists."),
+        Ok(true) => flash_to("/vuuut/forms/responses/", "ok", "Response deleted."),
+        Ok(false) => flash_to("/vuuut/forms/responses/", "error", "That response no longer exists."),
         Err(e) => server_error(&e),
     }
 }
@@ -904,14 +904,14 @@ pub async fn settings_page(State(state): State<AppState>, headers: HeaderMap, Qu
         Some(&actor.user),
         &format!(
             r#"{head}{banner}
-<p class="rise" style="--i:1"><a class="btn tonal" href="/ghost/forms/">{form_ic} Open the form builder &amp; responses</a></p>
-<form method="post" action="/ghost/forms/settings/" id="forms-settings">
+<p class="rise" style="--i:1"><a class="btn tonal" href="/vuuut/forms/">{form_ic} Open the form builder &amp; responses</a></p>
+<form method="post" action="/vuuut/forms/settings/" id="forms-settings">
 <div class="section">Notifications</div>
 <div class="card rows rise" style="--i:2">{notify}</div>
 <div class="card padded rise" style="--i:3">
 <label class="field" style="margin:0 0 8px"><input name="notify_emails" value="{emails}" placeholder=" " maxlength="900" inputmode="email" autocomplete="off"><span>Default notification addresses</span></label>
 <p class="muted" style="margin:0 0 6px">Separate addresses with commas. Leave empty to notify the site owner{owner}. A form can name its own addresses in the builder.</p>
-<p class="muted" style="margin:0">Notifications are sent with the site’s transactional email, as set up in <a href="/ghost/settings/emails/">Settings → Emails</a>.</p>
+<p class="muted" style="margin:0">Notifications are sent with the site’s transactional email, as set up in <a href="/vuuut/emails/">Settings → Emails</a>.</p>
 </div>
 
 <div class="section">Spam protection</div>

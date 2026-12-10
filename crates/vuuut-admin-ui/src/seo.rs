@@ -1,6 +1,6 @@
 //! The SEO module: what a search engine sees, and what is stopping it.
 //!
-//! Two screens under `/ghost/seo/`:
+//! Two screens under `/vuuut/seo/`:
 //!
 //! * **Overview** — the site's own setup, checked one line at a time, with a
 //!   link to the thing that fixes each line; then the findings across all the
@@ -120,7 +120,7 @@ pub(crate) fn site_checks(s: &SiteSnapshot) -> Vec<SiteCheck> {
             false,
             "This site is private",
             "Every page answers `noindex` and robots.txt disallows everything, so nothing below will be indexed while that is on.".into(),
-            Some(("Membership settings", "/ghost/memberships/settings/")),
+            Some(("Membership settings", "/vuuut/memberships/settings/")),
         );
     }
     add(
@@ -131,7 +131,7 @@ pub(crate) fn site_checks(s: &SiteSnapshot) -> Vec<SiteCheck> {
         } else {
             format!("“{}”", s.title)
         },
-        Some(("General settings", "/ghost/settings/general/")),
+        Some(("General settings", "/vuuut/general/")),
     );
     let description = if s.meta_description.is_empty() { &s.description } else { &s.meta_description };
     add(
@@ -142,7 +142,7 @@ pub(crate) fn site_checks(s: &SiteSnapshot) -> Vec<SiteCheck> {
         } else {
             format!("{} characters", description.chars().count())
         },
-        Some(("General settings", "/ghost/settings/general/")),
+        Some(("General settings", "/vuuut/general/")),
     );
     add(
         !s.icon.is_empty(),
@@ -152,7 +152,7 @@ pub(crate) fn site_checks(s: &SiteSnapshot) -> Vec<SiteCheck> {
         } else {
             "Published as this site's icon in a browser tab and in search results.".into()
         },
-        Some(("Brand settings", "/ghost/settings/design/")),
+        Some(("Brand settings", "/vuuut/settings/design/")),
     );
     add(
         !s.social_image.is_empty(),
@@ -162,7 +162,7 @@ pub(crate) fn site_checks(s: &SiteSnapshot) -> Vec<SiteCheck> {
         } else {
             "Used by any page that has no image of its own.".into()
         },
-        Some(("Meta data", "/ghost/settings/general/")),
+        Some(("Meta data", "/vuuut/general/")),
     );
     add(
         !s.logo.is_empty(),
@@ -172,7 +172,7 @@ pub(crate) fn site_checks(s: &SiteSnapshot) -> Vec<SiteCheck> {
         } else {
             "Carried in the schema.org publisher block.".into()
         },
-        Some(("Brand settings", "/ghost/settings/design/")),
+        Some(("Brand settings", "/vuuut/settings/design/")),
     );
     add(
         s.socials > 0,
@@ -182,7 +182,7 @@ pub(crate) fn site_checks(s: &SiteSnapshot) -> Vec<SiteCheck> {
         } else {
             format!("{} linked", crate::countable(s.socials as i64, "account"))
         },
-        Some(("Social accounts", "/ghost/settings/general/")),
+        Some(("Social accounts", "/vuuut/general/")),
     );
     add(
         s.structured_data,
@@ -192,7 +192,7 @@ pub(crate) fn site_checks(s: &SiteSnapshot) -> Vec<SiteCheck> {
         } else {
             "Switched off, so no page carries Open Graph tags, a Twitter card or a schema.org block.".into()
         },
-        Some(("SEO settings", "/ghost/seo/settings/")),
+        Some(("SEO settings", "/vuuut/seo/settings/")),
     );
     add(
         s.site_url.starts_with("https://"),
@@ -223,7 +223,7 @@ pub(crate) fn site_checks(s: &SiteSnapshot) -> Vec<SiteCheck> {
         } else {
             "No key, so nothing is submitted; engines find new posts on their own schedule.".into()
         },
-        Some(("SEO settings", "/ghost/seo/settings/")),
+        Some(("SEO settings", "/vuuut/seo/settings/")),
     );
     add(
         s.llms,
@@ -233,14 +233,14 @@ pub(crate) fn site_checks(s: &SiteSnapshot) -> Vec<SiteCheck> {
         } else {
             "Off, so there is no `llms.txt` and no Markdown alternate on a post.".into()
         },
-        Some(("Meta data", "/ghost/settings/general/")),
+        Some(("Meta data", "/vuuut/general/")),
     );
     if s.noindex_archives {
         add(
             false,
             "Some archives are hidden",
             "A tag, author or paged archive is being told not to index itself. That is a choice, but it is one worth remembering.".into(),
-            Some(("SEO settings", "/ghost/seo/settings/")),
+            Some(("SEO settings", "/vuuut/seo/settings/")),
         );
     }
     out
@@ -297,8 +297,8 @@ fn tabs(active: &str, issues: usize) -> String {
     };
     format!(
         r#"<div class="seg-bar rise" style="--i:1">{overview}{content}</div>"#,
-        overview = tab("overview", "/ghost/seo/", "Overview", None),
-        content = tab("content", "/ghost/seo/content/", "Content", Some(issues)),
+        overview = tab("overview", "/vuuut/seo/", "Overview", None),
+        content = tab("content", "/vuuut/seo/content/", "Content", Some(issues)),
     )
 }
 
@@ -432,7 +432,7 @@ pub async fn seo_page(State(state): State<AppState>, headers: HeaderMap) -> Resp
                         href = esc(href),
                         // The two links that leave the admin are the public
                         // files, and they are the only ones opened in a tab.
-                        target = if href.starts_with("/ghost/") { "" } else { r#" target="_blank" rel="noopener""# },
+                        target = if href.starts_with("/vuuut/") { "" } else { r#" target="_blank" rel="noopener""# },
                         label = esc(label),
                     )
                 })
@@ -464,9 +464,9 @@ pub async fn seo_page(State(state): State<AppState>, headers: HeaderMap) -> Resp
             }
             Some(format!(
                 r#"<div class="row"><span class="ic tint-{tint}">{icon}</span>
-<div class="body"><a class="title" style="color:inherit;text-decoration:none" href="/ghost/seo/content/?issue={code}">{label}</a>
+<div class="body"><a class="title" style="color:inherit;text-decoration:none" href="/vuuut/seo/content/?issue={code}">{label}</a>
 <span class="detail">{count}</span></div>
-<div class="trailing">{chip}<a class="btn tonal small" href="/ghost/seo/content/?issue={code}">Show them</a></div></div>"#,
+<div class="trailing">{chip}<a class="btn tonal small" href="/vuuut/seo/content/?issue={code}">Show them</a></div></div>"#,
                 tint = if *severity == Severity::Error { "red" } else { "amber" },
                 icon = svg(if *severity == Severity::Error { "warning" } else { "excerpt" }),
                 code = esc(code),
@@ -503,9 +503,9 @@ pub async fn seo_page(State(state): State<AppState>, headers: HeaderMap) -> Resp
 <div class="section">What to fix first</div>
 {issues_card}"#,
             head = head(
-                "/ghost/seo/",
+                "/vuuut/seo/",
                 &format!(
-                    r#"<a class="btn tonal" href="/ghost/seo/settings/">{gear} SEO settings</a>"#,
+                    r#"<a class="btn tonal" href="/vuuut/seo/settings/">{gear} SEO settings</a>"#,
                     gear = svg("settings")
                 )
             ),
@@ -573,7 +573,7 @@ pub async fn content_page(
     // rebuilt from the reduced values rather than from the query string as it
     // arrived — a forged parameter must not survive into an href.
     let here = format!(
-        "/ghost/seo/content/?issue={}&type={}&state={}",
+        "/vuuut/seo/content/?issue={}&type={}&state={}",
         issue.unwrap_or(""),
         kind,
         published
@@ -618,10 +618,10 @@ pub async fn content_page(
                 chips
             };
             let title = if entry.title.trim().is_empty() { "(untitled)" } else { entry.title.trim() };
-            // The editor is at /ghost/posts/{id}/ or /ghost/pages/{id}/, and
+            // The editor is at /vuuut/posts/{id}/ or /vuuut/pages/{id}/, and
             // the id is only linked once it is the shape this install issues.
             let href = vuuut_core::ids::is_objectid(&entry.id)
-                .then(|| format!("/ghost/{}s/{}/", esc(&entry.kind), esc(&entry.id)));
+                .then(|| format!("/vuuut/{}s/{}/", esc(&entry.kind), esc(&entry.id)));
             let linked = match &href {
                 Some(href) => format!(
                     r#"<a class="title" style="color:inherit;text-decoration:none" href="{href}">{title}</a>"#,
@@ -677,7 +677,7 @@ pub async fn content_page(
         .chain(rules::CHECKS.iter().map(|(code, _, label)| (*code, *label)))
         .collect();
     let bar = format!(
-        r#"<form class="seo-bar rise" style="--i:2" method="get" action="/ghost/seo/content/">
+        r#"<form class="seo-bar rise" style="--i:2" method="get" action="/vuuut/seo/content/">
 <label class="field fixed"><select name="issue" onchange="this.form.submit()">{issues}</select><span>Issue</span>{car}</label>
 <label class="field fixed"><select name="type" onchange="this.form.submit()">{kinds}</select><span>Type</span>{car}</label>
 <label class="field fixed"><select name="state" onchange="this.form.submit()">{states}</select><span>Status</span>{car}</label>
@@ -711,7 +711,7 @@ pub async fn content_page(
             head = head(
                 &here,
                 &format!(
-                    r#"<a class="btn tonal" href="/ghost/seo/settings/">{gear} SEO settings</a>"#,
+                    r#"<a class="btn tonal" href="/vuuut/seo/settings/">{gear} SEO settings</a>"#,
                     gear = svg("settings")
                 )
             ),
@@ -768,8 +768,8 @@ pub async fn settings_page(
         Some(&actor.user),
         &format!(
             r#"{head}{banner}
-<p class="rise" style="--i:1"><a class="btn tonal" href="/ghost/seo/">{chart} Open the SEO report</a></p>
-<form method="post" action="/ghost/seo/settings/" id="seo-settings">
+<p class="rise" style="--i:1"><a class="btn tonal" href="/vuuut/seo/">{chart} Open the SEO report</a></p>
+<form method="post" action="/vuuut/seo/settings/" id="seo-settings">
 <div class="section">Search appearance</div>
 <div class="card rows rise" style="--i:2">
 {structured}
@@ -790,7 +790,7 @@ pub async fn settings_page(
 <div class="section">robots.txt</div>
 <div class="card padded rise" style="--i:4">
 <label class="field" style="margin:0 0 8px"><textarea name="seo_robots_txt" rows="8" placeholder=" " maxlength="{robots_max}" spellcheck="false" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px">{robots}</textarea><span>Custom robots.txt</span></label>
-<p class="muted" style="margin:0 0 6px">Leave this empty to serve the default, which names the sitemap and blocks only <code>/ghost/</code> and the machinery. Anything written here <b>replaces the default completely</b>, including the <code>Sitemap:</code> line.</p>
+<p class="muted" style="margin:0 0 6px">Leave this empty to serve the default, which names the sitemap and blocks only <code>/vuuut/</code> and the machinery. Anything written here <b>replaces the default completely</b>, including the <code>Sitemap:</code> line.</p>
 <p class="muted" style="margin:0"><a href="/robots.txt" target="_blank" rel="noopener">Open the file this site is serving now</a> · <a href="/sitemap.xml" target="_blank" rel="noopener">Open the sitemap</a></p>
 </div>
 

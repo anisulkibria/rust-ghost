@@ -4,10 +4,10 @@
 //! and choosing, placing and counting ads on the public site is
 //! `vuuut_api::ads`. What is here, by tab:
 //!
-//! * **Overview** (`/ghost/ads/`) — what is running, what it was seen and
+//! * **Overview** (`/vuuut/ads/`) — what is running, what it was seen and
 //!   clicked over 30 days, what it earned, and which ads did best.
-//! * **Ads** (`/ghost/ads/list/`) and the editor (`/ghost/ads/new/`,
-//!   `/ghost/ads/{id}/`) — the creative, where it goes, who sees it, when,
+//! * **Ads** (`/vuuut/ads/list/`) and the editor (`/vuuut/ads/new/`,
+//!   `/vuuut/ads/{id}/`) — the creative, where it goes, who sees it, when,
 //!   and what it costs; with a preview drawn by the same function that draws
 //!   it on the site, and the ad's own report.
 //! * **Advertisers** — `ads/advertisers.rs`.
@@ -32,7 +32,7 @@ mod settings;
 pub(crate) use advertisers::*;
 pub(crate) use settings::*;
 
-const PATH: &str = "/ghost/ads/";
+const PATH: &str = "/vuuut/ads/";
 
 async fn guard(state: &AppState, headers: &HeaderMap, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, Role::Administrator).await?;
@@ -57,9 +57,9 @@ fn tabs(active: &str) -> String {
     format!(
         r#"<div class="seg-bar rise" style="--i:1">{a}{b}{c}{d}</div>"#,
         a = tab("overview", "Overview", PATH),
-        b = tab("ads", "Ads", "/ghost/ads/list/"),
-        c = tab("advertisers", "Advertisers", "/ghost/ads/advertisers/"),
-        d = tab("settings", "Settings", "/ghost/ads/settings/"),
+        b = tab("ads", "Ads", "/vuuut/ads/list/"),
+        c = tab("advertisers", "Advertisers", "/vuuut/ads/advertisers/"),
+        d = tab("settings", "Settings", "/vuuut/ads/settings/"),
     )
 }
 
@@ -164,7 +164,7 @@ pub(crate) async fn ads_page(
         format!(
             r#"<div class="card padded ad-off rise" style="--i:2"><span class="ic tint-amber">{ic}</span><div><b>Ads are switched off.</b>
 <p class="muted">Nothing is shown on the site and ads.txt is not served. Build ads as drafts first, then switch on when they are ready.</p></div>
-<form method="post" action="/ghost/ads/settings/switch/"><input type="hidden" name="on" value="1"><button class="btn" type="submit">{eye} Switch on</button></form></div>"#,
+<form method="post" action="/vuuut/ads/settings/switch/"><input type="hidden" name="on" value="1"><button class="btn" type="submit">{eye} Switch on</button></form></div>"#,
             ic = svg("warning"),
             eye = svg("eye"),
         )
@@ -563,7 +563,7 @@ async fn editor(state: &AppState, actor: &Actor, ad: repo::Ad, new: bool, q: &Ha
 </div>
 </form>
 {report}"#,
-            head = crate::tools::tool_head_back("ads", "/ghost/ads/list/", None, &actions),
+            head = crate::tools::tool_head_back("ads", "/vuuut/ads/list/", None, &actions),
             banner = flash_banner(q),
             name = input("name", "Name, for you", &ad.name, "text", r#" required maxlength="120""#),
             advertiser = select("advertiser_id", "Advertiser", &adv_opts),
@@ -656,7 +656,7 @@ pub(crate) async fn save(
         return r;
     }
     if !vuuut_core::ids::is_objectid(&id) {
-        return flash_to("/ghost/ads/list/", "error", "That ad could not be found.");
+        return flash_to("/vuuut/ads/list/", "error", "That ad could not be found.");
     }
     let back = format!("{PATH}{id}/");
     let input = match read_form(&state, &form).await {
@@ -681,10 +681,10 @@ pub(crate) async fn duplicate(State(state): State<AppState>, headers: HeaderMap,
         return r;
     }
     if !vuuut_core::ids::is_objectid(&id) {
-        return flash_to("/ghost/ads/list/", "error", "That ad could not be found.");
+        return flash_to("/vuuut/ads/list/", "error", "That ad could not be found.");
     }
     let Ok(Some(ad)) = repo::find(&state.db, &id).await else {
-        return flash_to("/ghost/ads/list/", "error", "That ad could not be found.");
+        return flash_to("/vuuut/ads/list/", "error", "That ad could not be found.");
     };
     // Through the form reader, so a copy obeys today's rules even if the
     // original was saved under older ones. Always a draft, and its counters
@@ -737,13 +737,13 @@ pub(crate) async fn delete(State(state): State<AppState>, headers: HeaderMap, Pa
         return r;
     }
     if !vuuut_core::ids::is_objectid(&id) {
-        return flash_to("/ghost/ads/list/", "error", "That ad could not be found.");
+        return flash_to("/vuuut/ads/list/", "error", "That ad could not be found.");
     }
     match repo::destroy(&state.db, &id).await {
-        Ok(()) => flash_to("/ghost/ads/list/", "ok", "Ad deleted."),
+        Ok(()) => flash_to("/vuuut/ads/list/", "ok", "Ad deleted."),
         Err(e) => {
             tracing::error!("ads: deleting {id} failed: {}", e.message());
-            flash_to("/ghost/ads/list/", "error", "The ad could not be deleted.")
+            flash_to("/vuuut/ads/list/", "error", "The ad could not be deleted.")
         }
     }
 }

@@ -11,7 +11,7 @@
 //! by side at the top of every screen of both, saying in one line each what
 //! they are, so nobody mistakes one for the other.
 //!
-//! Screens (all under `/ghost/social/media/`):
+//! Screens (all under `/vuuut/social/media/`):
 //!
 //! * **Accounts** — connect, test, auto-share on or off, a per-account
 //!   template, disconnect.
@@ -40,7 +40,7 @@ use super::*;
 use vuuut_core::social_media::{self as rules, Network, ShareButton, ShareSettings};
 use vuuut_db::repos::social_media as repo;
 
-const BASE: &str = "/ghost/social/media/";
+const BASE: &str = "/vuuut/social/media/";
 
 async fn guard(state: &AppState, headers: &HeaderMap, role: Role, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, role).await?;
@@ -66,50 +66,42 @@ fn share_settings(state: &AppState) -> ShareSettings {
 // the two halves of Social, side by side
 // ---------------------------------------------------------------------------
 
-/// The header both halves of the Social tool share: what each is, and which
-/// one you are in. `active` is `"web"` or `"media"`.
-pub(crate) fn section_switch(active: &str) -> String {
-    let card = |key: &str, href: &str, icon: &str, tint: &str, title: &str, what: &str, how: &str| {
+/// The header every section of Growth & Social Sharing shares: what each
+/// section is, and which one you are in. `active` is `"web"`, `"media"`,
+/// `"recommendations"`, `"signup"` or `"explore"`. The growth sections are
+/// Administrator screens, so they are only offered to administrators.
+pub(crate) fn section_switch(active: &str, admin: bool) -> String {
+    let card = |key: &str, href: &str, icon: &str, tint: &str, title: &str, what: &str, soon: bool| {
         let on = key == active;
         format!(
             r#"<a class="sm-section{on}" href="{href}"{current}>
 <span class="ic tint-{tint}">{ic}</span>
-<span class="sm-section-text"><b>{title}</b><span>{what}</span><small>{how}</small></span>
-{mark}</a>"#,
+<span class="sm-section-text"><b>{title}{soon}</b><span>{what}</span></span></a>"#,
             on = if on { " on" } else { "" },
             current = if on { r#" aria-current="page""# } else { "" },
             ic = svg(icon),
             title = esc(title),
             what = esc(what),
-            how = esc(how),
-            mark = if on { r#"<span class="sm-section-mark">You are here</span>"# } else { "" },
+            soon = if soon { r#" <span class="chip tonal sm-soon">Soon</span>"# } else { "" },
         )
     };
+    let mut nav = String::new();
+    nav.push_str(&card("web", "/vuuut/social/", "globe", "teal", "Fediverse",
+        "Your site as its own account on Mastodon, Threads and other ActivityPub apps.", false));
+    nav.push_str(&card("media", BASE, "share", "pink", "Social sharing",
+        "Share posts to X, Bluesky, LinkedIn and more, and add share buttons.", false));
+    if admin {
+        nav.push_str(&card("recommendations", "/vuuut/social/recommendations/", "star", "amber", "Recommendations",
+            "Recommend publications to your members, and get recommended back.", false));
+        nav.push_str(&card("signup", "/vuuut/social/signup-forms/", "form", "blue", "Signup forms",
+            "Embed a signup form on any other site to collect members.", false));
+        nav.push_str(&card("explore", "/vuuut/social/explore/", "search", "purple", "Vuuut Explore",
+            "A directory where readers discover Vuuut publications.", true));
+    }
     format!(
-        r#"<header class="page-head rise"><div><h1>Social</h1>
-<p class="sub">Two different ways your publication reaches people on social platforms.</p></div></header>
-<nav class="sm-sections rise" aria-label="Social sections">
-{web}
-{media}
-</nav>"#,
-        web = card(
-            "web",
-            "/ghost/social/",
-            "globe",
-            "teal",
-            "Social web",
-            "Your publication is its own account on the fediverse.",
-            "People on Mastodon, Threads and other ActivityPub apps follow the site itself. Nothing to connect.",
-        ),
-        media = card(
-            "media",
-            BASE,
-            "share",
-            "pink",
-            "Social media",
-            "Your accounts on X, Bluesky, LinkedIn, Facebook and more.",
-            "Connect them once; new posts are shared to them, and readers get share buttons.",
-        ),
+        r#"<header class="page-head rise"><div><h1>Growth &amp; Social Sharing</h1>
+<p class="sub">Reach readers on social networks and the fediverse, and grow your audience.</p></div></header>
+<nav class="sm-sections rise" aria-label="Growth and social sections">{nav}</nav>"#,
     )
 }
 
@@ -124,9 +116,9 @@ fn tabs(active: &str, admin: bool) -> String {
     format!(
         r#"<div class="seg-bar rise" style="--i:1">{a}{b}{c}{d}</div>"#,
         a = tab("accounts", "Accounts", BASE),
-        b = tab("compose", "Share a post", "/ghost/social/media/compose/"),
-        c = tab("history", "History", "/ghost/social/media/history/"),
-        d = if admin { tab("settings", "Settings & share buttons", "/ghost/social/media/settings/") } else { String::new() },
+        b = tab("compose", "Share a post", "/vuuut/social/media/compose/"),
+        c = tab("history", "History", "/vuuut/social/media/history/"),
+        d = if admin { tab("settings", "Settings & share buttons", "/vuuut/social/media/settings/") } else { String::new() },
     )
 }
 
@@ -251,7 +243,7 @@ pub(crate) async fn accounts_page(
     let n = |k: &str| counts.get(k).copied().unwrap_or(0);
     page_for_role(
         actor.role,
-        "Social media",
+        "Social sharing",
         "tools",
         Some(&actor.user),
         &format!(
@@ -266,7 +258,7 @@ pub(crate) async fn accounts_page(
 <div class="section">Your accounts</div>
 <div class="rise" style="--i:2">{list}</div>
 {connect}"#,
-            switch = section_switch("media"),
+            switch = section_switch("media", actor.role.is_admin()),
             tabs = tabs("accounts", admin),
             banner = flash_banner(&q),
             accounts = accounts.len(),
@@ -421,7 +413,7 @@ pub(crate) async fn account_page(
 <div class="sm-edit-actions"><button class="btn tonal small danger" type="submit" form="sm-delete">{del} Disconnect</button><button class="btn" type="submit">{check} Save and test</button></div>
 </form>
 <form method="post" action="{BASE}accounts/{id}/delete/" id="sm-delete" data-confirm="Disconnect {name}|Its credentials and its share history are deleted here. Nothing already posted on {network} is touched."></form>"#,
-            switch = section_switch("media"),
+            switch = section_switch("media", actor.role.is_admin()),
             banner = flash_banner(&q),
             back = svg("chevron"),
             badge = badge(Some(network)),
@@ -598,7 +590,7 @@ pub(crate) async fn compose_page(
 <noscript><button class="btn tonal" type="submit">Choose</button></noscript></form>
 {body}
 <script src="{assets}/social-compose.js?v={hash}" defer></script>"#,
-            switch = section_switch("media"),
+            switch = section_switch("media", actor.role.is_admin()),
             tabs = tabs("compose", actor.role.is_admin()),
             banner = flash_banner(&q),
             caret = SELECT_CARET,
@@ -770,7 +762,7 @@ pub(crate) async fn history_page(
             r#"{switch}{tabs}{banner}
 <div class="wf-chips sm-filters rise" style="--i:2">{all}{sent}{scheduled}{failed}</div>
 <div class="rise" style="--i:3">{list}</div>"#,
-            switch = section_switch("media"),
+            switch = section_switch("media", actor.role.is_admin()),
             tabs = tabs("history", actor.role.is_admin()),
             banner = flash_banner(&q),
             all = filter(None, "Everything"),
@@ -846,7 +838,7 @@ pub(crate) async fn sm_settings_page(
     let preview = vuuut_api::social_media::share_bar(&s, "https://example.com/a-post/", "A post");
     page_for_role(
         actor.role,
-        "Social media settings",
+        "Social sharing settings",
         "tools",
         Some(&actor.user),
         &format!(
@@ -878,7 +870,7 @@ pub(crate) async fn sm_settings_page(
 <div class="sm-save"><button class="btn" type="submit">{check} Save</button></div>
 </form>"#,
             check = svg("check"),
-            switch_html = section_switch("media"),
+            switch_html = section_switch("media", actor.role.is_admin()),
             tabs = tabs("settings", true),
             banner = flash_banner(&q),
             t_key = rules::SETTING_TEMPLATE,
@@ -940,7 +932,7 @@ pub(crate) async fn sm_settings_save(
             return flash_to(&format!("{BASE}settings/"), "error", "Saving failed — check the logs.");
         }
     }
-    crate::tools::tool_saved(&state, &format!("{BASE}settings/"), "Social media settings saved.")
+    crate::tools::tool_saved(&state, &format!("{BASE}settings/"), "Social sharing settings saved.")
 }
 
 // ---------------------------------------------------------------------------
@@ -973,10 +965,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_switch_names_both_halves_and_marks_the_current_one() {
-        let html = section_switch("media");
-        assert!(html.contains("Social web") && html.contains("Social media"));
+    fn the_switch_names_every_section_and_marks_the_current_one() {
+        let html = section_switch("media", true);
+        assert!(html.contains("Fediverse") && html.contains("Social sharing") && html.contains("Vuuut Explore"));
+        assert!(!section_switch("media", false).contains("Recommendations"), "growth sections are for administrators");
         assert_eq!(html.matches(r#"aria-current="page""#).count(), 1);
-        assert!(html.contains(r#"class="sm-section on" href="/ghost/social/media/""#));
+        assert!(html.contains(r#"class="sm-section on" href="/vuuut/social/media/""#));
     }
 }

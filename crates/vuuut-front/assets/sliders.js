@@ -280,6 +280,16 @@
     Array.prototype.forEach.call((scope || document).querySelectorAll('.vsl[data-vsl]'), init);
   }
 
+  // The page width without the vertical scrollbar, for .vsl-w-full/-wide
+  // (100vw includes the scrollbar, so a full-bleed slider overflows by it).
+  function viewportWidth() {
+    var w = document.documentElement.clientWidth;
+    if (w > 0) { document.documentElement.style.setProperty('--vsl-vw', w + 'px'); }
+  }
+  viewportWidth();
+  window.addEventListener('resize', viewportWidth);
+  if (window.ResizeObserver) { new ResizeObserver(viewportWidth).observe(document.documentElement); }
+
   window.vuuutSliders = {init: scan};
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { scan(); });

@@ -138,7 +138,7 @@ dialog { color: inherit; }
 
 /* ---- hero slider -------------------------------------------------------- */
 .st-hero:empty { display: none; }
-.st-hero .vsl { margin: 0; }
+.st-hero .vsl { width: 100%; max-width: 100%; margin: 0; }
 .st-hero .vsl-h-screen .vsl-slide { height: calc(100vh - var(--hero-off, var(--head-h))); height: calc(100svh - var(--hero-off, var(--head-h))); min-height: 540px; }
 .st-hero .vsl .vsl-heading { font-family: var(--display); font-weight: 800; letter-spacing: -.04em; line-height: .92; }
 .st-hero .vsl .vsl-eyebrow { font-family: var(--text); text-transform: none; letter-spacing: 0; font-size: clamp(14px, 1.3vw, 16px); font-weight: 700; }

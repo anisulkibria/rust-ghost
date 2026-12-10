@@ -12,14 +12,14 @@ pub(crate) fn esc(s: &str) -> String {
 
 /// Where the admin begins: the rail's brand link, the first rail item, and
 /// what every way into the admin redirects to once there is a session —
-/// `/ghost/`, a password sign-in, a verified 2FA code, and a redeemed staff
+/// `/vuuut/`, a password sign-in, a verified 2FA code, and a redeemed staff
 /// invitation.
 ///
 /// One constant rather than five literals because those five have to agree.
-/// They did not before this existed: `/ghost/` landed on the posts list while
+/// They did not before this existed: `/vuuut/` landed on the posts list while
 /// the brand link went to Analytics, so "home" was two different screens
 /// depending on how you got there.
-pub(crate) const ADMIN_HOME: &str = "/ghost/dashboard/";
+pub(crate) const ADMIN_HOME: &str = "/vuuut/dashboard/";
 
 /// Inline 24dp Material Design icons (outlined style, strokeless fill paths).
 pub(crate) fn icon(name: &str) -> &'static str {
@@ -271,7 +271,7 @@ pub(crate) const BOOST_JS: &str = include_str!("../assets/admin-boost.js");
 pub(crate) const JS: &str = r#"
 (function () {
   // On a phone the nav rail is a horizontal strip too narrow to hold every
-  // section, and it opens scrolled to the start — so on /ghost/settings/ the
+  // section, and it opens scrolled to the start — so on /vuuut/settings/ the
   // one item that says where you are is the one off the right-hand edge.
   // Bring it into view. Instant, not smooth: this runs at load, and a strip
   // that animates sideways on arrival reads as a glitch.
@@ -600,7 +600,7 @@ pub(crate) const JS: &str = r#"
   }
 
   // admin-wide search: the rail's box opens a dialog whose rows are rendered
-  // by /ghost/omnisearch/. The server owns the index and the escaping; this owns
+  // by /vuuut/omnisearch/. The server owns the index and the escaping; this owns
   // opening, debouncing, keyboard movement and nothing else.
   var omni = document.getElementById('omni');
   if (omni) {
@@ -633,7 +633,7 @@ pub(crate) const JS: &str = r#"
       // older query is dropped: without it, typing "pos" then "post" can
       // leave the results for "pos" on screen if the first reply lands last.
       var seq = ++omniSeq;
-      fetch('/ghost/omnisearch/?q=' + encodeURIComponent(v), { credentials: 'same-origin' })
+      fetch('/vuuut/omnisearch/?q=' + encodeURIComponent(v), { credentials: 'same-origin' })
         .then(function (r) { return r.ok ? r.text() : ''; })
         .then(function (html) {
           if (seq !== omniSeq) return;
@@ -1102,6 +1102,13 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
         "comments" | "automations" | "permissions" | "social" => "tools",
         other => other,
     };
+    // Apps' screens mostly pass "tools" (they were Tools until 2026-12-10);
+    // the address decides which of the two lights.
+    let active = if active == "apps" || crate::tools::is_app(active) || (active == "tools" && crate::on_app_page()) {
+        "apps"
+    } else {
+        active
+    };
     // Showing a link that only leads to "Not allowed" is worse than not
     // showing it, so the rail is filtered by the same capabilities the
     // handlers enforce.
@@ -1111,20 +1118,23 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
         // doing the same thing one line apart. The nav key `"dashboard"` is
         // still passed by the home screen and simply lights nothing, which is
         // correct — the brand is not a nav item and has no active state.
-        ("posts", "/ghost/posts/", "Posts", "posts", "blue"),
-        ("pages", "/ghost/pages/", "Pages", "pages", "green"),
-        ("tags", "/ghost/tags/", "Tags", "tags", "amber"),
-        ("themes", "/ghost/themes/", "Themes", "themes", "slate"),
+        ("posts", "/vuuut/posts/", "Posts", "posts", "blue"),
+        ("pages", "/vuuut/pages/", "Pages", "pages", "green"),
+        ("tags", "/vuuut/tags/", "Tags", "tags", "amber"),
+        ("themes", "/vuuut/themes/", "Themes", "themes", "slate"),
         // Members was a rail item of its own until the Memberships module
         // adopted it. It is now that module's Members tab, reached through
         // Tools → Memberships, and its URL is unchanged — see
         // `crate::memberships` on why the URL stayed where it was.
         // The site-building screens: customizations, menus, code injection,
         // announcement, redirects, routes and staff. See `crate::tools`.
-        ("tools", "/ghost/tools/", "Tools", "tune", "teal"),
+        // Whole applications — shop, courses, bookings, events… See
+        // `crate::tools::APPS`.
+        ("apps", "/vuuut/apps/", "Apps", "dashboard", "purple"),
+        ("tools", "/vuuut/tools/", "Tools", "tune", "teal"),
         // Integrations is not a rail item: like Ghost, it lives under
         // Settings → Integrations.
-        ("settings", "/ghost/settings/", "Settings", "settings", "pink"),
+        ("settings", "/vuuut/settings/", "Settings", "settings", "pink"),
     ];
     // What this role may reach, as the Permissions module has it. The rail is
     // the most visible place a forbidden link would appear, so it asks the
@@ -1140,6 +1150,7 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
             // outside the matrix.
             "tools" => crate::permissions::any_readable(&grants, crate::permissions::Family::Tool)
                 || role == Role::Owner,
+            "apps" => crate::tools::APPS.iter().any(|k| grants.tools.access(k).may_read()),
             "settings" => crate::permissions::any_readable(&grants, crate::permissions::Family::Settings),
             "themes" => role.is_admin(),
             "tags" => grants.tags.may_read(),
@@ -1185,7 +1196,7 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
         // ellipsed, so the tooltip carries them rather than restating what
         // the link obviously is.
         Some(slug) => format!(
-            r#"<a class="who-link" href="/ghost/staffs/{slug}/" title="{name} · {email}">{who_inner}</a>"#,
+            r#"<a class="who-link" href="/vuuut/staffs/{slug}/" title="{name} · {email}">{who_inner}</a>"#,
             slug = esc(slug),
             name = name,
             email = email,
@@ -1212,7 +1223,7 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
         })
         .collect();
     let appearance = format!(
-        r#"<details class="theme-menu" data-menu data-save="/ghost/appearance/">
+        r#"<details class="theme-menu" data-menu data-save="/vuuut/appearance/">
 <summary class="icon-btn" title="Appearance">{sun}{moon}</summary>
 <div class="pop">
 <p class="pop-title">Appearance</p>{options}
@@ -1230,7 +1241,7 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
 <div class="rail-foot">
 <div class="who">{who}
 {appearance}
-<form method="post" action="/ghost/signout/" class="inline" data-no-boost><button class="icon-btn" type="submit" title="Sign out" aria-label="Sign out">{logout}</button></form></div>
+<form method="post" action="/vuuut/signout/" class="inline" data-no-boost><button class="icon-btn" type="submit" title="Sign out" aria-label="Sign out">{logout}</button></form></div>
 </div>
 </aside>"#,
         home = ADMIN_HOME,

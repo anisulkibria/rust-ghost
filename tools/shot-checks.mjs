@@ -18,7 +18,7 @@ for (const scheme of ['light', 'dark']) {
     deviceScaleFactor: 4,
   });
   const page = await context.newPage();
-  await page.goto(base + '/ghost/');
+  await page.goto(base + '/vuuut/');
   if (page.url().includes('signin')) {
     await page.fill('input[name="email"]', 'owner@example.com');
     await page.fill('input[name="password"]', 'polish-pass-123456');
@@ -29,7 +29,7 @@ for (const scheme of ['light', 'dark']) {
   await page.click(`.theme-menu .menu-item[data-choice="${scheme}"]`);
   await page.waitForTimeout(400);
 
-  await page.goto(base + '/ghost/posts/');
+  await page.goto(base + '/vuuut/posts/');
   await page.waitForTimeout(900);
   const boxes = await page.$$('.row-check input[name="ids"]');
   if (boxes[1]) await boxes[1].click();

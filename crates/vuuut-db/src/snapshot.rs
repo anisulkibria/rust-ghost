@@ -234,6 +234,169 @@ async fn restore_on(conn: &mut sqlx::AnyConnection, source: &Map<String, Value>,
     Ok(counts)
 }
 
+// ---------------------------------------------------------------------------
+// Tools' data, for the portable export
+// ---------------------------------------------------------------------------
+
+/// The tools whose data the export can carry, each with the tables that are
+/// its data. A name ending in `_` is a prefix. A backup needs none of this —
+/// it takes every table there is — but the export is chosen piece by piece,
+/// and a tool added after the export was written would otherwise never be in
+/// it. Add a tool here when it gains tables.
+pub const TOOL_GROUPS: &[(&str, &str, &str, &[&str])] = &[
+    ("shop", "Shop", "Products, variants, collections, orders, customers, discounts and downloads", &["ecom_"]),
+    ("courses", "Courses", "Courses, lessons, quizzes, enrolments, progress and reviews", &["lms_"]),
+    ("forums", "Forums", "Boards, topics, replies, profiles and reports", &["forum_"]),
+    ("community", "Social network", "Profiles, posts, groups, follows and messages", &["community_"]),
+    ("booking", "Bookings", "Services, staff, hours, time off and appointments", &["booking_"]),
+    ("events", "Events", "Events, venues, calendars, tickets and registrations", &["events", "event_"]),
+    ("jobs", "Jobs", "Jobs, companies, categories, applications and alerts", &["jobs", "job_"]),
+    ("ims", "Institute", "Students, staff, academics, attendance, exams, fees, admissions and notices", &["ims_"]),
+    ("directory", "Directory", "Listings and categories", &["directory_"]),
+    ("properties", "Properties", "Listings, agents, types, enquiries and saved searches", &["properties", "property_"]),
+    ("podcast", "Podcast", "Shows, episodes, people, sponsors and reviews", &["podcast_"]),
+    ("portfolio", "Portfolio", "Projects, services, clients, testimonials and team", &["portfolio_"]),
+    ("crm", "CRM", "Contacts, companies, deals, activities, segments and journeys", &["crm_"]),
+    ("support", "Live chat & support", "Conversations, help articles and canned replies", &["support_"]),
+    ("affiliates", "Affiliates", "Affiliates, links, referrals, orders and payouts", &["affiliates", "affiliate_"]),
+    ("ads", "Advertising", "Advertisers, ads and daily reports", &["ads", "ad_"]),
+    ("forms", "Forms & popups", "Forms, responses, popups and their leads", &["forms", "forms_config", "form_submissions", "popups", "popup_leads"]),
+    ("design", "Site design", "Page builder layouts, sliders, mega menus, tables, custom fields, workflows and announcements", &[
+        "builder_", "sliders", "mega_menus", "data_tables", "custom_field_groups", "workflow_", "cookie_declarations", "announcements",
+    ]),
+];
+
+/// The tables of the named groups that this database has.
+pub fn tool_tables(present: &[String], keys: &[&str]) -> Vec<String> {
+    present
+        .iter()
+        .filter(|t| {
+            TOOL_GROUPS.iter().filter(|(k, ..)| keys.contains(k)).any(|(_, _, _, names)| {
+                names.iter().any(|n| if n.ends_with('_') { t.starts_with(n) } else { t.as_str() == *n })
+            })
+        })
+        .cloned()
+        .collect()
+}
+
+/// How many rows each tool group has, for the export screen.
+pub async fn tool_counts(pool: &Db) -> Vec<(&'static str, i64)> {
+    let Ok(mut conn) = pool.acquire().await else { return Vec::new() };
+    let Ok(present) = tables(&mut conn).await else { return Vec::new() };
+    let mut out = Vec::new();
+    for (key, ..) in TOOL_GROUPS {
+        let mut n = 0;
+        for t in tool_tables(&present, &[key]) {
+            n += sqlx::query_scalar::<_, i64>(&format!("SELECT COUNT(*) FROM {}", quoted(&t))).fetch_one(&mut *conn).await.unwrap_or(0);
+        }
+        out.push((*key, n));
+    }
+    out
+}
+
+/// A column a portable file must not carry the value of.
+fn secret_column(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    ["token", "secret", "password", "api_key", "private_key", "webhook"].iter().any(|s| n.contains(s))
+}
+
+/// The named tools' tables, in [`dump`]'s format, with any credential-like
+/// column emptied.
+pub async fn dump_tools(pool: &Db, keys: &[&str]) -> Result<(Value, Counts)> {
+    let mut tx = pool.begin().await.map_err(db)?;
+    let names = tool_tables(&tables(&mut tx).await?, keys);
+    let mut out = Map::new();
+    let mut counts = Counts::default();
+    for table in &names {
+        let rows = sqlx::query(&format!("SELECT * FROM {}", quoted(table))).fetch_all(&mut *tx).await.map_err(db)?;
+        let cols: Vec<String> = match rows.first() {
+            Some(r) => r.columns().iter().map(|c| c.name().to_string()).collect(),
+            None => columns(&mut tx, table).await?,
+        };
+        let mut values = Vec::with_capacity(rows.len());
+        for row in &rows {
+            let mut cells = Vec::with_capacity(cols.len());
+            for (i, c) in cols.iter().enumerate() {
+                let v = decode(row, i)?;
+                cells.push(if secret_column(c) && !v.is_null() { json!("") } else { v });
+            }
+            values.push(Value::Array(cells));
+        }
+        counts.tables += 1;
+        counts.rows += values.len();
+        out.insert(table.clone(), json!({"columns": cols, "rows": values}));
+    }
+    tx.commit().await.map_err(db)?;
+    Ok((json!({"format": "vuuut-tools", "version": 1, "groups": keys, "tables": out}), counts))
+}
+
+/// Add a [`dump_tools`] file's rows to this site: a row whose id is already
+/// here is updated, any other is added, nothing is deleted. Only tables that
+/// belong to a tool group are touched, whatever else the file names, and an
+/// emptied credential never overwrites the one this site has.
+pub async fn merge_tools(pool: &Db, file: &Value) -> Result<Counts> {
+    let source = file
+        .get("tables")
+        .and_then(Value::as_object)
+        .ok_or_else(|| GhostError::BadRequest("That tools file holds no tables.".into()))?;
+    let all_keys: Vec<&str> = TOOL_GROUPS.iter().map(|(k, ..)| *k).collect();
+    let mut conn = pool.acquire().await.map_err(db)?;
+    if crate::pool::engine() == Engine::MySql {
+        sqlx::query("SET FOREIGN_KEY_CHECKS = 0").execute(&mut *conn).await.map_err(db)?;
+    }
+    let result = async {
+        use sqlx::Connection;
+        let mut tx = conn.begin().await.map_err(db)?;
+        if crate::pool::engine() == Engine::Sqlite {
+            sqlx::query("PRAGMA defer_foreign_keys = ON").execute(&mut *tx).await.map_err(db)?;
+        }
+        let present = tables(&mut tx).await?;
+        let allowed = tool_tables(&present, &all_keys);
+        let mut counts = Counts::default();
+        for table in allowed.iter().filter(|t| source.contains_key(t.as_str())) {
+            let spec = &source[table.as_str()];
+            let cols: Vec<&str> = spec["columns"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
+            let live = columns(&mut tx, table).await?;
+            let keep: Vec<(usize, &str)> = cols.iter().enumerate().filter(|(_, c)| live.iter().any(|l| l == *c)).map(|(i, c)| (i, *c)).collect();
+            if !keep.iter().any(|(_, c)| *c == "id") {
+                continue;
+            }
+            counts.tables += 1;
+            for row in spec["rows"].as_array().into_iter().flatten() {
+                let cells = row.as_array().map(|a| a.as_slice()).unwrap_or(&[]);
+                // an emptied credential is left out, so the existing value stays
+                let used: Vec<(usize, &str)> = keep
+                    .iter()
+                    .copied()
+                    .filter(|(i, c)| !(secret_column(c) && cells.get(*i).is_some_and(|v| v.as_str() == Some(""))))
+                    .collect();
+                let updates: Vec<String> = used.iter().filter(|(_, c)| *c != "id").map(|(_, c)| format!("{0}=excluded.{0}", quoted(c))).collect();
+                let sql = format!(
+                    "INSERT INTO {} ({}) VALUES ({}) ON CONFLICT(id) DO {}",
+                    quoted(table),
+                    used.iter().map(|(_, c)| quoted(c)).collect::<Vec<_>>().join(", "),
+                    vec!["?"; used.len()].join(", "),
+                    if updates.is_empty() { "NOTHING".to_string() } else { format!("UPDATE SET {}", updates.join(", ")) }
+                );
+                let sql = crate::dialect::sql_owned(&sql);
+                let mut q = sqlx::query(&sql);
+                for (i, _) in &used {
+                    q = bind(q, cells.get(*i).unwrap_or(&Value::Null));
+                }
+                q.execute(&mut *tx).await.map_err(|e| GhostError::Db(format!("importing {table}: {e}")))?;
+                counts.rows += 1;
+            }
+        }
+        tx.commit().await.map_err(db)?;
+        Ok(counts)
+    }
+    .await;
+    if crate::pool::engine() == Engine::MySql {
+        let _ = sqlx::query("SET FOREIGN_KEY_CHECKS = 1").execute(&mut *conn).await;
+    }
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -267,5 +430,17 @@ mod tests {
         assert_eq!(names, tags_then);
         let settings_after: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM settings").fetch_one(&pool).await.unwrap();
         assert_eq!(settings_before, settings_after);
+    }
+
+    #[test]
+    fn tool_groups_pick_their_own_tables() {
+        let present: Vec<String> = ["ecom_orders", "ecom_products", "events", "event_tickets", "eventsx", "posts", "ads", "ad_daily", "adverts"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        assert_eq!(tool_tables(&present, &["shop"]), vec!["ecom_orders", "ecom_products"]);
+        assert_eq!(tool_tables(&present, &["events", "ads"]), vec!["events", "event_tickets", "ads", "ad_daily"]);
+        assert!(tool_tables(&present, &["nope"]).is_empty());
+        assert!(secret_column("access_token") && secret_column("stripe_secret_key") && !secret_column("title"));
     }
 }

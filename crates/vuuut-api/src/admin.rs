@@ -1,4 +1,4 @@
-//! Admin API (`/ghost/api/admin/*`) — setup flow, session auth, CRUD.
+//! Admin API (`/vuuut/api/admin/*`) — setup flow, session auth, CRUD.
 use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -445,7 +445,7 @@ async fn admin_edit_newsletter(
 /// Ghost, and signing in there signed you out of here. Running both side by
 /// side is the normal case while porting, so the name has to differ.
 ///
-/// `Path=/ghost` does not save it either: both admins live at that path.
+/// `Path=/vuuut` does not save it either: both admins live at that path.
 ///
 /// Every read and every write of this cookie goes through this constant, so
 /// the two can never drift — that was the other half of the bug, with the
@@ -2172,7 +2172,7 @@ mod tests {
     ///
     /// Cookies are scoped by host and path and **not by port**, so a real
     /// Ghost on `localhost:2368` and this server on `localhost:1971` share
-    /// one jar, and both admins sit at `Path=/ghost`. While they had the same
+    /// one jar, and both admins sit at `Path=/vuuut`. While they had the same
     /// name, signing into one signed you out of the other — in both
     /// directions. Running the two side by side is the normal case while
     /// porting, so this is pinned rather than left to a code review.
@@ -2191,7 +2191,7 @@ mod tests {
     #[test]
     fn the_cookie_that_is_set_is_the_cookie_that_is_read() {
         let mut headers = HeaderMap::new();
-        let set = format!("{SESSION_COOKIE}=abc123; Path=/ghost; HttpOnly; SameSite=Lax");
+        let set = format!("{SESSION_COOKIE}=abc123; Path=/vuuut; HttpOnly; SameSite=Lax");
         // Exactly what a browser sends back for the header above.
         let sent = set.split(';').next().unwrap().to_string();
         headers.insert(header::COOKIE, sent.parse().unwrap());

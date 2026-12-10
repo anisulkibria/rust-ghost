@@ -452,7 +452,7 @@ pub const WIDGETS: &[W] = &[
     W { key: "html", label: "HTML", cat: "basic", typo: false, defaults: r#"{"code":"<div style=\"padding:24px;border:1px dashed #ccc;text-align:center\">Your custom HTML</div>"}"#, fields: &[
         f("code", Code(150_000), "HTML", 'c').h("Shown as written. Scripts run on the site, not in this editor."),
     ]},
-    W { key: "elementor-widget", label: "Elementor widget", cat: "imported", typo: false, defaults: r#"{}"#, fields: &[
+    W { key: "vbuilder-widget", label: "VBuilder widget", cat: "imported", typo: false, defaults: r#"{}"#, fields: &[
         f("label", Text(70), "Original element type", 'c'),
     ]},
     // ---- media ----
@@ -1095,21 +1095,21 @@ fn clean_columns(cols: &[Value], n: &mut u32, depth: u8) -> Result<Vec<Value>, S
         for w in items {
             let Some(w) = w.as_object() else { continue };
             let Some(kind) = w.get("t").and_then(Value::as_str) else { continue };
-            let upgraded = if kind == "elementor-widget" { super::elementor::upgrade_widget(w.get("elementor")) } else { None };
+            let upgraded = if kind == "vbuilder-widget" { super::vbuilder::upgrade_widget(w.get("vbuilder")) } else { None };
             let kind = upgraded.as_ref().map(|(kind, _)| *kind).unwrap_or(kind);
             let Some(spec) = widget(kind) else { continue };
             // Native inner sections are one level deep. Imported containers
             // can contain further containers up to the conversion limit.
-            if kind == "inner" && (depth >= super::elementor::MAX_CONTAINER_DEPTH
-                || (depth > 0 && w.get("elementor").and_then(|m| m["source"]["elType"].as_str()) != Some("container"))) {
+            if kind == "inner" && (depth >= super::vbuilder::MAX_CONTAINER_DEPTH
+                || (depth > 0 && w.get("vbuilder").and_then(|m| m["source"]["elType"].as_str()) != Some("container"))) {
                 continue;
             }
             let raw = upgraded.as_ref().map(|(_, settings)| settings)
                 .or_else(|| w.get("s").and_then(Value::as_object)).unwrap_or(&empty);
             let ws = clean_map(raw, widget_fields(spec));
             let mut obj = json!({"id": clean_id(w.get("id"), n), "t": kind, "s": ws});
-            let nested = super::elementor::nested_kind(&w.get("elementor").unwrap_or(&Value::Null)["source"]) == Some(kind);
-            if kind == "inner" || nested && depth < super::elementor::MAX_CONTAINER_DEPTH {
+            let nested = super::vbuilder::nested_kind(&w.get("vbuilder").unwrap_or(&Value::Null)["source"]) == Some(kind);
+            if kind == "inner" || nested && depth < super::vbuilder::MAX_CONTAINER_DEPTH {
                 let inner = w.get("cols").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
                 let mut cols = clean_columns(inner, n, depth + 1)?;
                 if cols.is_empty() && kind == "inner" {
@@ -1119,23 +1119,23 @@ fn clean_columns(cols: &[Value], n: &mut u32, depth: u8) -> Result<Vec<Value>, S
                     obj["cols"] = Value::Array(cols);
                 }
             }
-            preserve_elementor(w, &mut obj);
+            preserve_vbuilder(w, &mut obj);
             if upgraded.is_some() {
-                obj["elementor"]["snapshot"] = obj["s"].clone();
+                obj["vbuilder"]["snapshot"] = obj["s"].clone();
             }
             out_items.push(obj);
         }
         let mut column = json!({"id": clean_id(c.get("id"), n), "s": cs, "items": out_items});
-        preserve_elementor(c, &mut column);
+        preserve_vbuilder(c, &mut column);
         out.push(column);
     }
     Ok(out)
 }
 
 /// Keep source metadata for re-export and for the validated styling adapters.
-fn preserve_elementor(input: &Map<String, Value>, output: &mut Value) {
-    if let Some(metadata) = input.get("elementor").filter(|v| v.is_object()) {
-        output["elementor"] = metadata.clone();
+fn preserve_vbuilder(input: &Map<String, Value>, output: &mut Value) {
+    if let Some(metadata) = input.get("vbuilder").filter(|v| v.is_object()) {
+        output["vbuilder"] = metadata.clone();
     }
 }
 
@@ -1158,12 +1158,12 @@ pub fn normalise(input: &Value) -> Result<Value, String> {
             cols.push(json!({"id": clean_id(None, &mut n), "s": {}, "items": []}));
         }
         let mut section = json!({"id": clean_id(s.get("id"), &mut n), "s": settings, "cols": cols});
-        preserve_elementor(s, &mut section);
+        preserve_vbuilder(s, &mut section);
         out.push(section);
     }
     let page = clean_map(obj.get("page").and_then(Value::as_object).unwrap_or(&empty), PAGE.iter());
     let mut layout = json!({"v": 2, "page": page, "sections": out});
-    preserve_elementor(obj, &mut layout);
+    preserve_vbuilder(obj, &mut layout);
     Ok(layout)
 }
 

@@ -349,7 +349,7 @@ async fn seed_content(pool: &Db) -> Result<()> {
         .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
 
     // Fixture posts: "Coming soon" (post) + "About this site" (page)
-    let coming_soon_md = "### Welcome!\n\nThis is your brand new site. You can start editing it right now from the admin area.\n\nHead to [the admin area](/ghost) to start publishing.";
+    let coming_soon_md = "### Welcome!\n\nThis is your brand new site. You can start editing it right now from the admin area.\n\nHead to [the admin area](/vuuut) to start publishing.";
     let about_md = "This is an **about** page, great for telling readers a little more about who you are and what you publish.";
 
     for (slug, title, post_type, md) in [
@@ -463,8 +463,8 @@ fn ghost_render_placeholder(md: &str) -> String {
             html.push_str(&format!("<h3>{}</h3>", rest));
         } else {
             let linked = l.replace(
-                "[the admin area](/ghost)",
-                r#"<a href="/ghost">the admin area</a>"#,
+                "[the admin area](/vuuut)",
+                r#"<a href="/vuuut">the admin area</a>"#,
             );
             // `**bold**`, which the About fixture uses. Without this the
             // asterisks survive into `plaintext`, and from there into the

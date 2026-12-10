@@ -239,7 +239,7 @@ async fn inbox(state: AppState, headers: HeaderMap, q: HashMap<String, String>, 
 <noscript><button class="btn text small" type="submit">Filter</button></noscript></form>
 </div>
 <div class="sp-list" data-sp-list>{list}</div>
-<form class="sp-presence" method="post" action="/ghost/support/presence/"><input type="hidden" name="away" value="{away_next}"><input type="hidden" name="back" value="{back}">
+<form class="sp-presence" method="post" action="/vuuut/support/presence/"><input type="hidden" name="away" value="{away_next}"><input type="hidden" name="back" value="{back}">
 <span class="sp-dot{dot}"></span><span>{presence}</span><button class="btn text small" type="submit">{presence_btn}</button></form>
 </aside>
 <section class="sp-thread-pane">{thread}</section>
@@ -340,7 +340,7 @@ async fn side_html(state: &AppState, c: &repo::Conversation, actor: &Actor, f: &
     let member = if c.member_id.is_empty() {
         String::new()
     } else {
-        format!(r#"<div class="sp-fact">{} <a href="/ghost/members/{}/">Site member</a></div>"#, svg("person"), esc(&c.member_id))
+        format!(r#"<div class="sp-fact">{} <a href="/vuuut/members/{}/">Site member</a></div>"#, svg("person"), esc(&c.member_id))
     };
     let site = state.site_url().trim_end_matches('/').to_string();
     let page = if c.page_url.starts_with('/') { format!(r#"<a href="{site}{p}" target="_blank" rel="noopener">{p}</a>"#, site = esc(&site), p = esc(&c.page_url)) } else { "—".into() };
@@ -676,8 +676,8 @@ mod tests {
     #[test]
     fn back_links_stay_in_the_inbox() {
         let f = |b: &str| -> HashMap<String, String> { [("back".to_string(), b.to_string())].into_iter().collect() };
-        assert_eq!(back_to(&f("https://evil.example/"), "x"), "/ghost/support/inbox/x/");
-        assert_eq!(back_to(&f("/ghost/support/inbox//evil"), "x"), "/ghost/support/inbox/x/");
-        assert_eq!(back_to(&f("/ghost/support/inbox/y/?status=all"), "x"), "/ghost/support/inbox/y/?status=all");
+        assert_eq!(back_to(&f("https://evil.example/"), "x"), "/vuuut/support/inbox/x/");
+        assert_eq!(back_to(&f("/vuuut/support/inbox//evil"), "x"), "/vuuut/support/inbox/x/");
+        assert_eq!(back_to(&f("/vuuut/support/inbox/y/?status=all"), "x"), "/vuuut/support/inbox/y/?status=all");
     }
 }

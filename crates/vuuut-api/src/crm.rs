@@ -1,4 +1,4 @@
-//! CRM & Marketing Automation: the engine and the public half.
+//! CRM & Automations: the engine and the public half.
 //!
 //! The engine is one loop (`spawn`), every 30 seconds:
 //!
@@ -260,7 +260,7 @@ async fn execute(state: &AppState, journey: &repo::Journey, contact: &repo::Cont
             if to.is_empty() {
                 return Ok(Flow::Next);
             }
-            let link = format!("{}/ghost/crm/contacts/{}/", state.site_url().trim_end_matches('/'), contact.id);
+            let link = format!("{}/vuuut/crm/contacts/{}/", state.site_url().trim_end_matches('/'), contact.id);
             let text = format!("{}\n\nOpen the contact: {link}", rules::merge(body, &d));
             let html = wrap(&site, &format!("{}<p style=\"margin:22px 0 0\"><a href=\"{}\" style=\"background:#15171a;color:#fff;padding:10px 16px;border-radius:999px;text-decoration:none\">Open {}</a></p>", paragraphs(&rules::merge(body, &d)), esc(&link), esc(contact.display_name())), "");
             deliver(state, &to, &rules::merge(subject, &d), html, text).await?;

@@ -4,14 +4,14 @@
 //! and CDN calls are `vuuut_api::caching`; the CDN connection is stored by
 //! [`vuuut_db::repos::caching`]. What is here:
 //!
-//! * **Overview** (`/ghost/caching/`) — what the site is doing right now,
+//! * **Overview** (`/vuuut/caching/`) — what the site is doing right now,
 //!   measured rather than estimated: hit rate, median and slow response
 //!   times, the slowest pages, why requests were not cached, the home page's
 //!   weight — and a ranked list of what to change. "Purge everything" empties
 //!   this server's cache and, when one is connected, the CDN's.
-//! * **Cached pages** (`/ghost/caching/pages/`) — every page held in memory,
+//! * **Cached pages** (`/vuuut/caching/pages/`) — every page held in memory,
 //!   its size, age and hits, each purgeable on its own.
-//! * **Settings** (`/ghost/caching/settings/`) — the page cache, browser and
+//! * **Settings** (`/vuuut/caching/settings/`) — the page cache, browser and
 //!   CDN headers, compression, front-end optimisations and the Cloudflare
 //!   connection. Everything ships off.
 //!
@@ -26,7 +26,7 @@ use super::*;
 use vuuut_core::caching::{self as rules, Level, Settings, Speculation};
 use vuuut_db::repos::caching as repo;
 
-const BASE: &str = "/ghost/caching/";
+const BASE: &str = "/vuuut/caching/";
 
 async fn guard(state: &AppState, headers: &HeaderMap, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, Role::Administrator).await?;
@@ -47,8 +47,8 @@ fn tabs(active: &str) -> String {
     format!(
         r#"<div class="seg-bar rise" style="--i:1">{a}{b}{c}</div>"#,
         a = tab("overview", "Overview", BASE),
-        b = tab("pages", "Cached pages", "/ghost/caching/pages/"),
-        c = tab("settings", "Settings", "/ghost/caching/settings/"),
+        b = tab("pages", "Cached pages", "/vuuut/caching/pages/"),
+        c = tab("settings", "Settings", "/vuuut/caching/settings/"),
     )
 }
 
@@ -130,7 +130,7 @@ pub(crate) async fn caching_page(
                 fix = if f.level == Level::Good {
                     String::new()
                 } else if f.title.contains("Optimise uploaded images") {
-                    format!(r#"<div class="trailing"><a class="btn text" href="/ghost/media/settings/">Images {}</a></div>"#, svg("chevron"))
+                    format!(r#"<div class="trailing"><a class="btn text" href="/vuuut/media/settings/">Images {}</a></div>"#, svg("chevron"))
                 } else if f.title.contains("Scripts block") || f.title.contains("Images without") || f.title.contains("heavy") || f.title.contains("outside hosts") {
                     String::new()
                 } else {
@@ -332,7 +332,7 @@ pub(crate) async fn purge_page(State(state): State<AppState>, headers: HeaderMap
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
-    let back = "/ghost/caching/pages/";
+    let back = "/vuuut/caching/pages/";
     if vuuut_api::caching::purge_one(&state, &form.key) {
         flash_to(back, "ok", "Purged. It is rendered fresh on its next view.")
     } else {
@@ -485,7 +485,7 @@ pub(crate) async fn cp_settings_save(
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
-    let back = "/ghost/caching/settings/";
+    let back = "/vuuut/caching/settings/";
     let flag = |k: &str| form.get(k).is_some_and(|v| v == "1");
     let speculation = match form.get("perf_speculation_level").map(String::as_str) {
         Some("1") => "moderate",
@@ -553,7 +553,7 @@ pub(crate) async fn cdn_disconnect(State(state): State<AppState>, headers: Heade
     }
     let _ = repo::forget_cdn(&state.db).await;
     let _ = state.settings.set(&state.db, rules::SETTING_CDN_AUTO, &serde_json::json!(false)).await;
-    flash_to("/ghost/caching/settings/", "ok", "Cloudflare disconnected.")
+    flash_to("/vuuut/caching/settings/", "ok", "Cloudflare disconnected.")
 }
 
 #[cfg(test)]

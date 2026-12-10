@@ -6,7 +6,7 @@
 use super::*;
 use vuuut_core::jobs as j;
 
-const SETTINGS: &str = "/ghost/jobs/settings/";
+const SETTINGS: &str = "/vuuut/jobs/settings/";
 
 fn switch(name: &str, on: bool) -> String {
     format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
@@ -92,7 +92,7 @@ pub(crate) async fn job_settings_page(State(state): State<AppState>, headers: He
             per = row("layout", "blue", "Jobs per page", "How many the board shows at once.", &small(j::SETTING_PER_PAGE, &s.per_page.to_string(), "Show", r#" type="number" min="1" max="100""#)),
             salary = row("sell", "green", "Show salaries", "On lists, job pages, alert emails and Google for Jobs. A job can still hide its own.", &switch(j::SETTING_SHOW_SALARY, s.show_salary)),
             filled = row("check", "teal", "Take filled jobs off the board", "Off: they stay, marked Filled, closed to applications.", &switch(j::SETTING_HIDE_FILLED, s.hide_filled)),
-            currency = row("sell", "amber", "Currency", "Set in Payments.", &format!(r#"<a href="/ghost/settings/payments/#currency">{}</a>"#, esc(&s.currency))),
+            currency = row("sell", "amber", "Currency", "Set in Payments.", &format!(r#"<a href="/vuuut/payments/#currency">{}</a>"#, esc(&s.currency))),
             b_key = j::SETTING_BASE_PATH,
             base = esc(&s.paths.base),
             site = esc(site.trim_end_matches('/')),

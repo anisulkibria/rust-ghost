@@ -22,7 +22,7 @@ pub(crate) async fn crm_settings(State(state): State<AppState>, headers: HeaderM
         ic = svg(e.2), label = esc(e.1), k = e.0, v = cfg.points(e.0),
     )).collect();
     let body = format!(
-        r#"<form class="crm-settings rise" style="--i:2" method="post" action="/ghost/crm/settings/" id="crm-settings">
+        r#"<form class="crm-settings rise" style="--i:2" method="post" action="/vuuut/crm/settings/" id="crm-settings">
 <section class="card padded"><h3>Deal pipeline</h3><p class="muted">Stages in order, left to right on the board, with the chance a deal there is won (for the weighted forecast). Clear a name to remove a stage; its deals move to the first stage.</p>
 <div class="crm-pipe-edits">{pipeline}</div>
 <div class="grid2" style="margin-top:14px"><label class="field"><input name="currency" value="{cur}" placeholder=" " maxlength="3"><span>Currency (ISO code)</span></label></div></section>
@@ -60,7 +60,7 @@ pub(crate) async fn crm_settings_save(State(state): State<AppState>, headers: He
     let cfg = rules::Config { pipeline, scoring, currency: f.get("currency"), mql_score: f.num("mql_score"), from_name: f.get("from_name") }.normalize();
     let db = &state.db;
     if let Err(e) = repo::save_config(db, &cfg).await {
-        return flash_to("/ghost/crm/settings/", "error", &e.message());
+        return flash_to("/vuuut/crm/settings/", "error", &e.message());
     }
     // Deals in a stage that no longer exists go to the first stage.
     let keys: Vec<String> = cfg.pipeline.iter().map(|s| s.key.clone()).collect();
@@ -72,7 +72,7 @@ pub(crate) async fn crm_settings_save(State(state): State<AppState>, headers: He
     }
     let _ = sqlx::query("UPDATE crm_deals SET currency = ? WHERE status = 'open'").bind(&cfg.currency).execute(db).await;
     if let Err(e) = repo::rescore_all(db, &cfg).await {
-        return flash_to("/ghost/crm/settings/", "error", &e.message());
+        return flash_to("/vuuut/crm/settings/", "error", &e.message());
     }
-    flash_to("/ghost/crm/settings/", "ok", "Settings saved and scores recalculated.")
+    flash_to("/vuuut/crm/settings/", "ok", "Settings saved and scores recalculated.")
 }

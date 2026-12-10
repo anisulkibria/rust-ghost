@@ -49,9 +49,9 @@ pub(crate) async fn tags_list(State(state): State<AppState>, headers: HeaderMap,
             format!(
                 r#"<div class="row" data-filterable>
 <span class="ic tint-{tint}">{ic}</span>
-<a class="body" href="/ghost/tags/{id}/"><span class="title">{name}</span><span class="detail"><code>/{slug}/</code></span></a>
+<a class="body" href="/vuuut/tags/{id}/"><span class="title">{name}</span><span class="detail"><code>/{slug}/</code></span></a>
 <div class="trailing">{internal_chip}<span class="chip tonal">{count} {post_word}</span>
-<form method="post" action="/ghost/tags/{id}/delete/" data-confirm="Delete tag|&#8220;{name}&#8221; will be removed from every post.">
+<form method="post" action="/vuuut/tags/{id}/delete/" data-confirm="Delete tag|&#8220;{name}&#8221; will be removed from every post.">
 <button class="icon-btn danger" title="Delete" aria-label="Delete">{del}</button></form>{chev}</div>
 </div>"#,
                 tint = if internal { "slate" } else { "amber" },
@@ -74,13 +74,13 @@ pub(crate) async fn tags_list(State(state): State<AppState>, headers: HeaderMap,
         &format!(
             r#"<header class="page-head rise"><div><h1>Tags</h1><p class="sub">{count} {tag_word}</p></div></header>
 {filters}
-<div class="card padded rise" style="--i:1"><form method="post" action="/ghost/tags/" class="inline-form">
+<div class="card padded rise" style="--i:1"><form method="post" action="/vuuut/tags/" class="inline-form">
 <label class="field" style="flex:1;min-width:220px;margin:0"><input name="name" placeholder=" " required><span>New tag name</span></label>
 <button class="btn tonal" type="submit">{add} Add tag</button></form></div>
 <div class="section">{section}</div>
 <div class="search rise" style="--i:2">{search}<input data-filter type="search" placeholder="Search tags" aria-label="Search tags"></div>
 <div class="card rows rise" style="--i:3">{rows}</div>"#,
-            filters = seg_filter_bar(TAG_FILTERS, "/ghost/tags/", selected.0, "", &counts),
+            filters = seg_filter_bar(TAG_FILTERS, "/vuuut/tags/", selected.0, "", &counts),
             section = esc(selected.1),
             count = tags.len(),
             tag_word = if tags.len() == 1 { "tag" } else { "tags" },
@@ -191,7 +191,7 @@ pub(crate) fn tag_flash(id: &str, kind: &str, message: &str) -> Response {
     let encoded: String = form_urlencoded::Serializer::new(String::new())
         .append_pair(kind, message)
         .finish();
-    Redirect::to(&format!("/ghost/tags/{id}/?{encoded}")).into_response()
+    Redirect::to(&format!("/vuuut/tags/{id}/?{encoded}")).into_response()
 }
 
 pub(crate) async fn tag_edit_page(
@@ -225,11 +225,11 @@ pub(crate) async fn tag_edit_page(
         "tags",
         Some(&user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/tags/" title="Back to tags">{back}</a>
+            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/tags/" title="Back to tags">{back}</a>
 <div><h1>{name}</h1><p class="sub">{sub}</p></div>
 <div class="actions"><button class="btn" type="submit" form="tag-form">{check} Save</button></div></header>
 {banner}
-<form method="post" action="/ghost/tags/{id}/" id="tag-form">
+<form method="post" action="/vuuut/tags/{id}/" id="tag-form">
 <div class="section">Basics</div>
 <div class="card rows rise" style="--i:1">
 <div class="row" style="align-items:flex-start"><span class="ic tint-amber">{ic}</span>
@@ -292,7 +292,7 @@ pub(crate) async fn tag_edit_page(
 <div class="row"><span class="ic tint-red">{del}</span>
 <div class="body"><span class="title">Delete this tag</span><span class="detail">It is removed from every post; the posts themselves are kept.</span></div>
 <div class="trailing">
-<form method="post" action="/ghost/tags/{id}/delete/" data-confirm="Delete tag|&#8220;{name}&#8221; will be removed from every post.">
+<form method="post" action="/vuuut/tags/{id}/delete/" data-confirm="Delete tag|&#8220;{name}&#8221; will be removed from every post.">
 <button class="btn tonal small danger" type="submit">Delete</button></form></div></div>
 </div>
 <p class="muted" style="margin:14px 0 0 16px">{public_link}</p>"#,
@@ -449,7 +449,7 @@ pub(crate) async fn tag_create(State(state): State<AppState>, headers: HeaderMap
     {
         fire_tag_webhook(&state, "tag.added", &tag);
     }
-    Redirect::to("/ghost/tags/").into_response()
+    Redirect::to("/vuuut/tags/").into_response()
 }
 
 pub(crate) async fn tag_delete(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap) -> Response {
@@ -469,5 +469,5 @@ pub(crate) async fn tag_delete(State(state): State<AppState>, Path(id): Path<Str
     if let (true, Some(tag)) = (destroyed, doomed) {
         fire_tag_webhook(&state, "tag.deleted", &tag);
     }
-    Redirect::to("/ghost/tags/").into_response()
+    Redirect::to("/vuuut/tags/").into_response()
 }

@@ -123,7 +123,7 @@ async fn fixture() -> Fixture {
         vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
             .unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/source");
+    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/margin");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -291,9 +291,9 @@ async fn strangers_and_the_wrong_people_are_refused() {
     // no session
     let r = send(&f.state, "GET", "/builder/", None, None, None).await;
     assert_eq!(r.status, StatusCode::SEE_OTHER, "{}", r.body);
-    assert!(r.location.contains("/ghost/signin/"));
+    assert!(r.location.contains("/vuuut/signin/"));
     let r = send(&f.state, "GET", &editor, None, None, None).await;
-    assert!(r.location.contains("/ghost/signin/"));
+    assert!(r.location.contains("/vuuut/signin/"));
     let r = json(&f.state, &save, None, Some(ORIGIN), &serde_json::json!({"layout": layout()})).await;
     assert_eq!(r.status, StatusCode::UNAUTHORIZED);
 
@@ -332,7 +332,7 @@ async fn a_layout_is_designed_saved_shown_and_switched_off() {
     assert_eq!(hub.status, StatusCode::OK);
     assert!(hub.body.contains("Page Builder &amp; Visual Editor") || hub.body.contains("Page Builder & Visual Editor"));
     let page = get(&f.state, &format!("/posts/{id}/"), &owner).await;
-    assert!(page.body.contains(&format!("/ghost/posts/{id}/builder/")), "the post editor links to the builder");
+    assert!(page.body.contains(&format!("/vuuut/posts/{id}/builder/")), "the post editor links to the builder");
     let ed = get(&f.state, &format!("/posts/{id}/builder/"), &owner).await;
     assert_eq!(ed.status, StatusCode::OK);
     assert!(ed.body.contains("id=\"vb-boot\""));
@@ -537,10 +537,10 @@ async fn global_widgets_update_everywhere_and_maintenance_closes_the_site() {
     assert!(!get(&f.state, "/builder/templates/", &owner).await.body.contains("Greenhouse"));
     let page = get(&f.state, "/maintenance/", &owner).await;
     assert_eq!(page.status, StatusCode::OK);
-    assert!(page.body.contains("Your designs") && page.body.contains(&format!("/ghost/builder/templates/{mid}/edit/")));
+    assert!(page.body.contains("Your designs") && page.body.contains(&format!("/vuuut/builder/templates/{mid}/edit/")));
     // its editor draws into the tool's full-screen canvas
     let ed = get(&f.state, &format!("/builder/templates/{mid}/edit/"), &owner).await;
-    assert!(ed.body.contains(&format!("/ghost/maintenance/canvas/{mid}/")), "canvas url");
+    assert!(ed.body.contains(&format!("/vuuut/maintenance/canvas/{mid}/")), "canvas url");
     assert!(get(&f.state, &format!("/maintenance/canvas/{mid}/"), &owner).await.body.contains("data-vb-canvas"));
     assert!(get(&f.state, &format!("/maintenance/designs/{mid}/preview/"), &owner).await.body.contains("tending the garden"));
     assert!(get(&f.state, "/maintenance/premade/aurora/preview/", &owner).await.status.is_success());
@@ -628,7 +628,7 @@ async fn serve_for_screenshots() {
     ]));
     state.settings = settings;
     let admin = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
-    let app = vuuut_front::site_router(state.clone()).nest("/ghost", admin);
+    let app = vuuut_front::site_router(state.clone()).nest("/vuuut", admin);
     std::fs::write("/tmp/vb-serve.json", serde_json::json!({"cookie": owner, "post": id, "uuid": uuid, "draft": draft, "real": one}).to_string()).unwrap();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:1980").await.unwrap();
     let server = axum::serve(listener, app);
@@ -636,7 +636,7 @@ async fn serve_for_screenshots() {
 }
 
 #[tokio::test]
-async fn elementor_upload_edit_and_download_use_the_builder_routes() {
+async fn vbuilder_upload_edit_and_download_use_the_builder_routes() {
     use serde_json::{json, Value};
 
     let fixture = fixture().await;
@@ -644,11 +644,11 @@ async fn elementor_upload_edit_and_download_use_the_builder_routes() {
     let cookie = fixture.session().await;
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let overview = get(state, "/builder/", &cookie).await;
-    assert!(overview.body.contains(r#"action="/ghost/builder/import/""#));
+    assert!(overview.body.contains(r#"action="/vuuut/builder/import/""#));
     assert!(overview.body.contains(r#"id="vb-import-file""#));
 
     let document = json!({
-        "title": "Elementor fixture", "type": "page", "version": "0.4",
+        "title": "VBuilder fixture", "type": "page", "version": "0.4",
         "page_settings": {"background_background": "classic", "background_color": "#fff"},
         "content": [{"id": "123abcd", "elType": "container", "isInner": false,
             "settings": {"content_width": "full", "flex_direction": "column"},
@@ -656,7 +656,7 @@ async fn elementor_upload_edit_and_download_use_the_builder_routes() {
                 {"id": "123abce", "elType": "widget", "widgetType": "heading", "settings":
                     {"title": "Original title", "header_size": "h1", "align_mobile": "center", "typography_font_size": {"unit":"rem","size":2.5}}, "elements": []},
                 {"id": "123abcf", "elType": "widget", "widgetType": "html", "settings":
-                    {"html": "<script>opaqueElementorSource()</script>"}, "elements": []},
+                    {"html": "<script>opaqueVBuilderSource()</script>"}, "elements": []},
                 {"id": "123abca", "elType": "widget", "widgetType": "image", "settings":
                     {"image":{"url":"","id":""},"caption":"Brick house"}, "elements": []},
                 {"id": "123abcb", "elType": "widget", "widgetType": "image-box", "settings":
@@ -677,15 +677,15 @@ async fn elementor_upload_edit_and_download_use_the_builder_routes() {
     let response = app.clone().oneshot(request).await.unwrap();
     assert_eq!(response.status(), StatusCode::SEE_OTHER);
     let destination = response.headers()["location"].to_str().unwrap();
-    let editor = destination.split('?').next().unwrap().strip_prefix("/ghost").unwrap();
+    let editor = destination.split('?').next().unwrap().strip_prefix("/vuuut").unwrap();
     let post_id = editor.split('/').nth(2).unwrap();
     assert!(destination.contains("import_notice"));
     let post = vuuut_db::repos::posts::find_by_id(&state.db, post_id).await.unwrap().unwrap();
     assert_eq!(post.status, "draft");
-    assert_eq!(post.title.as_deref(), Some("Elementor fixture"));
+    assert_eq!(post.title.as_deref(), Some("VBuilder fixture"));
     let saved = vuuut_db::repos::builder::get(&state.db, post_id).await.unwrap().unwrap();
     assert!(saved.html.contains("Original title"));
-    assert!(!saved.html.contains("opaqueElementorSource"));
+    assert!(!saved.html.contains("opaqueVBuilderSource"));
     assert!(saved.html.contains(r#"src="https://example.test/house.jpg" alt="Brick house""#));
     assert!(saved.html.contains(r#"src="https://example.test/listing.jpg" alt="Listing photograph""#));
     assert!(!saved.html.contains("wrong.jpg"));
@@ -697,7 +697,7 @@ async fn elementor_upload_edit_and_download_use_the_builder_routes() {
     let upload: Value = serde_json::from_slice(&to_bytes(upload.into_body(), 3_000_000).await.unwrap()).unwrap();
     assert_eq!(upload["layout"]["sections"][0]["cols"][0]["items"][2]["s"]["src"], "https://example.test/house.jpg");
     vuuut_db::repos::builder::set_html(&state.db, post_id, "<div>Old cached layout</div>").await.unwrap();
-    vuuut_admin_ui::builder::refresh_elementor_layouts(state).await;
+    vuuut_admin_ui::builder::refresh_vbuilder_layouts(state).await;
     let refreshed = vuuut_db::repos::builder::get(&state.db, post_id).await.unwrap().unwrap();
     assert_eq!(refreshed.data, saved.data, "Refresh changes only the cached HTML");
     assert!(refreshed.html.contains("font-size:40px"));

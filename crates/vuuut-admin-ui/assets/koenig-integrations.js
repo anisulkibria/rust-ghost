@@ -14,27 +14,27 @@
     image: {
       mimeTypes: ['image/gif', 'image/jpg', 'image/jpeg', 'image/png', 'image/svg+xml', 'image/webp', 'image/avif'],
       extensions: ['gif', 'jpg', 'jpeg', 'png', 'svg', 'svgz', 'webp', 'avif'],
-      endpoint: '/ghost/api/admin/images/upload/'
+      endpoint: '/vuuut/api/admin/images/upload/'
     },
     mediaThumbnail: {
       mimeTypes: ['image/gif', 'image/jpg', 'image/jpeg', 'image/png', 'image/webp'],
       extensions: ['gif', 'jpg', 'jpeg', 'png', 'webp'],
-      endpoint: '/ghost/api/admin/images/upload/'
+      endpoint: '/vuuut/api/admin/images/upload/'
     },
     video: {
       mimeTypes: ['video/mp4', 'video/webm', 'video/ogg'],
       extensions: ['mp4', 'webm', 'ogv'],
-      endpoint: '/ghost/api/admin/media/upload/'
+      endpoint: '/vuuut/api/admin/media/upload/'
     },
     audio: {
       mimeTypes: ['audio/mp3', 'audio/mpeg', 'audio/ogg', 'audio/wav', 'audio/mp4', 'audio/x-m4a'],
       extensions: ['mp3', 'wav', 'ogg', 'm4a'],
-      endpoint: '/ghost/api/admin/media/upload/'
+      endpoint: '/vuuut/api/admin/media/upload/'
     },
     file: {
       mimeTypes: [],
       extensions: [],
-      endpoint: '/ghost/api/admin/files/upload/'
+      endpoint: '/vuuut/api/admin/files/upload/'
     }
   };
 
@@ -136,7 +136,7 @@
   }
 
   async function snippetRequest(method, path, data) {
-    var response = await fetch(base + '/ghost/api/admin/snippets/' + (path || '') + '?limit=all&formats=mobiledoc,lexical', {
+    var response = await fetch(base + '/vuuut/api/admin/snippets/' + (path || '') + '?limit=all&formats=mobiledoc,lexical', {
       method: method,
       credentials: 'same-origin',
       headers: {'Content-Type': 'application/json'},
@@ -193,7 +193,7 @@
   // oEmbed/metadata; without that endpoint they fall back to a plain link.
   function fetchEmbed(url, options) {
     var query = '?url=' + encodeURIComponent(url) + (options && options.type ? '&type=' + options.type : '');
-    return fetch(base + '/ghost/api/admin/oembed/' + query, {headers: {'Content-Type': 'application/json'}})
+    return fetch(base + '/vuuut/api/admin/oembed/' + query, {headers: {'Content-Type': 'application/json'}})
       .then(function (response) {
         if (!response.ok) { throw new Error('Could not fetch ' + url); }
         return response.json();
@@ -270,13 +270,13 @@
             fetchEmbed: fetchEmbed,
             fetchAutocompleteLinks: function (query) {
               var text = typeof query === 'string' ? query : query && (query.search || query.query) || '';
-              return fetch(base + '/ghost/api/admin/editor/links/?q=' + encodeURIComponent(text), {credentials:'same-origin'})
+              return fetch(base + '/vuuut/api/admin/editor/links/?q=' + encodeURIComponent(text), {credentials:'same-origin'})
                 .then(function(response){if(!response.ok)throw new Error('Link search failed');return response.json();})
                 .then(function(data){return [{label:'Homepage',value:config.siteUrl+'/'}].concat(data.links||[]);});
             },
             searchLinks: function (query) {
               var text = typeof query === 'string' ? query : query && (query.search || query.query) || '';
-              return fetch(base + '/ghost/api/admin/editor/links/?q=' + encodeURIComponent(text), {credentials:'same-origin'})
+              return fetch(base + '/vuuut/api/admin/editor/links/?q=' + encodeURIComponent(text), {credentials:'same-origin'})
                 .then(function(response){if(!response.ok)throw new Error('Link search failed');return response.json();})
                 // Koenig's search UI expects groups with `items`; the simple
                 // settings autocomplete above expects a flat list instead.

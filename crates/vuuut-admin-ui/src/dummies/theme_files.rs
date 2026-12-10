@@ -62,7 +62,7 @@ const MAX_FILE: u64 = 10 * 1024 * 1024;
 const FIXTURES: &[&str] = &["collections", "sliders", "mega_menus", "menus"];
 
 /// Tool samples a theme file may ask for.
-pub(super) const TOOL_KEYS: &[&str] = &["store", "directory", "courses", "booking", "podcast", "portfolio", "portfolio-studio", "booking-dental", "booking-legal", "interior-studio", "photo-studio", "events", "jobs", "properties", "forums", "community"];
+pub(super) const TOOL_KEYS: &[&str] = &["store", "directory", "courses", "booking", "podcast", "portfolio", "portfolio-studio", "booking-dental", "booking-legal", "interior-studio", "photo-studio", "events", "jobs", "ims", "properties", "forums", "community"];
 
 /// One theme's demo folder.
 #[derive(Clone, Debug, Default)]

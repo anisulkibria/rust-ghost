@@ -29,26 +29,39 @@ use crate::{esc, flash_banner, page_for_role, require_role, svg, Role, SELECT_CA
 
 /// The list's view selector, mirroring Ghost's.
 const VIEWS: &[(&str, &str)] = &[
-    ("active", "Active automations"),
-    ("archived", "Archived automations"),
-    ("all", "All automations"),
+    ("active", "Active sequences"),
+    ("archived", "Archived sequences"),
+    ("all", "All sequences"),
 ];
 
 // ---------------------------------------------------------------------------
 // the list
 // ---------------------------------------------------------------------------
 
-pub async fn automations_page(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Query(q): Query<HashMap<String, String>>,
-) -> Response {
-    let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
-        Ok(a) => (a.user, a.role),
-        Err(r) => return r,
-    };
+/// The old list address: everything moved under CRM & Automations.
+pub async fn automations_page(Query(q): Query<HashMap<String, String>>) -> Response {
+    let query: String = form_urlencoded::Serializer::new(String::new()).extend_pairs(q.iter()).finish();
+    let to = if query.is_empty() { HUB.to_string() } else { format!("{HUB}?{query}") };
+    Redirect::permanent(&to).into_response()
+}
 
-    let view = q.get("view").map(String::as_str).unwrap_or("active");
+/// Where member sequences are listed: the Automations tab of the CRM.
+pub(crate) const HUB: &str = "/vuuut/crm/automations/";
+
+/// Live member sequences and members partway through them, for tiles.
+pub(crate) async fn member_totals(state: &AppState) -> (usize, i64) {
+    let list = repo::browse(&state.db, &["active"]).await.unwrap_or_default();
+    (list.len(), list.iter().map(|a| a.stats.in_progress_run_count as i64).sum())
+}
+
+/// Whether the Features switch has the whole member automation system off.
+pub(crate) fn system_off(state: &AppState) -> bool {
+    state.settings.get_str("automations_enabled").as_deref() == Some("false")
+}
+
+/// The member-sequence list, as a section of the CRM's Automations tab.
+pub(crate) async fn member_section(state: &AppState, view: &str) -> String {
+    let view = if VIEWS.iter().any(|(k, _)| *k == view) { view } else { "active" };
     let statuses: Vec<&str> = match view {
         "archived" => vec!["archived"],
         "all" => vec![],
@@ -56,85 +69,53 @@ pub async fn automations_page(
         // automation is still something you are working on.
         _ => vec!["active", "inactive"],
     };
-
-    let list = match repo::browse(&state.db, &statuses).await {
-        Ok(l) => l,
-        Err(e) => {
-            return (axum::http::StatusCode::INTERNAL_SERVER_ERROR, e.message()).into_response()
-        }
-    };
+    let list = repo::browse(&state.db, &statuses).await.unwrap_or_default();
 
     let mut rows = String::new();
     for a in &list {
         let last = repo::last_run_at(&state.db, &a.id).await.ok().flatten();
-        rows.push_str(&row(&state, a, last.as_deref()).await);
+        rows.push_str(&row(state, a, last.as_deref()).await);
     }
 
     let empty = match view {
-        "archived" => (
-            "Nothing archived",
-            "Archiving an automation takes it off your list without deleting it.",
+        "archived" => ("Nothing archived", "Archiving a sequence takes it off your list without deleting it."),
+        "active" if automation_count(state).await > 0 => (
+            "No active sequences",
+            "Every sequence you have is archived. Switch views to see them.",
         ),
-        "active" if automation_count(&state).await > 0 => (
-            "No active automations",
-            "Every automation you have is archived. Switch views to see them.",
-        ),
-        _ => ("No automations yet", "Automations you create will show up here."),
+        _ => ("No member sequences yet", "Sequences you create will show up here."),
     };
-
     let body = if list.is_empty() {
         format!(
-            r#"<div class="card padded rise" style="--i:3;text-align:center">
-<p style="margin:8px 0 4px;font-weight:600">{title}</p>
-<p class="muted" style="margin:0 0 16px">{detail}</p></div>"#,
+            r#"<div class="card padded" style="text-align:center"><p style="margin:8px 0 4px;font-weight:600">{title}</p>
+<p class="muted" style="margin:0 0 12px">{detail}</p></div>"#,
             title = esc(empty.0),
             detail = esc(empty.1),
         )
     } else {
-        format!(r#"<div class="card rows rise" style="--i:3">{rows}</div>"#)
+        format!(r#"<div class="card rows">{rows}</div>"#)
     };
 
     // The system switch from Features comes before anything a single flow
-    // can do: stopped means no enrolment and no sends, and a reader of this
-    // screen should not have to discover that from the logs.
-    let system_notice = if state.settings.get_str("automations_enabled").as_deref() == Some("false") {
+    // can do: stopped means no enrolment and no sends.
+    let system_notice = if system_off(state) {
         format!(
-            r#"<div class="banner error rise">{stop}The automations system is switched off — nothing runs and nobody is enrolled. <a href="/ghost/settings/features/">Turn it on in Features</a>.</div>"#,
+            r#"<div class="banner error">{stop}Member sequences are switched off — nothing runs and nobody is enrolled. <a href="/vuuut/features/">Turn them on in Features</a>.</div>"#,
             stop = svg("hide"),
         )
     } else {
         String::new()
     };
 
-    page_for_role(
-        actor_role,
-        "Automations",
-        "automations",
-        Some(&user),
-        &format!(
-            r#"<header class="page-head rise"><div><h1>Automations</h1>
-<p class="sub">Email sequences that run themselves when someone joins</p></div>
-<div class="actions"><form method="post" action="/ghost/automations/new/">
-<button class="btn" type="submit">{add} New automation</button></form></div></header>
-{banner}
-{system_notice}
-<div class="card rows rise" style="--i:2">
-<div class="row"><span class="ic tint-purple">{flow}</span>
-<div class="body"><label class="field fixed" style="margin:0;max-width:260px">
-<select onchange="location.href='/ghost/automations/?view='+this.value">{views}</select><span>Show</span>{car}</label></div></div>
-</div>
+    format!(
+        r#"{system_notice}<div class="crm-auto-bar"><label class="field fixed" style="margin:0;max-width:240px">
+<select onchange="location.href='{HUB}?view='+this.value+'#members'">{views}</select><span>Show</span>{car}</label>
+<form method="post" action="{HUB}new/"><button class="btn tonal small" type="submit">{add} New member sequence</button></form></div>
 {body}"#,
-            add = svg("add"),
-            flow = svg("flow"),
-            car = SELECT_CARET,
-            banner = flash_banner(&q),
-            system_notice = system_notice,
-            views = crate::select_options(VIEWS, view),
-            body = body,
-        ),
-        true,
+        car = SELECT_CARET,
+        views = crate::select_options(VIEWS, view),
+        add = svg("add"),
     )
-    .into_response()
 }
 
 async fn automation_count(state: &AppState) -> i64 {
@@ -168,7 +149,7 @@ async fn row(state: &AppState, a: &repo::AutomationSummary, last_run_at: Option<
     // bring them straight back, and archive already covers "put it away".
     let del_form = if a.slug.is_none() {
         format!(
-            r#"<form method="post" action="/ghost/automations/{id}/delete/" data-confirm="Delete automation|&#8220;{name}&#8221; and its run history will be removed.">
+            r#"<form method="post" action="/vuuut/crm/automations/{id}/delete/" data-confirm="Delete automation|&#8220;{name}&#8221; and its run history will be removed.">
 <button class="icon-btn danger" title="Delete" aria-label="Delete">{del}</button></form>"#,
             id = esc(&a.id),
             name = esc(&a.name),
@@ -180,7 +161,7 @@ async fn row(state: &AppState, a: &repo::AutomationSummary, last_run_at: Option<
 
     format!(
         r#"<div class="row"><span class="ic tint-purple">{flow}</span>
-<a class="body" href="/ghost/automations/{id}/"><span class="title">{name}</span>
+<a class="body" href="/vuuut/crm/automations/{id}/"><span class="title">{name}</span>
 <span class="detail">{trigger} · {last}</span></a>
 <div class="trailing">
 <span class="chip tonal" title="Members currently partway through">{in_progress} in progress</span>
@@ -230,7 +211,7 @@ pub async fn automation_create(State(state): State<AppState>, headers: HeaderMap
         edges: &[],
     };
     match repo::create(&state.db, &input).await {
-        Ok(id) => Redirect::to(&format!("/ghost/automations/{id}/")).into_response(),
+        Ok(id) => Redirect::to(&format!("/vuuut/crm/automations/{id}/")).into_response(),
         Err(e) => flash("error", &e.message()),
     }
 }
@@ -245,10 +226,11 @@ pub async fn automation_page(
     headers: HeaderMap,
     Query(q): Query<HashMap<String, String>>,
 ) -> Response {
-    let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
-        Ok(a) => (a.user, a.role),
+    let actor = match require_role(&state, &headers, Role::Administrator).await {
+        Ok(a) => a,
         Err(r) => return r,
     };
+    let user = actor.user.clone();
     let Ok(Some(automation)) = repo::find(&state.db, &id).await else {
         return crate::not_found_page(&user, "That automation could not be found.");
     };
@@ -290,7 +272,7 @@ pub async fn automation_page(
     // history, so it is offered everywhere it is not already the state.
     let archive_form = if status != Status::Archived {
         format!(
-            r#"<form method="post" action="/ghost/automations/{id}/status/">
+            r#"<form method="post" action="/vuuut/crm/automations/{id}/status/">
 <input type="hidden" name="status" value="archived">
 <button class="btn tonal small" type="submit">{archive_ic} Archive</button></form>"#,
             id = esc(&id),
@@ -305,7 +287,7 @@ pub async fn automation_page(
         String::new()
     } else {
         format!(
-            r#"<form method="post" action="/ghost/automations/{id}/delete/" data-confirm="Delete automation|&#8220;{name}&#8221; and its run history will be removed.">
+            r#"<form method="post" action="/vuuut/crm/automations/{id}/delete/" data-confirm="Delete automation|&#8220;{name}&#8221; and its run history will be removed.">
 <button class="icon-btn danger" title="Delete" aria-label="Delete">{del}</button></form>"#,
             id = esc(&id),
             name = esc(&automation.summary.name),
@@ -313,23 +295,25 @@ pub async fn automation_page(
         )
     };
 
+    let tabs = crate::crm::tabs_for(&state, "automations", &actor).await;
     page_for_role(
-        actor_role,
-        "Automation",
-        "automations",
+        actor.role,
+        "Member sequence",
+        "tools",
         Some(&user),
         &format!(
             r#"<header class="page-head rise">
-<a class="icon-btn" style="transform:rotate(180deg)" href="/ghost/automations/" title="Back to automations">{back}</a>
-<div><h1>{name}</h1><p class="sub">{chip} · {total} total · {in_progress} in progress</p></div>
+<a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/crm/automations/#members" title="Back to CRM &amp; Automations">{back}</a>
+<div><h1>{name}</h1><p class="sub">Member sequence · {chip} · {total} total · {in_progress} in progress</p></div>
 <div class="actions">
-<form method="post" action="/ghost/automations/{id}/status/">
+<form method="post" action="/vuuut/crm/automations/{id}/status/">
 <input type="hidden" name="status" value="{toggle_status}">
 <button class="{toggle_class}" type="submit">{toggle_label}</button></form>
 {archive_form}
 <button class="btn" type="submit" form="automation-form">{check} Save</button>{del_form}</div></header>
+{tabs}
 {banner}
-<form method="post" action="/ghost/automations/{id}/" id="automation-form" data-editor-config="{editor_config}"></form>
+<form method="post" action="/vuuut/crm/automations/{id}/" id="automation-form" data-editor-config="{editor_config}"></form>
 
 <div class="section">Details</div>
 <div class="card padded rise" style="--i:1">
@@ -428,7 +412,7 @@ async fn tier_checkboxes(state: &AppState, automation: &repo::Automation) -> Str
     if tiers.is_empty() {
         return format!(
             r#"<div class="row"><span class="ic tint-slate">{coin}</span>
-<div class="body"><span class="detail">No paid tiers available. Create one in <a href="/ghost/memberships/settings/">Membership settings</a> to scope an automation to a tier.</span></div></div>"#,
+<div class="body"><span class="detail">No paid tiers available. Create one in <a href="/vuuut/memberships/settings/">Membership settings</a> to scope an automation to a tier.</span></div></div>"#,
             coin = svg("chart"),
         );
     }
@@ -491,9 +475,9 @@ fn chain_markup(id: &str, ordered: &[repo::StoredAction], automation: &repo::Aut
 <div class="body"><span class="title">Exit automation</span><span class="detail">The member leaves the sequence here</span></div></div>
 </div>
 <div style="display:flex;gap:10px;padding:12px 4px">
-<form method="post" action="/ghost/automations/{id}/actions/add/"><input type="hidden" name="type" value="wait">
+<form method="post" action="/vuuut/crm/automations/{id}/actions/add/"><input type="hidden" name="type" value="wait">
 <button class="btn tonal small" type="submit">{add} Add a wait</button></form>
-<form method="post" action="/ghost/automations/{id}/actions/add/"><input type="hidden" name="type" value="send_email">
+<form method="post" action="/vuuut/crm/automations/{id}/actions/add/"><input type="hidden" name="type" value="send_email">
 <button class="btn tonal small" type="submit">{add} Add an email</button></form>
 </div>
 <p class="muted" style="margin:0 0 4px 16px">Steps run top to bottom. A wait holds the member for a while; an email sends and moves straight on.</p>"#,
@@ -508,11 +492,11 @@ fn chain_markup(id: &str, ordered: &[repo::StoredAction], automation: &repo::Aut
 fn step_markup(id: &str, index: usize, total: usize, action: &repo::StoredAction) -> String {
     let move_buttons = format!(
         r#"{up}{down}
-<form method="post" action="/ghost/automations/{id}/actions/{aid}/delete/" data-confirm="Remove this step|Members partway through the sequence keep the version they started on.">
+<form method="post" action="/vuuut/crm/automations/{id}/actions/{aid}/delete/" data-confirm="Remove this step|Members partway through the sequence keep the version they started on.">
 <button class="icon-btn danger" title="Remove step" aria-label="Remove step">{del}</button></form>"#,
         up = if index > 0 {
             format!(
-                r#"<form method="post" action="/ghost/automations/{id}/actions/{aid}/move/"><input type="hidden" name="direction" value="up">
+                r#"<form method="post" action="/vuuut/crm/automations/{id}/actions/{aid}/move/"><input type="hidden" name="direction" value="up">
 <button class="icon-btn" title="Move up" aria-label="Move up">{ic}</button></form>"#,
                 id = esc(id),
                 aid = esc(&action.id),
@@ -523,7 +507,7 @@ fn step_markup(id: &str, index: usize, total: usize, action: &repo::StoredAction
         },
         down = if index + 1 < total {
             format!(
-                r#"<form method="post" action="/ghost/automations/{id}/actions/{aid}/move/"><input type="hidden" name="direction" value="down">
+                r#"<form method="post" action="/vuuut/crm/automations/{id}/actions/{aid}/move/"><input type="hidden" name="direction" value="down">
 <button class="icon-btn" title="Move down" aria-label="Move down">{ic}</button></form>"#,
                 id = esc(id),
                 aid = esc(&action.id),
@@ -576,7 +560,7 @@ fn step_markup(id: &str, index: usize, total: usize, action: &repo::StoredAction
 <label class="field" style="margin:12px 0 0"><textarea data-automation-markdown name="markdown__{aid}" form="automation-form" rows="6" placeholder=" ">{markdown}</textarea><span>Message · Markdown</span></label>
 <input type="hidden" data-automation-lexical name="lexical__{aid}" form="automation-form" value="{lexical}" disabled>
 <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap">
-<form method="post" action="/ghost/automations/{id}/actions/{aid}/test/" style="display:flex;gap:8px;align-items:center">
+<form method="post" action="/vuuut/crm/automations/{id}/actions/{aid}/test/" style="display:flex;gap:8px;align-items:center">
 <input class="inline-input" type="email" name="email" placeholder="you@example.com" aria-label="Send a test to">
 <button class="btn tonal small" type="submit">{send} Send test</button></form></div>
 <p class="hint">Save the automation before sending a test — the test uses what is stored, not what is typed above.</p>
@@ -649,7 +633,7 @@ async fn runs_panel(state: &AppState, id: &str) -> String {
                 .unwrap_or_else(|| run.member_email.clone());
             let body = if run.member_exists {
                 format!(
-                    r#"<a class="body" href="/ghost/members/{mid}/"><span class="title">{who}</span><span class="detail">Entered {when}</span></a>"#,
+                    r#"<a class="body" href="/vuuut/members/{mid}/"><span class="title">{who}</span><span class="detail">Entered {when}</span></a>"#,
                     mid = esc(run.member_id.as_deref().unwrap_or("")),
                     who = esc(&who),
                     when = esc(&vuuut_core::dates::short_date_in_zone(&run.created_at, &timezone)),
@@ -989,7 +973,7 @@ pub async fn action_move(
         "up" if index > 0 => index - 1,
         "down" if index + 1 < actions.len() => index + 1,
         // Already at the end it was heading for; nothing to say about it.
-        _ => return Redirect::to(&format!("/ghost/automations/{id}/")).into_response(),
+        _ => return Redirect::to(&format!("/vuuut/crm/automations/{id}/")).into_response(),
     };
     actions.swap(index, target);
     save_chain(&state, &id, &existing, actions, "Step moved.").await
@@ -1105,14 +1089,14 @@ fn flash(kind: &str, message: &str) -> Response {
     let encoded: String = form_urlencoded::Serializer::new(String::new())
         .append_pair(kind, message)
         .finish();
-    Redirect::to(&format!("/ghost/automations/?{encoded}")).into_response()
+    Redirect::to(&format!("/vuuut/crm/automations/?{encoded}")).into_response()
 }
 
 fn flash_to(id: &str, kind: &str, message: &str) -> Response {
     let encoded: String = form_urlencoded::Serializer::new(String::new())
         .append_pair(kind, message)
         .finish();
-    Redirect::to(&format!("/ghost/automations/{id}/?{encoded}")).into_response()
+    Redirect::to(&format!("/vuuut/crm/automations/{id}/?{encoded}")).into_response()
 }
 
 #[cfg(test)]

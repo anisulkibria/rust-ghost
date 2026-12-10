@@ -229,12 +229,50 @@ fn check_enabled(state: &AppState) -> vuuut_core::Result<()> {
     Ok(())
 }
 
-/// Whether this member clears the site-wide commenting level. Separate from
-/// the post's own access check, which `check_post_access` does.
-fn check_comment_access(state: &AppState, m: &Member) -> vuuut_core::Result<()> {
-    if enabled(state) == Enabled::Paid && m.status == "free" {
+/// The paid tiers commenting is narrowed to, from `comments_tiers`. Empty
+/// means every paid tier.
+pub fn allowed_tiers(state: &AppState) -> Vec<String> {
+    match state.settings.get("comments_tiers") {
+        Some(Value::Array(a)) => a.iter().filter_map(|v| v.as_str().map(String::from)).collect(),
+        Some(Value::String(s)) => serde_json::from_str(&s).unwrap_or_default(),
+        _ => Vec::new(),
+    }
+}
+
+/// `comments_visibility`: who may read comments at all.
+pub fn visibility(state: &AppState) -> String {
+    state.settings.get_str("comments_visibility").unwrap_or_else(|| "everyone".into())
+}
+
+/// Whether this member clears the site-wide commenting level, tiers
+/// included. Separate from the post's own access check, which
+/// `check_post_access` does.
+pub async fn member_may_comment(state: &AppState, m: &Member) -> bool {
+    let enabled = state.settings.get_str("comments_enabled").unwrap_or_else(|| "off".into());
+    let allowed = allowed_tiers(state);
+    let tiers = if enabled == "paid" && !allowed.is_empty() {
+        vuuut_db::repos::tiers::member_tier_ids(&state.db, &m.id).await.unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    rules::may_write(&enabled, &allowed, &m.status, &tiers)
+}
+
+async fn check_comment_access(state: &AppState, m: &Member) -> vuuut_core::Result<()> {
+    if !member_may_comment(state, m).await {
         return Err(vuuut_core::GhostError::NoPermissionError {
             message: "You do not have permission to comment on this post.".into(),
+            context: None,
+        });
+    }
+    Ok(())
+}
+
+/// Reading is gated by `comments_visibility`.
+fn check_may_read(state: &AppState, m: Option<&Member>) -> vuuut_core::Result<()> {
+    if !rules::may_read(&visibility(state), m.map(|m| m.status.as_str())) {
+        return Err(vuuut_core::GhostError::NoPermissionError {
+            message: "Comments on this site are for members.".into(),
             context: None,
         });
     }
@@ -543,6 +581,9 @@ async fn browse_thread(
         Err(e) => return api_error(&e),
     };
     let member = crate::members::current_member(&state, &headers).await;
+    if let Err(e) = check_may_read(&state, member.as_ref()) {
+        return api_error(&e);
+    }
 
     let filter = match post_id {
         Some(id) => vuuut_nql::and(Some(post_id_filter(&id)), params.filter),
@@ -581,6 +622,9 @@ async fn replies(
         Err(e) => return api_error(&e),
     };
     let member = crate::members::current_member(&state, &headers).await;
+    if let Err(e) = check_may_read(&state, member.as_ref()) {
+        return api_error(&e);
+    }
 
     let q = BrowseComments {
         filter: params.filter,
@@ -613,6 +657,9 @@ async fn read(
         return api_error(&e);
     }
     let member = crate::members::current_member(&state, &headers).await;
+    if let Err(e) = check_may_read(&state, member.as_ref()) {
+        return api_error(&e);
+    }
     let found = repo::find_with_relations(
         &state.db,
         &id,
@@ -659,7 +706,7 @@ async fn add(
     let Some(member) = crate::members::current_member(&state, &headers).await else {
         return err(StatusCode::UNAUTHORIZED, "Unable to find member", "UnauthorizedError");
     };
-    for check in [check_member_commenting(&member), check_comment_access(&state, &member)] {
+    for check in [check_member_commenting(&member), check_comment_access(&state, &member).await] {
         if let Err(e) = check {
             return api_error(&e);
         }
@@ -911,7 +958,7 @@ async fn react(state: &AppState, id: &str, headers: &HeaderMap, reaction: repo::
     let Some(member) = crate::members::current_member(state, headers).await else {
         return err(StatusCode::UNAUTHORIZED, "Unable to find member", "UnauthorizedError");
     };
-    for check in [check_member_commenting(&member), check_comment_access(state, &member)] {
+    for check in [check_member_commenting(&member), check_comment_access(state, &member).await] {
         if let Err(e) = check {
             return api_error(&e);
         }

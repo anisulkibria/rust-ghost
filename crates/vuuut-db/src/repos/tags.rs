@@ -177,7 +177,7 @@ async fn unique_slug(pool: &Db, base: &str, self_id: Option<&str>) -> Result<Str
     if s.is_empty() {
         s = "tag-1".into();
     }
-    for p in ["ghost", "rss", "amp", "new"] {
+    for p in ["vuuut", "ghost", "rss", "amp", "new"] {
         if s == p {
             s = format!("{s}-tag");
         }

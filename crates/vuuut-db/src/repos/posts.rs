@@ -504,7 +504,7 @@ pub async fn generate_unique_slug(pool: &Db, title: &str, post_type: &str, self_
     if s.is_empty() {
         s = format!("{post_type}-1");
     }
-    let protected = ["ghost", "rss", "amp", "feed"];
+    let protected = ["vuuut", "ghost", "rss", "amp", "feed"];
     if protected.contains(&s.as_str()) {
         s = format!("{s}-{post_type}");
     }

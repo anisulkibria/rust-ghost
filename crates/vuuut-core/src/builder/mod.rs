@@ -9,7 +9,7 @@
 //! * [`spec`] — every setting of every element, once: its type, label, group,
 //!   whether it varies per device, and when it is shown. The editor's panels
 //!   are generated from it ([`spec::spec_json`]) and [`spec::normalise`]
-//!   rebuilds the renderable layout before it is stored or drawn. Elementor
+//!   rebuilds the renderable layout before it is stored or drawn. VBuilder
 //!   source data is retained separately for validated styling and JSON export.
 //! * [`render`] — layout → HTML plus one generated stylesheet of per-element
 //!   rules (responsive values, hover states, typography, borders, shadows,
@@ -24,7 +24,7 @@
 //! [`CSS`] and [`RUNTIME`] are served to the site at `/public/vuuut-builder.*`.
 
 pub mod dynamic;
-pub mod elementor;
+pub mod vbuilder;
 pub mod icons;
 pub mod parts;
 pub mod render;
@@ -395,11 +395,11 @@ pub fn plain_text(layout: &Value) -> String {
     fn walk(v: &Value, out: &mut Vec<String>) {
         match v {
             Value::Object(m) => {
-                if m.get("t").is_some_and(|kind| kind == "elementor-widget") {
+                if m.get("t").is_some_and(|kind| kind == "vbuilder-widget") {
                     return;
                 }
                 for (k, v) in m {
-                    if k == "elementor" {
+                    if k == "vbuilder" {
                         continue;
                     }
                     if matches!(k.as_str(), "text" | "title" | "quote" | "q" | "a" | "label" | "caption" | "before" | "after" | "words" | "heading" | "desc") {

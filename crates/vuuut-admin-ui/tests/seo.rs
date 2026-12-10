@@ -126,7 +126,7 @@ async fn fixture() -> Fixture {
         vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
             .unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/source");
+    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/atrium");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -261,7 +261,7 @@ async fn the_overview_counts_the_findings_and_says_what_to_fix_first() {
     // How to run it again, and what "again" means — there is no stored
     // report, so the control is a link back here and the page says so.
     assert!(page.body.contains("Re-run audit"), "{}", page.body);
-    assert!(page.body.contains(r#"href="/ghost/seo/">"#), "{}", page.body);
+    assert!(page.body.contains(r#"href="/vuuut/seo/">"#), "{}", page.body);
     assert!(page.body.contains("the audit runs again every time this page is opened"), "{}", page.body);
     assert!(page.body.contains("Checked at "), "{}", page.body);
     // The site's own setup, checked line by line.
@@ -271,7 +271,7 @@ async fn the_overview_counts_the_findings_and_says_what_to_fix_first() {
     // The content findings, counted and linked.
     assert!(page.body.contains("No meta description"), "{}", page.body);
     assert!(page.body.contains("No tags"));
-    assert!(page.body.contains(r#"href="/ghost/seo/content/?issue=no_description""#), "{}", page.body);
+    assert!(page.body.contains(r#"href="/vuuut/seo/content/?issue=no_description""#), "{}", page.body);
     // The tiles are there, and the thin post drags the average below full.
     // (The count is the two above plus the two fixture entries a fresh
     // install seeds, which is exactly what a new site looks like.)
@@ -297,11 +297,11 @@ async fn the_content_screen_lists_the_worst_first_and_filters_by_finding() {
     let filtered_rerun = get(&f.state, "/seo/content/?issue=no_tags&type=post", &cookie).await;
     assert!(
         // escaped on the way out, like every other interpolated value
-        filtered_rerun.body.contains(r#"href="/ghost/seo/content/?issue=no_tags&amp;type=post&amp;state=all""#),
+        filtered_rerun.body.contains(r#"href="/vuuut/seo/content/?issue=no_tags&amp;type=post&amp;state=all""#),
         "{}",
         filtered_rerun.body
     );
-    assert!(all.body.contains("/ghost/posts/"), "{}", all.body);
+    assert!(all.body.contains("/vuuut/posts/"), "{}", all.body);
 
     // Filtered to one finding, the complete page drops out.
     let filtered = get(&f.state, "/seo/content/?issue=no_description", &cookie).await;
@@ -396,11 +396,11 @@ async fn seo_is_in_tools_with_its_own_settings() {
     let f = fixture().await;
     let cookie = f.session().await;
     let hub = get(&f.state, "/tools/", &cookie).await;
-    assert!(hub.body.contains(r#"href="/ghost/seo/""#), "the SEO card is missing from Tools");
+    assert!(hub.body.contains(r#"href="/vuuut/seo/""#), "the SEO card is missing from Tools");
     assert!(hub.body.contains("<h2>SEO</h2>"), "{}", hub.body);
 
     let settings = get(&f.state, "/settings/", &cookie).await;
-    assert!(!settings.body.contains(r#"/ghost/seo/settings/"#), "SEO settings still appear on the Settings page");
+    assert!(!settings.body.contains(r#"/vuuut/seo/settings/"#), "SEO settings still appear on the Settings page");
 }
 
 /// The test the settings page exists for: a switch here has to change what a
@@ -409,7 +409,7 @@ async fn seo_is_in_tools_with_its_own_settings() {
 async fn a_setting_saved_here_changes_what_the_site_serves() {
     let f = fixture().await;
     let cookie = f.session().await;
-    let site = || vuuut_render::context::build_site(&f.state.settings, ORIGIN, &format!("{ORIGIN}/ghost"));
+    let site = || vuuut_render::context::build_site(&f.state.settings, ORIGIN, &format!("{ORIGIN}/vuuut"));
 
     // By default the renderer publishes structured data and does not append
     // the site title.

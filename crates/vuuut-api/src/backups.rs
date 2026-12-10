@@ -11,8 +11,9 @@
 //! backup kept *in* the database would be overwritten by the older copy of
 //! itself it was restoring.
 //!
-//! At most [`MAX_BACKUPS`] are kept. Taking one more deletes the oldest, of
-//! whatever kind. Restoring always takes a backup of the site as it is first,
+//! At most [`keep`] are kept — [`MAX_BACKUPS`] unless the `backup_keep`
+//! setting says otherwise. Taking one more deletes the oldest, of whatever
+//! kind. Restoring always takes a backup of the site as it is first,
 //! so a restore can itself be undone.
 //!
 //! One backup or restore runs at a time ([`LOCK`]); a scheduled backup that
@@ -25,11 +26,29 @@ use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
-/// How many backups are kept on disk.
+/// How many backups are kept on disk when nobody has chosen.
 pub const MAX_BACKUPS: usize = 10;
 
-/// The content folders a backup carries, and the loose files.
-const CONTENT_DIRS: &[&str] = &["images", "media", "files", "themes", "public"];
+/// The retention choices offered on the screen.
+pub const KEEP_CHOICES: &[usize] = &[3, 5, 10, 20, 30];
+
+/// How many backups are kept, from the `backup_keep` setting.
+pub fn keep(state: &AppState) -> usize {
+    state
+        .settings
+        .get("backup_keep")
+        .and_then(|v| v.as_u64().or_else(|| v.as_str().and_then(|s| s.parse().ok())))
+        .map(|n| (n as usize).clamp(1, 50))
+        .unwrap_or(MAX_BACKUPS)
+}
+
+/// The longest note a backup carries.
+pub const MAX_NOTE: usize = 120;
+
+/// The content folders a backup carries, and the loose files. `private` is
+/// what the shop sells as downloads — never served directly, but just as
+/// lost if a restore leaves it behind.
+const CONTENT_DIRS: &[&str] = &["images", "media", "files", "themes", "public", "private"];
 const CONTENT_FILES: &[&str] = &["routes.yaml", "redirects.yaml"];
 
 /// Never restored over: whoever is restoring stays signed in.
@@ -144,6 +163,8 @@ pub struct Backup {
     pub tables: usize,
     pub rows: usize,
     pub files: usize,
+    /// What whoever took it wrote about it ("Before the redesign").
+    pub note: String,
     /// When the file was written, to order backups made in the same second.
     written: std::time::SystemTime,
 }
@@ -204,6 +225,7 @@ fn describe(path: &Path) -> Option<Backup> {
         tables: n("tables"),
         rows: n("rows"),
         files: n("files"),
+        note: manifest.get("note").and_then(Value::as_str).unwrap_or("").to_string(),
         size: std::fs::metadata(path).map(|m| m.len()).unwrap_or(0),
         written: std::fs::metadata(path).and_then(|m| m.modified()).unwrap_or(std::time::UNIX_EPOCH),
         name,
@@ -245,12 +267,13 @@ fn unique_name(dir: &Path, at: DateTime<Utc>, kind: Kind) -> String {
     name
 }
 
-/// Delete the oldest backups beyond [`MAX_BACKUPS`]. `protect` is never
+/// Delete the oldest backups beyond [`keep`]. `protect` is never
 /// deleted — the backup a restore is reading from, while it reads.
 async fn prune(state: &AppState, protect: Option<&str>) -> Vec<String> {
     let all = list(state).await;
+    let max = keep(state);
     let mut removed = Vec::new();
-    let mut excess = all.len().saturating_sub(MAX_BACKUPS);
+    let mut excess = all.len().saturating_sub(max);
     for b in all.iter().rev() {
         if excess == 0 {
             break;
@@ -259,7 +282,7 @@ async fn prune(state: &AppState, protect: Option<&str>) -> Vec<String> {
             continue;
         }
         if tokio::fs::remove_file(dir(state).join(&b.name)).await.is_ok() {
-            tracing::info!("backups: deleted {} (more than {MAX_BACKUPS} kept)", b.name);
+            tracing::info!("backups: deleted {} (more than {max} kept)", b.name);
             removed.push(b.name.clone());
             excess -= 1;
         }
@@ -269,11 +292,26 @@ async fn prune(state: &AppState, protect: Option<&str>) -> Vec<String> {
 
 /// Take a backup now.
 pub async fn create(state: &AppState, kind: Kind) -> Result<Backup> {
-    let _guard = LOCK.lock().await;
-    create_locked(state, kind, None).await
+    create_with_note(state, kind, "").await
 }
 
-async fn create_locked(state: &AppState, kind: Kind, protect: Option<&str>) -> Result<Backup> {
+/// Take a backup now, with a note saying why.
+pub async fn create_with_note(state: &AppState, kind: Kind, note: &str) -> Result<Backup> {
+    let _guard = LOCK.lock().await;
+    create_locked(state, kind, None, &clean_note(note)).await
+}
+
+/// A note as it is kept: one line, trimmed, no longer than [`MAX_NOTE`].
+pub fn clean_note(note: &str) -> String {
+    note.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(MAX_NOTE).collect()
+}
+
+/// Whether a backup or restore is running right now.
+pub fn busy() -> bool {
+    LOCK.try_lock().is_err()
+}
+
+async fn create_locked(state: &AppState, kind: Kind, protect: Option<&str>, note: &str) -> Result<Backup> {
     let (snapshot, counts) = vuuut_db::snapshot::dump(&state.db).await?;
     let content = state.config.content_path();
     let dir = dir(state);
@@ -289,6 +327,7 @@ async fn create_locked(state: &AppState, kind: Kind, protect: Option<&str>) -> R
         "site": state.settings.site_name(),
         "tables": counts.tables,
         "rows": counts.rows,
+        "note": note,
     });
     let final_path = dir.join(&name);
     let tmp_path = dir.join(format!(".tmp-{name}"));
@@ -436,8 +475,9 @@ pub async fn restore(state: &AppState, name: &str) -> Result<Restored> {
     .await
     .map_err(|e| GhostError::Internal(e.to_string()))??;
 
-    let safety = create_locked(state, Kind::PreRestore, Some(name)).await?;
+    let safety = create_locked(state, Kind::PreRestore, Some(name), "").await?;
     let schedule = Schedule::from_settings(state);
+    let kept = state.settings.get("backup_keep");
 
     let counts = vuuut_db::snapshot::restore(&state.db, &snapshot, KEEP_TABLES).await?;
     drop(snapshot);
@@ -453,6 +493,11 @@ pub async fn restore(state: &AppState, name: &str) -> Result<Restored> {
     }
     if schedule != Schedule::from_settings(state) {
         let _ = state.settings.set(&state.db, "backup_schedule", &json!(schedule.as_str())).await;
+    }
+    if state.settings.get("backup_keep") != kept {
+        if let Some(kept) = kept {
+            let _ = state.settings.set(&state.db, "backup_keep", &kept).await;
+        }
     }
     *state.frontend_key.write().await = None;
     state.firewall.reload(&state.db).await;
@@ -586,6 +631,12 @@ mod tests {
         assert!(valid_name("backup-20261119-153000123-manual.zip"));
         assert!(!valid_name("backup-../../etc.zip"));
         assert!(!valid_name("backup-x/y.zip"));
+    }
+
+    #[test]
+    fn notes_are_one_short_line() {
+        assert_eq!(clean_note("  Before\n the   redesign "), "Before the redesign");
+        assert_eq!(clean_note(&"x".repeat(500)).len(), MAX_NOTE);
     }
 
     #[test]
