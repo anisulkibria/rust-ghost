@@ -1093,17 +1093,19 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
         // pages still pass their own keys, so all of them light Tools.
         // Languages and Security moved back to Settings on 2026-12-10 and
         // their pages pass "settings" themselves.
-        "modules" | "analytics" | "forms" | "media" | "seo"
-        | "memberships" | "newsletters" | "popups" | "cookies" | "sliders"
-        | "maintenance" | "tables" => "tools",
+        "modules" | "forms" | "media"
+        | "popups" | "sliders"
+        | "maintenance" | "tables" | "polls" | "notices" => "tools",
         // Moved to Tools on 2026-11-20: none of the four owns a settings
         // group, which is what separates a module from a tool here. The
         // social screens pass `"tools"` themselves, but the key is mapped as
         // well so a page that still says `"social"` lights the right item
         // rather than nothing.
-        "comments" | "automations" | "social" => "tools",
-        // Staffs, Roles & Permissions became a settings group on 2026-12-10.
-        "permissions" => "settings",
+        "comments" | "automations" => "tools",
+        // These became settings groups on 2026-12-10; some pages still pass
+        // their own key.
+        "permissions" | "seo" | "analytics" | "cookies" | "social" | "caching"
+        | "memberships" | "newsletters" => "settings",
         other => other,
     };
     // Apps' screens mostly pass "tools" (they were Tools until 2026-12-10);

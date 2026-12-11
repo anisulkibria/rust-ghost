@@ -1,0 +1,18 @@
+{{!< default}}
+{{!-- Pages, and the pages the tools draw (Institute, events, forms…):
+     those arrive with the title switched off and their own heading inside,
+     so they get a house-colour band and the full width. --}}
+{{#post}}
+{{#match @page.show_title_and_feature_image}}
+{{> "page-head" heading=title lede=custom_excerpt tone="cream"}}
+{{#if feature_image}}<figure class="art-cover wrap-text"><div class="wavy"><img src="{{img_url feature_image size="l"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}"></div></figure>{{/if}}
+<main id="main" class="article page-{{slug}}">
+    <div class="wrap-text prose gh-content">{{content}}</div>
+</main>
+{{else}}
+<div class="tool-band" aria-hidden="true"></div>
+<main id="main" class="tool page-{{slug}}">
+    <div class="gh-content tool-content">{{content}}</div>
+</main>
+{{/match}}
+{{/post}}

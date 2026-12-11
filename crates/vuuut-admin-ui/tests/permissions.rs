@@ -285,7 +285,7 @@ async fn staffs_and_permissions_are_one_tool_and_presets_cover_the_newer_tools()
 
     // A settings group since 2026-12-10.
     let hub = get(&f.state, "/settings/", &owner).await;
-    assert!(hub.body.contains("Staffs, Roles &amp; Permissions"), "the group is listed");
+    assert!(hub.body.contains("Staffs"), "the group is listed");
     assert!(!hub.body.contains(r#"class="tool-card" href="/vuuut/permissions/""#), "no second card");
 
     // the Owner moves between people and roles on one tab bar
@@ -381,7 +381,7 @@ async fn compare_shows_every_role_and_a_backup_restores_onto_another_site() {
     let owner = f.session().await;
     let (ed_id, _) = f.staff("Editor", "ed@example.test").await;
     post(&f.state, "/permissions/roles/new/", &owner, &[("name", "SEO editor"), ("base", "Editor"), ("color", "purple")]).await;
-    post(&f.state, "/permissions/", &owner, &grants_form("seo-editor", &[("tools:seo", "edit"), ("tools:routes", "edit")])).await;
+    post(&f.state, "/permissions/", &owner, &grants_form("seo-editor", &[("settings:seo", "edit"), ("tools:routes", "edit")])).await;
     post(&f.state, &format!("/permissions/users/{ed_id}/"), &owner, &[("action", "assign"), ("role", "custom:seo-editor")]).await;
     let cmp = get(&f.state, "/permissions/compare/", &owner).await;
     assert!(cmp.body.contains("SEO editor") && cmp.body.contains("Contributor") && cmp.body.contains("pm-differs"));

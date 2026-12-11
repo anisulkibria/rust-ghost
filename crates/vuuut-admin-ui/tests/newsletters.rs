@@ -334,13 +334,14 @@ async fn a_retry_from_another_origin_is_refused_and_sends_nothing() {
 // ---------------------------------------------------------------------------
 
 #[tokio::test]
-async fn the_modules_hub_carries_a_newsletters_card() {
+async fn the_settings_hub_carries_a_newsletters_card() {
+    // A settings group since 2026-12-10, no longer a card on Tools.
     let (_db, state, owner) = fixture().await;
     let cookie = owner_cookie(&state, &owner).await;
-    let r = get(&state, "/tools/", &cookie).await;
+    let r = get(&state, "/settings/", &cookie).await;
     assert_eq!(r.status, StatusCode::OK);
-    assert!(r.body.contains(r#"href="/vuuut/newsletters/""#), "no Newsletters card on the hub");
-    assert!(r.body.contains("<h2>Newsletters</h2>"));
+    assert!(r.body.contains(r#"href="/vuuut/newsletters/settings/""#), "no Newsletters card on the settings hub");
+    assert!(r.body.contains("Newsletters"));
 }
 
 #[tokio::test]
@@ -351,8 +352,8 @@ async fn every_screen_of_the_module_lights_modules_in_the_rail() {
         let r = get(&state, uri, &cookie).await;
         assert_eq!(r.status, StatusCode::OK, "{uri}");
         assert!(
-            r.body.contains(r#"class="nav-item active" href="/vuuut/tools/""#),
-            "{uri} does not light Tools in the rail"
+            r.body.contains(r#"class="nav-item active" href="/vuuut/settings/""#),
+            "{uri} does not light Settings in the rail"
         );
     }
 }

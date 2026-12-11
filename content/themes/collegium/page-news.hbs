@@ -1,0 +1,28 @@
+{{!< default}}
+{{!-- The page with the slug "news": the newsroom. A lead story, the
+     latest stories, the topics, and older news one page further on. --}}
+{{#post}}
+{{> "page-head" heading=title eyebrow="News & research" lede=custom_excerpt}}
+{{/post}}
+<main id="main" class="wrap list">
+    {{#get "tags" limit="8" filter="visibility:public" order="count.posts desc"}}{{#if tags}}
+    <nav class="topics" aria-label="Topics"><span>Topics</span>{{#foreach tags}}<a class="chip chip-line" href="{{url}}">{{name}}</a>{{/foreach}}</nav>
+    {{/if}}{{/get}}
+    {{#get "posts" limit="13" include="tags,authors"}}
+    {{#foreach posts limit="1"}}
+    <article class="lead">
+        <a class="lead-img" href="{{url}}">{{#if feature_image}}<img src="{{img_url feature_image size="l"}}" alt="">{{else}}<span class="card-art"></span>{{/if}}</a>
+        <div class="lead-copy">
+            <p class="chips">{{#foreach tags limit="2"}}<a class="chip chip-line" href="{{url}}">{{name}}</a>{{/foreach}}</p>
+            <h2><a href="{{url}}">{{title}}</a></h2>
+            <p>{{excerpt words="40"}}</p>
+            <p class="card-by">{{#primary_author}}{{name}}{{/primary_author}}<span>{{date format="D MMMM YYYY"}}</span></p>
+        </div>
+    </article>
+    {{/foreach}}
+    <div class="news-grid news-grid-list">
+        {{#foreach posts from="2"}}{{> "post-card" chips=true}}{{/foreach}}
+    </div>
+    {{#match pagination.pages ">" 1}}<p class="more-news"><a class="btn btn-line" href="{{@site.url}}/page/2/">Older news {{> "icons/arrow"}}</a></p>{{/match}}
+    {{/get}}
+</main>

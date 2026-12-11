@@ -172,8 +172,8 @@ async fn the_newsletters_tab_counts_what_sending_recorded() {
 fn every_former_module_and_tool_lights_the_one_tools_entry() {
     // Modules was folded into Tools on 2026-11-21. Every page that used to
     // light Modules lights Tools, and there is no Modules rail item at all.
-    for active in ["tools", "modules", "analytics", "forms", "media", "memberships", "popups", "cookies",
-                   "comments", "automations", "social"] {
+    for active in ["tools", "modules", "forms", "media", "popups",
+                   "comments", "automations"] {
         let nav = super::rail(active, None, super::Role::Administrator);
         assert!(nav.contains(r#"class="nav-item active" href="/vuuut/tools/""#), "{active} does not light Tools");
         assert!(!nav.contains("/vuuut/modules/"), "the rail still links Modules");
@@ -185,8 +185,12 @@ fn every_former_module_and_tool_lights_the_one_tools_entry() {
     }
     // The permission screens are part of Staffs, Roles & Permissions, a
     // settings group since 2026-12-10.
-    let nav = super::rail("permissions", None, super::Role::Administrator);
-    assert!(nav.contains(r#"class="nav-item active" href="/vuuut/settings/""#), "permissions does not light Settings");
+    // So are these, which were tools until the same day; some of their
+    // pages still pass their own key.
+    for active in ["permissions", "seo", "analytics", "cookies", "social", "caching", "memberships", "newsletters"] {
+        let nav = super::rail(active, None, super::Role::Administrator);
+        assert!(nav.contains(r#"class="nav-item active" href="/vuuut/settings/""#), "{active} does not light Settings");
+    }
     for role in [super::Role::Contributor, super::Role::Author, super::Role::Editor] {
         assert!(!super::rail("posts", None, role).contains("/vuuut/tools/"));
     }
@@ -826,7 +830,10 @@ fn settings_groups_match_ghosts_navigation() {
     // being tools and their settings pages became these two groups.
     // Integrations & Code injection, Search and Filtering, and Staffs, Roles &
     // Permissions followed the same day.
-    assert_eq!(titles, ["Emails", "Features", "General settings", "Integrations & Code injection", "Languages", "Payments", "Search and Filtering", "Security", "Staffs, Roles & Permissions", "Danger zone"]);
+    // Analytics, Caching, Cookies, Sharing,
+    // History, Membership, Newsletters and SEO followed later that day; General
+    // settings became "General" and Search and Filtering became "Search".
+    assert_eq!(titles, ["Analytics", "Caching", "Code injection", "Cookies", "Emails", "Features", "General", "History", "Integrations", "Languages", "Membership", "Newsletters", "Payments", "Search", "Security", "SEO", "Sharing", "Staffs", "Danger zone"]);
     // and each hub is sorted A–Z in its own right
     let tool_titles: Vec<String> = crate::tools::TOOLS.iter().map(|t| t.title.to_lowercase()).collect();
     let mut sorted_tools = tool_titles.clone();
@@ -843,10 +850,11 @@ fn settings_groups_match_ghosts_navigation() {
             Some(key) => assert_eq!(g.path(), format!("{}settings/", crate::tools::tool(key).href)),
             // Languages and Security keep the settings addresses they had as
             // tools — their report screens hold `/vuuut/{slug}/`.
-            None if matches!(g.slug, "languages" | "security") => {
+            None if matches!(g.slug, "languages" | "security") || crate::settings::FORMER_TOOL_GROUPS.contains(&g.slug) => {
                 assert_eq!(g.path(), format!("/vuuut/{}/settings/", g.slug))
             }
             None if g.slug == "staff" => assert_eq!(g.path(), "/vuuut/staffs/"),
+            None if g.slug == "social" => assert_eq!(g.path(), "/vuuut/sharing/"),
             None => assert_eq!(g.path(), format!("/vuuut/{}/", g.slug)),
         }
     }

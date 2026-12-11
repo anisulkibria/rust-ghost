@@ -1,0 +1,30 @@
+{
+    "name": "collegium",
+    "description": "A university theme for Vuuut: crest and three-tier header, study mega menu, course finder, faculties grid, programmes, online courses, events, academic calendar, notices and news — all live from the Institute, LMS and Events tools.",
+    "version": "1.0.0",
+    "engines": { "ghost": ">=5.0.0" },
+    "license": "MIT",
+    "author": { "name": "Vuuut", "email": "hello@vuuut.com", "url": "https://vuuut.com" },
+    "gpm": { "type": "theme", "categories": ["Education", "Blog"] },
+    "keywords": ["ghost-theme", "vuuut-theme", "university", "college", "education", "institute", "courses", "events", "news"],
+    "config": {
+        "posts_per_page": 12,
+        "image_sizes": { "xs": { "width": 160 }, "s": { "width": 420 }, "m": { "width": 800 }, "l": { "width": 1280 }, "xl": { "width": 2000 } },
+        "card_assets": true,
+        "custom": {
+            "palette": { "type": "select", "options": ["Quad green", "Oxford ink", "Claret", "Slate"], "default": "Quad green", "description": "The university colour. Brass stays the accent in every palette." },
+            "established": { "type": "text", "default": "1891", "description": "Year founded, shown under the name in the header as Est. 1891. Empty hides it." },
+            "apply_url": { "type": "text", "default": "/institute/admissions/", "description": "Where the Apply buttons go." },
+            "hero_slider": { "type": "text", "description": "Slug of a slider from Tools → Slider & Carousel for the homepage. Empty uses your featured posts." },
+            "hero_notice": { "type": "text", "default": "Applications for 2027 entry are open", "description": "A short line in the brass chip above the homepage story. Empty hides it." },
+            "study_menu": { "type": "text", "default": "Study", "description": "The menu item that opens the Study panel of faculties, programmes and courses." },
+            "stats": { "type": "text", "description": "Up to four figures as number | label; separated by semicolons. Empty uses your institute's counts." },
+            "footer_text": { "type": "text", "default": "A community of scholars, students and staff, working together on the questions that matter.", "description": "The line under the crest in the footer." },
+            "show_finder": { "type": "boolean", "default": true, "description": "The course finder under the homepage story.", "group": "homepage" },
+            "show_studies": { "type": "boolean", "default": true, "description": "The grid of faculties.", "group": "homepage" },
+            "show_courses": { "type": "boolean", "default": true, "description": "Online courses from the LMS.", "group": "homepage" },
+            "show_events": { "type": "boolean", "default": true, "description": "Upcoming events, the academic calendar and notices.", "group": "homepage" },
+            "show_leader": { "type": "boolean", "default": true, "description": "The head of the institute's message.", "group": "homepage" }
+        }
+    }
+}

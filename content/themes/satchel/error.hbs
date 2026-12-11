@@ -1,0 +1,7 @@
+{{!< default}}
+<main id="main" class="wrap err">
+    <p class="err-code">{{statusCode}}</p>
+    <h1>{{#match statusCode 404}}This page has gone out to play{{else}}Something went wrong{{/match}}</h1>
+    <p class="lede">{{#match statusCode 404}}We looked in the lost property box too. Try the search, or start again from the front page.{{else}}{{message}}{{/match}}</p>
+    <p class="err-btns"><a class="btn btn-brand" href="{{@site.url}}">Back to the homepage</a><button class="btn btn-line" type="button" data-ghost-search>{{> "icons/search"}} Search</button></p>
+</main>

@@ -1,0 +1,18 @@
+{{!< default}}
+{{#author}}
+<header class="phead phead-person">
+    <div class="wrap phead-in">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="{{@site.url}}">Home</a><span>/</span><a href="/news/">News</a></nav>
+        <div class="person">
+            {{#if profile_image}}<img src="{{img_url profile_image size="s"}}" alt="">{{/if}}
+            <div><p class="eyebrow eyebrow-brass">Writer</p><h1>{{name}}</h1>{{#if bio}}<p class="phead-lede">{{bio}}</p>{{/if}}</div>
+        </div>
+    </div>
+</header>
+{{/author}}
+<main id="main" class="wrap list">
+    <div class="news-grid news-grid-list">
+        {{#foreach posts}}{{> "post-card"}}{{/foreach}}
+    </div>
+    {{pagination}}
+</main>

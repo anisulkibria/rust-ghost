@@ -130,7 +130,7 @@
   UI.layout = UI.section;
   // glyphs for widgets that have none of their own above
   var GLYPH = {
-    'image-box': 'image', icon: 'feature', anchor: 'link', inner: 'column', audio: 'video', carousel: 'gallery', slides: 'gallery', slider: 'gallery', table: 'tablegrid',
+    'image-box': 'image', icon: 'feature', anchor: 'link', inner: 'column', audio: 'video', carousel: 'gallery', slides: 'gallery', slider: 'gallery', table: 'tablegrid', poll: 'stat',
     playlist: 'video', lottie: 'feature', embed: 'html', hotspot: 'image', posts: 'list', testimonials: 'testimonial', tabs: 'accordion',
     progress: 'stat', rating: 'feature', alert: 'feature', 'price-list': 'pricing', flipbox: 'copy', cta: 'button', 'animated-heading': 'heading',
     countdown: 'history', toc: 'list', share: 'social', blockquote: 'testimonial', code: 'html', 'text-path': 'heading', 'progress-tracker': 'stat',
@@ -1517,15 +1517,16 @@
       case 'template':
       case 'slider':
       case 'table':
+      case 'poll':
       case 'form': {
         lab();
         var ts = h('select', {class: 'vbe-sel'});
         ts.appendChild(h('option', {value: '', text: 'Choose…'}));
-        var list = kind === 'form' ? BOOT.forms : kind === 'slider' ? (BOOT.sliders || []) : kind === 'table' ? (BOOT.tables || []) : S.refs.filter(function (r) { return fd.of === 'widget' ? r[2] === 'widget' : (r[2] === 'section' || r[2] === 'page'); });
+        var list = kind === 'form' ? BOOT.forms : kind === 'slider' ? (BOOT.sliders || []) : kind === 'table' ? (BOOT.tables || []) : kind === 'poll' ? (BOOT.polls || []) : S.refs.filter(function (r) { return fd.of === 'widget' ? r[2] === 'widget' : (r[2] === 'section' || r[2] === 'page'); });
         list.forEach(function (x) { ts.appendChild(h('option', {value: x[0], text: x[1], selected: v === x[0]})); });
         ts.addEventListener('change', function () { set(ts.value); });
         wrap.appendChild(ts);
-        if (!list.length) wrap.appendChild(h('div', {class: 'vbe-hint', text: kind === 'form' ? 'No forms yet — create one under Tools → Forms.' : kind === 'slider' ? 'No sliders yet — design one under Tools → Slider & Carousel.' : kind === 'table' ? 'No tables yet — build one under Tools → Tables.' : 'Nothing saved yet.'}));
+        if (!list.length) wrap.appendChild(h('div', {class: 'vbe-hint', text: kind === 'form' ? 'No forms yet — create one under Tools → Forms.' : kind === 'slider' ? 'No sliders yet — design one under Tools → Slider & Carousel.' : kind === 'table' ? 'No tables yet — build one under Tools → Tables.' : kind === 'poll' ? 'No polls yet — create one under Tools → Polls.' : 'Nothing saved yet.'}));
         break;
       }
       case 'bool': {

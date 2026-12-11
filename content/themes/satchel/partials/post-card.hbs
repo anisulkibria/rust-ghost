@@ -1,0 +1,14 @@
+{{!-- A news card: the picture in a wavy frame with the date on a round
+     sticker, the topic, headline and a line of the story. --}}
+<article class="card {{post_class}}">
+    <a class="card-img" href="{{url}}" tabindex="-1" aria-hidden="true">
+        {{#if feature_image}}<img srcset="{{img_url feature_image size="s"}} 480w, {{img_url feature_image size="m"}} 900w" sizes="(max-width: 700px) 92vw, 380px" src="{{img_url feature_image size="m"}}" alt="" loading="lazy">{{else}}<span class="card-art"></span>{{/if}}
+        <time class="card-date" datetime="{{date format="YYYY-MM-DD"}}"><b>{{date format="D"}}</b>{{date format="MMM"}}</time>
+    </a>
+    <div class="card-body">
+        {{#primary_tag}}<a class="card-tag" href="{{url}}">{{name}}</a>{{/primary_tag}}
+        <h3 class="card-title"><a href="{{url}}">{{title}}</a></h3>
+        <p class="card-ex">{{excerpt words="20"}}</p>
+        <a class="card-more" href="{{url}}" tabindex="-1">Read more {{> "icons/arrow"}}</a>
+    </div>
+</article>

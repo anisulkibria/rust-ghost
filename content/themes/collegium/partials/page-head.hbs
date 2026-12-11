@@ -1,0 +1,9 @@
+{{!-- The band at the top of inner pages: breadcrumb, eyebrow, title, lede. --}}
+<header class="phead">
+    <div class="wrap phead-in">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="{{@site.url}}">Home</a>{{#if crumb}}<span>/</span><a href="{{crumb_url}}">{{crumb}}</a>{{/if}}</nav>
+        {{#if eyebrow}}<p class="eyebrow eyebrow-brass">{{eyebrow}}</p>{{/if}}
+        <h1>{{heading}}</h1>
+        {{#if lede}}<p class="phead-lede">{{lede}}</p>{{/if}}
+    </div>
+</header>

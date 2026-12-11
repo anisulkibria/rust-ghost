@@ -131,7 +131,7 @@ pub(crate) fn site_checks(s: &SiteSnapshot) -> Vec<SiteCheck> {
         } else {
             format!("“{}”", s.title)
         },
-        Some(("General settings", "/vuuut/general/")),
+        Some(("General", "/vuuut/general/")),
     );
     let description = if s.meta_description.is_empty() { &s.description } else { &s.meta_description };
     add(
@@ -142,7 +142,7 @@ pub(crate) fn site_checks(s: &SiteSnapshot) -> Vec<SiteCheck> {
         } else {
             format!("{} characters", description.chars().count())
         },
-        Some(("General settings", "/vuuut/general/")),
+        Some(("General", "/vuuut/general/")),
     );
     add(
         !s.icon.is_empty(),
@@ -182,7 +182,7 @@ pub(crate) fn site_checks(s: &SiteSnapshot) -> Vec<SiteCheck> {
         } else {
             format!("{} linked", crate::countable(s.socials as i64, "account"))
         },
-        Some(("Social accounts", "/vuuut/general/")),
+        Some(("Social accounts", crate::SOCIAL_ACCOUNTS_PATH)),
     );
     add(
         s.structured_data,
@@ -492,7 +492,7 @@ pub async fn seo_page(State(state): State<AppState>, headers: HeaderMap) -> Resp
     page_for_role(
         actor.role,
         "SEO",
-        "seo",
+        "settings",
         Some(&actor.user),
         &format!(
             r#"{head}{tabs}
@@ -704,7 +704,7 @@ pub async fn content_page(
     page_for_role(
         actor.role,
         "SEO",
-        "seo",
+        "settings",
         Some(&actor.user),
         &format!(
             r#"{head}{tabs}{freshness}{bar}{list}{more}"#,
@@ -764,7 +764,7 @@ pub async fn settings_page(
     page_for_role(
         actor.role,
         "SEO",
-        "tools",
+        "settings",
         Some(&actor.user),
         &format!(
             r#"{head}{banner}

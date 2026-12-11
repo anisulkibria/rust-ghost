@@ -558,3 +558,44 @@ async fn removal_keeps_tags_in_use_by_other_batches_and_edits_with_the_same_time
         .unwrap();
     assert_eq!(title, "Keep this edit");
 }
+
+/// A tool's own sample (the institute, the events programme) is recorded,
+/// so "Remove all demo content" takes it away and it can be loaded again —
+/// the way a theme's demo replaces another theme's.
+#[tokio::test]
+async fn loader_samples_are_removed_with_the_demo_content_and_load_again() {
+    let f = fixture().await;
+    let cookie = f.session().await;
+    let count = |sql: &'static str| {
+        let db = f.state.db.clone();
+        async move { sqlx::query_scalar::<_, i64>(sql).fetch_one(&db).await.unwrap() }
+    };
+    for key in ["ims-university", "events-university"] {
+        let loaded = submit(&f, &cookie, "tool", &[("tool", key)]).await;
+        assert!(loaded.location.starts_with("/vuuut/demos/?ok="), "{key}: {}", loaded.flash());
+    }
+    assert!(count("SELECT COUNT(*) FROM ims_programs").await > 0);
+    assert!(count("SELECT COUNT(*) FROM events").await > 0);
+    let page = send(&f.state, "GET", BASE, Some(&cookie), None, None).await;
+    assert!(page.body.contains("Institute (university) sample"), "the batch is listed by name");
+    assert!(page.body.contains("tool records"));
+
+    let removed = submit(&f, &cookie, "remove", &[("batch", "all")]).await;
+    assert!(removed.flash().starts_with("Removed"), "{}", removed.flash());
+    for sql in [
+        "SELECT COUNT(*) FROM ims_programs",
+        "SELECT COUNT(*) FROM ims_students",
+        "SELECT COUNT(*) FROM ims_timetable",
+        "SELECT COUNT(*) FROM events",
+        "SELECT COUNT(*) FROM dummy_items",
+    ] {
+        assert_eq!(count(sql).await, 0, "{sql}");
+    }
+
+    let school = submit(&f, &cookie, "tool", &[("tool", "ims-school")]).await;
+    assert!(school.flash().contains("Brightwater"), "{}", school.flash());
+    assert_eq!(f.state.settings.get_str(vuuut_core::ims::SETTING_WEEKEND).as_deref().map(|v| v.trim_matches('"')), Some("5,6"));
+    let fridays = count("SELECT COUNT(*) FROM ims_timetable WHERE day = 5").await;
+    assert_eq!(fridays, 0, "no lessons on the weekend");
+    assert!(count("SELECT COUNT(*) FROM ims_timetable WHERE day = 7").await > 0, "Sunday is a school day");
+}

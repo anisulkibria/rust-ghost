@@ -1,4 +1,5 @@
-//! Settings -> Advanced: code injection, exports, the importer, history and the danger zone.
+//! Settings -> Advanced: code injection, exports, the importer and the danger zone.
+//! History is its own settings group (`site_history.rs`).
 //! The screens for exports and imports are Tools → Backup & Migration (`backups.rs`).
 
 use super::*;
@@ -20,7 +21,7 @@ pub(crate) async fn code_injection_page(State(state): State<AppState>, headers: 
         "settings",
         Some(&user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <form method="post" action="/vuuut/code-injection/" id="codeinjection-form">
 <div class="section">Site head</div>
 <div class="card rows rise" style="--i:1">
@@ -35,8 +36,7 @@ pub(crate) async fn code_injection_page(State(state): State<AppState>, headers: 
 </form>
 <p class="muted" style="margin:10px 2px 0">Styles, scripts or analytics for the whole site — pasted as-is, so tags and quotes
 stay exactly as written.</p>"#,
-            head = crate::settings_head("integrations", Some("codeinjection-form"), ""),
-            tabs = crate::integrations_tabs("code-injection"),
+            head = crate::settings_head("code-injection", Some("codeinjection-form"), ""),
             banner = flash_banner(&q),
             code = svg("code"),
             cih = s("codeinjection_head"),
@@ -1032,134 +1032,6 @@ pub(crate) async fn migration_import(
     crate::tools::tool_flash_or_json(&headers, back, "error", "No file was uploaded.")
 }
 
-// --- history: the actions audit log ---
-
-/// Which resource types each of Ghost's history filter groups covers. The
-/// port records a few names Ghost does not, so each group names its own.
-pub(crate) const HISTORY_RESOURCES: &[(&str, &str, &[&str])] = &[
-    ("post", "Posts", &["post"]),
-    ("page", "Pages", &["page"]),
-    ("tag", "Tags", &["tag"]),
-    ("tier", "Tiers & offers", &["tier", "product", "offer"]),
-    ("setting", "Settings & staff", &["user", "users", "setting", "settings", "integrations", "members", "db"]),
-];
-
-pub(crate) const HISTORY_EVENTS: &[(&str, &str)] =
-    &[("added", "Added"), ("edited", "Edited"), ("deleted", "Deleted"), ("published", "Published")];
-
-pub(crate) async fn history_page(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Query(q): Query<HashMap<String, String>>,
-) -> Response {
-    let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
-        Ok(a) => (a.user, a.role),
-        Err(r) => return r,
-    };
-    // Ghost's history filters are exclusions: everything shows until you
-    // untick something. A submitted form is marked, so a first load — where
-    // no box has been touched — is not read as "everything excluded".
-    let filtered = q.contains_key("f");
-    let shown_event = |v: &str| !filtered || q.contains_key(&format!("e_{v}"));
-    let shown_resource = |k: &str| !filtered || q.contains_key(&format!("r_{k}"));
-
-    let excluded_events: Vec<&str> =
-        HISTORY_EVENTS.iter().map(|(v, _)| *v).filter(|v| !shown_event(v)).collect();
-    // Expand the excluded groups to the resource names they actually cover.
-    let excluded_names: Vec<&str> = HISTORY_RESOURCES
-        .iter()
-        .filter(|(k, _, _)| !shown_resource(k))
-        .flat_map(|(_, _, names)| names.iter().copied())
-        .collect();
-
-    let mut sql = String::from(
-        "SELECT a.event, a.resource_type, a.resource_id, a.context, a.created_at, COALESCE(u.name, 'System') \
-         FROM actions a LEFT JOIN users u ON u.id = a.actor_id WHERE 1=1",
-    );
-    for _ in &excluded_events {
-        sql.push_str(" AND a.event != ?");
-    }
-    for _ in &excluded_names {
-        sql.push_str(" AND a.resource_type != ?");
-    }
-    sql.push_str(" ORDER BY a.created_at DESC LIMIT 100");
-
-    let mut query =
-        sqlx::query_as::<_, (String, String, Option<String>, Option<String>, String, String)>(&sql);
-    for e in &excluded_events {
-        query = query.bind(*e);
-    }
-    for r in &excluded_names {
-        query = query.bind(*r);
-    }
-
-    let chip = |name: String, label: &str, on: bool| {
-        format!(
-            r#"<label class="fchip"><input type="checkbox" name="{name}" value="1"{ck} onchange="this.form.submit()"><span class="ck">{check}</span>{label}</label>"#,
-            name = esc(&name),
-            label = esc(label),
-            ck = if on { " checked" } else { "" },
-            check = svg("check"),
-        )
-    };
-    let filter_bar = format!(
-        r#"<form method="get" action="/vuuut/history/" class="card padded rise" style="--i:1">
-<input type="hidden" name="f" value="1">
-<span class="detail" style="display:block;margin-bottom:8px">Event</span>
-<div class="chips">{events}</div>
-<span class="detail" style="display:block;margin:14px 0 8px">Resource</span>
-<div class="chips">{resources}</div>
-<noscript><div style="margin-top:12px"><button class="btn tonal small" type="submit">Apply</button></div></noscript>
-</form>"#,
-        events = HISTORY_EVENTS
-            .iter()
-            .map(|(v, l)| chip(format!("e_{v}"), l, shown_event(v)))
-            .collect::<String>(),
-        resources = HISTORY_RESOURCES
-            .iter()
-            .map(|(k, l, _)| chip(format!("r_{k}"), l, shown_resource(k)))
-            .collect::<String>(),
-    );
-
-    let mut rows = String::new();
-    if let Ok(events) = query.fetch_all(&state.db).await {
-        if events.is_empty() {
-            rows = r#"<div class="row"><div class="body"><span class="muted">Nothing has happened yet — edits and publishes show up here.</span></div></div>"#.into();
-        }
-        for (event, resource_type, resource_id, _context, created_at, actor) in events {
-            rows.push_str(&format!(
-                r#"<div class="row"><span class="ic tint-slate">{ic}</span>
-<div class="body"><span class="title">{actor} {event} {resource_type}</span><span class="detail">{when}</span></div>
-<div class="trailing"><span class="chip tonal">{rid}</span></div></div>"#,
-                ic = svg("history"),
-                actor = esc(&actor),
-                event = esc(&event),
-                resource_type = esc(&resource_type),
-                when = esc(&created_at),
-                rid = esc(resource_id.as_deref().map(|r| &r[..8.min(r.len())]).unwrap_or("—")),
-            ));
-        }
-    }
-    page_for_role(actor_role,
-        "History",
-        "tools",
-        Some(&user),
-        &format!(
-            r#"{head}
-<div class="section">Filter</div>
-{filter_bar}
-<div class="section">Site activity</div>
-<div class="card rows rise" style="--i:2">{rows}</div>
-<p class="muted" style="margin:4px 0 0 16px">The last 100 matching events from the actions audit log.</p>"#,
-            head = crate::tools::tool_head("history", None, ""),
-            filter_bar = filter_bar,
-            rows = rows,
-        ),
-        true,
-    )
-    .into_response()
-}
-
 // --- danger zone: delete all content / delete the whole site ---
 
 /// Tables wiped by "delete all content" (Ghost's danger zone keeps users and
@@ -1199,6 +1071,10 @@ pub(crate) const SITE_TABLES: &[&str] = &[
     "popup_leads", "popups",
     // Tools → Slider & Carousel: one table, nothing hangs off it.
     "sliders",
+    // Tools → Polls: votes are visitors' answers, children first.
+    "poll_picks", "poll_votes", "polls",
+    // Tools → Notice board: files first, then notices and categories.
+    "notice_files", "notices", "notice_categories", "notice_boards",
     // Tools → Tables: likewise.
     "data_tables",
     // Tools → Navigations & Menus → Mega menus: likewise.

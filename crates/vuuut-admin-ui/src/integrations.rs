@@ -1,4 +1,4 @@
-//! Settings → Integrations & Code injection: the content API keys, custom
+//! Settings → Integrations: the content API keys, custom
 //! integrations and their webhooks. Code injection is the group's second tab
 //! (`settings/advanced.rs`).
 
@@ -127,7 +127,7 @@ pub(crate) async fn integrations_page(
         "settings",
         Some(&user),
         &format!(
-            r#"{head}{tabs}
+            r#"{head}
 {banner}
 <div class="section">Built-in apps</div>
 <div class="card rows rise" style="--i:1">{apps}</div>
@@ -142,7 +142,6 @@ pub(crate) async fn integrations_page(
 <div class="section">Content API</div>
 <div class="card rows rise" style="--i:4">{internal}</div>"#,
             head = crate::settings_head("integrations", None, r#"<a class="btn text" href="https://ghost.org/integrations/" target="_blank" rel="noopener">Browse integrations</a>"#),
-            tabs = crate::integrations_tabs("integrations"),
             banner = flash_banner(&q),
             apps = apps,
             custom_rows = custom_rows,

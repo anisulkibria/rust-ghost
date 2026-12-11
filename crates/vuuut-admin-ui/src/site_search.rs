@@ -1,4 +1,4 @@
-//! Settings → Search and Filtering: how the public site's search works.
+//! Settings → Search (called Search and Filtering until 2026-12-10): how the public site's search works.
 //!
 //! The rules are [`vuuut_core::site_search`]; the built-in engine, its index
 //! and the overlay visitors use are `vuuut_api::site_search`; Sodo Search's
@@ -175,7 +175,7 @@ pub(crate) async fn search_page(
 
     page_for_role(
         actor.role,
-        "Search and Filtering",
+        "Search",
         "settings",
         Some(&actor.user),
         &format!(

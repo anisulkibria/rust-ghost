@@ -311,6 +311,10 @@ fn card_html(node: &Value) -> String {
             let id = str_of(node, "tableId");
             if vuuut_core::ids::is_objectid(&id) { vuuut_core::tables::placeholder(&id).unwrap_or_default() } else { String::new() }
         }
+        "vuuut-poll" => {
+            let id = str_of(node, "pollId");
+            if vuuut_core::ids::is_objectid(&id) { vuuut_core::polls::placeholder(&id).unwrap_or_default() } else { String::new() }
+        }
         // Unknown cards are omitted.
         _ => String::new(),
     }

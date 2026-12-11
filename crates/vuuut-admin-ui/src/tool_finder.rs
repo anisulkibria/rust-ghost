@@ -29,7 +29,6 @@ pub(crate) const CONTENT: &[(&str, &[&str])] = &[
     ("ads", &["Ads", "Advertisers", "Sponsors", "Banner", "Image banner", "Text ad", "Ad network code", "AdSense", "Placement", "Sticky bar", "Ad slot", "data-ad-slot", "Impressions", "Clicks", "CTR", "CPM", "CPC", "Revenue", "ads.txt", "No ads for paying members", "Advertisement label", "Sponsored", "Campaign", "Schedule", "Frequency cap"]),
     ("workflows", &["Editorial board", "Kanban", "Stages", "Ideas", "Writing", "In review", "Approved", "Assigned to", "Reviewer", "Due date", "Overdue", "Priority", "Calendar", "Editorial calendar", "Checklist", "Notes", "History", "Require approval to publish", "Approval stage", "Work in progress limit"]),
     ("builder", &["Page builder", "Visual editor", "Drag and drop", "Sections", "Columns", "Widgets", "Heading", "Button", "Icon box", "Gallery", "Testimonial", "Accordion", "FAQ", "Pricing table", "Counter", "Video", "Map", "Templates", "Global colours", "Content width", "Responsive", "Mobile preview", "Landing page", "VBuilder", "Hero section"]),
-    ("caching", &["Page cache", "Purge everything", "Cached pages", "Hit rate", "Response time", "Slowest pages", "Cache-Control", "max-age", "s-maxage", "ETag", "304 Not Modified", "gzip", "Compression", "Lazy-load images", "Speculation rules", "Prerender", "Preconnect", "Cloudflare", "CDN", "Purge cache", "Performance", "Speed", "TTFB"]),
     ("communities", &["Community", "Social network", "Activity feed", "Activity stream", "Profiles", "Member profiles", "Handles", "Groups", "Private groups", "Hidden groups", "Follow", "Followers", "Private messages", "Direct messages", "Notifications", "Likes", "Comments", "Mentions", "Hashtags", "Moderation", "Approve posts", "Reports", "Block", "Suspend", "Blocked words", "Profile fields", "Community guidelines", "BuddyPress", "BuddyBoss", "PeepSo"]),
     ("properties", &["Real estate", "Properties", "Property listings", "Homes for sale", "To rent", "Rentals", "Listings", "Agents", "Realtor", "Broker", "Enquiries", "Viewing requests", "Open houses", "Floor plans", "Virtual tour", "Mortgage calculator", "Map search", "Price", "Bedrooms", "Bathrooms", "Square feet", "Property types", "Sold", "Under offer", "Let", "IDX", "MLS", "RESO", "RESO Web API", "Listing feed", "Sync listings", "Listing courtesy", "MLS disclaimer", "Saved searches", "Listing alerts", "Favorites", "Forced registration", "Compare", "Estatik", "Easy Property Listings", "Essential Real Estate", "IDX Broker", "iHomefinder", "Showcase IDX"]),
     ("forums", &["Forums", "Forum", "Discussion board", "Message board", "Bulletin board", "Categories", "Subforums", "Topics", "Threads", "Replies", "Posts", "Sticky", "Pinned", "Announcements", "Lock topic", "Close topic", "Move topic", "Q&A", "Questions and answers", "Accepted answer", "Solved", "Tags", "Likes", "Mentions", "Quote", "Markdown", "Watching", "Subscriptions", "Bookmarks", "Unread", "Ranks", "Signatures", "Who's online", "Moderators", "Review queue", "Approve posts", "Reports", "Suspend", "Blocked words", "Edit window", "Discourse", "phpBB", "bbPress", "wpForo", "Asgaros Forum", "vBulletin", "XenForo"]),
@@ -46,29 +45,22 @@ pub(crate) const CONTENT: &[(&str, &[&str])] = &[
     ("lms", &["Courses", "Online courses", "Lessons", "Curriculum", "Sections", "Quizzes", "Questions", "Assignments", "Grading", "Students", "Enrolments", "Enrol a student", "Progress", "Drip content", "Free preview", "Certificates", "Course reviews", "Ratings", "Instructor", "Pass mark", "Sell courses", "LearnDash", "LifterLMS", "Tutor LMS", "LearnPress", "Sensei", "E-learning", "My learning"]),
     ("fields", &["Custom fields", "Field groups", "Meta fields", "ACF", "Advanced custom fields", "Post fields", "Extra fields", "Key", "Number field", "Choice", "Switch", "List", "Required to publish", "Only for posts tagged", "In your theme", "fields.key"]),
     ("dummies", &["Demo content", "Dummy content", "Theme demo", "Sample content", "Demo site", "Placeholder posts", "Lorem ipsum", "Generate posts", "Generate members", "Test data", "Remove dummy content"]),
-    ("analytics", &["Total views", "Unique visitors", "Top content", "Top sources", "Locations", "Campaigns", "Audience", "Signup sources", "New members per day", "Recent members", "Newsletters sent", "Traffic", "Referrers", "Web analytics"]),
     ("announcement", &["Announcement bar", "Banner text", "Background colour", "Visibility", "Visitors", "Free members", "Paid members", "Dismiss", "Schedule", "Expire", "Timer", "Priority", "Multiple announcements"]),
     ("backups", &["Backup now", "Automatic backups", "Restore", "Download backup", "Export content", "Schedule", "Keep backups",
         "Backups", "Migrations", "Migration", "Migrate", "Import", "Export", "WordPress", "Substack", "Medium", "Blogger", "RSS import", "Ghost import",
         "Ghost API", "One-click migration", "Export for WordPress", "Export for Ghost", "WXR", "Members CSV", "Universal import", "Tools data"]),
     ("comments", &["All comments", "Reported", "Reply", "Commenting", "Moderation", "Hide comment", "Spam"]),
     ("crm", &["CRM", "Contacts", "Leads", "Companies", "Accounts", "Deals", "Pipeline", "Sales", "Kanban", "Tasks", "Follow-ups", "Notes", "Calls", "Meetings", "Lifecycle stage", "Lead scoring", "Segments", "Audiences", "Journeys", "Marketing automation", "Drip campaigns", "Email sequences", "Nurture", "Workflows", "Tags", "Import contacts", "Export contacts", "Unsubscribe", "HubSpot", "Salesforce", "Pipedrive", "Zoho CRM", "ActiveCampaign", "Mailchimp", "Klaviyo", "FluentCRM", "Automations", "New automation", "Member sequences", "Welcome email", "Trigger", "Sequence", "Entries", "Exit automation", "Delay"]),
-    ("cookies", &["Consent banner", "Cookie banner", "GDPR", "CCPA", "Opt-in", "Opt-out", "Consent model", "Compliance check", "Trackers found", "Found on this site", "Cookie declaration", "Add a cookie", "Consent log", "Proof of consent", "Ask everyone again", "Global Privacy Control", "Hold back embedded content", "Privacy policy link", "Delete records after"]),
     ("forms", &["Fields", "Responses", "Answers", "Notifications", "Email me about new responses", "Spam protection", "Hidden decoy field", "Minimum fill time", "Rate limits", "Privacy & retention", "Keep responses for", "Export CSV", "Contact form"]),
-    ("history", &["Activity", "Changes", "Who changed it", "Audit log", "Staff actions"]),
     ("maintenance", &["Maintenance mode", "Coming soon", "Under construction", "Launch page", "Countdown", "Site closed", "503", "Retry-After", "Preview link", "Open addresses", "IP allow list", "Premade designs", "Page builder", "Reopen automatically"]),
     ("media", &["Library", "Images", "Videos", "Files", "Upload", "Used by", "Where it lives", "Alt text", "Unused media", "Optimise images"]),
-    ("memberships", &["Members", "Tiers", "Offers", "Growth", "Latest arrivals", "Where they came from", "What is in the way", "Monthly revenue", "Stripe", "Signup portal", "Paid members", "Free members"]),
     ("navigations", &["Primary navigation", "Secondary navigation", "Menu items", "Footer links", "Language switcher", "Dropdown menu", "Sub-menu items", "Menu CSS classes", "Mega menu", "Mega menu templates", "Extra menus", "Footer menu", "Shared language menus"]),
-    ("newsletters", &["Latest editions", "Delivery & measurement", "Open tracking", "Click tracking", "Newsletter sending", "Sending allowance", "Mailgun", "Retry failed edition", "Open rate", "Subscribers"]),
+    ("notices", &["Notice board", "Notices", "Circulars", "Announcements", "Tenders", "Downloads", "PDF", "Attachments", "Files", "Memo", "Reference number", "Pinned notice", "Urgent", "Expiry", "Archive", "Categories", "Boards", "Recruitment", "RSS", "{{#get \"notices\"}}"]),
     ("popups", &["New popup", "Modal", "Slide-in", "Bar", "Who sees it", "What makes it appear", "Exit intent", "Scroll", "Frequency", "Leads", "Leads captured", "Collect email addresses", "Hide popups on phones", "Space between popups", "Consent note", "Lead generation"]),
     ("routes", &["Redirects", "Rules", "Test an address", "301 Permanent", "302 Temporary", "redirects.yaml", "redirects.json", "Upload", "Download", "Old address", "New address", "Collections", "Custom routes", "Taxonomies", "Tag archive", "Author archive", "Posts per page", "Template", "routes.yaml", "Permalink", "Test an address"]),
     ("tables", &["Table", "Tables", "TablePress", "Data table", "Pricing table", "Comparison table", "Spreadsheet", "Import CSV", "Excel", "Google Sheets", "Sort", "Search", "Pagination", "Responsive table", "Stack rows", "Merge cells", "Sticky header", "{{table}}"]),
+    ("polls", &["Poll", "Polls", "Survey", "Vote", "Voting", "Quiz", "Rating", "Star rating", "NPS", "Net Promoter Score", "Ranking", "Reactions", "Emoji poll", "Image poll", "Yes/No", "Open question", "Results", "Percentages", "Schedule", "{{poll}}"]),
     ("sliders", &["Slider", "Carousel", "Hero slider", "Slideshow", "Banner", "Testimonials", "Logo ticker", "Marquee", "Gallery", "Thumbnails", "Coverflow", "Card stack", "Ken Burns", "Fade", "Autoplay", "Arrows", "Dots", "Slides", "Latest posts slider", "{{slider}}"]),
-    ("seo", &["Search appearance", "Crawling", "robots.txt", "Sitemap", "IndexNow", "Structured data", "Meta description", "Social image", "Canonical", "Referrer policy", "What to fix first", "Site setup", "Average score", "noindex"]),
-    ("social", &["Growth", "Recommendations", "Recommend publications", "Signup forms", "Embed signup form", "Vuuut Explore", "Social sharing", "Social web", "Notes", "Feed", "Followers", "Following", "Fediverse", "ActivityPub", "Publish note", "Suggested for you", "Blocked",
-        "Social media", "X", "Twitter", "Bluesky", "Mastodon", "Threads", "LinkedIn", "Facebook", "Telegram", "Discord",
-        "Connect an account", "Auto-share", "Share a post", "Schedule a share", "Share history", "Share buttons", "Hashtags", "UTM", "Campaign tags"]),
 ];
 
 /// The phrases for one tool.
@@ -103,15 +95,17 @@ pub(crate) async fn things_inside(state: &AppState) -> HashMap<&'static str, Vec
     for (_, _, name, _, _, _) in vuuut_db::repos::tables::names(&state.db).await.unwrap_or_default() {
         put("tables", "Table", &name);
     }
+    for p in vuuut_db::repos::polls::list(&state.db).await.unwrap_or_default() {
+        put("polls", "Poll", &p.name);
+    }
+    for n in vuuut_db::repos::notices::all(&state.db).await.into_iter().take(200) {
+        put("notices", "Notice", &n.title);
+    }
     for sl in vuuut_db::repos::sliders::list(&state.db).await.unwrap_or_default() {
         put("sliders", "Slider", &sl.name);
     }
     for a in vuuut_db::repos::automations::browse(&state.db, &["active", "inactive", "draft"]).await.unwrap_or_default() {
         put("crm", "Member sequence", &a.name);
-    }
-    for a in vuuut_db::repos::social_media::accounts(&state.db).await.unwrap_or_default() {
-        let network = vuuut_core::social_media::Network::from_key(&a.network).map(|n| n.label()).unwrap_or("Account");
-        put("social", network, &a.name);
     }
     for a in vuuut_db::repos::ads::list(&state.db).await.unwrap_or_default() {
         put("ads", "Ad", &a.name);
@@ -129,9 +123,6 @@ pub(crate) async fn things_inside(state: &AppState) -> HashMap<&'static str, Vec
         for c in courses {
             put("lms", "Course", &c.title);
         }
-    }
-    for d in vuuut_db::repos::cookies::declarations(&state.db).await.unwrap_or_default() {
-        put("cookies", "Cookie", &d.name);
     }
     {
         let redirects = state.redirects.read().await.clone();
@@ -306,10 +297,6 @@ pub(crate) async fn former_module_states(state: &AppState) -> Vec<(&'static str,
         (true, n) => format!("{} live", plural(n, "page", "pages")),
     })));
 
-    let cs = vuuut_api::caching::settings(state);
-    let pages = vuuut_api::caching::snapshot(state).pages.len() as i64;
-    out.push(("caching", (cs.page_cache, if cs.page_cache { format!("On · {}", plural(pages, "page cached", "pages cached")) } else { "Page cache off".to_string() })));
-
     let drafts = count("SELECT COUNT(*) FROM posts WHERE status = 'draft'").await;
     let gate = crate::workflows::settings_of(state).require_approval;
     out.push(("workflows", (drafts > 0, format!("{}{}", plural(drafts, "draft", "drafts"), if gate { " · approval on" } else { "" }))));
@@ -322,20 +309,8 @@ pub(crate) async fn former_module_states(state: &AppState) -> Vec<(&'static str,
         (true, n) => format!("{} live", n),
     })));
 
-    let analytics = state.settings.get_bool("web_analytics");
-    out.push(("analytics", (analytics, if analytics { "Collecting".to_string() } else { "Off".to_string() })));
-
-    let cookies = vuuut_api::cookies::settings(state);
-    out.push(("cookies", (cookies.enabled, if cookies.enabled { format!("Banner on · {}", cookies.mode.short()) } else { "Banner off".into() })));
-
     let forms = count("SELECT COUNT(*) FROM forms").await;
     out.push(("forms", (forms > 0, if forms == 0 { "No forms yet".into() } else { plural(forms, "form", "forms") })));
-
-    let members = count("SELECT COUNT(*) FROM members").await;
-    out.push(("memberships", (members > 0, plural(members, "member", "members"))));
-
-    let newsletters = count("SELECT COUNT(*) FROM newsletters WHERE status = 'active'").await;
-    out.push(("newsletters", (newsletters > 0, plural(newsletters, "active newsletter", "active newsletters"))));
 
     let live = count("SELECT COUNT(*) FROM popups WHERE status = 'live'").await;
     out.push(("popups", (live > 0, if live == 0 { "None live".into() } else { format!("{live} live") })));
@@ -345,14 +320,16 @@ pub(crate) async fn former_module_states(state: &AppState) -> Vec<(&'static str,
     let tables = count("SELECT COUNT(*) FROM data_tables WHERE status = 'active'").await;
     out.push(("tables", (tables > 0, if tables == 0 { "None live".into() } else { format!("{tables} live") })));
 
+    out.push(("polls", crate::polls::hub_state(state).await));
+
+    out.push(("notices", crate::notices::hub_state(state).await));
+
     let sliders = count("SELECT COUNT(*) FROM sliders WHERE status = 'active'").await;
     out.push(("sliders", (sliders > 0, if sliders == 0 { "None live".into() } else { format!("{sliders} live") })));
 
     let media = count("SELECT COUNT(*) FROM media_meta").await;
     out.push(("media", (media > 0, if media == 0 { "Library".into() } else { plural(media, "described file", "described files") })));
 
-    let indexed = !state.settings.get_bool("is_private");
-    out.push(("seo", (indexed, if indexed { "Open to search engines".into() } else { "Private site".into() })));
     out
 }
 

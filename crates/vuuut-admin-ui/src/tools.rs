@@ -39,8 +39,7 @@ pub(crate) const TOOLS: &[Tool] = &[
         description: "Sell and run ads: banners, sponsors and network code, with reports for each advertiser." },
     Tool { key: "affiliates", title: "Affiliate Marketing", href: "/vuuut/affiliates/", icon: "handshake", tint: "green",
         description: "An affiliate programme with referral links, commissions, payouts and a partner portal — plus cloaked /go/ links with click counts." },
-    Tool { key: "analytics", title: "Analytics", href: "/vuuut/analytics/", icon: "chart", tint: "green",
-        description: "Track visitors, content performance, and member growth." },
+    // Analytics became a Settings group on 2026-12-10; its reports keep /vuuut/analytics/.
     Tool { key: "announcement", title: "Announcement", href: "/vuuut/announcement/", icon: "flag", tint: "amber",
         description: "Bars across the top of the site — as many as you like, each for chosen audiences, on a timer that shows and expires it." },
     // Backups and Migrations were two tools until 2026-12.
@@ -48,12 +47,10 @@ pub(crate) const TOOLS: &[Tool] = &[
         description: "Back up and restore the whole site, migrate in from Ghost, WordPress, Substack or any feed in one click, and export for Ghost or WordPress." },
     Tool { key: "booking", title: "Booking & Appointment", href: "/vuuut/booking/", icon: "calendar", tint: "teal",
         description: "Take appointments and class bookings online: services, staff hours, time off, payments, reminders and a calendar." },
-    Tool { key: "caching", title: "Caching & Performance", href: "/vuuut/caching/", icon: "trending", tint: "green",
-        description: "A page cache, browser and CDN headers, compression and faster pages — measured on this server." },
+    // Caching became a Settings group on 2026-12-10; its screens keep /vuuut/caching/.
     Tool { key: "comments", title: "Comments", href: "/vuuut/comments/", icon: "comment", tint: "purple",
         description: "Moderate discussions, switch comments on or off, and choose who can comment and who can read them." },
-    Tool { key: "cookies", title: "Cookie Consent & Privacy", href: "/vuuut/cookies/", icon: "cookie", tint: "amber",
-        description: "Ask before tracking, hold back what nobody agreed to, and keep the proof." },
+    // Cookie Consent & Privacy became a Settings group on 2026-12-10; its screens keep /vuuut/cookies/.
     // CRM and Automations were two tools until 2026-12.
     Tool { key: "crm", title: "CRM & Automations", href: "/vuuut/crm/", icon: "group", tint: "blue",
         description: "Every contact from members, forms, orders and bookings in one place: pipeline, tasks, segments and lead scoring — plus automated journeys and member email sequences." },
@@ -74,14 +71,14 @@ pub(crate) const TOOLS: &[Tool] = &[
     // Two halves under one card since 2026-11-21: the social web (the site as
     // its own fediverse account) and social media (accounts it posts to).
     // Growth and Social were two tools until 2026-12.
-    Tool { key: "social", title: "Growth & Social Sharing", href: "/vuuut/social/", icon: "share", tint: "teal",
-        description: "Publish to the fediverse, share posts to X, Bluesky, LinkedIn and more, recommend publications and embed signup forms anywhere." },
-    Tool { key: "history", title: "History", href: "/vuuut/history/", icon: "history", tint: "slate",
-        description: "Everything that changed on the site, who changed it and when." },
+    // Sharing became a Settings group on 2026-12-10; its screens keep /vuuut/sharing/.
+    // History became a Settings group on 2026-12-10; its screens keep
+    // /vuuut/history/.
     Tool { key: "ims", title: "Institute Management System", href: "/vuuut/ims/", icon: "school", tint: "blue",
         description: "Run a school, college or university: admissions, students and guardians, staff, timetable, attendance, exams and report cards, fees, notices, and the institute's website." },
     // Integrations and Code injection became one Settings group,
-    // "Integrations & Code injection", on 2026-12-10. Both pages keep their
+    // "Integrations & Code injection", on 2026-12-10, then two groups again the
+    // same day. Both pages keep their
     // addresses and answer to that group's settings grant.
     Tool { key: "jobs", title: "Job Boards & Recruitment", href: "/vuuut/jobs/", icon: "badge", tint: "blue",
         description: "A job board with companies, categories and salaries; applications with CVs in a hiring pipeline; job alerts and Google for Jobs." },
@@ -100,16 +97,18 @@ pub(crate) const TOOLS: &[Tool] = &[
         description: "Close the site behind a beautiful coming-soon or maintenance page, designed in the page builder, with a countdown and a preview link." },
     Tool { key: "media", title: "Media", href: "/vuuut/media/", icon: "library", tint: "pink",
         description: "Upload and manage every image, video and file on your site." },
-    Tool { key: "memberships", title: "Memberships", href: "/vuuut/memberships/", icon: "group", tint: "purple",
-        description: "Members, tiers, offers and what is stopping the next person joining or paying." },
+    // Memberships became the Membership settings group on 2026-12-10; its screens keep /vuuut/memberships/ and /vuuut/members/.
     Tool { key: "navigations", title: "Navigations & Menus", href: "/vuuut/navigations/", icon: "menu", tint: "red",
         description: "Menus with dropdowns and per-item classes, plus mega menus — from templates — that take on your theme's look." },
-    Tool { key: "newsletters", title: "Newsletters", href: "/vuuut/newsletters/", icon: "send", tint: "amber",
-        description: "What goes out, who gets it, how it was opened, and what stopped it." },
+    // Newsletters became a Settings group on 2026-12-10; its screens keep /vuuut/newsletters/.
+    Tool { key: "notices", title: "Notice board", href: "/vuuut/notices/", icon: "campaign", tint: "amber",
+        description: "Notices and circulars with PDFs, Word files and spreadsheets visitors download straight from the list — scheduled, pinned, filed by category and archived when they expire." },
     Tool { key: "builder", title: "Page Builder & Visual Editor", href: "/vuuut/builder/", icon: "layout", tint: "pink",
         description: "Design any page visually: drag-and-drop sections, columns and widgets, inside your theme." },
     Tool { key: "podcast", title: "Podcast", href: "/vuuut/podcast/", icon: "mic", tint: "purple",
         description: "Host a podcast: shows, episodes, an Apple- and Spotify-ready feed, player, chapters, transcripts, members-only episodes and download stats." },
+    Tool { key: "polls", title: "Polls", href: "/vuuut/polls/", icon: "chart", tint: "teal",
+        description: "Polls, ratings, rankings, NPS and open questions with a schedule, voting rules and live results — for posts, pages, themes and the page builder." },
     Tool { key: "popups", title: "Popups & Lead Generation", href: "/vuuut/popups/", icon: "panel-show", tint: "pink",
         description: "Modals, slide-ins and bars that ask readers for an address." },
     Tool { key: "portfolio", title: "Portfolio", href: "/vuuut/portfolio/", icon: "work", tint: "blue",
@@ -125,8 +124,8 @@ pub(crate) const TOOLS: &[Tool] = &[
     // Security moved back to Settings on 2026-12-10, alongside Languages: the
     // settings page is the Settings hub's Security group, and the posture,
     // sessions and firewall screens keep their addresses, reached from there.
-    Tool { key: "seo", title: "SEO", href: "/vuuut/seo/", icon: "trending", tint: "blue",
-        description: "See what search engines read on this site, and what is stopping them." },
+    // SEO became a Settings group on 2026-12-10; its report and settings
+    // screens keep /vuuut/seo/.
     Tool { key: "sliders", title: "Slider & Carousel", href: "/vuuut/sliders/", icon: "carousel", tint: "purple",
         description: "Hero sliders, card carousels, testimonials, logo tickers, galleries and 3D coverflows — for posts, pages, themes and the page builder." },
     Tool { key: "communities", title: "Social Networking", href: "/vuuut/networks/", icon: "group", tint: "purple",
@@ -259,15 +258,6 @@ async fn tool_states(state: &AppState) -> HashMap<&'static str, (bool, String)> 
         },
     ));
 
-    // The tool's own two countable things. Recommendations is the switch the
-    // page leads with, so it decides the dot; offers are counted beside it
-    // because an offer is the other thing this screen creates.
-    let recommendations: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM recommendations")
-        .fetch_one(&state.db)
-        .await
-        .unwrap_or(0);
-    let rec_on = state.settings.get_bool("recommendations_enabled");
-
     let comments = state.settings.get_str("comments_enabled").unwrap_or_else(|| "off".into());
     out.insert("comments", match comments.as_str() {
         "all" => (true, "Open to everyone".to_string()),
@@ -288,25 +278,6 @@ async fn tool_states(state: &AppState) -> HashMap<&'static str, (bool, String)> 
         n => format!("{n} automations live"),
     }));
 
-    // Growth & Social Sharing: whether the fediverse is on, and how many
-    // publications are recommended.
-    let social_on = state.settings.get_bool("social_web_enabled");
-    out.insert("social", (
-        social_on || rec_on,
-        format!(
-            "{} · {}",
-            if social_on { "Fediverse on" } else { "Fediverse off" },
-            if rec_on { plural(recommendations as usize, "recommendation", "recommendations") } else { "Recommendations off".into() },
-        ),
-    ));
-
-    let week_ago = vuuut_core::dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::days(7)));
-    let events: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM actions WHERE created_at >= ?")
-        .bind(&week_ago)
-        .fetch_one(&state.db)
-        .await
-        .unwrap_or(0);
-    out.insert("history", (events > 0, format!("{} in the last 7 days", plural(events as usize, "change", "changes"))));
     out
 }
 

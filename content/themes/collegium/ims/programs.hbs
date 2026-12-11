@@ -1,0 +1,40 @@
+{{!< default}}
+{{!-- Apps → Institute → Programs, drawn by the theme: a filterable index.
+     ?q= and ?level= (from the homepage finder) filter it in place. --}}
+{{#with this as |rt|}}
+<header class="phead">
+    <div class="wrap phead-in">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="{{@site.url}}">Home</a><span>/</span><a href="{{rt.institute.url}}">{{rt.institute.name}}</a></nav>
+        <p class="eyebrow eyebrow-brass">Study</p>
+        <h1>{{rt.institute.terms.programs}}</h1>
+        <p class="phead-lede">Every degree we teach{{#if rt.institute.name}} at {{rt.institute.name}}{{/if}}, with its faculty, length and fees. Search by subject, or choose a level.</p>
+    </div>
+</header>
+<main id="main" class="wrap list pf">
+    <form class="pf-bar" data-prog-filter role="search">
+        <label class="sr" for="pf-q">Search</label>
+        <span class="pf-q">{{> "icons/search"}}<input id="pf-q" type="search" name="q" placeholder="Search by subject, code or faculty" autocomplete="off"></span>
+        <div class="pf-levels" data-levels><button type="button" data-level="" aria-pressed="true">All levels</button></div>
+        <p class="pf-count"><b data-prog-count>{{rt.programs.length}}</b> shown</p>
+    </form>
+    <ol class="progs-list pf-list">
+        {{#foreach rt.programs}}
+        <li data-prog="{{name}} {{this.code}} {{level}} {{department.name}} {{summary}}" data-level="{{level}}">
+            <a class="prog" href="{{url}}">
+                <span class="prog-code">{{#if this.code}}{{this.code}}{{else}}{{initials}}{{/if}}</span>
+                <span class="prog-main"><small>{{level}}{{#if department}} · {{department.name}}{{/if}}</small><b>{{name}}</b>{{#if summary}}<span class="pf-sum">{{summary}}</span>{{/if}}</span>
+                <span class="prog-meta">{{#if duration}}<span>{{> "icons/clock"}}{{duration}}</span>{{/if}}{{#if fee}}<span>{{fee}}</span>{{/if}}{{#if admissions_open}}<span class="open">Admissions open</span>{{/if}}</span>
+                <span class="prog-go">{{> "icons/arrow"}}</span>
+            </a>
+        </li>
+        {{/foreach}}
+    </ol>
+    <p class="empty" data-prog-none hidden>Nothing matches that. Try a broader word, or <a href="/courses/">search our online courses</a>.</p>
+    {{#if rt.institute.admissions_url}}
+    <aside class="pf-cta">
+        <div><p class="eyebrow eyebrow-brass">Admissions</p><h2>Found your <em>programme?</em></h2><p>Apply online in about fifteen minutes. You'll get a reference number to follow your application.</p></div>
+        <a class="btn btn-brass" href="{{rt.institute.admissions_url}}">Start your application {{> "icons/arrow"}}</a>
+    </aside>
+    {{/if}}
+</main>
+{{/with}}

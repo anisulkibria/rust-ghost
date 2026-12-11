@@ -1,0 +1,8 @@
+{{!< default}}
+{{#author}}
+{{> "page-head" heading=name eyebrow="Written by" crumb="News" crumb_url="/news/" lede=bio tone="blush"}}
+{{/author}}
+<main id="main" class="wrap list">
+    <div class="cards">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+    {{pagination}}
+</main>

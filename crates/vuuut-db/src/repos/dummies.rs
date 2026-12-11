@@ -17,6 +17,7 @@
 //! Something already deleted by hand is simply forgotten.
 
 use crate::repos;
+use std::collections::{HashMap, HashSet};
 use crate::{Db, SettingsCache};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -152,6 +153,110 @@ async fn current_fingerprint(pool: &Db, kind: Kind, id: &str) -> Result<Option<S
 // ---------------------------------------------------------------------------
 
 /// A bio and location for a generated author.
+/// The `kind` of a [`dummy_items`] row that is one record a tool's own
+/// sample loader made; its `item_id` is `table:id`.
+pub const TOOL_ROW: &str = "tool_row";
+
+/// The ids in every tool table, taken before a tool's sample loader runs.
+pub struct ToolRowsBefore(HashMap<String, HashSet<String>>);
+
+pub async fn tool_rows_before(pool: &Db) -> Result<ToolRowsBefore> {
+    let mut seen = HashMap::new();
+    for (table, has_id, _) in crate::snapshot::tool_table_shapes(pool).await? {
+        if !has_id {
+            continue;
+        }
+        if let Some(ids) = table_ids(pool, &table).await {
+            seen.insert(table, ids.into_iter().collect());
+        }
+    }
+    Ok(ToolRowsBefore(seen))
+}
+
+/// A table's ids as text (a few settings tables count theirs as integers).
+async fn table_ids(pool: &Db, table: &str) -> Option<Vec<String>> {
+    match sqlx::query_scalar::<_, String>(&format!("SELECT CAST(id AS CHAR) FROM {}", crate::snapshot::quote_table(table))).fetch_all(pool).await {
+        Ok(ids) => Some(ids),
+        Err(e) => {
+            tracing::warn!("dummy content: cannot list the ids of {table}: {e}");
+            None
+        }
+    }
+}
+
+/// Record every tool row that appeared since `before` in `batch_id`, so
+/// removing the batch removes the sample. Returns how many were recorded.
+pub async fn record_tool_rows(pool: &Db, batch_id: &str, before: &ToolRowsBefore) -> Result<usize> {
+    let mut n = 0;
+    for (table, has_id, _) in crate::snapshot::tool_table_shapes(pool).await? {
+        if !has_id {
+            continue;
+        }
+        // A table that could not be read before is not compared now.
+        let Some(old) = before.0.get(&table) else { continue };
+        let Some(ids) = table_ids(pool, &table).await else { continue };
+        for id in ids.into_iter().filter(|id| !old.contains(id)) {
+            sqlx::query("INSERT INTO dummy_items (id, batch_id, kind, item_id, fingerprint, created_at) VALUES (?, ?, ?, ?, '', ?)")
+                .bind(ids::new_id())
+                .bind(batch_id)
+                .bind(TOOL_ROW)
+                .bind(format!("{table}:{id}"))
+                .bind(dates::now_db())
+                .execute(pool)
+                .await
+                .map_err(dberr)?;
+            n += 1;
+        }
+    }
+    Ok(n)
+}
+
+/// Delete the recorded tool rows: first the rows of id-less link tables that
+/// point at them (any `*_id` column), then the rows themselves, in passes so
+/// a child is gone before its parent whatever order they were recorded in.
+async fn remove_tool_rows(pool: &Db, rows: &[(String, String)]) -> Result<i64> {
+    if rows.is_empty() {
+        return Ok(0);
+    }
+    let shapes = crate::snapshot::tool_table_shapes(pool).await?;
+    let known: HashSet<&str> = shapes.iter().filter(|(_, has_id, _)| *has_id).map(|(t, _, _)| t.as_str()).collect();
+    let all_ids: Vec<&str> = rows.iter().map(|(_, id)| id.as_str()).collect();
+    for (table, has_id, refs) in &shapes {
+        if *has_id {
+            continue;
+        }
+        for col in refs {
+            for chunk in all_ids.chunks(200) {
+                let marks = vec!["?"; chunk.len()].join(",");
+                let sql = format!("DELETE FROM {} WHERE {col} IN ({marks})", crate::snapshot::quote_table(table));
+                let mut del = sqlx::query(&sql);
+                for id in chunk {
+                    del = del.bind(*id);
+                }
+                del.execute(pool).await.map_err(dberr)?;
+            }
+        }
+    }
+    let mut left: Vec<&(String, String)> = rows.iter().filter(|(t, _)| known.contains(t.as_str())).collect();
+    let mut deleted = 0;
+    for _ in 0..6 {
+        let mut retry = Vec::new();
+        for row in left {
+            let sql = format!("DELETE FROM {} WHERE id = ?", crate::snapshot::quote_table(&row.0));
+            match sqlx::query(&sql).bind(&row.1).execute(pool).await {
+                Ok(r) => deleted += r.rows_affected() as i64,
+                Err(_) => retry.push(row),
+            }
+        }
+        if retry.is_empty() {
+            return Ok(deleted);
+        }
+        left = retry;
+    }
+    tracing::warn!("dummy content: {} tool records could not be removed", left.len());
+    Ok(deleted)
+}
+
 pub async fn set_user_profile(pool: &Db, id: &str, bio: &str, location: &str) -> Result<()> {
     sqlx::query("UPDATE users SET bio = ?, location = ? WHERE id = ?")
         .bind(bio)
@@ -230,11 +335,14 @@ pub struct Batch {
     pub created_at: String,
     /// How many of each kind this batch still tracks.
     pub remaining: Vec<(Kind, i64)>,
+    /// Records a tool's own sample loader made (an institute, an events
+    /// programme…), tracked row by row; see [`record_tool_rows`].
+    pub tool_rows: i64,
 }
 
 impl Batch {
     pub fn total(&self) -> i64 {
-        self.remaining.iter().map(|(_, n)| n).sum()
+        self.remaining.iter().map(|(_, n)| n).sum::<i64>() + self.tool_rows
     }
 }
 
@@ -260,7 +368,8 @@ pub async fn batches(pool: &Db) -> Vec<Batch> {
                 .filter_map(|(_, k, n)| Kind::from_key(k).map(|k| (k, *n)))
                 .collect();
             remaining.sort_by_key(|(k, _)| *k);
-            Batch { id, label, summary, created_by, created_at, remaining }
+            let tool_rows = counts.iter().filter(|(b, k, _)| *b == id && k == TOOL_ROW).map(|(_, _, n)| *n).sum();
+            Batch { id, label, summary, created_by, created_at, remaining, tool_rows }
         })
         .filter(|b| b.total() > 0)
         .collect()
@@ -342,12 +451,24 @@ pub async fn remove(pool: &Db, settings: &SettingsCache, batch: Option<&str>) ->
             .await,
     }
     .map_err(dberr)?;
+    let tool_rows: Vec<(String, (String, String))> = rows
+        .iter()
+        .filter(|(_, kind, _, _)| kind == TOOL_ROW)
+        .filter_map(|(id, _, item_id, _)| item_id.split_once(':').map(|(t, r)| (id.clone(), (t.to_string(), r.to_string()))))
+        .collect();
     let items: Vec<Item> = rows
         .into_iter()
         .filter_map(|(id, kind, item_id, fingerprint)| Kind::from_key(&kind).map(|kind| Item { id, kind, item_id, fingerprint }))
         .collect();
 
     let mut out = Removal::default();
+    // A tool's own sample (an institute, an events programme) goes whole:
+    // its records are not fingerprinted, so edits do not keep them.
+    let targets: Vec<(String, String)> = tool_rows.iter().map(|(_, r)| r.clone()).collect();
+    out.deleted += remove_tool_rows(pool, &targets).await?;
+    for (item, _) in &tool_rows {
+        sqlx::query("DELETE FROM dummy_items WHERE id = ?").bind(item).execute(pool).await.map_err(dberr)?;
+    }
     for kind in REMOVAL_ORDER {
         for item in items.iter().filter(|i| i.kind == kind) {
             let outcome = if kind == Kind::Navigation {

@@ -1,0 +1,15 @@
+{{!-- The site's crest: the uploaded logo, or a drawn shield carrying the
+     first letter of the site title (CSS ::first-letter keeps only it). --}}
+{{#if @site.logo}}
+<img class="crest crest-img" src="{{img_url @site.logo size="s"}}" alt="">
+{{else}}
+<span class="crest" aria-hidden="true">
+    <svg viewBox="0 0 64 76" focusable="false">
+        <path class="crest-field" d="M4 4h56v34c0 18-12.5 29.5-28 34C16.5 67.5 4 56 4 38Z"/>
+        <path class="crest-rule" d="M9 9h46v29c0 15-10.2 24.8-23 28.8C19.2 62.8 9 53 9 38Z"/>
+        <path class="crest-chief" d="M9 9h46v10H9z"/>
+        <g class="crest-book"><path d="M22 14.2c3.6-1.3 7.1-1.1 10 .9 2.9-2 6.4-2.2 10-.9"/><path d="M32 15.1v3"/></g>
+    </svg>
+    <span class="crest-letter">{{@site.title}}</span>
+</span>
+{{/if}}

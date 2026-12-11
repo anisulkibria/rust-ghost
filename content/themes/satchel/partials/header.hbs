@@ -1,0 +1,35 @@
+{{!-- A navy ribbon (admissions line, phone, portal) over a white bar with
+     the crest, the menu, search and the two buttons parents look for. --}}
+{{#get "ims_institute" limit="1" as |insts|}}{{#foreach insts as |inst|}}
+<div class="ribbon">
+    <div class="wrap ribbon-in">
+        {{#if @custom.ribbon}}<a class="ribbon-news" href="{{@custom.apply_url}}"><i aria-hidden="true"></i>{{@custom.ribbon}} {{> "icons/arrow"}}</a>{{else}}<span></span>{{/if}}
+        <span class="ribbon-links">
+            {{#if phone}}<a href="tel:{{phone}}">{{> "icons/phone"}}{{phone}}</a>{{/if}}
+            {{#if email}}<a class="ribbon-mail" href="mailto:{{email}}">{{> "icons/mail"}}{{email}}</a>{{/if}}
+            {{#if portal_url}}<a href="{{portal_url}}">{{> "icons/id"}}Parent portal</a>{{/if}}
+            {{#if results_url}}<a href="{{results_url}}">{{> "icons/award"}}Results</a>{{/if}}
+        </span>
+    </div>
+</div>
+{{/foreach}}{{/get}}
+<header class="hd" data-head>
+    <div class="wrap hd-in">
+        <a class="hd-brand" href="{{@site.url}}">
+            {{> "crest"}}
+            {{#unless @site.logo}}<span class="hd-word"><b>{{@site.title}}</b><small>{{#if @site.description}}{{@site.description}}{{else}}Playgroup to A level{{/if}}</small></span>{{/unless}}
+        </a>
+        <nav class="hd-nav" id="hd-nav" aria-label="Main" data-nav>{{navigation}}
+            <div class="hd-drawer-extra">
+                <a class="btn btn-sun" href="{{@custom.visit_url}}">Book a visit</a>
+                <a class="btn btn-tomato" href="{{@custom.apply_url}}">Apply now</a>
+            </div>
+        </nav>
+        <div class="hd-tools">
+            <button class="hd-search" type="button" data-ghost-search aria-label="Search">{{> "icons/search"}}</button>
+            <a class="btn btn-sun hd-visit" href="{{@custom.visit_url}}">Book a visit</a>
+            <a class="btn btn-tomato hd-apply" href="{{@custom.apply_url}}">Apply</a>
+            <button class="hd-burger" type="button" aria-expanded="false" aria-controls="hd-nav" data-burger><span></span><span></span><span></span><b class="sr">Menu</b></button>
+        </div>
+    </div>
+</header>

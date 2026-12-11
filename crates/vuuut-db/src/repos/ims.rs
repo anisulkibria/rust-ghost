@@ -1592,6 +1592,9 @@ pub fn institute_json(s: &rules::Settings) -> serde_json::Value {
         "type": s.kind.key(), "type_label": s.kind.label(), "terms": s.terms(),
         "logo": opt(&s.logo), "cover": opt(&s.cover), "established": s.established, "accreditation": s.accreditation,
         "address": s.address, "phone": s.phone, "email": opt(&s.email),
+        // "Sunday to Thursday" / "Friday and Saturday" (Settings → School week).
+        "school_week": s.school_week_label(), "weekend": s.weekend_label(),
+        "today_open": rules::is_school_day_today(s),
         "head": { "name": s.head_name, "title": if s.head_title.is_empty() { s.terms().head } else { s.head_title.as_str() }, "photo": opt(&s.head_photo),
                   "message": s.head_message, "message_html": vuuut_core::directory::paragraphs(&s.head_message), "initials": rules::initials(&s.head_name) },
         "url": link(s, "/institute/"),
@@ -1608,10 +1611,13 @@ pub fn institute_json(s: &rules::Settings) -> serde_json::Value {
 
 pub fn department_json(s: &rules::Settings, d: &Department, head: Option<&Staff>, programs: i64, staff: i64) -> serde_json::Value {
     serde_json::json!({
-        "id": d.id, "name": d.name, "slug": d.slug, "kind": d.kind, "kind_label": rules::label(rules::DEPARTMENT_KINDS, &d.kind),
+        "id": d.id, "name": d.name, "slug": d.slug, "kind": d.kind, "number": d.sort_order + 1, "kind_label": rules::label(rules::DEPARTMENT_KINDS, &d.kind),
         "summary": d.summary, "description_html": vuuut_core::directory::paragraphs(&d.description),
+        // "Ages 2–5 · Playgroup to Reception" → a label a theme can set large, and the rest.
+        "summary_label": d.summary.split_once(" · ").map(|(a, _)| a).unwrap_or(""),
+        "summary_rest": d.summary.split_once(" · ").map(|(_, b)| b).unwrap_or(&d.summary),
         "image": opt(&d.image), "email": opt(&d.email), "phone": opt(&d.phone), "hue": rules::hue(&d.name), "initials": rules::initials(&d.name),
-        "head": head.filter(|h| h.listed()).map(|h| serde_json::json!({ "name": h.name, "designation": h.designation, "url": link(s, &format!("/institute/faculty/{}/", h.slug)) })),
+        "head": head.filter(|h| h.listed()).map(|h| serde_json::json!({ "name": h.name, "designation": h.designation, "title": rules::department_head_title(&d.kind), "url": link(s, &format!("/institute/faculty/{}/", h.slug)) })),
         "programs": programs, "staff": staff, "url": link(s, &format!("/institute/departments/{}/", d.slug)),
     })
 }

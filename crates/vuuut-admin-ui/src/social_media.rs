@@ -11,7 +11,7 @@
 //! by side at the top of every screen of both, saying in one line each what
 //! they are, so nobody mistakes one for the other.
 //!
-//! Screens (all under `/vuuut/social/media/`):
+//! Screens (all under `/vuuut/sharing/media/`):
 //!
 //! * **Accounts** — connect, test, auto-share on or off, a per-account
 //!   template, disconnect.
@@ -40,7 +40,7 @@ use super::*;
 use vuuut_core::social_media::{self as rules, Network, ShareButton, ShareSettings};
 use vuuut_db::repos::social_media as repo;
 
-const BASE: &str = "/vuuut/social/media/";
+const BASE: &str = "/vuuut/sharing/media/";
 
 async fn guard(state: &AppState, headers: &HeaderMap, role: Role, writes: bool) -> Result<Actor, Response> {
     let actor = require_role(state, headers, role).await?;
@@ -66,7 +66,7 @@ fn share_settings(state: &AppState) -> ShareSettings {
 // the two halves of Social, side by side
 // ---------------------------------------------------------------------------
 
-/// The header every section of Growth & Social Sharing shares: what each
+/// The header every section of Sharing shares: what each
 /// section is, and which one you are in. `active` is `"web"`, `"media"`,
 /// `"recommendations"`, `"signup"` or `"explore"`. The growth sections are
 /// Administrator screens, so they are only offered to administrators.
@@ -86,20 +86,20 @@ pub(crate) fn section_switch(active: &str, admin: bool) -> String {
         )
     };
     let mut nav = String::new();
-    nav.push_str(&card("web", "/vuuut/social/", "globe", "teal", "Fediverse",
+    nav.push_str(&card("web", "/vuuut/sharing/", "globe", "teal", "Fediverse",
         "Your site as its own account on Mastodon, Threads and other ActivityPub apps.", false));
     nav.push_str(&card("media", BASE, "share", "pink", "Social sharing",
         "Share posts to X, Bluesky, LinkedIn and more, and add share buttons.", false));
     if admin {
-        nav.push_str(&card("recommendations", "/vuuut/social/recommendations/", "star", "amber", "Recommendations",
+        nav.push_str(&card("recommendations", "/vuuut/sharing/recommendations/", "star", "amber", "Recommendations",
             "Recommend publications to your members, and get recommended back.", false));
-        nav.push_str(&card("signup", "/vuuut/social/signup-forms/", "form", "blue", "Signup forms",
+        nav.push_str(&card("signup", "/vuuut/sharing/signup-forms/", "form", "blue", "Signup forms",
             "Embed a signup form on any other site to collect members.", false));
-        nav.push_str(&card("explore", "/vuuut/social/explore/", "search", "purple", "Vuuut Explore",
+        nav.push_str(&card("explore", "/vuuut/sharing/explore/", "search", "purple", "Vuuut Explore",
             "A directory where readers discover Vuuut publications.", true));
     }
     format!(
-        r#"<header class="page-head rise"><div><h1>Growth &amp; Social Sharing</h1>
+        r#"<header class="page-head rise"><div><h1>Sharing</h1>
 <p class="sub">Reach readers on social networks and the fediverse, and grow your audience.</p></div></header>
 <nav class="sm-sections rise" aria-label="Growth and social sections">{nav}</nav>"#,
     )
@@ -116,9 +116,9 @@ fn tabs(active: &str, admin: bool) -> String {
     format!(
         r#"<div class="seg-bar rise" style="--i:1">{a}{b}{c}{d}</div>"#,
         a = tab("accounts", "Accounts", BASE),
-        b = tab("compose", "Share a post", "/vuuut/social/media/compose/"),
-        c = tab("history", "History", "/vuuut/social/media/history/"),
-        d = if admin { tab("settings", "Settings & share buttons", "/vuuut/social/media/settings/") } else { String::new() },
+        b = tab("compose", "Share a post", "/vuuut/sharing/media/compose/"),
+        c = tab("history", "History", "/vuuut/sharing/media/history/"),
+        d = if admin { tab("settings", "Settings & share buttons", "/vuuut/sharing/media/settings/") } else { String::new() },
     )
 }
 
@@ -244,7 +244,7 @@ pub(crate) async fn accounts_page(
     page_for_role(
         actor.role,
         "Social sharing",
-        "tools",
+        "settings",
         Some(&actor.user),
         &format!(
             r#"{switch}{tabs}{banner}
@@ -398,7 +398,7 @@ pub(crate) async fn account_page(
     page_for_role(
         actor.role,
         &a.name,
-        "tools",
+        "settings",
         Some(&actor.user),
         &format!(
             r#"{switch}{banner}
@@ -581,7 +581,7 @@ pub(crate) async fn compose_page(
     page_for_role(
         actor.role,
         "Share a post",
-        "tools",
+        "settings",
         Some(&actor.user),
         &format!(
             r#"{switch}{tabs}{banner}
@@ -756,7 +756,7 @@ pub(crate) async fn history_page(
     page_for_role(
         actor.role,
         "Share history",
-        "tools",
+        "settings",
         Some(&actor.user),
         &format!(
             r#"{switch}{tabs}{banner}
@@ -839,11 +839,12 @@ pub(crate) async fn sm_settings_page(
     page_for_role(
         actor.role,
         "Social sharing settings",
-        "tools",
+        "settings",
         Some(&actor.user),
         &format!(
             r#"{switch_html}{tabs}{banner}
 <form method="post" action="{BASE}settings/" id="sm-settings">
+{accounts}
 <div class="section">What shares say</div>
 <div class="card padded rise" style="--i:2">
 <label class="field"><textarea name="{t_key}" rows="4" placeholder=" ">{template}</textarea><span>Default template</span></label>
@@ -870,6 +871,7 @@ pub(crate) async fn sm_settings_page(
 <div class="sm-save"><button class="btn" type="submit">{check} Save</button></div>
 </form>"#,
             check = svg("check"),
+            accounts = crate::social_sections(&state),
             switch_html = section_switch("media", actor.role.is_admin()),
             tabs = tabs("settings", true),
             banner = flash_banner(&q),
@@ -926,7 +928,13 @@ pub(crate) async fn sm_settings_save(
         (rules::SETTING_BUTTON_POSITION, serde_json::json!(s.position)),
         (rules::SETTING_BUTTON_LABEL, serde_json::json!(label)),
     ];
-    for (key, value) in writes {
+    // The site's social accounts (`@site.facebook` and friends) moved here
+    // from General on 2026-12-10. Written only when the form carried them.
+    let accounts: Vec<(&str, serde_json::Value)> = crate::SOCIAL_ACCOUNTS
+        .iter()
+        .filter_map(|(key, _)| form.get(*key).map(|v| (*key, serde_json::json!(v.trim()))))
+        .collect();
+    for (key, value) in writes.into_iter().chain(accounts) {
         if let Err(e) = state.settings.set(&state.db, key, &value).await {
             tracing::error!("social media: saving {key} failed: {}", e.message());
             return flash_to(&format!("{BASE}settings/"), "error", "Saving failed — check the logs.");
@@ -970,6 +978,6 @@ mod tests {
         assert!(html.contains("Fediverse") && html.contains("Social sharing") && html.contains("Vuuut Explore"));
         assert!(!section_switch("media", false).contains("Recommendations"), "growth sections are for administrators");
         assert_eq!(html.matches(r#"aria-current="page""#).count(), 1);
-        assert!(html.contains(r#"class="sm-section on" href="/vuuut/social/media/""#));
+        assert!(html.contains(r#"class="sm-section on" href="/vuuut/sharing/media/""#));
     }
 }

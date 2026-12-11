@@ -1,4 +1,4 @@
-//! Growth & Social Sharing → Recommendations, Signup forms and Vuuut Explore; plus the offer editor (Memberships → Offers).
+//! Sharing → Recommendations, Signup forms and Vuuut Explore; plus the offer editor (Memberships → Offers).
 
 use super::*;
 
@@ -81,6 +81,46 @@ pub(crate) fn signup_form_snippet(e: SignupFormEmbed<'_>) -> String {
     )
 }
 
+/// The signup form as the embed draws it, for the admin's preview: the
+/// layout, colours, title, description and icon from the same settings, as
+/// a static document with no script.
+pub(crate) fn signup_preview_doc(layout: &str, bg: &str, button: &str, title: &str, description: &str, icon: &str) -> String {
+    let minimal = layout == "minimal";
+    let text = vuuut_render::color::contrast_text_color(bg);
+    let button_text = vuuut_render::color::contrast_text_color(button);
+    let form = r#"<div class="f"><input type="email" placeholder="jamie@example.com" aria-label="Email"><button type="button">Subscribe</button></div>"#;
+    let body = if minimal {
+        format!(r#"<main class="min">{form}</main>"#)
+    } else {
+        let icon = if icon.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<img class="icon" src="{}" alt="">"#, esc(&icon_at_192(&vuuut_core::url::base_asset(icon))))
+        };
+        let title = if title.trim().is_empty() { String::new() } else { format!("<h1>{}</h1>", esc(title)) };
+        let description = if description.trim().is_empty() { String::new() } else { format!("<p>{}</p>", esc(description)) };
+        format!(r#"<main class="aio">{icon}{title}{description}{form}</main>"#)
+    };
+    format!(
+        r#"<!doctype html><html><head><meta charset="utf-8"><style>
+*{{box-sizing:border-box}}
+html,body{{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}}
+main{{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}}
+.aio{{background:{bg};color:{text}}}
+.icon{{width:60px;height:60px;border-radius:12px;object-fit:cover;margin-bottom:14px}}
+h1{{margin:0 0 6px;font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.01em}}
+p{{margin:0 0 22px;font-size:16px;line-height:1.45;opacity:.75;max-width:440px}}
+.f{{display:flex;width:100%;max-width:440px;padding:3px;border-radius:7px;background:#fff;border:1px solid rgba(0,0,0,.14);box-shadow:0 1px 2px rgba(0,0,0,.05)}}
+input{{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:0 12px;font:inherit;font-size:15px;color:#15171a;height:42px}}
+button{{border:0;border-radius:5px;padding:0 18px;font:inherit;font-size:15px;font-weight:600;background:{button};color:{button_text};height:42px;white-space:nowrap}}
+</style></head><body>{body}</body></html>"#,
+        bg = esc(bg),
+        text = esc(&text),
+        button = esc(button),
+        button_text = esc(&button_text),
+    )
+}
+
 /// Rewrite a `/content/images/…` URL to ask for a 192px square, the way
 /// Ghost's embed code does before handing the icon to the signup form.
 ///
@@ -116,12 +156,12 @@ pub(crate) fn hex6(raw: &str, fallback: &str) -> String {
     }
 }
 
-/// The page shell the Growth & Social Sharing sections share.
+/// The page shell the Sharing sections share.
 fn growth_shell(actor_role: Role, user: &vuuut_core::models::User, title: &str, active: &str, banner: String, body: String) -> Response {
     page_for_role(
         actor_role,
         title,
-        "tools",
+        "settings",
         Some(user),
         &format!("{}{banner}{body}", crate::social_media::section_switch(active, true)),
         true,
@@ -131,7 +171,7 @@ fn growth_shell(actor_role: Role, user: &vuuut_core::models::User, title: &str, 
 
 /// The old Growth page: its sections are tabs of Social & Growth now.
 pub(crate) async fn growth_page(Query(q): Query<HashMap<String, String>>) -> Response {
-    let to = if q.keys().any(|k| k.starts_with("sf_")) { "/vuuut/social/signup-forms/" } else { "/vuuut/social/recommendations/" };
+    let to = if q.keys().any(|k| k.starts_with("sf_")) { "/vuuut/sharing/signup-forms/" } else { "/vuuut/sharing/recommendations/" };
     let query: String = form_urlencoded::Serializer::new(String::new()).extend_pairs(q.iter()).finish();
     Redirect::permanent(&if query.is_empty() { to.to_string() } else { format!("{to}?{query}") }).into_response()
 }
@@ -170,7 +210,7 @@ pub(crate) async fn recommendations_page(State(state): State<AppState>, headers:
 <summary>{mark}<div class="body"><span class="title">{title}</span><span class="detail">{host}{desc_line}</span></div>
 <div class="trailing">{oc_chip}<span class="btn text small">{edit} Edit</span></div></summary>
 <div class="sg-rec-edit">
-<form method="post" action="/vuuut/social/recommendations/{id}/">
+<form method="post" action="/vuuut/sharing/recommendations/{id}/">
 <div class="sg-grid2">
 <label class="field"><input name="title" value="{title}" placeholder=" " maxlength="191" required><span>Title</span></label>
 <label class="field"><input name="url" value="{url}" placeholder=" " maxlength="2000" required><span>URL</span></label></div>
@@ -180,7 +220,7 @@ pub(crate) async fn recommendations_page(State(state): State<AppState>, headers:
 <button class="btn text small danger" type="submit" form="rec-del-{id}">{del} Remove</button>
 <button class="btn tonal small" type="submit">{check} Save</button></div>
 </form>
-<form method="post" action="/vuuut/social/recommendations/{id}/delete/" id="rec-del-{id}" data-confirm="Remove recommendation|&#8220;{title}&#8221; will no longer be recommended to your members."></form>
+<form method="post" action="/vuuut/sharing/recommendations/{id}/delete/" id="rec-del-{id}" data-confirm="Remove recommendation|&#8220;{title}&#8221; will no longer be recommended to your members."></form>
 </div></details>"#,
             mark = favicon_mark(favicon.as_deref()),
             id = esc(id),
@@ -227,7 +267,7 @@ pub(crate) async fn recommendations_page(State(state): State<AppState>, headers:
                 r#"<span class="chip published">Recommending back</span>"#.to_string()
             } else {
                 format!(
-                    r#"<form method="post" action="/vuuut/social/recommendations/new/"><input type="hidden" name="url" value="{u}"><input type="hidden" name="title" value="{n}"><button class="btn tonal small" type="submit">{add} Recommend back</button></form>"#,
+                    r#"<form method="post" action="/vuuut/sharing/recommendations/new/"><input type="hidden" name="url" value="{u}"><input type="hidden" name="title" value="{n}"><button class="btn tonal small" type="submit">{add} Recommend back</button></form>"#,
                     u = esc(&url), n = esc(&name), add = svg("add"),
                 )
             },
@@ -241,7 +281,7 @@ pub(crate) async fn recommendations_page(State(state): State<AppState>, headers:
     let one_click = recs.iter().filter(|r| r.4 != 0).count();
     let body = format!(
         r#"<div class="dr-tiles rise" style="--i:2">{t1}{t2}{t3}</div>
-<form method="post" action="/vuuut/social/recommendations/" id="growth-form">
+<form method="post" action="/vuuut/sharing/recommendations/" id="growth-form">
 <div class="card rows rise" style="--i:3;margin-top:16px">
 <div class="row"><span class="ic tint-amber">{star}</span>
 <div class="body"><span class="title">Show recommendations</span><span class="detail">Members see your picks right after they subscribe, and on the recommendations page of your site.</span></div>
@@ -249,7 +289,7 @@ pub(crate) async fn recommendations_page(State(state): State<AppState>, headers:
 </div>
 </form>
 <div class="section rise" style="--i:4">Your recommendations</div>
-<form method="post" action="/vuuut/social/recommendations/new/" class="card padded sg-add rise" style="--i:4">
+<form method="post" action="/vuuut/sharing/recommendations/new/" class="card padded sg-add rise" style="--i:4">
 <label class="field" style="flex:1.4;min-width:220px;margin:0"><input name="url" type="url" placeholder="https://example.com" maxlength="2000" required><span>Site address</span></label>
 <label class="field" style="flex:1;min-width:160px;margin:0"><input name="title" placeholder=" " maxlength="191"><span>Title · optional</span></label>
 <button class="btn" type="submit">{add} Recommend</button>
@@ -305,21 +345,10 @@ pub(crate) async fn signup_forms_page(State(state): State<AppState>, headers: He
             labels: &labels,
             preview: false,
         });
-        let preview_snippet = signup_form_snippet(SignupFormEmbed {
-            site_url: origin.trim_end_matches('/'),
-            layout: sf_layout,
-            background: &sf_bg,
-            button: &sf_btn,
-            title: &site_title,
-            description: &site_desc,
-            icon: &icon,
-            locale: &locale,
-            labels: &labels,
-            preview: true,
-        });
+        let preview_doc = signup_preview_doc(sf_layout, &sf_bg, &sf_btn, &site_title, &site_desc, &icon);
 
         format!(
-            r#"<form method="get" action="/vuuut/social/signup-forms/" class="sg-builder rise" style="--i:2">
+            r#"<form method="get" action="/vuuut/sharing/signup-forms/" class="sg-builder rise" style="--i:2">
 <div class="card padded sg-controls">
 <div class="sg-label">Layout</div>
 <div class="sg-layouts">
@@ -330,13 +359,13 @@ pub(crate) async fn signup_forms_page(State(state): State<AppState>, headers: He
 <div class="sg-colors">{bg_field}
 <label class="sg-color"><input type="color" name="sf_btn" value="{btn}" onchange="this.form.submit()"><span><b>Button</b><code>{btn}</code></span></label></div>
 <div class="sg-label">Labels</div>
-<label class="field" style="margin:0"><input name="sf_labels" value="{labels}" placeholder=" "><span>Added to members who sign up · comma separated</span></label>
+<label class="field" style="margin:0"><input name="sf_labels" value="{labels}" placeholder=" "><span>Labels · comma separated</span></label>
 <p class="muted sg-note">Labels tell one embed's members from another's — for example <code>podcast-page</code> or <code>partner-site</code>.</p>
 <button class="btn tonal" type="submit">{refresh} Update preview</button>
 </div>
 <div class="card padded sg-preview-card">
-<div class="sg-label">Preview <span class="muted">· the snippet below, running</span></div>
-<iframe class="sf-preview{minimal}" title="Signup form preview" sandbox="allow-scripts allow-popups allow-forms" srcdoc="{preview_doc}"></iframe>
+<div class="sg-label">Preview <span class="muted">· how the snippet below looks on a page</span></div>
+<iframe class="sf-preview{minimal}" title="Signup form preview" sandbox="" srcdoc="{preview_doc}"></iframe>
 <p class="muted sg-note">{layout_note}</p>
 </div>
 </form>
@@ -364,12 +393,11 @@ pub(crate) async fn signup_forms_page(State(state): State<AppState>, headers: He
             labels = esc(&sf_labels),
             origin_disp = esc(&origin),
             minimal = if sf_layout == "minimal" { " minimal" } else { "" },
-            // The preview runs the real CDN script against this site, inside
-            // a sandboxed frame: same-origin is withheld, so it cannot reach
-            // the admin session that rendered it.
-            preview_doc = esc(&format!(
-                r#"<!doctype html><html><head><meta charset="utf-8"><style>html,body{{margin:0;height:100%}}</style></head><body>{preview_snippet}</body></html>"#,
-            )),
+            // Drawn here rather than by running the CDN script: that script
+            // writes into a frame of its own, which needs same-origin access,
+            // and granting it would hand third-party code the admin session.
+            // A script-free sandbox shows the same layout, colours and text.
+            preview_doc = esc(&preview_doc),
             snippet_disp = esc(&snippet),
             snippet_copy = esc(&snippet),
             copy = svg("copy"),
@@ -421,8 +449,8 @@ pub(crate) async fn growth_save(State(state): State<AppState>, headers: HeaderMa
     }
     let on = form.get("recommendations_enabled").map(|v| v == "1").unwrap_or(false);
     match state.settings.set(&state.db, "recommendations_enabled", &serde_json::Value::Bool(on)).await {
-        Ok(()) => crate::tools::tool_flash("/vuuut/social/recommendations/", "ok", "Recommendations saved."),
-        Err(e) => crate::tools::tool_flash("/vuuut/social/recommendations/", "error", &e.message()),
+        Ok(()) => crate::tools::tool_flash("/vuuut/sharing/recommendations/", "ok", "Recommendations saved."),
+        Err(e) => crate::tools::tool_flash("/vuuut/sharing/recommendations/", "error", &e.message()),
     }
 }
 
@@ -432,7 +460,7 @@ pub(crate) async fn growth_explore_save(State(state): State<AppState>, headers: 
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
-    Redirect::to("/vuuut/social/explore/").into_response()
+    Redirect::to("/vuuut/sharing/explore/").into_response()
 }
 
 // --- recommendations ---------------------------------------------------------
@@ -538,7 +566,7 @@ pub(crate) async fn recommendation_new(
         return r;
     }
     let Some(url) = recommendation_url(&form.url) else {
-        return crate::tools::tool_flash("/vuuut/social/recommendations/", "error", "Enter the full address of the site to recommend.");
+        return crate::tools::tool_flash("/vuuut/sharing/recommendations/", "error", "Enter the full address of the site to recommend.");
     };
     // `url` is unique in Ghost — recommending the same site twice says nothing
     // the first one did not.
@@ -548,7 +576,7 @@ pub(crate) async fn recommendation_new(
         .await
         .unwrap_or(0);
     if taken > 0 {
-        return crate::tools::tool_flash("/vuuut/social/recommendations/", "error", "That site is already recommended.");
+        return crate::tools::tool_flash("/vuuut/sharing/recommendations/", "error", "That site is already recommended.");
     }
     // Read the site's own name, description, social image and favicon before
     // saving, the way Ghost's add dialog does. Without these the member-facing
@@ -582,9 +610,9 @@ pub(crate) async fn recommendation_new(
             // between the two sites' recommendation files. That is how the
             // other end's "who recommends me" screen learns about it.
             vuuut_api::mentions::announce_recommendation(&state, url.clone());
-            crate::tools::tool_flash("/vuuut/social/recommendations/", "ok", "Recommendation added.")
+            crate::tools::tool_flash("/vuuut/sharing/recommendations/", "ok", "Recommendation added.")
         }
-        Err(e) => crate::tools::tool_flash("/vuuut/social/recommendations/", "error", &format!("Could not add it: {e}")),
+        Err(e) => crate::tools::tool_flash("/vuuut/sharing/recommendations/", "error", &format!("Could not add it: {e}")),
     }
 }
 
@@ -610,7 +638,7 @@ pub(crate) async fn recommendation_save(
     .ok()
     .flatten();
     let Some((old_url, old_title, old_desc, old_oc)) = existing else {
-        return crate::tools::tool_flash("/vuuut/social/recommendations/", "error", "That recommendation no longer exists.");
+        return crate::tools::tool_flash("/vuuut/sharing/recommendations/", "error", "That recommendation no longer exists.");
     };
 
     let url = if form.url.trim().is_empty() {
@@ -618,7 +646,7 @@ pub(crate) async fn recommendation_save(
     } else {
         match recommendation_url(&form.url) {
             Some(u) => u,
-            None => return crate::tools::tool_flash("/vuuut/social/recommendations/", "error", "That does not look like a site address."),
+            None => return crate::tools::tool_flash("/vuuut/sharing/recommendations/", "error", "That does not look like a site address."),
         }
     };
     let title = if form.title.trim().is_empty() {
@@ -650,8 +678,8 @@ pub(crate) async fn recommendation_save(
     .execute(&state.db)
     .await;
     match res {
-        Ok(_) => crate::tools::tool_flash("/vuuut/social/recommendations/", "ok", "Recommendation saved."),
-        Err(e) => crate::tools::tool_flash("/vuuut/social/recommendations/", "error", &format!("Could not save it: {e}")),
+        Ok(_) => crate::tools::tool_flash("/vuuut/sharing/recommendations/", "ok", "Recommendation saved."),
+        Err(e) => crate::tools::tool_flash("/vuuut/sharing/recommendations/", "error", &format!("Could not save it: {e}")),
     }
 }
 
@@ -667,7 +695,7 @@ pub(crate) async fn recommendation_delete(
         .bind(&id)
         .execute(&state.db)
         .await;
-    crate::tools::tool_flash("/vuuut/social/recommendations/", "ok", "Recommendation removed.")
+    crate::tools::tool_flash("/vuuut/sharing/recommendations/", "ok", "Recommendation removed.")
 }
 
 // --- offers -----------------------------------------------------------------

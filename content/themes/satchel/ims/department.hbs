@@ -1,0 +1,61 @@
+{{!< default}}
+{{!-- One stage of the school (Apps → Institute → a department): its colour,
+     ages, what it is like, its classes and its teachers. --}}
+{{#with this as |rt|}}
+<div class="stage-page stage-{{rt.department.number}}">
+<header class="sp-head">
+    {{> "stage-icon" n=rt.department.number}}
+    <div class="wrap phead-in">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="{{@site.url}}">Home</a><span>›</span><a href="{{rt.institute.departments_url}}">Stages</a></nav>
+        <h1>{{rt.department.name}}</h1>
+        {{#if rt.department.summary_label}}<span class="sp-ages">{{rt.department.summary_label}}</span>{{/if}}
+        <p class="phead-lede">{{rt.department.summary_rest}}</p>
+    </div>
+    {{> "cloud"}}
+</header>
+<main id="main" class="wrap sp-grid">
+    <div>
+        {{#if rt.department.description_html}}<div class="prose">{{{rt.department.description_html}}}</div>{{/if}}
+        {{#if rt.programs}}
+        <section class="cf-group" style="margin-top:48px">
+            <h2><i></i>{{rt.institute.terms.programs}} in {{rt.department.name}}</h2>
+            <ul class="classes">
+                {{#foreach rt.programs}}
+                <li class="class"><a href="{{url}}">
+                    {{#if this.code}}<span class="class-code">{{this.code}}</span>{{/if}}
+                    <b>{{name}}</b>
+                    {{#if summary}}<p>{{summary}}</p>{{/if}}
+                    <span class="class-meta">{{#if fee}}<span>{{fee}}</span>{{/if}}{{#if admissions_open}}<span class="open">Places open</span>{{/if}}</span>
+                </a></li>
+                {{/foreach}}
+            </ul>
+        </section>
+        {{/if}}
+        {{#if rt.staff}}
+        <section class="cf-group">
+            <h2><i></i>Our {{rt.institute.terms.staff_plural}}</h2>
+            <ul class="people">
+                {{#foreach rt.staff}}
+                <li class="person"><a href="{{url}}"><span class="face" style="--h:{{hue}}">{{#if photo}}<img src="{{photo}}" alt="">{{else}}{{initials}}{{/if}}</span><span><b>{{name}}</b><small>{{designation}}</small></span></a></li>
+                {{/foreach}}
+            </ul>
+        </section>
+        {{/if}}
+    </div>
+    <aside class="sp-aside">
+        {{#if rt.department.head}}
+        <div class="sp-box">
+            <h2>Head of stage</h2>
+            <a class="sp-head-person" href="{{rt.department.head.url}}"><span class="face">{{> "icons/users"}}</span><span><b>{{rt.department.head.name}}</b><small>{{rt.department.head.designation}}</small></span></a>
+        </div>
+        {{/if}}
+        <div class="sp-box" style="background:var(--butter)">
+            <h2>Thinking of joining?</h2>
+            <p style="font-size:15px;color:var(--ink-2)">Come for a visit, meet the team and see the classrooms at work.</p>
+            <p style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">{{#if rt.institute.admissions_url}}<a class="btn btn-tomato btn-sm" href="{{rt.institute.admissions_url}}">Apply</a>{{/if}}<a class="btn btn-white btn-sm" href="{{@custom.visit_url}}">Book a visit</a></p>
+        </div>
+        {{#if rt.department.email}}<div class="sp-box" style="background:var(--ice)"><h2>Ask us</h2><p style="font-size:15px"><a href="mailto:{{rt.department.email}}">{{rt.department.email}}</a>{{#if rt.department.phone}}<br>{{rt.department.phone}}{{/if}}</p></div>{{/if}}
+    </aside>
+</main>
+</div>
+{{/with}}

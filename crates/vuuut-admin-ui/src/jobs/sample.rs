@@ -115,11 +115,115 @@ pub(crate) async fn sample_load(State(state): State<AppState>, headers: HeaderMa
 
 /// `vuuut seed-jobs` and the Overview button: the sample board, once.
 pub async fn seed_sample_jobs(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<Loaded> {
-    if repo::by_slug(db, "senior-rust-engineer").await.is_some() {
+    load_board(db, settings, &GENERAL).await
+}
+
+/// `jobs-university` in a theme demo (Collegium): a university's own
+/// careers page — academic, research, professional and student jobs at the
+/// university and its press.
+pub async fn seed_university_jobs(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<Loaded> {
+    load_board(db, settings, &UNIVERSITY).await
+}
+
+/// One sample board: what it holds and how the board introduces itself.
+struct Board {
+    /// A job slug whose presence means the board is already loaded.
+    marker: &'static str,
+    categories: &'static [(&'static str, &'static str, &'static str)],
+    companies: &'static [(&'static str, &'static str, &'static str, &'static str, &'static str, &'static str, &'static str)],
+    jobs: &'static [Sample],
+    /// job slug, name, email, stage, rating, cover letter.
+    apps: &'static [(&'static str, &'static str, &'static str, &'static str, i64, &'static str)],
+    title: &'static str,
+    intro: &'static str,
+}
+
+const GENERAL: Board = Board {
+    marker: "senior-rust-engineer",
+    categories: CATEGORIES,
+    companies: COMPANIES,
+    jobs: JOBS,
+    apps: &[
+        ("senior-rust-engineer", "Priya Raman", "priya@example.com", "interview", 5, "I've spent four years on a Rust query engine at a database startup and would love to bring that to Harbor."),
+        ("senior-rust-engineer", "Tom Okafor", "tom@example.com", "reviewing", 4, "Rust in production since 2019, most recently on a streaming system."),
+        ("senior-rust-engineer", "Lena Fischer", "lena@example.com", "new", 0, ""),
+        ("product-designer", "Sam Rivera", "sam@example.com", "shortlisted", 4, "I design for healthcare and have shadowed in clinics — happy to share case studies."),
+        ("product-designer", "Alex Chen", "alex@example.com", "new", 0, "Portfolio linked below."),
+        ("customer-support-specialist", "Jordan Lee", "jordan@example.com", "offered", 5, "Three years supporting a SaaS product for dentists."),
+        ("barista", "Riley Moore", "riley@example.com", "hired", 5, ""),
+        ("frontend-engineer-react", "Mateo García", "mateo@example.com", "rejected", 2, ""),
+    ],
+    title: "Jobs",
+    intro: "Roles at teams we'd work for ourselves — remote, hybrid and on-site.",
+};
+
+const UNIVERSITY: Board = Board {
+    marker: "lecturer-in-computer-science",
+    categories: &[
+        ("Academic", "Lecturers, readers and professors across every faculty.", "blue"),
+        ("Research", "Postdoctoral posts, research fellowships and funded PhD studentships.", "purple"),
+        ("Professional services", "Admissions, libraries, finance, IT and the teams that run the university.", "teal"),
+        ("Technical", "Laboratory, workshop and studio technicians.", "amber"),
+        ("Student jobs", "Flexible paid work on campus for our own students.", "green"),
+    ],
+    companies: &[
+        ("Northbridge University", "Knowledge for a changing world", "Higher education", "1,001–5,000", "Northbridge", "https://northbridge.example.com", "Northbridge is a research university of nine faculties and more than four thousand students. We offer a generous pension, 30 days' holiday plus the university closure days, and free access to the library and sports centre."),
+        ("Northbridge University Press", "Publishing the university's research since 1921", "Publishing", "51–200", "Northbridge", "https://press.northbridge.example.com", "The Press publishes around eighty academic books and twelve journals a year, in print and open access."),
+    ],
+    jobs: &[
+        ("Lecturer in Computer Science", 0, 0, &["full_time"], "onsite", "Northbridge", "", "United Kingdom", "", 48_000, 58_000, "year", "mid",
+         "Teach and research in machine learning, systems or theory in the Faculty of Engineering.",
+         "We are looking for a lecturer to teach undergraduate and master's modules and to build a research group.\n\nWhat you'll do:\n- Teach two modules a year and supervise final-year projects\n- Publish and apply for research funding\n- Mentor PhD students in your area\n\nYou'll need a PhD in computer science or a related subject and a record of publication.",
+         "Machine learning, teaching, research, grant writing", "Pension with 21% employer contribution\n30 days' holiday plus closure days\nRelocation package", "Please attach a research statement and a teaching statement.\nWhen could you start?", true, false, false, 2),
+        ("Professor of International Law", 0, 0, &["full_time"], "onsite", "Northbridge", "", "United Kingdom", "", 0, 0, "year", "lead",
+         "Lead the School of Law's work in human rights and the law of the sea.",
+         "A chair in the School of Law for a scholar of international distinction, who will lead the LLM in International Human Rights and our legal clinic's international work.",
+         "International law, human rights, leadership", "Salary by negotiation\nResearch allowance\nSabbatical every seventh term", "Please send a CV and a statement of your research plans.", true, false, false, 5),
+        ("Postdoctoral Research Associate in Biochemistry", 0, 1, &["contract"], "onsite", "Northbridge", "", "United Kingdom", "", 38_000, 43_000, "year", "mid",
+         "A two-year post on enzyme design in the Larsen lab.",
+         "Join a team of eight working on designed enzymes for plastic recycling, funded by a national research council grant for two years.",
+         "Protein expression, crystallography, Python", "Conference budget\nCareer development programme", "Which technique are you most experienced in?", false, false, false, 3),
+        ("Funded PhD Studentship: Quantum Materials", 0, 1, &["full_time"], "onsite", "Northbridge", "", "United Kingdom", "", 21_000, 21_000, "year", "entry",
+         "Four years' funding, fees paid, in condensed-matter physics.",
+         "A fully funded studentship to start in October in the Faculty of Natural Sciences. You'll grow and measure thin-film materials with unusual electronic properties.",
+         "Physics, laboratory work, programming", "Tax-free stipend\nFees paid\nTravel budget", "Who would you like as your supervisor, and why?", false, false, false, 1),
+        ("Admissions Officer", 0, 2, &["full_time"], "hybrid", "Northbridge", "", "United Kingdom", "", 32_000, 37_000, "year", "mid",
+         "Guide applicants from their first question to their first day.",
+         "Work in the Registrar's Office answering applicants' questions, running open days and making offers across our undergraduate programmes.",
+         "Communication, organisation, CRM", "Hybrid working\n30 days' holiday\nFree sports centre membership", "", false, false, false, 4),
+        ("Laboratory Technician, Chemistry", 0, 3, &["full_time"], "onsite", "Northbridge", "", "United Kingdom", "", 27_000, 31_000, "year", "entry",
+         "Prepare and run the teaching laboratories for first- and second-year chemists.",
+         "Set up practical classes, look after equipment and keep the labs safe. Training is given; a science qualification is required.",
+         "Laboratory safety, chemistry", "Training and qualifications paid\nPension", "", false, false, false, 6),
+        ("Library Assistant", 0, 2, &["part_time"], "onsite", "Northbridge", "", "United Kingdom", "", 13, 14, "hour", "entry",
+         "Help readers in the University Library, evenings and weekends.",
+         "Issue and return books, help readers find what they need, and look after the reading rooms. Twenty hours a week.",
+         "Customer service, organisation", "Paid holiday\nPension", "", false, false, false, 2),
+        ("Student Ambassador", 0, 4, &["part_time", "temporary"], "onsite", "Northbridge", "", "United Kingdom", "", 12, 13, "hour", "entry",
+         "Show visitors round on open days and talk about life here.",
+         "Lead campus tours, answer questions from applicants and their families, and help at events. Open to current students only; shifts fit around your timetable.",
+         "Public speaking, enthusiasm", "Flexible shifts\nTraining", "Which programme and year are you in?", false, false, false, 0),
+        ("Editorial Assistant", 1, 2, &["full_time"], "hybrid", "Northbridge", "", "United Kingdom", "", 28_000, 31_000, "year", "entry",
+         "Help bring around eighty academic books a year into the world.",
+         "Support the editors with manuscripts, peer review and production schedules for our humanities list.",
+         "Editing, organisation, attention to detail", "Hybrid working\nBook allowance", "Tell us about a book you admire.", false, false, false, 7),
+    ],
+    apps: &[
+        ("lecturer-in-computer-science", "Priya Raman", "priya@example.com", "interview", 5, "My research is on efficient language models; I have taught machine learning for three years."),
+        ("lecturer-in-computer-science", "Tom Becker", "tom@example.com", "reviewing", 4, ""),
+        ("admissions-officer", "Sam Rivera", "sam@example.com", "shortlisted", 4, "Five years in schools liaison at another university."),
+        ("student-ambassador", "Jordan Lee", "jordan@example.com", "hired", 5, "Second-year law student who loves showing people round."),
+    ],
+    title: "Careers",
+    intro: "Academic, research, professional and student jobs at the university.",
+};
+
+async fn load_board(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, board: &Board) -> vuuut_core::Result<Loaded> {
+    if repo::by_slug(db, board.marker).await.is_some() {
         return Ok(Loaded::default());
     }
     let mut cat_ids = Vec::new();
-    for (i, (name, desc, tint)) in CATEGORIES.iter().enumerate() {
+    for (i, (name, desc, tint)) in board.categories.iter().enumerate() {
         let slug = vuuut_core::directory::slugify(name);
         let id = match repo::category_by_slug(db, &slug).await {
             Some(c) => c.id,
@@ -128,7 +232,7 @@ pub async fn seed_sample_jobs(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCa
         cat_ids.push(id);
     }
     let mut company_ids = Vec::new();
-    for (i, (name, tagline, industry, size, location, website, description)) in COMPANIES.iter().enumerate() {
+    for (i, (name, tagline, industry, size, location, website, description)) in board.companies.iter().enumerate() {
         let id = repo::save_company(db, None, &rules::CompanyInput {
             name: name.to_string(),
             slug: vuuut_core::directory::slugify(name),
@@ -148,7 +252,7 @@ pub async fn seed_sample_jobs(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCa
     }
     let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
     let mut made = 0;
-    for (title, company, cat, types, workplace, city, region, country, remote, min, max, period, level, summary, desc, skills, benefits, questions, featured, filled, pending, _ago) in JOBS {
+    for (title, company, cat, types, workplace, city, region, country, remote, min, max, period, level, summary, desc, skills, benefits, questions, featured, filled, pending, _ago) in board.jobs {
         let input = rules::JobInput {
             title: title.to_string(),
             slug: vuuut_core::directory::slugify(title),
@@ -191,17 +295,7 @@ pub async fn seed_sample_jobs(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCa
         made += 1;
     }
     // A few applications, at different stages.
-    let apps: &[(&str, &str, &str, &str, i64, &str)] = &[
-        ("senior-rust-engineer", "Priya Raman", "priya@example.com", "interview", 5, "I've spent four years on a Rust query engine at a database startup and would love to bring that to Harbor."),
-        ("senior-rust-engineer", "Tom Okafor", "tom@example.com", "reviewing", 4, "Rust in production since 2019, most recently on a streaming system."),
-        ("senior-rust-engineer", "Lena Fischer", "lena@example.com", "new", 0, ""),
-        ("product-designer", "Sam Rivera", "sam@example.com", "shortlisted", 4, "I design for healthcare and have shadowed in clinics — happy to share case studies."),
-        ("product-designer", "Alex Chen", "alex@example.com", "new", 0, "Portfolio linked below."),
-        ("customer-support-specialist", "Jordan Lee", "jordan@example.com", "offered", 5, "Three years supporting a SaaS product for dentists."),
-        ("barista", "Riley Moore", "riley@example.com", "hired", 5, ""),
-        ("frontend-engineer-react", "Mateo García", "mateo@example.com", "rejected", 2, ""),
-    ];
-    for (slug, name, email, stage, rating, letter) in apps {
+    for (slug, name, email, stage, rating, letter) in board.apps {
         let Some(j) = repo::by_slug(db, slug).await else { continue };
         let answers = j.question_list().iter().map(|q| rules::Answer { q: q.clone(), a: "Happy to talk about this on a call.".into() }).collect();
         let input = rules::ApplicationInput {
@@ -219,8 +313,8 @@ pub async fn seed_sample_jobs(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCa
     settings
         .set_many(db, &[
             (rules::SETTING_ENABLED, serde_json::json!(true)),
-            (rules::SETTING_TITLE, serde_json::json!("Jobs")),
-            (rules::SETTING_INTRO, serde_json::json!("Roles at teams we'd work for ourselves — remote, hybrid and on-site.")),
+            (rules::SETTING_TITLE, serde_json::json!(board.title)),
+            (rules::SETTING_INTRO, serde_json::json!(board.intro)),
             (rules::SETTING_SUBMISSIONS, serde_json::json!("review")),
         ])
         .await?;

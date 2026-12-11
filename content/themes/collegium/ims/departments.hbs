@@ -1,0 +1,41 @@
+{{!< default}}
+{{!-- Apps → Institute → Departments, drawn by the theme: faculties as the
+     icon grid, offices listed underneath. --}}
+{{#with this as |rt|}}
+<header class="phead">
+    <div class="wrap phead-in">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="{{@site.url}}">Home</a><span>/</span><a href="{{rt.institute.url}}">{{rt.institute.name}}</a></nav>
+        <p class="eyebrow eyebrow-brass">Faculties &amp; schools</p>
+        <h1>Our studies</h1>
+        <p class="phead-lede">Every subject we teach, and the people who teach it. Choose a faculty to see its programmes and its academics.</p>
+    </div>
+</header>
+<main id="main" class="list">
+    <div class="wrap">
+        <ul class="studies-grid">
+            {{#foreach rt.departments}}{{#match kind "!=" "office"}}
+            <li><a class="study" href="{{url}}">
+                <span class="study-ic">{{> "study-icon"}}</span>
+                <b>{{name}}</b>
+                <small>{{#if programs}}{{plural programs empty="" singular="% programme" plural="% programmes"}}{{else}}{{kind_label}}{{/if}} {{> "icons/arrow"}}</small>
+            </a></li>
+            {{/match}}{{/foreach}}
+        </ul>
+    </div>
+    <section class="sec dept-list">
+        <div class="wrap">
+            <header class="sec-h sec-h-row"><div><p class="eyebrow">In detail</p><h2>Faculties and offices</h2></div></header>
+            <ol class="progs-list">
+                {{#foreach rt.departments}}
+                <li><a class="prog" href="{{url}}">
+                    <span class="prog-code prog-ic">{{> "study-icon"}}</span>
+                    <span class="prog-main"><small>{{kind_label}}{{#if head}} · {{head.name}}, {{head.designation}}{{/if}}</small><b>{{name}}</b>{{#if summary}}<span class="pf-sum">{{summary}}</span>{{/if}}</span>
+                    <span class="prog-meta">{{#if programs}}<span>{{plural programs empty="" singular="% programme" plural="% programmes"}}</span>{{/if}}{{#if staff}}<span>{{plural staff empty="" singular="% person" plural="% people"}}</span>{{/if}}</span>
+                    <span class="prog-go">{{> "icons/arrow"}}</span>
+                </a></li>
+                {{/foreach}}
+            </ol>
+        </div>
+    </section>
+</main>
+{{/with}}

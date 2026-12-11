@@ -52,6 +52,8 @@ pub enum Field {
     SliderRef,
     /// A table from Tools → Tables, by id.
     TableRef,
+    /// A poll from Tools → Polls, by id.
+    PollRef,
     /// Selected records from a public catalogue.
     Catalogue(&'static str),
 }
@@ -803,6 +805,9 @@ pub const WIDGETS: &[W] = &[
     W { key: "table", label: "Table", cat: "pro", typo: false, defaults: r#"{"table":""}"#, fields: &[
         f("table", TableRef, "Table", 'c').h("Build tables under Tools → Tables — sortable, searchable and responsive; a change there shows everywhere the table is used."),
     ]},
+    W { key: "poll", label: "Poll", cat: "pro", typo: false, defaults: r#"{"poll":""}"#, fields: &[
+        f("poll", PollRef, "Poll", 'c').h("Create polls under Tools → Polls — its schedule, voting rules and results follow the poll wherever it is placed."),
+    ]},
     W { key: "signup", label: "Newsletter signup", cat: "site", typo: true, defaults: r#"{"button":"Subscribe","placeholder":"Your email address","layout":"inline"}"#, fields: &[
         f("layout", Choice(&[("inline", "Inline"), ("stacked", "Stacked")]), "Layout", 'c'),
         f("name", Bool, "Ask for a name", 'c'),
@@ -1043,7 +1048,7 @@ fn clean_field(v: &Value, f: &F) -> Option<Value> {
                 .filter(|id| seen.insert(*id)).take(MAX_CATALOGUE_ITEMS).collect();
             Some(json!(ids))
         }
-        Template(_) | FormRef | SliderRef | TableRef => v.as_str().filter(|s| !s.is_empty() && s.len() <= 40 && s.chars().all(|c| c.is_ascii_alphanumeric())).map(|s| json!(s)),
+        Template(_) | FormRef | SliderRef | TableRef | PollRef => v.as_str().filter(|s| !s.is_empty() && s.len() <= 40 && s.chars().all(|c| c.is_ascii_alphanumeric())).map(|s| json!(s)),
     }
 }
 
@@ -1194,6 +1199,7 @@ fn field_json(f: &F) -> Value {
         FormRef => ("form", json!({})),
         SliderRef => ("slider", json!({})),
         TableRef => ("table", json!({})),
+        PollRef => ("poll", json!({})),
         Catalogue(kind) => ("catalogue", json!({"of": kind, "max": MAX_CATALOGUE_ITEMS})),
     };
     let mut v = json!({"key": f.key, "kind": kind, "label": f.label, "group": f.group.to_string(), "resp": f.resp, "hint": f.hint});

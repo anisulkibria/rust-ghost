@@ -1,0 +1,355 @@
+{{!< default}}
+{{!-- The homepage, after what a university's front page has to answer:
+     what's happening (story + news), what can I study (finder, faculties,
+     programmes, online courses), when (events, key dates, notices), who
+     leads it, and where to go next. Live from the Institute, LMS and Events
+     tools; every section hides itself when its tool has nothing to show. --}}
+<main id="main" class="home">
+
+{{!-- 1 · the story ------------------------------------------------------ --}}
+{{#if @custom.hero_slider}}
+<section class="hero-tool">{{slider @custom.hero_slider}}</section>
+{{else}}
+{{#get "posts" filter="featured:true" limit="3" include="tags"}}
+{{#if posts}}
+<section class="hero" data-hero aria-roledescription="carousel" aria-label="Top stories">
+    <div class="hero-stage">
+        {{#foreach posts}}
+        <article class="hero-slide{{#if @first}} is-on{{/if}}" data-slide aria-roledescription="slide" aria-label="Story {{@number}}">
+            {{#if feature_image}}<img class="hero-img" srcset="{{img_url feature_image size="m"}} 800w, {{img_url feature_image size="l"}} 1280w, {{img_url feature_image size="xl"}} 2000w" sizes="100vw" src="{{img_url feature_image size="xl"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}"{{#unless @first}} loading="lazy"{{/unless}}>{{else}}<span class="hero-img hero-art"></span>{{/if}}
+            <div class="wrap hero-copy">
+                <div class="hero-card">
+                    <p class="chip chip-brass"><time datetime="{{date format="YYYY-MM-DD"}}">{{date format="D MMMM YYYY"}}</time>{{#primary_tag}}<span>{{name}}</span>{{/primary_tag}}</p>
+                    <h2 class="hero-title"><a href="{{url}}">{{title}}</a></h2>
+                    <p class="hero-dek">{{excerpt words="30"}}</p>
+                    <a class="btn btn-brass" href="{{url}}">Read the full story {{> "icons/arrow"}}</a>
+                </div>
+            </div>
+        </article>
+        {{/foreach}}
+    </div>
+    {{#if @custom.hero_notice}}<a class="hero-notice" href="{{@custom.apply_url}}"><i></i>{{@custom.hero_notice}}{{> "icons/arrow"}}</a>{{/if}}
+    {{#match posts.length ">" 1}}
+    <div class="hero-tabs" role="tablist">
+        <div class="wrap hero-tabs-in">
+            {{#foreach posts}}<button class="hero-tab{{#if @first}} is-on{{/if}}" type="button" role="tab" data-go="{{@index}}" aria-selected="{{#if @first}}true{{else}}false{{/if}}"><span class="hero-n">0{{@number}}</span><span class="hero-t">{{title}}</span><i class="hero-bar"></i></button>{{/foreach}}
+        </div>
+    </div>
+    {{/match}}
+</section>
+{{/if}}
+{{/get}}
+{{/if}}
+
+{{!-- 2 · start your journey ---------------------------------------------- --}}
+{{#if @custom.show_finder}}
+<section class="finder-band">
+    <div class="wrap">
+        <form class="finder" action="/institute/programs/" method="get" role="search" data-finder>
+            <div class="finder-h">
+                <p class="eyebrow eyebrow-brass">Start your journey</p>
+                <h2>Search our courses <em>and find your place.</em></h2>
+            </div>
+            <div class="finder-f">
+                <div class="finder-kind" role="radiogroup" aria-label="What to search">
+                    <label><input type="radio" name="kind" value="/institute/programs/" checked> Degree programmes</label>
+                    <label><input type="radio" name="kind" value="/courses/"> Online courses</label>
+                </div>
+                <div class="finder-row">
+                    <label class="sr" for="finder-q">Subject or keyword</label>
+                    <input id="finder-q" type="search" name="q" placeholder="A subject, e.g. law, data, architecture" autocomplete="off">
+                    <button class="btn btn-brass" type="submit">{{> "icons/search"}} Search</button>
+                </div>
+                <p class="finder-hint">Popular: <a href="/institute/programs/?level=Undergraduate">Undergraduate</a> <a href="/institute/programs/?level=Postgraduate">Postgraduate</a> <a href="/institute/programs/?level=Doctoral">Doctoral</a> <a href="/courses/">Short online courses</a></p>
+            </div>
+        </form>
+        <div class="paths">
+            {{#get "pages" filter="tag:hash-pathway" limit="3" order="published_at asc"}}
+            {{#if pages}}
+            {{#foreach pages}}
+            <a class="path" href="{{url}}">
+                {{#if feature_image}}<img src="{{img_url feature_image size="m"}}" alt="" loading="lazy">{{else}}<span class="path-art"></span>{{/if}}
+                <span class="path-label"><b>{{title}}</b>{{#if custom_excerpt}}<small>{{custom_excerpt}}</small>{{/if}}</span>
+            </a>
+            {{/foreach}}
+            {{else}}
+            <a class="path" href="/institute/programs/?level=Undergraduate"><span class="path-art path-art-1"></span><span class="path-ic">{{> "icons/cap"}}</span><span class="path-label"><b>Undergraduate study</b><small>Bachelor's degrees, from your first lecture to graduation.</small></span></a>
+            <a class="path" href="/institute/programs/?level=Postgraduate"><span class="path-art path-art-2"></span><span class="path-ic">{{> "icons/award"}}</span><span class="path-label"><b>Graduate study</b><small>Master's and doctoral programmes, taught and research.</small></span></a>
+            <a class="path" href="/courses/"><span class="path-art path-art-3"></span><span class="path-ic">{{> "icons/globe"}}</span><span class="path-label"><b>Lifelong learning</b><small>Short online courses for curious minds at any age.</small></span></a>
+            {{/if}}
+            {{/get}}
+        </div>
+    </div>
+</section>
+{{/if}}
+
+{{!-- 3 · latest news ------------------------------------------------------ --}}
+{{#get "posts" filter="featured:false" limit="4" include="tags,authors"}}
+{{#if posts}}
+<section class="sec news">
+    <div class="wrap">
+        <header class="sec-h sec-h-row">
+            <div><p class="eyebrow">News &amp; research</p><h2>Latest news</h2></div>
+            <a class="btn btn-line" href="{{@site.url}}/news/">View all news {{> "icons/arrow"}}</a>
+        </header>
+        <div class="news-grid">
+            {{#foreach posts}}{{> "post-card" chips=true}}{{/foreach}}
+        </div>
+    </div>
+</section>
+{{/if}}
+{{/get}}
+
+{{!-- 4 · our studies ----------------------------------------------------- --}}
+{{#if @custom.show_studies}}
+{{#get "ims_departments" filter="kind:-office" limit="12"}}
+{{#if ims_departments}}
+<section class="sec studies">
+    <div class="wrap">
+        <header class="sec-h sec-h-center">
+            <p class="eyebrow">Faculties &amp; schools</p>
+            <h2>Our studies</h2>
+            <span class="flourish" aria-hidden="true"><i></i><b></b><i></i></span>
+            <p class="lede">Every subject we teach, and the people who teach it. Choose a faculty to see its programmes.</p>
+        </header>
+        <ul class="studies-grid">
+            {{#foreach ims_departments}}
+            <li><a class="study" href="{{url}}">
+                <span class="study-ic">{{> "study-icon"}}</span>
+                <b>{{name}}</b>
+                <small>{{#if programs}}{{plural programs empty="" singular="% programme" plural="% programmes"}}{{else}}{{kind_label}}{{/if}} {{> "icons/arrow"}}</small>
+            </a></li>
+            {{/foreach}}
+        </ul>
+        <p class="studies-foot"><a class="btn btn-brand" href="/institute/programs/">Explore every programme {{> "icons/arrow"}}</a></p>
+    </div>
+</section>
+{{/if}}
+{{/get}}
+{{/if}}
+
+{{!-- 5 · at a glance ---------------------------------------------------- --}}
+<section class="glance">
+    <div class="wrap glance-in">
+        <p class="glance-k">{{@site.title}} <em>at a glance</em></p>
+        <dl class="glance-stats">
+            {{#if @custom.stats}}
+            {{#foreach (split @custom.stats separator=";" trim=true) limit="4"}}
+            <div>{{#foreach (split this separator="|" trim=true)}}{{#if @first}}<dt>{{this}}</dt>{{else}}<dd>{{this}}</dd>{{/if}}{{/foreach}}</div>
+            {{/foreach}}
+            {{else}}
+            {{#get "ims_institute" limit="1"}}{{#foreach ims_institute}}
+            {{#if established}}<div><dt>{{established}}</dt><dd>Year founded</dd></div>{{/if}}
+            {{#if counts.students}}<div><dt data-count="{{counts.students}}">{{counts.students}}</dt><dd>Students</dd></div>{{/if}}
+            {{#if counts.teaching}}<div><dt data-count="{{counts.teaching}}">{{counts.teaching}}</dt><dd>Academic staff</dd></div>{{/if}}
+            {{#if counts.programs}}<div><dt data-count="{{counts.programs}}">{{counts.programs}}</dt><dd>Degree programmes</dd></div>{{/if}}
+            {{#unless established}}{{#if counts.departments}}<div><dt data-count="{{counts.departments}}">{{counts.departments}}</dt><dd>Faculties &amp; offices</dd></div>{{/if}}{{/unless}}
+            {{/foreach}}{{/get}}
+            {{/if}}
+        </dl>
+    </div>
+</section>
+
+{{!-- 6 · programmes ------------------------------------------------------- --}}
+{{#get "ims_programs" limit="6"}}
+{{#if ims_programs}}
+<section class="sec progs">
+    <div class="wrap progs-in">
+        <header class="progs-h">
+            <p class="eyebrow">Degree programmes</p>
+            <h2>Applying to study <em>with us</em></h2>
+            <p class="lede">Undergraduate, master's and doctoral programmes, each with its entry requirements, fees and the faculty that teaches it.</p>
+            <div class="progs-btns"><a class="btn btn-brand" href="/institute/programs/">All programmes {{> "icons/arrow"}}</a><a class="btn btn-line" href="{{@custom.apply_url}}">How to apply</a></div>
+        </header>
+        <ol class="progs-list">
+            {{#foreach ims_programs}}
+            <li><a class="prog" href="{{url}}">
+                <span class="prog-code">{{#if this.code}}{{this.code}}{{else}}{{initials}}{{/if}}</span>
+                <span class="prog-main"><small>{{level}}{{#if department}} · {{department.name}}{{/if}}</small><b>{{name}}</b></span>
+                <span class="prog-meta">{{#if duration}}<span>{{> "icons/clock"}}{{duration}}</span>{{/if}}{{#if admissions_open}}<span class="open">Admissions open</span>{{/if}}</span>
+                <span class="prog-go">{{> "icons/arrow"}}</span>
+            </a></li>
+            {{/foreach}}
+        </ol>
+    </div>
+</section>
+{{/if}}
+{{/get}}
+
+{{!-- 7 · a feature banner (a post tagged #banner) --------------------------- --}}
+{{#get "posts" filter="tag:hash-banner" limit="1"}}
+{{#foreach posts}}
+<section class="banner">
+    <div class="wrap banner-in">
+        <div class="banner-img">{{#if feature_image}}<img src="{{img_url feature_image size="l"}}" alt="" loading="lazy">{{/if}}</div>
+        <div class="banner-copy">
+            <p class="eyebrow eyebrow-brass">{{#primary_tag}}{{name}}{{else}}In focus{{/primary_tag}}</p>
+            <h2>{{title}}</h2>
+            <p>{{excerpt words="44"}}</p>
+            <a class="btn btn-brass" href="{{url}}">Read more {{> "icons/arrow"}}</a>
+        </div>
+    </div>
+</section>
+{{/foreach}}
+{{/get}}
+
+{{!-- 8 · online courses (LMS) -------------------------------------------- --}}
+{{#if @custom.show_courses}}
+{{#get "courses" limit="4" order="popular"}}
+{{#if courses}}
+<section class="sec courses">
+    <div class="wrap">
+        <header class="sec-h sec-h-row">
+            <div><p class="eyebrow">Lifelong learning</p><h2>Short courses for <em>curious minds</em></h2></div>
+            <a class="btn btn-line" href="/courses/">All courses {{> "icons/arrow"}}</a>
+        </header>
+        <div class="course-grid">
+            {{#foreach courses}}
+            <a class="course" href="{{url}}">
+                <span class="course-img">{{#if feature_image}}<img src="{{feature_image}}" alt="" loading="lazy">{{/if}}{{#if category}}<span class="chip chip-paper">{{category.name}}</span>{{/if}}</span>
+                <span class="course-body">
+                    <small class="course-meta">{{level_label}}{{#if lessons}} · {{lessons}} lessons{{/if}}{{#if duration}} · {{duration}}{{/if}}</small>
+                    <b>{{title}}</b>
+                    {{#if instructor}}<span class="course-by">{{instructor.name}}</span>{{/if}}
+                    <span class="course-foot">{{#if rating}}<span class="course-rate">{{> "icons/star"}}{{rating}}<small>({{reviews}})</small></span>{{else}}<span class="course-rate">New</span>{{/if}}<span class="course-price">{{#if free}}Free{{else}}{{#if compare_price}}<s>{{compare_price}}</s>{{/if}}{{price_label}}{{/if}}</span></span>
+                </span>
+            </a>
+            {{/foreach}}
+        </div>
+    </div>
+</section>
+{{/if}}
+{{/get}}
+{{/if}}
+
+{{!-- 9 · events, key dates, notices --------------------------------------- --}}
+{{#if @custom.show_events}}
+{{#get "events" limit="4"}}
+{{#if events}}
+<section class="sec events">
+    <div class="wrap events-in">
+        <div class="events-h">
+            <p class="eyebrow eyebrow-brass">What's on</p>
+            <h2>Lectures, concerts <em>and open days</em></h2>
+            <p>Public lectures, exhibitions and visits — most of them free and open to everyone.</p>
+            <a class="btn btn-brass" href="/events/">Browse all events {{> "icons/arrow"}}</a>
+        </div>
+        <div class="events-list">
+            {{#foreach events}}
+            <a class="ev" href="{{url}}">
+                <span class="ev-date"><b>{{day}}</b><span>{{month}}</span><small>{{weekday_short}}</small></span>
+                <span class="ev-body">
+                    <b>{{title}}</b>
+                    <span class="ev-meta">{{#if all_day}}All day{{else}}<span>{{> "icons/clock"}}{{time}}</span>{{/if}}{{#if online}}<span>{{> "icons/globe"}}Online</span>{{else}}{{#if location}}<span>{{> "icons/pin"}}{{location}}</span>{{/if}}{{/if}}</span>
+                </span>
+                {{#if feature_image}}<img class="ev-img" src="{{feature_image}}" alt="" loading="lazy">{{/if}}
+            </a>
+            {{/foreach}}
+        </div>
+    </div>
+</section>
+{{/if}}
+{{/get}}
+
+<section class="sec board">
+    <div class="wrap board-in">
+        {{#get "ims_calendar" limit="5"}}{{#if ims_calendar}}
+        <div class="board-col">
+            <header class="board-h"><h2>{{> "icons/calendar"}}Key dates</h2><a href="/institute/calendar/">Academic calendar {{> "icons/arrow"}}</a></header>
+            <ol class="dates">
+                {{#foreach ims_calendar}}
+                <li class="date date-{{kind}}"><span class="date-tile"><b>{{day}}</b>{{month}}</span><span><small>{{kind_label}}</small><b>{{title}}</b><span>{{when}}</span></span></li>
+                {{/foreach}}
+            </ol>
+        </div>
+        {{/if}}{{/get}}
+        {{!-- The Notice board tool (every visible board), with each notice's
+             downloads right on the list; the IMS notices when it has none. --}}
+        {{#get "notices" limit="5" as |board_notes|}}{{#if board_notes}}
+        <div class="board-col">
+            <header class="board-h"><h2>{{> "icons/bell"}}Notices</h2>{{#get "notice_boards" limit="1" as |nbs|}}{{#foreach nbs}}<a href="{{url}}">Notice board {{> "icons/arrow"}}</a>{{/foreach}}{{/get}}</header>
+            <ul class="notices">
+                {{#foreach board_notes}}
+                <li class="notice-row">
+                    <a class="notice{{#if pinned}} is-pinned{{/if}}" href="{{url}}"><small>{{#if pinned}}<i>Pinned</i>{{/if}}{{#if urgent}}<i class="is-urgent">Urgent</i>{{/if}}{{#if category}}{{category.name}} · {{/if}}{{date_label}}{{#if reference}} · {{reference}}{{/if}}</small><b>{{title}}</b></a>
+                    {{#if has_files}}
+                    <span class="notice-files">{{#foreach files limit="3"}}<a href="{{url}}" download title="Download {{name}} ({{size_label}})"><i class="ft-{{type}}">{{ext_label}}</i>{{name}}<small>{{size_label}}</small></a>{{/foreach}}</span>
+                    {{/if}}
+                </li>
+                {{/foreach}}
+            </ul>
+        </div>
+        {{else}}
+        {{#get "ims_notices" limit="5"}}{{#if ims_notices}}
+        <div class="board-col">
+            <header class="board-h"><h2>{{> "icons/bell"}}Notices</h2><a href="/institute/notices/">Notice board {{> "icons/arrow"}}</a></header>
+            <ul class="notices">
+                {{#foreach ims_notices}}
+                <li><a class="notice{{#if pinned}} is-pinned{{/if}}" href="{{url}}"><small>{{#if pinned}}<i>Pinned</i>{{/if}}{{category_label}} · {{date_label}}</small><b>{{title}}</b></a></li>
+                {{/foreach}}
+            </ul>
+        </div>
+        {{/if}}{{/get}}
+        {{/if}}{{/get}}
+    </div>
+</section>
+{{/if}}
+
+{{!-- 10 · from the head of the institute ---------------------------------- --}}
+{{#if @custom.show_leader}}
+{{#get "ims_institute" limit="1"}}{{#foreach ims_institute}}{{#if head.message}}
+<section class="leader">
+    <div class="wrap leader-in">
+        <figure class="leader-photo">{{#if head.photo}}<img src="{{head.photo}}" alt="{{head.name}}" loading="lazy">{{else}}<span class="leader-init">{{head.initials}}</span>{{/if}}</figure>
+        <div class="leader-copy">
+            <p class="eyebrow eyebrow-brass">A welcome from the {{head.title}}</p>
+            <blockquote><span class="leader-q" aria-hidden="true">&ldquo;</span>{{head.message}}</blockquote>
+            <p class="leader-name"><b>{{head.name}}</b><span>{{head.title}}, {{name}}</span></p>
+            {{#if about}}<a class="btn btn-line-light" href="{{url}}">About {{name}} {{> "icons/arrow"}}</a>{{/if}}
+        </div>
+    </div>
+</section>
+{{/if}}{{/foreach}}{{/get}}
+{{/if}}
+
+{{!-- 11 · careers (Tools → Jobs) ---------------------------------------- --}}
+{{#get "jobs" limit="4" order="featured"}}
+{{#if jobs}}
+<section class="sec careers">
+    <div class="wrap">
+        <header class="sec-h sec-h-row">
+            <div><p class="eyebrow">Careers</p><h2>Work <em>with us</em></h2></div>
+            <a class="btn btn-line" href="/jobs/">See every vacancy {{> "icons/arrow"}}</a>
+        </header>
+        <ul class="jobs">
+            {{#foreach jobs}}
+            <li><a class="job" href="{{url}}">
+                <span class="job-top">{{#if category}}<span class="chip chip-line">{{category.name}}</span>{{/if}}{{#if featured}}<span class="job-flag">Featured</span>{{/if}}</span>
+                <b>{{title}}</b>
+                {{#if summary}}<span class="job-sum">{{summary}}</span>{{/if}}
+                <span class="job-meta">{{#if location}}<span>{{> "icons/pin"}}{{location}}</span>{{/if}}{{#if salary_short}}<span>{{salary_short}}</span>{{/if}}</span>
+                <span class="job-foot">{{#if deadline}}Closes {{date deadline format="D MMM"}}{{else}}{{#if company}}{{company.name}}{{/if}}{{/if}}{{> "icons/arrow"}}</span>
+            </a></li>
+            {{/foreach}}
+        </ul>
+    </div>
+</section>
+{{/if}}
+{{/get}}
+
+{{!-- 12 · explore -------------------------------------------------------- --}}
+<section class="sec explore">
+    <div class="wrap">
+        <header class="sec-h sec-h-row"><div><p class="eyebrow">Find your way</p><h2>Explore the university</h2></div></header>
+        <ul class="explore-grid">
+            <li><a href="/institute/departments/">{{> "icons/building"}}<b>Faculties &amp; offices</b><small>Who teaches what, and where to find them.</small></a></li>
+            <li><a href="/institute/faculty/">{{> "icons/users"}}<b>People</b><small>Our academics, their research and how to reach them.</small></a></li>
+            <li><a href="/institute/calendar/">{{> "icons/calendar"}}<b>Academic calendar</b><small>Terms, exams, holidays and admission dates.</small></a></li>
+            <li><a href="/courses/">{{> "icons/book"}}<b>Online learning</b><small>Short courses with certificates you can verify.</small></a></li>
+            <li><a href="/jobs/">{{> "icons/award"}}<b>Careers</b><small>Academic, research, professional and student jobs.</small></a></li>
+            <li><a href="/institute/portal/">{{> "icons/id"}}<b>Student portal</b><small>Attendance, marks, fees and your timetable.</small></a></li>
+        </ul>
+    </div>
+</section>
+
+</main>

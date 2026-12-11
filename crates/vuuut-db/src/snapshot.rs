@@ -252,6 +252,7 @@ pub const TOOL_GROUPS: &[(&str, &str, &str, &[&str])] = &[
     ("events", "Events", "Events, venues, calendars, tickets and registrations", &["events", "event_"]),
     ("jobs", "Jobs", "Jobs, companies, categories, applications and alerts", &["jobs", "job_"]),
     ("ims", "Institute", "Students, staff, academics, attendance, exams, fees, admissions and notices", &["ims_"]),
+    ("notices", "Notice board", "Notices, their categories and their downloads (the files stay in content/files)", &["notices", "notice_"]),
     ("directory", "Directory", "Listings and categories", &["directory_"]),
     ("properties", "Properties", "Listings, agents, types, enquiries and saved searches", &["properties", "property_"]),
     ("podcast", "Podcast", "Shows, episodes, people, sponsors and reviews", &["podcast_"]),
@@ -260,7 +261,7 @@ pub const TOOL_GROUPS: &[(&str, &str, &str, &[&str])] = &[
     ("support", "Live chat & support", "Conversations, help articles and canned replies", &["support_"]),
     ("affiliates", "Affiliates", "Affiliates, links, referrals, orders and payouts", &["affiliates", "affiliate_"]),
     ("ads", "Advertising", "Advertisers, ads and daily reports", &["ads", "ad_"]),
-    ("forms", "Forms & popups", "Forms, responses, popups and their leads", &["forms", "forms_config", "form_submissions", "popups", "popup_leads"]),
+    ("forms", "Forms, popups & polls", "Forms, responses, popups and their leads, polls and their votes", &["forms", "forms_config", "form_submissions", "popups", "popup_leads", "polls", "poll_"]),
     ("design", "Site design", "Page builder layouts, sliders, mega menus, tables, custom fields, workflows and announcements", &[
         "builder_", "sliders", "mega_menus", "data_tables", "custom_field_groups", "workflow_", "cookie_declarations", "announcements",
     ]),
@@ -277,6 +278,27 @@ pub fn tool_tables(present: &[String], keys: &[&str]) -> Vec<String> {
         })
         .cloned()
         .collect()
+}
+
+/// Every tool table this database has (all of [`TOOL_GROUPS`]): its name,
+/// whether it has an `id` column, and its `*_id` columns. Demo content uses
+/// it to find, and later remove, the rows a tool's own sample loader made.
+pub async fn tool_table_shapes(pool: &Db) -> Result<Vec<(String, bool, Vec<String>)>> {
+    let mut conn = pool.acquire().await.map_err(db)?;
+    let present = tables(&mut conn).await?;
+    let keys: Vec<&str> = TOOL_GROUPS.iter().map(|g| g.0).collect();
+    let mut out = Vec::new();
+    for t in tool_tables(&present, &keys) {
+        let cols = columns(&mut conn, &t).await?;
+        let has_id = cols.iter().any(|c| c == "id");
+        out.push((t, has_id, cols.into_iter().filter(|c| c.ends_with("_id")).collect()));
+    }
+    Ok(out)
+}
+
+/// A table name quoted for this engine.
+pub fn quote_table(table: &str) -> String {
+    quoted(table)
 }
 
 /// How many rows each tool group has, for the export screen.

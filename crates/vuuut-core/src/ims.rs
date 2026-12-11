@@ -41,6 +41,8 @@ pub const SETTING_SHOW_STAFF: &str = "ims_show_staff";
 pub const SETTING_PASS_PERCENT: &str = "ims_pass_percent";
 pub const SETTING_NOTIFY_EMAIL: &str = "ims_notify_email";
 pub const SETTING_APPLICANT_EMAIL: &str = "ims_applicant_email";
+/// The weekly days off, `"6,7"` (Monday = 1). See [`parse_weekend`].
+pub const SETTING_WEEKEND: &str = "ims_weekend";
 
 /// Every setting this app owns, for the settings form and the tests.
 pub const SETTINGS: &[&str] = &[
@@ -48,7 +50,7 @@ pub const SETTINGS: &[&str] = &[
     SETTING_ESTABLISHED, SETTING_ACCREDITATION, SETTING_ADDRESS, SETTING_PHONE, SETTING_EMAIL, SETTING_HEAD_NAME,
     SETTING_HEAD_TITLE, SETTING_HEAD_PHOTO, SETTING_HEAD_MESSAGE, SETTING_BASE_PATH, SETTING_ADMISSIONS,
     SETTING_RESULTS, SETTING_PORTAL, SETTING_SHOW_STAFF, SETTING_PASS_PERCENT, SETTING_NOTIFY_EMAIL,
-    SETTING_APPLICANT_EMAIL,
+    SETTING_APPLICANT_EMAIL, SETTING_WEEKEND,
 ];
 
 pub const DEFAULT_BASE: &str = "institute";
@@ -277,6 +279,10 @@ pub struct Settings {
     pub notify_email: String,
     pub applicant_email: bool,
     pub currency: String,
+    /// The days the institute is closed every week, Monday = 1 … Sunday = 7.
+    /// Saturday and Sunday unless changed; Friday and Saturday in much of
+    /// the Middle East and Bangladesh, Friday alone in some places.
+    pub weekend: Vec<i64>,
     pub paths: Paths,
 }
 
@@ -321,6 +327,7 @@ impl Settings {
             notify_email: Some(raw(SETTING_NOTIFY_EMAIL)).filter(|e| is_email(e)).unwrap_or_default(),
             applicant_email: flag(SETTING_APPLICANT_EMAIL, true),
             currency: crate::currency::preferred(&get),
+            weekend: parse_weekend(&raw(SETTING_WEEKEND)),
             paths: Paths::read(&get),
         }
     }
@@ -328,7 +335,99 @@ impl Settings {
     pub fn terms(&self) -> Terms {
         self.kind.terms()
     }
+
+    /// Whether `day` (Monday = 1 … Sunday = 7) is a working day.
+    pub fn is_school_day(&self, day: i64) -> bool {
+        !self.weekend.contains(&day)
+    }
+
+    /// The seven days in the order the school week runs: from the first
+    /// working day after the weekend (Sunday when the weekend is Friday and
+    /// Saturday, Monday when it is Saturday and Sunday).
+    pub fn week_order(&self) -> Vec<i64> {
+        let prev = |d: i64| if d == 1 { 7 } else { d - 1 };
+        let start = (1..=7).find(|d| self.is_school_day(*d) && !self.is_school_day(prev(*d))).unwrap_or(1);
+        (0..7).map(|i| (start - 1 + i) % 7 + 1).collect()
+    }
+
+    /// The working days, in [`Self::week_order`].
+    pub fn school_days(&self) -> Vec<i64> {
+        self.week_order().into_iter().filter(|d| self.is_school_day(*d)).collect()
+    }
+
+    /// "Sunday to Thursday" — the school week, for a page to print.
+    pub fn school_week_label(&self) -> String {
+        let days = self.school_days();
+        let contiguous = days.windows(2).all(|w| w[1] == w[0] % 7 + 1);
+        match (days.first(), days.last()) {
+            (Some(a), Some(b)) if contiguous && days.len() > 2 => format!("{} to {}", day_name(*a), day_name(*b)),
+            _ => days.iter().map(|d| day_name(*d)).collect::<Vec<_>>().join(", "),
+        }
+    }
+
+    /// `day` (`YYYY-MM-DD`) if it is a working day, otherwise the working day
+    /// before it — where a register opens by default.
+    pub fn school_day_on_or_before(&self, day: &str) -> String {
+        let Ok(mut d) = chrono::NaiveDate::parse_from_str(day, "%Y-%m-%d") else { return day.to_string() };
+        for _ in 0..7 {
+            if self.is_school_day(weekday(d)) {
+                break;
+            }
+            d = d.pred_opt().unwrap_or(d);
+        }
+        d.format("%Y-%m-%d").to_string()
+    }
+
+    /// "Friday and Saturday".
+    pub fn weekend_label(&self) -> String {
+        let names: Vec<&str> = self.week_order().into_iter().filter(|d| !self.is_school_day(*d)).map(day_name).collect();
+        match names.len() {
+            0 => String::new(),
+            1 => names[0].to_string(),
+            n => format!("{} and {}", names[..n - 1].join(", "), names[n - 1]),
+        }
+    }
 }
+
+/// Whether today (UTC) is a working day.
+pub fn is_school_day_today(s: &Settings) -> bool {
+    s.is_school_day(weekday(chrono::Utc::now().date_naive()))
+}
+
+/// Monday = 1 … Sunday = 7.
+pub fn weekday(d: chrono::NaiveDate) -> i64 {
+    chrono::Datelike::weekday(&d).number_from_monday() as i64
+}
+
+/// The weekday of a `YYYY-MM-DD`, Monday = 1.
+pub fn weekday_of(day: &str) -> Option<i64> {
+    chrono::NaiveDate::parse_from_str(day, "%Y-%m-%d").ok().map(weekday)
+}
+
+/// The stored weekend, `"6,7"`. Anything unreadable, or a "weekend" that
+/// closes all seven days, falls back to Saturday and Sunday.
+pub fn parse_weekend(raw: &str) -> Vec<i64> {
+    if raw.trim() == "none" {
+        return Vec::new();
+    }
+    let mut days: Vec<i64> = raw.split(',').filter_map(|d| d.trim().parse::<i64>().ok()).filter(|d| (1..=7).contains(d)).collect();
+    days.sort();
+    days.dedup();
+    if days.is_empty() || days.len() == 7 {
+        return DEFAULT_WEEKEND.to_vec();
+    }
+    days
+}
+
+/// The weekend as stored: `"5,6"`, or `"none"` for a seven-day week.
+pub fn weekend_value(days: &[i64]) -> String {
+    let mut d: Vec<i64> = days.iter().copied().filter(|d| (1..=7).contains(d)).collect();
+    d.sort();
+    d.dedup();
+    if d.is_empty() { "none".into() } else { d.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",") }
+}
+
+pub const DEFAULT_WEEKEND: [i64; 2] = [6, 7];
 
 /// An image or link address a theme may print: site-relative or http(s).
 pub fn safe_url(raw: &str) -> String {
@@ -355,6 +454,17 @@ pub const APPLICATION_STATUSES: &[(&str, &str)] =
 pub const ATTENDANCE: &[(&str, &str)] = &[("present", "Present"), ("absent", "Absent"), ("late", "Late"), ("excused", "Excused")];
 pub const STAFF_KINDS: &[(&str, &str)] = &[("teaching", "Teaching"), ("admin", "Administration"), ("support", "Support")];
 pub const DEPARTMENT_KINDS: &[(&str, &str)] = &[("faculty", "Faculty"), ("department", "Department"), ("office", "Office")];
+
+/// What the head of a department is called. The institute's own head (the
+/// Vice-Chancellor, the principal) is `Terms::head`; a faculty is led by a
+/// dean and a department by its head, so these never borrow that title.
+pub fn department_head_title(kind: &str) -> &'static str {
+    match kind {
+        "faculty" => "Dean",
+        "office" => "Head of office",
+        _ => "Head of department",
+    }
+}
 pub const SUBJECT_KINDS: &[(&str, &str)] = &[("core", "Core"), ("elective", "Elective"), ("lab", "Lab / practical"), ("activity", "Activity")];
 pub const FEE_FREQUENCIES: &[(&str, &str)] =
     &[("once", "One-off"), ("monthly", "Monthly"), ("term", "Per term"), ("semester", "Per semester"), ("yearly", "Yearly")];
@@ -850,5 +960,29 @@ mod tests {
         assert_eq!(clean_code(" bio-101 <x>", 20), "BIO-101X");
         assert_eq!(date_range("2026-03-14", "2026-04-02"), "14 Mar – 2 Apr 2026");
         assert!(valid_time("08:30") && !valid_time("8:30") && !valid_time("25:00"));
+    }
+
+    #[test]
+    fn the_school_week_follows_the_weekend() {
+        let mut s = Settings::default();
+        assert_eq!(s.weekend, vec![6, 7]);
+        assert_eq!(s.school_days(), vec![1, 2, 3, 4, 5]);
+        assert_eq!(s.school_week_label(), "Monday to Friday");
+        assert_eq!(s.weekend_label(), "Saturday and Sunday");
+        s.weekend = parse_weekend("5,6");
+        assert_eq!(s.school_days(), vec![7, 1, 2, 3, 4]);
+        assert_eq!(s.school_week_label(), "Sunday to Thursday");
+        assert_eq!(s.weekend_label(), "Friday and Saturday");
+        s.weekend = parse_weekend("5");
+        assert_eq!(s.school_days(), vec![6, 7, 1, 2, 3, 4]);
+        assert_eq!(parse_weekend("1,2,3,4,5,6,7"), vec![6, 7]);
+        assert_eq!(parse_weekend("junk"), vec![6, 7]);
+        assert!(parse_weekend("none").is_empty());
+        assert_eq!(weekend_value(&[6, 5, 6]), "5,6");
+        assert_eq!(weekend_value(&[]), "none");
+        s.weekend = vec![5, 6];
+        // 2026-12-11 is a Friday: the register opens on Thursday the 10th
+        assert_eq!(s.school_day_on_or_before("2026-12-12"), "2026-12-10");
+        assert_eq!(s.school_day_on_or_before("2026-12-13"), "2026-12-13");
     }
 }

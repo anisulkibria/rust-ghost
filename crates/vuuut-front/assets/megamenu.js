@@ -338,10 +338,21 @@
         if (!m) drawer(false);
         nav.querySelectorAll('.vmm-panel, .vmm-drop').forEach(function (p) { p.style.left = ''; p.style.top = ''; p.style.width = ''; });
       }
-      if (open) place(open);
+      placeAll();
     }
+    // Closed panels are only invisible: they still count towards the page's
+    // scrollable width. Left at their CSS spot (left: 0 of the nav, up to
+    // --vmm-maxw wide) they reach past the right edge whenever the nav sits
+    // to the right, and the whole page scrolls sideways. So every panel is
+    // placed inside the viewport up front and again on resize, not just the
+    // open one.
+    function placeAll() { if (!mobile()) items().forEach(place); }
+    var resizeFrame = 0;
     if (mq) (mq.addEventListener ? mq.addEventListener('change', layout) : mq.addListener(layout));
-    window.addEventListener('resize', function () { if (open) place(open); }, { passive: true });
+    window.addEventListener('resize', function () {
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(placeAll);
+    }, { passive: true });
     window.addEventListener('scroll', function () { if (open && !mobile()) { place(open); if (overlay) dimFrom(open); } }, { passive: true });
     nav.querySelectorAll('.vmm-panel').forEach(stage);
     layout();

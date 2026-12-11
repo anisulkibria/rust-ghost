@@ -236,13 +236,14 @@ async fn a_contributor_an_author_and_an_editor_are_all_refused() {
 // ---------------------------------------------------------------------------
 
 #[tokio::test]
-async fn the_modules_hub_carries_a_memberships_card() {
+async fn the_settings_hub_carries_a_memberships_card() {
+    // A settings group since 2026-12-10, no longer a card on Tools.
     let (_db, state, owner) = fixture().await;
     let cookie = owner_cookie(&state, &owner).await;
-    let r = admin(&state, "/tools/", Some(&cookie)).await;
+    let r = admin(&state, "/settings/", Some(&cookie)).await;
     assert_eq!(r.status, StatusCode::OK);
-    assert!(r.body.contains(r#"href="/vuuut/memberships/""#), "no Memberships card on the hub");
-    assert!(r.body.contains("<h2>Memberships</h2>"));
+    assert!(r.body.contains(r#"href="/vuuut/memberships/settings/""#), "no Membership card on the settings hub");
+    assert!(r.body.contains("Membership"));
 }
 
 #[tokio::test]
@@ -254,8 +255,8 @@ async fn members_left_the_rail_and_every_screen_of_the_module_lights_modules() {
         let r = admin(&state, uri, Some(&cookie)).await;
         assert_eq!(r.status, StatusCode::OK, "{uri}");
         assert!(
-            r.body.contains(r#"class="nav-item active" href="/vuuut/tools/""#),
-            "{uri} does not light Tools in the rail"
+            r.body.contains(r#"class="nav-item active" href="/vuuut/settings/""#),
+            "{uri} does not light Settings in the rail"
         );
         assert!(
             !r.body.contains(r#"class="nav-item" href="/vuuut/members/""#),

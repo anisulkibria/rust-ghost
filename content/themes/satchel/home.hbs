@@ -1,0 +1,321 @@
+{{!< default}}
+{{!-- The homepage answers what a parent asks, in order: is this the right
+     school (headline, facts), what's happening today, how does it grow with
+     my child (the journey, Playgroup to A level), who leads it (the
+     Principal's letter), what's on (notices, term dates, events), what's the
+     news, and how do we join (admissions). Live from the Institute and
+     Events tools; a section hides itself when its tool has nothing. --}}
+<main id="main" class="home">
+
+{{!-- 1 · hello ------------------------------------------------------------ --}}
+<section class="hero">
+    {{> "doodle" kind="sun"}}{{> "doodle" kind="plane"}}{{> "doodle" kind="dots"}}{{> "doodle" kind="star"}}
+    <div class="wrap hero-in">
+        <div class="hero-copy">
+            <p class="hero-chip"><span class="hero-dot"></span>English-medium · Playgroup to A level</p>
+            <h1 class="hero-title">{{@custom.hero_title}} {{#if @custom.hero_highlight}}<mark>{{@custom.hero_highlight}}<svg viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 16c60-10 140-12 292-6" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg></mark>{{/if}}</h1>
+            <p class="hero-lede">{{#if @site.description}}{{@site.description}}. {{/if}}A happy, ambitious school where every child is known by name — from their first morning in Playgroup to their Cambridge A level results.</p>
+            <div class="hero-cta">
+                <a class="btn btn-tomato btn-lg" href="{{@custom.apply_url}}">Apply for 2027 {{> "icons/arrow"}}</a>
+                <a class="btn btn-ghost btn-lg" href="{{@custom.visit_url}}">{{> "icons/date"}} Book a visit</a>
+            </div>
+            {{#if @custom.badges}}
+            <ul class="hero-facts" data-split="{{@custom.badges}}">
+                <li class="fact-1">{{> "icons/award"}}<span></span></li>
+                <li class="fact-2">{{> "icons/users"}}<span></span></li>
+                <li class="fact-3">{{> "icons/star"}}<span></span></li>
+            </ul>
+            {{/if}}
+        </div>
+        <div class="hero-art">
+            {{#if @custom.hero_image}}
+            <figure class="wavy hero-big"><img src="{{img_url @custom.hero_image size="l"}}" alt=""></figure>
+            {{#if @custom.hero_image_2}}<figure class="hero-small"><img src="{{img_url @custom.hero_image_2 size="s"}}" alt=""></figure>{{/if}}
+            {{else}}
+            {{#get "posts" filter="featured:true+feature_image:-null" limit="2"}}
+            {{#foreach posts}}
+            {{#if @first}}<figure class="wavy hero-big"><img src="{{img_url feature_image size="l"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{/if}}"></figure>
+            {{else}}<figure class="hero-small"><img src="{{img_url feature_image size="s"}}" alt=""></figure>{{/if}}
+            {{/foreach}}
+            {{/get}}
+            {{/if}}
+            <a class="hero-sticker" href="{{@custom.apply_url}}" aria-label="Admissions open">
+                <svg viewBox="0 0 120 120" aria-hidden="true"><defs><path id="ring" d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0"/></defs><text><textPath href="#ring" textLength="272" lengthAdjust="spacing">ADMISSIONS OPEN · COME AND VISIT ·</textPath></text></svg>
+                <b>{{> "doodle" kind="star"}}</b>
+            </a>
+            {{#if @custom.hero_note}}<p class="hand hero-note">{{@custom.hero_note}}{{> "doodle" kind="arrow"}}</p>{{/if}}
+            {{> "doodle" kind="kite"}}
+        </div>
+    </div>
+    {{> "cloud"}}
+</section>
+
+{{!-- 2 · today at school -------------------------------------------------- --}}
+{{#if @custom.show_today}}
+{{#get "ims_institute" limit="1" as |insts|}}{{#foreach insts as |inst|}}
+<section class="today" aria-label="Today at school">
+    <div class="wrap">
+        <div class="today-card">
+            <div class="today-cell today-date">
+                <span class="today-ic">{{> "icons/date"}}</span>
+                <div><small>Today</small><b data-today>{{date format="dddd D MMMM"}}</b>{{#if @custom.school_hours}}<span>{{@custom.school_hours}}</span>{{/if}}</div>
+            </div>
+            {{#get "ims_calendar" limit="1" as |next|}}{{#foreach next}}
+            <a class="today-cell today-next" href="{{inst.calendar_url}}">
+                <span class="today-cal"><b>{{day}}</b>{{month}}</span>
+                <div><small>Coming up · {{kind_label}}</small><b>{{title}}</b><span>{{when}}</span></div>
+            </a>
+            {{/foreach}}{{/get}}
+            {{!-- the Notice board tool's latest, else the IMS notices' --}}
+            {{#get "notices" limit="1" as |board_latest|}}{{#if board_latest}}{{#foreach board_latest}}
+            <a class="today-cell today-notice" href="{{url}}">
+                <span class="today-ic">{{> "icons/bell"}}</span>
+                <div><small>Notice · {{date_label}}{{#if has_files}} · {{plural file_count empty="" singular="% download" plural="% downloads"}}{{/if}}</small><b>{{title}}</b></div>
+            </a>
+            {{/foreach}}{{else}}
+            {{#get "ims_notices" limit="1" as |latest|}}{{#foreach latest}}
+            <a class="today-cell today-notice" href="{{url}}">
+                <span class="today-ic">{{> "icons/bell"}}</span>
+                <div><small>Notice · {{date_label}}</small><b>{{title}}</b></div>
+            </a>
+            {{/foreach}}{{/get}}
+            {{/if}}{{/get}}
+            <nav class="today-cell today-links" aria-label="Quick links">
+                {{#if portal_url}}<a href="{{portal_url}}">{{> "icons/id"}}Portal</a>{{/if}}
+                {{#if results_url}}<a href="{{results_url}}">{{> "icons/award"}}Results</a>{{/if}}
+                <a href="{{calendar_url}}">{{> "icons/calendar"}}Term dates</a>
+                <a href="{{#get "notice_boards" limit="1" as |nbs|}}{{#if nbs}}{{#foreach nbs}}{{url}}{{/foreach}}{{else}}{{inst.notices_url}}{{/if}}{{/get}}">{{> "icons/bell"}}Notices</a>
+            </nav>
+        </div>
+    </div>
+</section>
+{{/foreach}}{{/get}}
+{{/if}}
+
+{{!-- 3 · the journey: one card per stage of the school ----------------------- --}}
+{{#if @custom.show_journey}}
+{{#get "ims_departments" filter="kind:-office" limit="6" as |stages|}}
+{{#if stages}}
+<section class="sec journey">
+    <div class="wrap">
+        <header class="sec-h">
+            <p class="eyebrow">One school, every step</p>
+            <h2>From first steps <span class="hand-u">to A levels</span></h2>
+            <p class="lede">Your child can join us at two and leave for university at eighteen. Each stage has its own teachers, building and rhythm — and one school that knows them all the way through.</p>
+        </header>
+        <div class="path">
+            <svg class="path-line" viewBox="0 0 1200 240" preserveAspectRatio="none" aria-hidden="true"><path d="M20 170 C 160 40, 260 40, 380 140 S 600 230, 720 110 S 940 20, 1060 120 S 1180 160, 1190 120" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="1 14" stroke-linecap="round"/></svg>
+            <ol class="stages">
+                {{#foreach stages}}
+                <li class="stage stage-{{@number}}">
+                    <a href="{{url}}">
+                        <span class="stage-top">
+                            <span class="stage-n">{{@number}}</span>
+                            {{> "stage-icon" n=@number}}
+                            {{#if summary_label}}<span class="stage-ages">{{summary_label}}</span>{{/if}}
+                        </span>
+                        <span class="stage-body">
+                            <b>{{name}}</b>
+                            <span class="stage-sum">{{summary_rest}}</span>
+                            <span class="stage-meta">{{#if programs}}<span>{{plural programs empty="" singular="% class" plural="% classes"}}</span>{{/if}}{{#if head}}<span>{{head.name}}</span>{{/if}}</span>
+                            <span class="stage-go">Explore {{> "icons/arrow"}}</span>
+                        </span>
+                    </a>
+                </li>
+                {{/foreach}}
+            </ol>
+        </div>
+    </div>
+</section>
+{{/if}}
+{{/get}}
+{{/if}}
+
+{{!-- 4 · the Principal's letter ------------------------------------------- --}}
+{{#if @custom.show_letter}}
+{{#get "ims_institute" limit="1" as |insts|}}{{#foreach insts as |inst|}}{{#if head.message}}
+<section class="letter">
+    {{> "cloud"}}
+    <div class="wrap letter-in">
+        <div class="letter-art">
+            {{#if head.photo}}<figure class="wavy letter-photo"><img src="{{head.photo}}" alt="{{head.name}}" loading="lazy"></figure>
+            {{else}}{{#get "posts" filter="feature_image:-null" limit="1" order="published_at asc"}}{{#foreach posts}}<figure class="wavy letter-photo"><img src="{{img_url feature_image size="m"}}" alt="" loading="lazy"></figure>{{/foreach}}{{/get}}{{/if}}
+            {{> "doodle" kind="blocks"}}{{> "doodle" kind="dots"}}
+            <p class="letter-est"><b>{{#if established}}{{established}}{{else}}Est.{{/if}}</b><span>{{#if established}}the year we opened our gates{{else}}a school with a story{{/if}}</span></p>
+        </div>
+        <div class="letter-copy">
+            <p class="eyebrow">A letter from our {{head.title}}</p>
+            <blockquote>{{head.message}}</blockquote>
+            <p class="letter-sign"><span class="hand">{{head.name}}</span><small>{{head.title}}, {{name}}</small></p>
+            <div class="letter-btns">
+                <a class="btn btn-brand" href="{{url}}">About our school {{> "icons/arrow"}}</a>
+                {{#if faculty_url}}<a class="btn btn-line" href="{{faculty_url}}">Meet our {{terms.staff_plural}}</a>{{/if}}
+            </div>
+        </div>
+    </div>
+    {{> "cloud" flip=true}}
+</section>
+
+{{!-- 5 · the school in numbers --------------------------------------------- --}}
+<section class="numbers">
+    {{> "doodle" kind="star"}}{{> "doodle" kind="star"}}
+    <div class="wrap">
+        {{#if @custom.stats}}
+        <ul class="stats" data-stats="{{@custom.stats}}"></ul>
+        {{else}}
+        <ul class="stats">
+            <li><b>{{counts.students}}</b><span>{{terms.students}}</span></li>
+            <li><b>{{counts.teaching}}</b><span>{{terms.staff_plural}}</span></li>
+            <li><b>{{counts.programs}}</b><span>{{terms.programs}}</span></li>
+            {{#if established}}<li><b>{{established}}</b><span>Founded</span></li>{{/if}}
+        </ul>
+        {{/if}}
+    </div>
+</section>
+{{/if}}{{/foreach}}{{/get}}
+{{/if}}
+
+{{!-- 6 · the notice board and term dates ------------------------------------- --}}
+{{#if @custom.show_board}}
+{{#get "ims_institute" limit="1" as |insts|}}{{#foreach insts as |inst|}}
+<section class="sec board">
+    <div class="wrap">
+        <header class="sec-h sec-h-row">
+            <div><p class="eyebrow">What's happening</p><h2>The notice board</h2></div>
+            <a class="btn btn-line" href="{{#get "notice_boards" limit="1" as |nbs|}}{{#if nbs}}{{#foreach nbs}}{{url}}{{/foreach}}{{else}}{{inst.notices_url}}{{/if}}{{/get}}">Every notice {{> "icons/arrow"}}</a>
+        </header>
+        <div class="board-in">
+            {{!-- The Notice board tool, with each notice's downloads pinned on
+                 the note; the IMS notices when the tool has none. --}}
+            {{#get "notices" limit="4" as |board_notes|}}
+            {{#if board_notes}}
+            <ul class="cork">
+                {{#foreach board_notes}}
+                <li class="note note-{{@number}}{{#if pinned}} is-pinned{{/if}}">
+                    <div class="paper">
+                        <i class="pin" aria-hidden="true"></i>
+                        <small>{{#if category}}{{category.name}} · {{/if}}{{date_label}}{{#if urgent}} · <em>Urgent</em>{{/if}}</small>
+                        <a class="note-link" href="{{url}}"><b>{{title}}</b></a>
+                        {{#if summary}}<span>{{summary}}</span>{{/if}}
+                        {{#if has_files}}
+                        <ul class="note-files" aria-label="Downloads">
+                            {{#foreach files limit="3"}}<li><a href="{{url}}" download title="Download {{name}} ({{size_label}})"><i class="ft-{{type}}">{{ext_label}}</i>{{name}}</a></li>{{/foreach}}
+                        </ul>
+                        {{/if}}
+                    </div>
+                </li>
+                {{/foreach}}
+            </ul>
+            {{else}}
+            {{#get "ims_notices" limit="4" as |notes|}}
+            {{#if notes}}
+            <ul class="cork">
+                {{#foreach notes}}
+                <li class="note note-{{@number}}{{#if pinned}} is-pinned{{/if}}">
+                    <a href="{{url}}">
+                        <i class="pin" aria-hidden="true"></i>
+                        <small>{{category_label}} · {{date_label}}</small>
+                        <b>{{title}}</b>
+                        {{#if summary}}<span>{{summary}}</span>{{/if}}
+                    </a>
+                </li>
+                {{/foreach}}
+            </ul>
+            {{/if}}
+            {{/get}}
+            {{/if}}
+            {{/get}}
+            <div class="ruled">
+                <div class="ruled-h"><h3>Term dates</h3><a href="{{calendar_url}}">Full calendar {{> "icons/arrow"}}</a></div>
+                {{#get "ims_calendar" limit="6" as |dates|}}
+                {{#if dates}}
+                <ol class="dates">
+                    {{#foreach dates}}
+                    <li class="date date-{{kind}}"><span class="date-cal"><b>{{day}}</b>{{month}}</span><span class="date-t"><b>{{title}}</b><small>{{kind_label}}{{#if ends_on}} · {{when}}{{/if}}</small></span></li>
+                    {{/foreach}}
+                </ol>
+                {{else}}
+                <p class="empty-note hand">Nothing on the calendar yet.</p>
+                {{/if}}
+                {{/get}}
+            </div>
+        </div>
+    </div>
+</section>
+{{/foreach}}{{/get}}
+{{/if}}
+
+{{!-- 7 · school life: events ------------------------------------------------ --}}
+{{#if @custom.show_events}}
+{{#get "events" limit="3"}}
+{{#if events}}
+<section class="sec life">
+    {{> "cloud"}}
+    <div class="wrap">
+        <header class="sec-h sec-h-row">
+            <div><p class="eyebrow">Life at school</p><h2>Come and join us</h2></div>
+            <a class="btn btn-line" href="/events/">All events {{> "icons/arrow"}}</a>
+        </header>
+        <div class="evs">
+            {{#foreach events}}
+            <a class="evc evc-{{@number}}" href="{{url}}">
+                <span class="evc-img">{{#if feature_image}}<img src="{{feature_image}}" alt="" loading="lazy">{{/if}}<span class="evc-date"><b>{{day}}</b>{{month}}</span></span>
+                <span class="evc-body">
+                    {{#if calendar}}<small class="evc-cal">{{calendar.name}}</small>{{/if}}
+                    <b>{{title}}</b>
+                    {{#if summary}}<span class="evc-sum">{{summary}}</span>{{/if}}
+                    <span class="evc-meta"><span>{{> "icons/clock"}}{{#if all_day}}All day{{else}}{{weekday_short}} {{time}}{{/if}}</span>{{#if venue}}<span>{{> "icons/pin"}}{{venue.name}}</span>{{else if online}}<span>{{> "icons/globe"}}Online</span>{{/if}}</span>
+                </span>
+            </a>
+            {{/foreach}}
+        </div>
+    </div>
+</section>
+{{/if}}
+{{/get}}
+{{/if}}
+
+{{!-- 8 · news --------------------------------------------------------------- --}}
+{{#get "posts" limit="3" include="tags"}}
+{{#if posts}}
+<section class="sec news">
+    <div class="wrap">
+        <header class="sec-h sec-h-row">
+            <div><p class="eyebrow">From the classroom</p><h2>School news</h2></div>
+            <a class="btn btn-line" href="{{@site.url}}/news/">All the news {{> "icons/arrow"}}</a>
+        </header>
+        <div class="cards">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+    </div>
+</section>
+{{/if}}
+{{/get}}
+
+{{!-- 9 · admissions ------------------------------------------------------- --}}
+<section class="join">
+    {{> "cloud"}}
+    {{> "doodle" kind="pencil"}}{{> "doodle" kind="star"}}
+    <div class="wrap join-in">
+        <div class="join-copy">
+            <p class="eyebrow">Admissions</p>
+            <h2>Come and see us on an <span class="hand-u">ordinary Tuesday</span></h2>
+            <p>That is when a school shows you who it really is. Book a visit, meet our teachers and see the classrooms at work — then apply online in about fifteen minutes.</p>
+            <div class="join-btns">
+                <a class="btn btn-brand btn-lg" href="{{@custom.apply_url}}">Apply online {{> "icons/arrow"}}</a>
+                <a class="btn btn-white btn-lg" href="{{@custom.visit_url}}">Book a visit</a>
+            </div>
+        </div>
+        {{#if @custom.visit_form}}
+        {{#get "forms" filter="name:'{{@custom.visit_form}}'" limit="1" as |vf|}}
+        {{#foreach vf}}<div class="join-form" data-form="{{@custom.visit_form}}">{{{embed}}}</div>{{/foreach}}
+        {{/get}}
+        {{else}}
+        <ol class="steps">
+            <li><span>1</span><b>Visit</b><small>Join an open morning or book a private tour.</small></li>
+            <li><span>2</span><b>Apply</b><small>Fill in the form online and get a reference number.</small></li>
+            <li><span>3</span><b>Meet us</b><small>A friendly assessment and a chat with the head of stage.</small></li>
+        </ol>
+        {{/if}}
+    </div>
+</section>
+
+</main>

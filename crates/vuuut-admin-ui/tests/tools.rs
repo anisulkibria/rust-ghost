@@ -178,15 +178,16 @@ async fn the_hub_lists_every_tool_with_its_state() {
     let page = get(&f.state, "/tools/", &cookie).await;
     assert_eq!(page.status, StatusCode::OK);
     for href in ["/vuuut/navigations/", "/vuuut/announcement/",
-                 "/vuuut/routes/", "/vuuut/social/",
-                 "/vuuut/backups/", "/vuuut/history/"] {
+                 "/vuuut/routes/", "/vuuut/backups/"] {
         assert!(page.body.contains(&format!(r#"class="tool-card" href="{href}""#)), "{href} missing");
     }
     // Languages, Security, Machine payments, Integrations, Code injection,
     // Search and Staffs were tools until 2026-12-10; their pages remain but
     // none of them is offered here any more.
     for gone in ["/vuuut/machine-payments/", "/vuuut/languages/", "/vuuut/security/",
-                 "/vuuut/integrations/", "/vuuut/code-injection/", "/vuuut/search/", "/vuuut/staffs/"] {
+                 "/vuuut/integrations/", "/vuuut/code-injection/", "/vuuut/search/", "/vuuut/staffs/",
+                 "/vuuut/history/", "/vuuut/seo/", "/vuuut/analytics/", "/vuuut/cookies/",
+                 "/vuuut/sharing/", "/vuuut/caching/", "/vuuut/memberships/", "/vuuut/newsletters/"] {
         assert!(!page.body.contains(&format!(r#"class="tool-card" href="{gone}""#)), "{gone} still a tool card");
     }
     assert!(page.body.contains("0 redirects"), "the merged card counts redirects");
@@ -202,7 +203,6 @@ async fn the_moved_pages_open_at_their_new_urls_and_the_old_ones_redirect() {
         ("/navigation/", "/vuuut/navigations/"),
         ("/settings/site/", "/vuuut/announcement/"),
         ("/settings/advanced/", "/vuuut/tools/"),
-        ("/settings/history/", "/vuuut/history/"),
         ("/settings/migration/", "/vuuut/backups/import/"),
         ("/migrations/", "/vuuut/backups/import/"),
     ] {
@@ -217,6 +217,16 @@ async fn the_moved_pages_open_at_their_new_urls_and_the_old_ones_redirect() {
         );
         assert!(page.body.contains(r#"class="nav-item active" href="/vuuut/tools/""#), "{new} lights Tools in the rail");
     }
+    // History became a settings group on 2026-12-10 at the same address;
+    // its old /settings/ bookmark still lands there, under Settings.
+    let r = get(&f.state, "/settings/history/", &cookie).await;
+    assert!(r.status.is_redirection());
+    assert_eq!(r.location, "/vuuut/history/");
+    let page = get(&f.state, "/history/", &cookie).await;
+    assert_eq!(page.status, StatusCode::OK);
+    assert!(page.body.contains(r#"title="Back to settings""#), "History goes back to the settings hub");
+    assert!(page.body.contains(r#"class="nav-item active" href="/vuuut/settings/""#), "History lights Settings");
+    assert!(page.body.contains(r#"href="/vuuut/history/settings/""#), "History has a Settings tab");
     // Machine payments was a tool until 2026-12-10; both of its old addresses
     // land on the section of Settings → Payments it became. Languages and
     // Security kept their pages, so their old /settings/ addresses lead to
@@ -249,9 +259,10 @@ async fn integrations_code_injection_search_and_staff_are_settings() {
     let cookie = f.session().await;
     let hub = get(&f.state, "/settings/", &cookie).await;
     for (href, title) in [
-        ("/vuuut/integrations/", "Integrations &amp; Code injection"),
-        ("/vuuut/search/", "Search and Filtering"),
-        ("/vuuut/staffs/", "Staffs, Roles &amp; Permissions"),
+        ("/vuuut/integrations/", "Integrations"),
+        ("/vuuut/code-injection/", "Code injection"),
+        ("/vuuut/search/", "Search"),
+        ("/vuuut/staffs/", "Staffs"),
     ] {
         assert!(hub.body.contains(&format!(r#"href="{href}""#)), "{href} not on the settings hub");
         assert!(hub.body.contains(title), "{title}");
@@ -279,11 +290,10 @@ async fn integrations_code_injection_search_and_staff_are_settings() {
         assert!(page.body.contains(&format!(r#"title="{back}""#)), "{path} goes back to {back}");
         assert!(page.body.contains(r#"class="nav-item active" href="/vuuut/settings/""#), "{path} lights Settings in the rail");
     }
-    // Integrations and Code injection are one group: two tabs, on both pages.
-    for path in ["/integrations/", "/code-injection/"] {
+    // Integrations and Code injection are two groups again, each its own page.
+    for (path, h1) in [("/integrations/", "Integrations"), ("/code-injection/", "Code injection")] {
         let page = get(&f.state, path, &cookie).await;
-        assert!(page.body.contains("<h1>Integrations &amp; Code injection</h1>"), "{path}");
-        assert!(page.body.contains(r#"href="/vuuut/integrations/""#) && page.body.contains(r#"href="/vuuut/code-injection/""#), "{path} tabs");
+        assert!(page.body.contains(&format!("<h1>{h1}</h1>")), "{path}");
     }
     // Code injection still saves where it always did.
     let saved = post(&f.state, "/code-injection/", &cookie, &[("codeinjection_head", "<!-- hi -->"), ("codeinjection_foot", "")]).await;
@@ -483,24 +493,25 @@ async fn crm_and_automations_is_one_tool_with_both_engines_on_one_tab() {
 async fn growth_lives_in_growth_and_social_sharing() {
     let f = fixture().await;
     let cookie = f.session().await;
-    let hub = get(&f.state, "/tools/", &cookie).await;
-    assert!(hub.body.contains("Growth &amp; Social Sharing"), "the hub card is renamed");
+    // A settings group since 2026-12-10: listed on the settings hub, not Tools.
+    let hub = get(&f.state, "/settings/", &cookie).await;
+    assert!(hub.body.contains("Sharing"), "the settings card is named");
     assert!(!hub.body.contains(r#"href="/vuuut/growth/""#), "no second card");
 
     // the old page sends each part to its tab
-    assert_eq!(get(&f.state, "/growth/", &cookie).await.location, "/vuuut/social/recommendations/");
-    assert_eq!(get(&f.state, "/growth/?sf_layout=minimal", &cookie).await.location, "/vuuut/social/signup-forms/?sf_layout=minimal");
+    assert_eq!(get(&f.state, "/growth/", &cookie).await.location, "/vuuut/sharing/recommendations/");
+    assert_eq!(get(&f.state, "/growth/?sf_layout=minimal", &cookie).await.location, "/vuuut/sharing/signup-forms/?sf_layout=minimal");
 
-    let r = post(&f.state, "/social/recommendations/new/", &cookie, &[("url", "https://example.com"), ("title", "Example")]).await;
-    assert!(r.location.starts_with("/vuuut/social/recommendations/?"), "{}", r.location);
-    let page = get(&f.state, "/social/recommendations/", &cookie).await;
-    assert!(page.body.contains(r#"value="Example""#) && page.body.contains(r#"action="/vuuut/social/recommendations/""#));
+    let r = post(&f.state, "/sharing/recommendations/new/", &cookie, &[("url", "https://example.com"), ("title", "Example")]).await;
+    assert!(r.location.starts_with("/vuuut/sharing/recommendations/?"), "{}", r.location);
+    let page = get(&f.state, "/sharing/recommendations/", &cookie).await;
+    assert!(page.body.contains(r#"value="Example""#) && page.body.contains(r#"action="/vuuut/sharing/recommendations/""#));
 
-    let s = get(&f.state, "/social/signup-forms/?sf_layout=minimal", &cookie).await;
-    assert!(s.body.contains(r#"action="/vuuut/social/signup-forms/""#) && s.body.contains("data-button-color"));
+    let s = get(&f.state, "/sharing/signup-forms/?sf_layout=minimal", &cookie).await;
+    assert!(s.body.contains(r#"action="/vuuut/sharing/signup-forms/""#) && s.body.contains("data-button-color"));
 
     // Explore is a coming-soon page that offers nothing to switch on
-    let e = get(&f.state, "/social/explore/", &cookie).await;
+    let e = get(&f.state, "/sharing/explore/", &cookie).await;
     assert!(e.body.contains("Vuuut Explore") && e.body.contains("Coming soon"));
     assert!(!e.body.contains("Ghost Explore") && !e.body.contains("explore_ping"));
 }
@@ -700,14 +711,9 @@ async fn tool_settings_open_from_their_tools_and_old_links_redirect() {
     }
 
     for (group, tool) in [
-        ("analytics", "analytics"),
-        ("cookies", "cookies"),
         ("forms", "forms"),
         ("images", "media"),
-        ("memberships", "memberships"),
-        ("newsletters", "newsletters"),
         ("popups", "popups"),
-        ("seo", "seo"),
     ] {
         let old = format!("/settings/{group}/");
         let path = format!("/{tool}/settings/");
@@ -736,7 +742,9 @@ async fn tool_settings_open_from_their_tools_and_old_links_redirect() {
     // Languages and Security are settings groups since 2026-12-10, so they
     // are listed on the hub itself — and they kept the settings addresses
     // they had as tools, which their old /settings/ pages still lead to.
-    for group in ["languages", "security"] {
+    // SEO, Analytics, Cookies, Caching, Memberships and Newsletters
+    // followed the same day, the same way.
+    for group in ["languages", "security", "seo", "analytics", "cookies", "caching", "memberships", "newsletters"] {
         let href = format!("/vuuut/{group}/settings/");
         assert!(settings.body.contains(&format!(r#"href="{href}""#)), "{group} is on the settings hub");
         let page = get(&f.state, &format!("/{group}/settings/"), &cookie).await;
@@ -951,10 +959,13 @@ async fn the_admin_search_follows_the_apps_tools_and_settings_split() {
 
     // The names of the tools merged away still find the tool that took them in.
     for (q, href) in [("migrations", "/vuuut/backups/"), ("redirects", "/vuuut/routes/"),
-                      ("automations", "/vuuut/crm/"), ("growth", "/vuuut/social/")] {
+                      ("automations", "/vuuut/crm/")] {
         let found = get(&f.state, &format!("/omnisearch/?q={q}"), &cookie).await;
         assert!(section(&found.body, "Tools").contains(&format!(r#"href="{href}""#)), "{q}");
     }
+    // Growth went into Social, which is a settings group since 2026-12-10.
+    let found = get(&f.state, "/omnisearch/?q=growth", &cookie).await;
+    assert!(section(&found.body, "Settings").contains(r#"href="/vuuut/sharing/""#), "growth");
     // The Owner is offered the permission screens directly.
     let found = get(&f.state, "/omnisearch/?q=permissions", &cookie).await;
     assert!(found.body.contains(r#"href="/vuuut/permissions/""#));
@@ -971,4 +982,40 @@ async fn the_payments_page_is_found_by_what_is_on_it() {
     let cookie = f.session().await;
     let found = get(&f.state, "/omnisearch/?q=cash+on+delivery", &cookie).await;
     assert!(found.body.contains(r#"href="/vuuut/payments/""#), "{}", found.body);
+}
+
+#[tokio::test]
+async fn history_settings_keep_only_offered_values_and_prune_old_entries() {
+    let f = fixture().await;
+    let cookie = f.session().await;
+    let old = vuuut_core::dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::days(60)));
+    let now = vuuut_core::dates::now_db();
+    for (id, at) in [("old-entry", &old), ("new-entry", &now)] {
+        sqlx::query("INSERT INTO actions (id, resource_id, resource_type, actor_id, actor_type, event, context, created_at) VALUES (?, 'r', 'post', 'nobody', 'user', 'edited', '{}', ?)")
+            .bind(id).bind(at).execute(&f.state.db).await.unwrap();
+    }
+
+    let page = get(&f.state, "/history/settings/", &cookie).await;
+    assert_eq!(page.status, StatusCode::OK);
+    assert!(page.body.contains("Keep history for"), "{}", page.body);
+
+    // A period the page never offered is not a way to empty the log.
+    let forged = post(&f.state, "/history/settings/", &cookie, &[("history_retention_days", "1"), ("history_page_size", "25")]).await;
+    assert_eq!(forged.status, StatusCode::SEE_OTHER);
+    assert_eq!(f.state.settings.get_str("history_retention_days").as_deref(), Some("0"));
+    assert_eq!(f.state.settings.get_str("history_page_size").as_deref(), Some("25"));
+    assert!(!f.state.settings.get_bool("history_show_system"), "an absent checkbox is off");
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM actions WHERE id IN ('old-entry', 'new-entry')").fetch_one(&f.state.db).await.unwrap();
+    assert_eq!(n, 2);
+
+    let saved = post(&f.state, "/history/settings/", &cookie, &[("history_retention_days", "30"), ("history_show_system", "1")]).await;
+    assert!(saved.location.starts_with("/vuuut/history/settings/?"), "{}", saved.location);
+    let left: Vec<String> = sqlx::query_scalar("SELECT id FROM actions WHERE id IN ('old-entry', 'new-entry')").fetch_all(&f.state.db).await.unwrap();
+    assert_eq!(left, ["new-entry"]);
+
+    // The export carries the same rows the screen shows.
+    let csv = get(&f.state, "/history/export.csv", &cookie).await;
+    assert_eq!(csv.status, StatusCode::OK);
+    assert!(csv.body.starts_with("when_utc,when_local,actor,event,resource_type,resource_id"));
+    assert!(csv.body.contains("\"System\",\"edited\",\"post\""), "{}", csv.body);
 }

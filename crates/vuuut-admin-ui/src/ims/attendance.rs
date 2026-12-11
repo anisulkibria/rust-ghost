@@ -15,7 +15,7 @@ pub(crate) async fn attendance_page(State(state): State<AppState>, headers: Head
     let t = s.terms();
     let programs = repo::programs(&state.db).await;
     let sections = repo::sections(&state.db).await;
-    let day = q.get("day").map(|d| rules::date_or_empty(d)).filter(|d| !d.is_empty()).unwrap_or_else(today);
+    let day = q.get("day").map(|d| rules::date_or_empty(d)).filter(|d| !d.is_empty()).unwrap_or_else(|| s.school_day_on_or_before(&today()));
     let section = id_of(q.get("section")).filter(|id| sections.iter().any(|x| &x.id == id));
     let taken = repo::registers_taken(&state.db, &day).await;
     let sizes = repo::section_sizes(&state.db).await;
@@ -25,6 +25,15 @@ pub(crate) async fn attendance_page(State(state): State<AppState>, headers: Head
         sec = select("section", t.section, &section_options(&programs, &sections), section.as_deref().unwrap_or(""), Some("Choose…"), true),
         day = input("day", "Day", &day, r#" type="date" required"#),
     );
+    let picker = match rules::weekday_of(&day).filter(|w| !s.is_school_day(*w)) {
+        Some(w) => format!(
+            r#"{picker}<div class="banner info" style="margin-top:10px">{ic}<span class="msg">{} is a weekly day off ({}). A register can still be taken — for a make-up day or a trip.</span></div>"#,
+            rules::day_name(w),
+            esc(&s.weekend_label()),
+            ic = svg("calendar"),
+        ),
+        None => picker,
+    };
 
     let main = match &section {
         None => {

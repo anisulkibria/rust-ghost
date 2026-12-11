@@ -75,7 +75,7 @@ pub mod workflows;
 // Tools → Social → Social media: accounts on other platforms, shares to them,
 // share buttons. The other half of Social is `social` (the fediverse).
 pub mod social_media;
-// Tools → Caching & Performance. Runtime half `vuuut_api::caching`.
+// Tools → Caching. Runtime half `vuuut_api::caching`.
 pub mod caching;
 // Tools → Directory & Classified Listings. The public directory is
 // `vuuut_front::directory`; the rules are `vuuut_core::directory`.
@@ -118,6 +118,8 @@ pub mod crm;
 pub mod permissions;
 // Popups & lead generation: the admin screens. The visitor-facing half is
 // `vuuut_api::popups`; the rules are `vuuut_core::popups`.
+pub mod notices;
+pub mod polls;
 pub mod popups;
 // Tools → Slider & Carousel. The rules and renderer are `vuuut_core::sliders`;
 // the runtime and the placeholder swap are `vuuut_front::sliders`.
@@ -852,7 +854,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/directories/categories/{id}/", post(directories::category_save))
         .route("/directories/categories/{id}/delete/", post(directories::category_delete))
         .route("/directories/settings/", get(directories::dir_settings_page).post(directories::dir_settings_save))
-        // Tools → Caching & Performance.
+        // Tools → Caching.
         // Tools → Dummy content.
         // Tools → Custom fields. Static segments before {id}.
         .route("/fields/", get(fields::fields_page))
@@ -880,27 +882,27 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/caching/settings/", get(caching::cp_settings_page).post(caching::cp_settings_save))
         .route("/caching/cdn/disconnect/", post(caching::cdn_disconnect))
         // Social → Social media. Literals before `{id}`.
-        .route("/social/media/", get(social_media::accounts_page))
-        .route("/social/media/accounts/", post(social_media::account_create))
-        .route("/social/media/compose/", get(social_media::compose_page).post(social_media::compose_send))
-        .route("/social/media/history/", get(social_media::history_page))
-        .route("/social/media/settings/", get(social_media::sm_settings_page).post(social_media::sm_settings_save))
-        .route("/social/media/accounts/{id}/", get(social_media::account_page).post(social_media::account_save))
-        .route("/social/media/accounts/{id}/test/", post(social_media::account_test))
-        .route("/social/media/accounts/{id}/auto/", post(social_media::account_auto))
-        .route("/social/media/accounts/{id}/delete/", post(social_media::account_delete))
-        .route("/social/media/shares/{id}/retry/", post(social_media::share_retry))
-        .route("/social/media/shares/{id}/cancel/", post(social_media::share_cancel))
-        .route("/social/", get(social_page))
-        .route("/social/thread/", get(social_thread_page))
-        .route("/social/account/", get(social_account_page))
-        .route("/social/notes/", post(social_note_create))
-        .route("/social/notes/delete/", post(social_note_delete))
-        .route("/social/follow/", post(social_follow))
-        .route("/social/interact/", post(social_interact))
-        .route("/social/block/", post(social_block))
-        .route("/social/enabled/", post(social_set_enabled))
-        .route("/social/read/", post(social_mark_read))
+        .route("/sharing/media/", get(social_media::accounts_page))
+        .route("/sharing/media/accounts/", post(social_media::account_create))
+        .route("/sharing/media/compose/", get(social_media::compose_page).post(social_media::compose_send))
+        .route("/sharing/media/history/", get(social_media::history_page))
+        .route("/sharing/media/settings/", get(social_media::sm_settings_page).post(social_media::sm_settings_save))
+        .route("/sharing/media/accounts/{id}/", get(social_media::account_page).post(social_media::account_save))
+        .route("/sharing/media/accounts/{id}/test/", post(social_media::account_test))
+        .route("/sharing/media/accounts/{id}/auto/", post(social_media::account_auto))
+        .route("/sharing/media/accounts/{id}/delete/", post(social_media::account_delete))
+        .route("/sharing/media/shares/{id}/retry/", post(social_media::share_retry))
+        .route("/sharing/media/shares/{id}/cancel/", post(social_media::share_cancel))
+        .route("/sharing/", get(social_page))
+        .route("/sharing/thread/", get(social_thread_page))
+        .route("/sharing/account/", get(social_account_page))
+        .route("/sharing/notes/", post(social_note_create))
+        .route("/sharing/notes/delete/", post(social_note_delete))
+        .route("/sharing/follow/", post(social_follow))
+        .route("/sharing/interact/", post(social_interact))
+        .route("/sharing/block/", post(social_block))
+        .route("/sharing/enabled/", post(social_set_enabled))
+        .route("/sharing/read/", post(social_mark_read))
         // Machine payments was a tool card before it became a section of
         // Settings → Payments on 2026-12-10; the old path keeps any bookmark
         // working. `payments::page` renders the section at #machine.
@@ -1090,6 +1092,28 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/popups/{id}/delete/", post(popups::popup_delete))
         .route("/popups/{id}/leads/", get(popups::popup_leads_page))
         .route("/popups/{id}/leads.csv", get(popups::popup_leads_csv))
+        // Tools → Notice board. `/notices/new/`, `categories/`, `boards/` and
+        // `sample/` before `{id}`; the editor posts multipart with its files.
+        .route("/notices/", get(notices::notices_page))
+        .route("/notices/new/", get(notices::notice_new).post(notices::notice_create).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::notices::MAX_FORM_BYTES)))
+        .route("/notices/categories/", get(notices::categories_page).post(notices::category_save))
+        .route("/notices/categories/{id}/delete/", post(notices::category_delete))
+        .route("/notices/boards/", get(notices::boards_page).post(notices::board_save))
+        .route("/notices/boards/{id}/delete/", post(notices::board_delete))
+        .route("/notices/sample/", post(notices::sample_load))
+        .route("/notices/{id}/", get(notices::notice_edit).post(notices::notice_save).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::notices::MAX_FORM_BYTES)))
+        .route("/notices/{id}/duplicate/", post(notices::notice_duplicate))
+        .route("/notices/{id}/delete/", post(notices::notice_delete))
+        .route("/polls/", get(polls::polls_page))
+        .route("/polls/new/", get(polls::poll_new_page).post(polls::poll_create))
+        .route("/polls/{id}/", get(polls::poll_edit_page).post(polls::poll_save))
+        .route("/polls/{id}/preview/", post(polls::poll_preview))
+        .route("/polls/{id}/results/", get(polls::poll_results))
+        .route("/polls/{id}/export.csv", get(polls::poll_export))
+        .route("/polls/{id}/reset/", post(polls::poll_reset))
+        .route("/polls/{id}/duplicate/", post(polls::poll_duplicate))
+        .route("/polls/{id}/delete/", post(polls::poll_delete))
+        .route("/polls/{id}/votes/{vote}/delete/", post(polls::vote_delete))
         // Tools → Tables. `/tables/new/` before `{id}`.
         .route("/tables/", get(tables::tables_page))
         .route("/tables/new/", get(tables::table_new_page).post(tables::table_create))
@@ -1223,11 +1247,12 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/settings/about/{*tail}", axum::routing::any(settings::moved))
         .route("/general/", get(general_page).post(general_save))
         .route("/general/admin-address/", post(admin_address_save))
-        // Meta data and Social accounts are sections of General settings now.
+        // Meta data is a section of General; Social accounts moved on to
+        // Sharing → Social media → Settings on 2026-12-10.
         // The old paths stay as redirects: they are what an existing bookmark,
         // or a link from elsewhere in this admin, still points at.
         .route("/settings/metadata/", get(|| async { Redirect::to("/vuuut/general/") }))
-        .route("/settings/social/", get(|| async { Redirect::to("/vuuut/general/") }))
+        .route("/settings/social/", get(|| async { Redirect::to(crate::SOCIAL_ACCOUNTS_PATH) }))
         .route("/analytics/settings/", get(analytics_settings_page).post(analytics_settings_save))
         .route("/features/", get(features_page).post(features_save))
         .route("/memberships/settings/", get(membership_page).post(membership_save))
@@ -1261,12 +1286,17 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/newsletters/settings/new/", post(newsletter_create))
         .route("/newsletters/settings/{id}/", get(newsletter_edit_page).post(newsletter_edit_save))
         .route("/newsletters/settings/{id}/preview/", get(newsletter_preview))
+        // Growth & Social Sharing became Sharing at /vuuut/sharing/ on
+        // 2026-12-10; every old /vuuut/social/ address (and form post) follows.
+        .route("/social/", axum::routing::any(social_moved))
+        .route("/social", axum::routing::any(social_moved))
+        .route("/social/{*rest}", axum::routing::any(social_moved))
         // Growth used to be a settings group; it is a Tool now.
-        .route("/settings/growth/", get(|| async { Redirect::permanent("/vuuut/social/recommendations/") }))
-        // Growth is part of Growth & Social Sharing (/social/) since 2026-12,
+        .route("/settings/growth/", get(|| async { Redirect::permanent("/vuuut/sharing/recommendations/") }))
+        // Growth is part of Sharing (/social/) since 2026-12,
         // and offers live in Memberships; the old addresses still answer.
         .route("/growth/", get(growth_page).post(growth_save))
-        .route("/growth", get(|| async { Redirect::permanent("/vuuut/social/recommendations/") }))
+        .route("/growth", get(|| async { Redirect::permanent("/vuuut/sharing/recommendations/") }))
         .route("/growth/explore/", post(growth_explore_save))
         .route("/growth/recommendations/new/", post(recommendation_new))
         .route("/growth/recommendations/{id}/", post(recommendation_save))
@@ -1274,16 +1304,18 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/growth/offers/new/", post(offer_new))
         .route("/growth/offers/{id}/", get(|Path(id): Path<String>| async move { Redirect::permanent(&format!("/vuuut/memberships/offers/{id}/")) }).post(offer_save))
         .route("/growth/offers/{id}/status/", post(offer_set_status))
-        .route("/social/recommendations/", get(recommendations_page).post(growth_save))
-        .route("/social/recommendations/new/", post(recommendation_new))
-        .route("/social/recommendations/{id}/", post(recommendation_save))
-        .route("/social/recommendations/{id}/delete/", post(recommendation_delete))
-        .route("/social/signup-forms/", get(signup_forms_page))
-        .route("/social/explore/", get(explore_page))
+        .route("/sharing/recommendations/", get(recommendations_page).post(growth_save))
+        .route("/sharing/recommendations/new/", post(recommendation_new))
+        .route("/sharing/recommendations/{id}/", post(recommendation_save))
+        .route("/sharing/recommendations/{id}/delete/", post(recommendation_delete))
+        .route("/sharing/signup-forms/", get(signup_forms_page))
+        .route("/sharing/explore/", get(explore_page))
         .route("/memberships/offers/new/", post(offer_new))
         .route("/memberships/offers/{id}/", get(offer_edit_page).post(offer_save))
         .route("/memberships/offers/{id}/status/", post(offer_set_status))
         .route("/history/", get(history_page))
+        .route("/history/export.csv", get(history_export))
+        .route("/history/settings/", get(history_settings_page).post(history_settings_save))
         .route("/settings/history/", get(|| async { Redirect::permanent("/vuuut/history/") }))
         .route("/danger/", get(danger_page))
         .route("/danger/content/", post(danger_delete_content))
@@ -1521,3 +1553,13 @@ async fn apply_base_path(req: axum::extract::Request, next: axum::middleware::Ne
 #[cfg(test)]
 mod tests;
 
+
+/// `/vuuut/social/…` → `/vuuut/sharing/…`, query string kept; a 308 so a
+/// form posted from an old page still arrives as a POST.
+async fn social_moved(axum::extract::OriginalUri(uri): axum::extract::OriginalUri) -> Redirect {
+    let path = uri.path().trim_start_matches("/vuuut");
+    let rest = path.strip_prefix("/social").unwrap_or("/");
+    let rest = if rest.is_empty() { "/" } else { rest };
+    let query = uri.query().map(|q| format!("?{q}")).unwrap_or_default();
+    Redirect::permanent(&format!("/vuuut/sharing{rest}{query}"))
+}

@@ -1,0 +1,32 @@
+{{!< default}}
+{{#post}}
+<main id="main" class="article {{post_class}}">
+    <header class="art-head">
+        <div class="wrap-text">
+            <nav class="crumbs" aria-label="Breadcrumb"><a href="{{@site.url}}">Home</a><span>/</span><a href="/news/">News</a>{{#primary_tag}}<span>/</span><a href="{{url}}">{{name}}</a>{{/primary_tag}}</nav>
+            {{#if tags}}<p class="chips">{{#foreach tags limit="3"}}<a class="chip chip-line" href="{{url}}">{{name}}</a>{{/foreach}}</p>{{/if}}
+            <h1>{{title}}</h1>
+            {{#if custom_excerpt}}<p class="art-dek">{{custom_excerpt}}</p>{{/if}}
+            <p class="art-meta">{{#primary_author}}{{#if profile_image}}<img src="{{img_url profile_image size="xs"}}" alt="">{{/if}}<a href="{{url}}">{{name}}</a>{{/primary_author}}<time datetime="{{date format="YYYY-MM-DD"}}">{{date format="D MMMM YYYY"}}</time><span>{{reading_time}}</span></p>
+        </div>
+    </header>
+    {{#if feature_image}}
+    <figure class="art-cover wrap"><img srcset="{{img_url feature_image size="m"}} 800w, {{img_url feature_image size="l"}} 1280w, {{img_url feature_image size="xl"}} 2000w" sizes="(max-width: 1240px) 100vw, 1200px" src="{{img_url feature_image size="xl"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}">{{#if feature_image_caption}}<figcaption>{{feature_image_caption}}</figcaption>{{/if}}</figure>
+    {{/if}}
+    <div class="wrap-text prose gh-content">{{content}}</div>
+    <footer class="wrap-text art-foot">
+        {{#primary_author}}<div class="art-author">{{#if profile_image}}<img src="{{img_url profile_image size="xs"}}" alt="">{{/if}}<div><small>Written by</small><a href="{{url}}">{{name}}</a>{{#if bio}}<p>{{bio}}</p>{{/if}}</div></div>{{/primary_author}}
+    </footer>
+    <div class="wrap-text art-comments">{{comments}}</div>
+</main>
+{{/post}}
+{{#post}}
+{{#get "posts" filter="id:-{{id}}" limit="3" include="tags,authors"}}{{#if posts}}
+<section class="sec related">
+    <div class="wrap">
+        <header class="sec-h sec-h-row"><div><p class="eyebrow">Keep reading</p><h2>More news</h2></div><a class="btn btn-line" href="/news/">All news {{> "icons/arrow"}}</a></header>
+        <div class="news-grid news-grid-3">{{#foreach posts}}{{> "post-card" chips=true}}{{/foreach}}</div>
+    </div>
+</section>
+{{/if}}{{/get}}
+{{/post}}

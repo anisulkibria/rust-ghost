@@ -889,7 +889,7 @@ mod tests {
             code: "no_https",
             title: "This site is served over http",
             detail: r#"A detail with <b>markup</b> & an ampersand"#.into(),
-            fix: Some(("General settings", "/vuuut/general/")),
+            fix: Some(("General", "/vuuut/general/")),
         };
         let html = finding_row(&f);
         assert!(!html.contains("<b>markup</b>"));

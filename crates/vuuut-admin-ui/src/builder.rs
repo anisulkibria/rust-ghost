@@ -1321,6 +1321,7 @@ async fn boot_common(state: &AppState, canvas_uuid: Option<String>) -> serde_jso
     let templates = repo::templates(&state.db).await.unwrap_or_default();
     let forms: Vec<serde_json::Value> = vuuut_db::repos::forms::list(&state.db).await.unwrap_or_default().into_iter().map(|f| serde_json::json!([f.id, f.name])).collect();
     let tables: Vec<serde_json::Value> = vuuut_db::repos::tables::names(&state.db).await.unwrap_or_default().into_iter().map(|(id, _, name, active, _, _)| serde_json::json!([id, if active { name } else { format!("{name} (draft)") }])).collect();
+    let polls: Vec<serde_json::Value> = vuuut_db::repos::polls::list(&state.db).await.unwrap_or_default().into_iter().map(|p| serde_json::json!([p.id, if p.status == "draft" { format!("{} (draft)", p.name) } else { p.name }])).collect();
     let sliders: Vec<serde_json::Value> = vuuut_db::repos::sliders::list(&state.db).await.unwrap_or_default().into_iter().map(|s| serde_json::json!([s.id, if s.is_active() { s.name } else { format!("{} (draft)", s.name) }])).collect();
     serde_json::json!({
         "canvasUrl": canvas_uuid.map(|u| vuuut_core::url::base(&format!("/p/{u}/?vb=canvas"))).unwrap_or_default(),
@@ -1339,6 +1340,7 @@ async fn boot_common(state: &AppState, canvas_uuid: Option<String>) -> serde_jso
         "forms": forms,
         "sliders": sliders,
         "tables": tables,
+        "polls": polls,
         "unsplash": crate::editor::unsplash_headers(state),
         "toolUrl": BASE,
         "layoutLimits": {"bytes": rules::spec::MAX_BYTES, "uploadBytes": vbuilder::MAX_UPLOAD_BYTES, "sections": rules::spec::MAX_SECTIONS, "companionBytes": vbuilder::MAX_COMPANION_BYTES, "kitSettingsBytes": vbuilder::MAX_KIT_SETTINGS_BYTES, "linkedBytes": vbuilder::MAX_LINKED_BYTES, "linkedFiles": vbuilder::MAX_LINKED_FILES},

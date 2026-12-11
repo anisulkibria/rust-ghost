@@ -1,0 +1,13 @@
+{{!< default}}
+{{!-- The page with the slug "news": every story, newest first. --}}
+{{#post}}
+{{> "page-head" heading=title eyebrow="From the classroom" lede=custom_excerpt tone="butter"}}
+{{/post}}
+<main id="main" class="wrap list">
+    {{#get "posts" limit="12" include="tags"}}
+    {{#if posts}}
+    <div class="cards">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+    {{#match pagination.pages ">" 1}}<p class="pager"><span></span><a class="btn btn-line" href="{{@site.url}}/page/2/">Older news {{> "icons/arrow"}}</a></p>{{/match}}
+    {{else}}<p class="empty">No stories yet.</p>{{/if}}
+    {{/get}}
+</main>

@@ -21,8 +21,9 @@
 //! go. Removal deletes only what is exactly as generated: anything edited
 //! since, or now used by the site's own content, is kept as ordinary content.
 //! The Podcast, Portfolio, Events, Jobs, Properties, Forums and Community
-//! samples come from those tools' own loaders and are not recorded: they are
-//! removed in their tools.
+//! samples come from those tools’ own loaders; the records they make are found
+//! by comparing ids before and after and recorded row by row, so removing the
+//! batch removes the whole sample, edited or not.
 //!
 //! ## What generating does not do
 //!
@@ -109,7 +110,12 @@ fn batch_name(label: &str) -> String {
         return "Core demo content".into();
     }
     if let Some(key) = label.strip_prefix("tool:") {
-        return TOOL_CARDS.iter().find(|c| c.key == key).map(|c| c.name.to_string()).unwrap_or_else(|| "Tool content".into());
+        return TOOL_CARDS
+            .iter()
+            .find(|c| c.key == key)
+            .map(|c| c.name.to_string())
+            .or_else(|| Some(sample_label(key)).filter(|l| !l.is_empty()).map(|l| format!("{l} sample")))
+            .unwrap_or_else(|| "Tool content".into());
     }
     if let Some(theme) = label.strip_prefix("theme:") {
         return format!("{} theme demo", title_case(theme));
@@ -173,7 +179,10 @@ pub(crate) async fn dummies_page(
         let rows: String = batches
             .iter()
             .map(|b| {
-                let left: Vec<String> = b.remaining.iter().map(|(k, n)| rules::counted(*n, *k)).collect();
+                let mut left: Vec<String> = b.remaining.iter().map(|(k, n)| rules::counted(*n, *k)).collect();
+                if b.tool_rows > 0 {
+                    left.push(format!("{} tool {}", b.tool_rows, if b.tool_rows == 1 { "record" } else { "records" }));
+                }
                 let (tint, icon) = if b.label == "full" {
                     ("purple", "layout")
                 } else if let Some(card) = b.label.strip_prefix("tool:").and_then(|k| TOOL_CARDS.iter().find(|c| c.key == k)) {
@@ -326,22 +335,30 @@ pub(crate) async fn dummies_page(
     .into_response()
 }
 
+/// What a loader sample is called on this screen.
+fn sample_label(key: &str) -> String {
+    match key {
+        "portfolio-studio" => "Portfolio (studio)".to_string(),
+        "booking-dental" => "Booking (dental practice)".to_string(),
+        "booking-legal" => "Booking (law firm)".to_string(),
+        "ims-university" => "Institute (university)".to_string(),
+        "events-university" => "Events (university programme)".to_string(),
+        "jobs-university" => "Jobs (university careers)".to_string(),
+        "ims-school" => "Institute (English-medium school)".to_string(),
+        "events-school" => "Events (school calendar)".to_string(),
+        "notices-school" => "Notice board (school)".to_string(),
+        "notices-university" => "Notice board (university)".to_string(),
+        "notices-office" => "Notice board (public office)".to_string(),
+        "interior-studio" => "Interior studio (portfolio, booking, brief form, popup)".to_string(),
+        "photo-studio" => "Photographer (portfolio and booking)".to_string(),
+        key => TOOL_CARDS.iter().find(|c| c.key == key).map(|c| c.tool.to_string()).unwrap_or_default(),
+    }
+}
+
 fn theme_card(d: &ThemeDemo, active_theme: &str, loaded: bool) -> String {
     let theme_name = title_case(&d.theme);
     let title = if d.title.is_empty() { format!("{theme_name} demo") } else { d.title.clone() };
-    let tools: Vec<String> = d
-        .tools
-        .iter()
-        .map(|t| match t.as_str() {
-            "portfolio-studio" => "Portfolio (studio)".to_string(),
-            "booking-dental" => "Booking (dental practice)".to_string(),
-            "booking-legal" => "Booking (law firm)".to_string(),
-            "interior-studio" => "Interior studio (portfolio, booking, brief form, popup)".to_string(),
-            "photo-studio" => "Photographer (portfolio and booking)".to_string(),
-            key => TOOL_CARDS.iter().find(|c| c.key == key).map(|c| c.tool.to_string()).unwrap_or_default(),
-        })
-        .filter(|t| !t.is_empty())
-        .collect();
+    let tools: Vec<String> = d.tools.iter().map(|t| sample_label(t)).filter(|t| !t.is_empty()).collect();
     let mut makes = Vec::new();
     if !d.contents().is_empty() {
         makes.push(d.contents());
@@ -434,7 +451,7 @@ pub(crate) async fn generate_tool(State(state): State<AppState>, headers: Header
         _ => return flash_to("error", "Choose one of the tools."),
     };
     let _guard = DUMMY_WRITES.lock().await;
-    match load_sample(&state.db, &state.settings, key).await {
+    match load_sample(&state.db, &state.settings, &state.config.files_dir(), &actor.user.id, key).await {
         Ok(message) => flash_to("ok", &message),
         Err(message) => flash_to("error", &message),
     }
@@ -442,7 +459,27 @@ pub(crate) async fn generate_tool(State(state): State<AppState>, headers: Header
 
 /// A sample from that tool's own loader (Podcast, Portfolio, Events, Jobs,
 /// Properties, Forums, Community). `Err` is the message to show.
-async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, key: &str) -> Result<String, String> {
+///
+/// The records the loader makes are found by comparing every tool table's
+/// ids before and after, and kept as one batch (`tool:<key>`), so "Remove"
+/// on this screen takes the sample away again and a theme's demo can be
+/// installed afresh.
+async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, files_dir: &std::path::Path, user_id: &str, key: &str) -> Result<String, String> {
+    let before = repo::tool_rows_before(db).await.ok();
+    let outcome = run_sample(db, settings, files_dir, key).await;
+    if let (Ok(_), Some(before)) = (&outcome, before) {
+        let recorded = match repo::create_batch(db, &format!("tool:{key}"), "", user_id).await {
+            Ok(batch) => repo::record_tool_rows(db, &batch, &before).await,
+            Err(e) => Err(e),
+        };
+        if let Err(e) = recorded {
+            tracing::warn!("dummy content: the {key} sample was loaded but not recorded: {e}");
+        }
+    }
+    outcome
+}
+
+async fn run_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, files_dir: &std::path::Path, key: &str) -> Result<String, String> {
     let (result, label, item, existing) = match key {
         "podcast" => (crate::podcast::seed_sample_podcast(db, settings).await, "Open Workshop", "episodes", "a podcast show"),
         "booking-dental" => (crate::booking::seed_dental_practice(db, settings).await, "the Alder Street dental practice", "services", "the dental services"),
@@ -452,6 +489,14 @@ async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, key:
         "events" => (crate::events::seed_sample_events(db, settings).await, "the sample programme", "events", "events"),
         "jobs" => (crate::jobs::seed_sample_jobs(db, settings).await.map(|l| l.jobs), "the sample job board", "jobs", "the sample jobs"),
         "ims" => (crate::ims::seed_sample_institute(db, settings, vuuut_core::ims::Kind::School).await.map(|l| l.students), "Greenfield Model School", "students", "an institute"),
+        "events-university" => (crate::events::seed_university_events(db, settings).await, "the university's events programme", "events", "events"),
+        "jobs-university" => (crate::jobs::seed_university_jobs(db, settings).await.map(|l| l.jobs), "the university careers board", "jobs", "the university jobs"),
+        "ims-university" => (crate::ims::seed_sample_institute(db, settings, vuuut_core::ims::Kind::University).await.map(|l| l.students), "Northbridge University", "students", "an institute"),
+        "ims-school" => (crate::ims::seed_english_school(db, settings).await.map(|l| l.students), "Brightwater International School", "students", "an institute"),
+        "events-school" => (crate::events::seed_school_events(db, settings).await, "the school's events calendar", "events", "events"),
+        "notices-school" => (crate::notices::seed_sample_notices(db, files_dir, crate::notices::NoticeSample::School).await, "the school's notice board", "notices", "notices"),
+        "notices-university" => (crate::notices::seed_sample_notices(db, files_dir, crate::notices::NoticeSample::University).await, "the university's notice board", "notices", "notices"),
+        "notices-office" => (crate::notices::seed_sample_notices(db, files_dir, crate::notices::NoticeSample::Office).await, "the public office's notice board", "notices", "notices"),
         "properties" => (crate::properties::seed_sample_properties(db, settings).await.map(|l| l.properties), "Harbor & Pine Realty", "listings", "the sample properties"),
         "forums" => (crate::forums::seed_sample_forums(db, settings).await, "the Fieldnotes forums", "topics", "forums"),
         "community" => (crate::communities::seed_sample_community(db, settings).await, "the makers community", "member profiles", "community members"),
@@ -492,7 +537,7 @@ pub(crate) async fn install_theme(State(state): State<AppState>, headers: Header
         return flash_to("error", "That theme has no demo content to install.");
     };
     let _guard = DUMMY_WRITES.lock().await;
-    match install(&state.db, &state.settings, &actor.user.id, &demo, !form.images.is_empty()).await {
+    match install(&state.db, &state.settings, &state.config.files_dir(), &actor.user.id, &demo, !form.images.is_empty()).await {
         Ok(done) if !done.problems.is_empty() => {
             let made = if done.made.is_empty() { String::new() } else { format!("Installed {}. ", rules::join_and(&done.made)) };
             flash_to("error", &format!("{made}{}", done.problems.join(" ")))
@@ -519,7 +564,7 @@ pub struct ThemeInstall {
 /// the samples that come from a tool's own loader (Podcast, Community, …).
 /// Those are the theme's real content, so one that is not loaded is
 /// reported, never skipped in silence.
-async fn install(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, user_id: &str, demo: &ThemeDemo, images: bool) -> vuuut_core::Result<ThemeInstall> {
+async fn install(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, files_dir: &std::path::Path, user_id: &str, demo: &ThemeDemo, images: bool) -> vuuut_core::Result<ThemeInstall> {
     let plan = demo.tools.iter().filter_map(|t| Sample::from_key(t)).fold(Plan::menus_only(images), Plan::with_sample);
     let mut made = generate(db, settings, user_id, &plan, &format!("theme:{}", demo.theme), Some(demo)).await?;
     let mut problems = Vec::new();
@@ -530,7 +575,7 @@ async fn install(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, user_id:
         ));
     }
     for key in demo.tools.iter().filter(|t| Sample::from_key(t).is_none()) {
-        match load_sample(db, settings, key).await {
+        match load_sample(db, settings, files_dir, user_id, key).await {
             Ok(message) => made.push(message.trim_start_matches("Loaded ").trim_end_matches('.').to_string()),
             Err(message) => problems.push(message),
         }
@@ -552,7 +597,9 @@ pub async fn seed_theme_demo(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCac
         .flatten()
         .ok_or_else(|| vuuut_core::GhostError::Internal("the site has no owner yet".into()))?;
     let _guard = DUMMY_WRITES.lock().await;
-    install(db, settings, &owner, &demo, true).await
+    // content/themes → content/files
+    let files_dir = themes_dir.parent().map(|c| c.join("files")).unwrap_or_else(|| themes_dir.join("../files"));
+    install(db, settings, &files_dir, &owner, &demo, true).await
 }
 
 fn title_case(s: &str) -> String {
@@ -658,7 +705,7 @@ pub(crate) async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCac
 
     // Existing pages keep their content. Only published, public pages can
     // become navigation targets.
-    let mut menu: Vec<(Menu, String, String)> = Vec::new(); // menu, label, url
+    let mut menu: Vec<(Menu, String, String, serde_json::Value)> = Vec::new(); // menu, label, url
     let mut n = 0;
     for page in g.pages(plan.count(Kind::Pages)) {
         let saved = match repos::posts::find_by_slug(db, page.slug, "page", false).await? {
@@ -673,7 +720,7 @@ pub(crate) async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCac
         };
         if saved.status == "published" && saved.visibility == "public" {
             if let Some(slug) = saved.slug {
-                menu.push((page.menu, page.title.to_string(), format!("/{slug}/")));
+                menu.push((page.menu, page.title.to_string(), format!("/{slug}/"), serde_json::Value::Null));
             }
         }
     }
@@ -726,7 +773,7 @@ pub(crate) async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCac
     note(Kind::ListingCategories, cats_made);
     note(Kind::Listings, listings_made);
     if let Some(url) = places_link.filter(|_| theme.is_none()) {
-        menu.push((Menu::Primary, "Places".to_string(), url));
+        menu.push((Menu::Primary, "Places".to_string(), url, serde_json::Value::Null));
     }
 
     // Courses, with their categories, demo students and store products.
@@ -741,7 +788,7 @@ pub(crate) async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCac
         }
         if !loaded.courses.is_empty() && theme.is_none() {
             let base = format!("/{}/", vuuut_core::lms::Paths::read(|k| settings.get_str(k)).base);
-            menu.push((Menu::Primary, "Courses".to_string(), base));
+            menu.push((Menu::Primary, "Courses".to_string(), base, serde_json::Value::Null));
         }
     }
 
@@ -758,7 +805,7 @@ pub(crate) async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCac
         // A theme demo brings its own menu.
         if !loaded.services.is_empty() && theme.is_none() {
             let base = format!("/{}/", vuuut_core::booking::Paths::read(|k| settings.get_str(k)).base);
-            menu.push((Menu::Primary, "Book".to_string(), base));
+            menu.push((Menu::Primary, "Book".to_string(), base, serde_json::Value::Null));
         }
     }
 
@@ -777,14 +824,14 @@ pub(crate) async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCac
                 if repos::posts::find_by_slug(db, page.slug, "page", true).await?
                     .is_some_and(|post| post.visibility == "public")
                 {
-                    menu.push((page.menu, page.title.to_string(), format!("/{}/", page.slug)));
+                    menu.push((page.menu, page.title.to_string(), format!("/{}/", page.slug), serde_json::Value::Null));
                 }
             }
             for (name, slug) in repo::public_tag_links(db, 4).await? {
-                menu.push((Menu::Primary, name, format!("/tag/{slug}/")));
+                menu.push((Menu::Primary, name, format!("/tag/{slug}/"), serde_json::Value::Null));
             }
         } else if menu.is_empty() {
-            menu.extend(tag_ids.iter().take(4).map(|(_, name, slug)| (Menu::Primary, name.clone(), format!("/tag/{slug}/"))));
+            menu.extend(tag_ids.iter().take(4).map(|(_, name, slug)| (Menu::Primary, name.clone(), format!("/tag/{slug}/"), serde_json::Value::Null)));
         }
         let mut n = 0;
         for (key, which) in [("navigation", Menu::Primary), ("secondary_navigation", Menu::Secondary)] {
@@ -793,11 +840,16 @@ pub(crate) async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCac
                 _ => Vec::new(),
             };
             let mut added = Vec::new();
-            for (_, label, url) in menu.iter().filter(|(m, _, _)| *m == which) {
+            for (_, label, url, children) in menu.iter().filter(|(m, _, _, _)| *m == which) {
                 if links.iter().any(|l| l.get("url").and_then(|u| u.as_str()) == Some(url.as_str())) {
                     continue;
                 }
-                links.push(serde_json::json!({ "label": label, "url": url }));
+                // a theme demo's sub-menu comes with its item
+                let mut link = serde_json::json!({ "label": label, "url": url });
+                if !children.is_null() {
+                    link["children"] = children.clone();
+                }
+                links.push(link);
                 added.push((label.clone(), url.clone()));
             }
             if added.is_empty() {

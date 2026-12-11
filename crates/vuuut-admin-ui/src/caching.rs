@@ -1,4 +1,4 @@
-//! Tools → Caching & Performance: the admin screens.
+//! Settings → Caching: the admin screens.
 //!
 //! The rules are [`vuuut_core::caching`]; the page cache, headers, timing
 //! and CDN calls are `vuuut_api::caching`; the CDN connection is stored by
@@ -187,8 +187,8 @@ pub(crate) async fn caching_page(
 
     page_for_role(
         actor.role,
-        "Caching & Performance",
-        "tools",
+        "Caching",
+        "settings",
         Some(&actor.user),
         &format!(
             r#"{head}{tabs}{banner}
@@ -201,7 +201,7 @@ pub(crate) async fn caching_page(
 <div class="section">Not served from the cache</div><div class="card padded rise" style="--i:5">{bypass}</div></div>
 </div>
 <p class="muted rise" style="--i:6;margin:14px 4px 0">Measured on this server since it last started: the last {n} page responses. Times are how long the server took, not the reader's whole page load.</p>"#,
-            head = crate::tools::tool_head("caching", None, &format!(
+            head = crate::settings_head("caching", None, &format!(
                 r#"<form method="post" action="{BASE}stats/reset/"><button class="btn text" type="submit">{r} Reset numbers</button></form>
 <form method="post" action="{BASE}purge/" data-confirm="Purge everything|Every stored page is dropped{cdn_note}. Pages are rendered fresh on their next view."><button class="btn" type="submit">{p} Purge everything</button></form>"#,
                 r = svg("history"),
@@ -306,12 +306,12 @@ pub(crate) async fn pages_page(
     page_for_role(
         actor.role,
         "Cached pages",
-        "tools",
+        "settings",
         Some(&actor.user),
         &format!(
             r#"{head}{tabs}{banner}<p class="muted cp-lead rise" style="--i:2">{count} in memory, {size}. Every page is dropped automatically when a post, tag or setting changes.</p>
 <div class="rise" style="--i:3">{body}</div>"#,
-            head = crate::tools::tool_head("caching", None, ""),
+            head = crate::settings_head("caching", None, ""),
             tabs = tabs("pages"),
             banner = flash_banner(&q),
             count = countable(snap.pages.len() as i64, "page"),
@@ -400,7 +400,7 @@ pub(crate) async fn cp_settings_page(
     page_for_role(
         actor.role,
         "Caching settings",
-        "tools",
+        "settings",
         Some(&actor.user),
         &format!(
             r#"{head}{tabs}{banner}
@@ -441,7 +441,7 @@ pub(crate) async fn cp_settings_page(
 <div class="cp-save">{disconnect}<button class="btn" type="submit">{check} Save</button></div>
 </form>
 {disconnect_form}"#,
-            head = crate::tools::tool_head("caching", Some("cp-settings"), ""),
+            head = crate::settings_head("caching", Some("cp-settings"), ""),
             tabs = tabs("settings"),
             banner = flash_banner(&q),
             cache = row("library", "green", "Cache pages", "Serve anonymous readers from memory.", &switch(rules::SETTING_PAGE_CACHE, s.page_cache)),

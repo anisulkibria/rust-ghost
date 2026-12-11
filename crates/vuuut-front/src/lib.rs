@@ -23,6 +23,8 @@ mod portfolio;
 mod shop;
 // Tools → Slider & Carousel: the runtime, and placeholders → sliders.
 pub mod sliders;
+pub mod notices;
+pub mod polls;
 pub mod megamenu;
 // Tools → Tables: the runtime, the visitor CSV, and placeholders → tables.
 pub mod tables;
@@ -69,6 +71,8 @@ pub fn site_router(state: AppState) -> Router {
         .layer(axum::middleware::from_fn_with_state(state.clone(), forums::addresses))
         .layer(axum::middleware::from_fn_with_state(state.clone(), jobs::addresses))
         .layer(axum::middleware::from_fn_with_state(state.clone(), ims::addresses))
+        // Tools → Notice board: /notices/ moved to /circulars/ and the like.
+        .layer(axum::middleware::from_fn_with_state(state.clone(), notices::addresses))
         // Tools → Affiliates: cloaked links, ?ref= visits, the portal's address.
         .layer(axum::middleware::from_fn_with_state(state.clone(), affiliates::track))
         .layer(axum::middleware::from_fn_with_state(state.clone(), properties::addresses))
@@ -85,6 +89,7 @@ fn site_routes(state: AppState) -> Router {
         .merge(vuuut_api::forms::public_router())
         .merge(vuuut_api::popups::public_router())
         .merge(sliders::router())
+        .merge(polls::router())
         .merge(megamenu::router())
         .merge(tables::router())
         // Tools → Live Chat & Customer Support: the widget's JSON and assets.
@@ -108,6 +113,8 @@ fn site_routes(state: AppState) -> Router {
         .merge(jobs::router())
         // Apps → Institute Management System: the institute at /institute/.
         .merge(ims::router())
+        // Tools → Notice board: the board at /notices/.
+        .merge(notices::router())
         // Tools → Affiliate Marketing: the portal at /affiliates/.
         .merge(affiliates::router())
         // Tools → Real Estate & Property: the catalogue at /properties/.
@@ -196,7 +203,7 @@ fn site_routes(state: AppState) -> Router {
         .route("/private", get(private::private_page).post(private::private_login))
         .route("/", get(routes::entrypoint))
         .route("/{*path}", get(routes::entrypoint))
-        // Tools → Caching & Performance: answer anonymous page views from
+        // Tools → Caching: answer anonymous page views from
         // memory. Inside the analytics counter, so a cached view still
         // counts, and inside the private gate, so a private site is never
         // served from it.
@@ -249,7 +256,7 @@ fn site_routes(state: AppState) -> Router {
             state.clone(),
             vuuut_api::firewall::public_guard,
         ))
-        // gzip, switched from Tools → Caching & Performance without a
+        // gzip, switched from Tools → Caching without a
         // restart: the predicate reads the flag the page-cache middleware
         // refreshes from settings on every request.
         .layer(

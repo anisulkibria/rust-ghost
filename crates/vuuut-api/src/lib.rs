@@ -67,7 +67,7 @@ pub mod ads;
 // Social media: posting to the accounts the site holds on other platforms.
 // Not the social web (`federation`), which makes the site itself an account.
 pub mod social_media;
-// Caching & Performance: the page cache, response headers, timing, CDN purge.
+// Caching: the page cache, response headers, timing, CDN purge.
 pub mod caching;
 // Cookie consent & privacy compliance: the banner, tracker blocking and the
 // consent log. Rules in `vuuut_core::cookies`.

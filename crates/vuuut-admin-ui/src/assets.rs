@@ -14,7 +14,7 @@ use super::*;
 /// editor (and a word count that never counts) until its cache expired.
 macro_rules! koenig_version {
     () => {
-        "1.8.49"
+        "1.8.50"
     };
 }
 pub(crate) const KOENIG_VERSION: &str = koenig_version!();
@@ -74,6 +74,7 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
         "koenig-sliders.js" => include_str!("../assets/koenig-sliders.js"),
         // The Table card (Tools → Tables).
         "koenig-tables.js" => include_str!("../assets/koenig-tables.js"),
+        "koenig-polls.js" => include_str!("../assets/koenig-polls.js"),
         // The signed-out screens' password reveal. Served like the rest, and
         // reachable without a session on purpose — the sign-in page that
         // loads it has no session either.
@@ -123,6 +124,7 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
         // Tools → Slider & Carousel: the designer beside the live preview.
         "sliders-editor.js" => include_str!("../assets/sliders-editor.js"),
         "maintenance.js" => include_str!("../assets/maintenance.js"),
+        "polls-editor.js" => include_str!("../assets/polls-editor.js"),
         "tables-editor.js" => include_str!("../assets/tables-editor.js"),
         // Tools → Navigations & Menus: menu rows (nesting, drag) and the
         // mega menu builder.

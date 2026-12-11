@@ -30,7 +30,7 @@ impl GetHelper {
 ///
 /// And the directory's `listings`, `listing_categories` and `listing_places`
 /// (see [`browse_directory`]).
-const RESOURCES: &[&str] = &["posts", "pages", "tags", "authors", "tiers", "newsletters", "products", "collections", "listings", "listing_categories", "listing_places", "courses", "course_categories", "services", "service_categories", "booking_staff", "podcasts", "episodes", "podcast_people", "projects", "project_categories", "portfolio_services", "clients", "testimonials", "team_members", "resume", "skills", "events", "event_calendars", "jobs", "job_categories", "companies", "properties", "property_types", "agents", "property_cities", "community_posts", "community_members", "community_groups", "community_tags", "forum_topics", "forum_boards", "forum_categories", "forum_members", "forum_tags", "forms", "ims_programs", "ims_departments", "ims_staff", "ims_notices", "ims_calendar"];
+const RESOURCES: &[&str] = &["posts", "pages", "tags", "authors", "tiers", "newsletters", "products", "collections", "listings", "listing_categories", "listing_places", "courses", "course_categories", "services", "service_categories", "booking_staff", "podcasts", "episodes", "podcast_people", "projects", "project_categories", "portfolio_services", "clients", "testimonials", "team_members", "resume", "skills", "events", "event_calendars", "jobs", "job_categories", "companies", "properties", "property_types", "agents", "property_cities", "community_posts", "community_members", "community_groups", "community_tags", "forum_topics", "forum_boards", "forum_categories", "forum_members", "forum_tags", "forms", "ims_programs", "ims_departments", "ims_staff", "ims_notices", "ims_calendar", "ims_institute", "notices", "notice_categories", "notice_boards"];
 
 /// Ghost's `optimization:maxLimit`. Since 6.x `limit="all"` is capped here too
 /// rather than fetching the whole table.
@@ -525,7 +525,8 @@ async fn run_get(
         "properties" | "property_types" | "agents" | "property_cities" => browse_properties(deps, resource, filter_expr.as_ref(), order, limit, page).await,
         "community_posts" | "community_members" | "community_groups" | "community_tags" => browse_community(deps, resource, filter_expr.as_ref(), order, limit, page).await,
         "forms" => browse_forms(deps, filter_expr.as_ref(), limit, page).await,
-        "ims_programs" | "ims_departments" | "ims_staff" | "ims_notices" | "ims_calendar" => browse_institute(deps, resource, filter_expr.as_ref(), limit, page).await,
+        "ims_programs" | "ims_departments" | "ims_staff" | "ims_notices" | "ims_calendar" | "ims_institute" => browse_institute(deps, resource, filter_expr.as_ref(), limit, page).await,
+        "notices" | "notice_categories" | "notice_boards" => browse_notices(deps, resource, filter_expr.as_ref(), limit, page).await,
         "forum_topics" | "forum_boards" | "forum_categories" | "forum_members" | "forum_tags" => browse_forums(deps, resource, filter_expr.as_ref(), order, limit, page, member_status).await,
         "podcasts" | "episodes" | "podcast_people" => browse_podcast(deps, resource, filter_expr.as_ref(), order, limit, page, member_status).await,
         "projects" | "project_categories" | "portfolio_services" | "clients" | "testimonials" | "team_members" | "resume" | "skills" => browse_portfolio(deps, resource, filter_expr.as_ref(), order, limit, page).await,
@@ -1312,6 +1313,10 @@ async fn browse_jobs(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nq
 /// * `ims_staff` — the listed staff, with `department.slug`.
 /// * `ims_notices` — public, published notices, pinned first.
 /// * `ims_calendar` — entries from today on, soonest first.
+/// * `ims_institute` — one item: the institute itself
+///   (`vuuut_db::repos::ims::institute_json`: `name`, `tagline`, `head`,
+///   `established`, the `*_url`s…) plus headline `counts`, so a homepage can
+///   show the head's message and the figures.
 async fn browse_institute(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, limit: i64, page: i64) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::ims as repo;
     let per_page = if limit > 0 { limit } else { 15 };
@@ -1339,9 +1344,54 @@ async fn browse_institute(deps: &HelperDeps, resource: &str, filter: Option<&vuu
         }
         "ims_staff" if s.show_staff => repo::staff(&deps.pool).await.iter().filter(|p| p.listed()).map(|p| repo::staff_json(&s, p, dept(p.department_id.as_deref()))).collect(),
         "ims_staff" => Vec::new(),
+        "ims_institute" => {
+            let mut inst = repo::institute_json(&s);
+            inst["counts"] = serde_json::json!(repo::headline_counts(&deps.pool).await);
+            vec![inst]
+        }
         "ims_notices" => repo::notices(&deps.pool, Some(&["public"]), 200).await.iter().map(|n| repo::notice_json(&s, n)).collect(),
         "ims_calendar" => repo::calendar(&deps.pool, &chrono::Utc::now().format("%Y-%m-%d").to_string(), 200).await.iter().map(repo::entry_json).collect(),
         _ => repo::programs(&deps.pool).await.iter().filter(|p| p.is_public()).map(|p| repo::program_json(&s, p, dept(p.department_id.as_deref()), 0)).collect(),
+    };
+    Ok(page_of(items, filter, limit, page))
+}
+
+/// The notice boards for themes (Tools → Notice board). A site may run
+/// several boards (Notices, Tenders, Recruitment…); hidden boards give
+/// nothing.
+///
+/// * `notices` — public notices across the visible boards, pinned first then
+///   newest, as `vuuut_db::repos::notices::notice_json`: `title`, `url`,
+///   `summary`, `reference`, `date_label`, `day`, `month`, `pinned`,
+///   `urgent`, `new`, `board.slug`, `board.name`, `category.name`, and
+///   `files` — each with `name`, `ext_label`, `type` (pdf, doc, sheet…),
+///   `size_label` and a download `url` — so a theme can offer the downloads
+///   right on the list. Filter with NQL, e.g. `filter="board.slug:tenders"`,
+///   `filter="category.slug:exams"` or `filter="has_files:true"`.
+/// * `notice_categories` — with `count`, `url` and `board` (the board slug).
+/// * `notice_boards` — visible boards with `name`, `slug`, `url`, `count`.
+async fn browse_notices(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, limit: i64, page: i64) -> vuuut_core::Result<(Value, Value)> {
+    use vuuut_db::repos::notices as repo;
+    let boards: Vec<vuuut_core::notices::Board> = repo::boards(&deps.pool).await.into_iter().filter(|b| b.visible).collect();
+    let items: Vec<Value> = match resource {
+        "notice_boards" => {
+            let counts = repo::board_counts(&deps.pool).await;
+            boards.iter().map(|b| repo::board_json(b, counts.get(&b.id).copied())).collect()
+        }
+        "notice_categories" => {
+            let counts = repo::category_counts(&deps.pool).await;
+            let mut out = Vec::new();
+            for b in &boards {
+                for c in repo::categories(&deps.pool, Some(&b.id)).await {
+                    out.push(repo::category_json(b, &c, counts.get(&c.id).copied()));
+                }
+            }
+            out
+        }
+        _ => {
+            let list = repo::latest_everywhere(&deps.pool, &boards, 200).await;
+            repo::notices_json(&deps.pool, &boards, &list).await
+        }
     };
     Ok(page_of(items, filter, limit, page))
 }

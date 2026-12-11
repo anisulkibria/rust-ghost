@@ -248,7 +248,7 @@ pub async fn render_template(
     }
     // Share buttons under posts (Tools → Social → Social media), when on.
     // Into the body before rendering, like the ads, so any theme gets them.
-    // Lazy-loading for images in a post body (Caching & Performance).
+    // Lazy-loading for images in a post body (Caching).
     if rctx.context.iter().any(|c| c == "post" || c == "page") {
         vuuut_api::caching::apply_to_post(state, &mut data);
     }
@@ -335,6 +335,7 @@ pub async fn render_template(
     // page-builder layouts alike: the slider as it is now.
     let html = crate::sliders::expand_html(state, html).await;
     let html = crate::tables::expand_html(state, html).await;
+    let html = crate::polls::expand_html(state, html).await;
     // Mega menus (Tools → Navigations & Menus), and the dropdown styles a
     // nested ordinary menu needs.
     let html = crate::megamenu::expand_html(state, html, &rctx.relative_url).await;

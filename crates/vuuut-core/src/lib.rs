@@ -26,6 +26,8 @@ pub mod popups;
 pub mod cookies;
 pub mod site_search;
 pub mod sliders;
+pub mod notices;
+pub mod polls;
 pub mod megamenu;
 pub mod navmenus;
 pub mod tables;

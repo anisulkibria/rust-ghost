@@ -1,0 +1,36 @@
+{
+    "name": "satchel",
+    "description": "A school theme for Vuuut, from Playgroup to A level: the school journey by stage, today at school, a notice board, term dates, the Principal's letter, events, admissions and news. Live from the Institute and Events tools.",
+    "version": "1.0.0",
+    "engines": { "ghost": ">=5.0.0" },
+    "license": "MIT",
+    "author": { "name": "Vuuut", "email": "hello@vuuut.com", "url": "https://vuuut.com" },
+    "gpm": { "type": "theme", "categories": ["Education", "Blog"] },
+    "keywords": ["ghost-theme", "vuuut-theme", "school", "kindergarten", "primary", "secondary", "a-level", "education", "institute", "events"],
+    "config": {
+        "posts_per_page": 9,
+        "image_sizes": { "xs": { "width": 160 }, "s": { "width": 480 }, "m": { "width": 900 }, "l": { "width": 1400 }, "xl": { "width": 2000 } },
+        "card_assets": true,
+        "custom": {
+            "palette": { "type": "select", "options": ["Navy blazer", "Bottle green", "Maroon"], "default": "Navy blazer", "description": "The school colour. The four house colours stay the same in every palette." },
+            "ribbon": { "type": "text", "default": "Admissions open for 2027–28 · Playgroup to A level", "description": "The line in the top ribbon, linked to admissions. Empty hides it." },
+            "apply_url": { "type": "text", "default": "/institute/admissions/", "description": "Where the Apply buttons go." },
+            "visit_url": { "type": "text", "default": "/events/", "description": "Where the Book a visit buttons go: an open morning, a contact page or a form." },
+            "visit_form": { "type": "text", "description": "Name of a form in Tools → Forms to show in the admissions band. Empty shows the three steps." },
+            "hero_title": { "type": "text", "default": "Where little learners grow into", "description": "The homepage headline, before the highlighted words." },
+            "hero_highlight": { "type": "text", "default": "bright young minds", "description": "The end of the headline, with the yellow highlight." },
+            "hero_image": { "type": "image", "description": "The big homepage photo. Empty uses your newest featured post's image." },
+            "hero_image_2": { "type": "image", "description": "The small round homepage photo. Empty uses your second featured post's image." },
+            "hero_note": { "type": "text", "default": "KG, a Tuesday morning", "description": "The handwritten note beside the homepage photo. Empty hides it." },
+            "school_hours": { "type": "text", "default": "8:00 am – 2:30 pm, Sunday to Thursday", "description": "Shown under today's date on the homepage." },
+            "badges": { "type": "text", "default": "Cambridge International School; 1 teacher for every 12 children; 74% A* or A at O level", "description": "Up to three short facts under the headline, separated by semicolons." },
+            "stats": { "type": "text", "description": "Up to four figures as number | label; separated by semicolons. Empty uses your institute's counts." },
+            "footer_text": { "type": "text", "default": "An English-medium school for children from three to eighteen. Curious minds, kind hearts, bright futures.", "description": "The line under the crest in the footer." },
+            "show_today": { "type": "boolean", "default": true, "description": "The Today at school strip under the headline.", "group": "homepage" },
+            "show_journey": { "type": "boolean", "default": true, "description": "The school journey, one card per stage.", "group": "homepage" },
+            "show_letter": { "type": "boolean", "default": true, "description": "The Principal's letter.", "group": "homepage" },
+            "show_board": { "type": "boolean", "default": true, "description": "The notice board and term dates.", "group": "homepage" },
+            "show_events": { "type": "boolean", "default": true, "description": "Upcoming events from the Events tool.", "group": "homepage" }
+        }
+    }
+}

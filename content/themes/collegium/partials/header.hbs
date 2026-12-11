@@ -1,0 +1,31 @@
+{{!-- Three tiers, after the classic university masthead: audience links,
+     the crest in the middle with search and Apply on the right, then the
+     coloured main bar that carries the Study panel and stays on screen. --}}
+<header class="hd" data-head>
+    <div class="wrap hd-top">
+        <nav class="hd-util" aria-label="Information for">{{navigation type="secondary"}}</nav>
+        <a class="hd-brand" href="{{@site.url}}">
+            {{> "crest"}}
+            {{#unless @site.logo}}<span class="hd-word"><b>{{@site.title}}</b>{{#if @custom.established}}<small>Est. {{@custom.established}}</small>{{/if}}</span>{{/unless}}
+        </a>
+        <div class="hd-tools">
+            <button class="hd-search" type="button" data-ghost-search aria-label="Search">
+                {{> "icons/search"}}<span>Search the university</span>
+            </button>
+            {{#if @site.members_enabled}}{{#unless @member}}<a class="hd-sign" href="#/portal/signin" data-portal="signin">Sign in</a>{{else}}<a class="hd-sign" href="#/portal/account" data-portal="account">Account</a>{{/unless}}{{/if}}
+            <a class="btn btn-brass hd-apply" href="{{@custom.apply_url}}">Apply</a>
+            <button class="hd-burger" type="button" aria-expanded="false" aria-controls="hd-bar" data-burger><span></span><span></span><span></span><b class="sr">Menu</b></button>
+        </div>
+    </div>
+    <div class="hd-bar" id="hd-bar" data-bar>
+        <div class="wrap hd-bar-in">
+            <a class="hd-mini" href="{{@site.url}}" aria-label="{{@site.title}} home">{{> "crest"}}</a>
+            <nav class="hd-nav" aria-label="Main" data-study="{{@custom.study_menu}}">{{navigation}}</nav>
+            <div class="hd-drawer-extra">
+                <nav class="hd-util-m" aria-label="Information for">{{navigation type="secondary"}}</nav>
+                <a class="btn btn-brass" href="{{@custom.apply_url}}">Apply now</a>
+            </div>
+            <a class="hd-mini-apply" href="{{@custom.apply_url}}">Apply {{> "icons/arrow"}}</a>
+        </div>
+    </div>
+</header>

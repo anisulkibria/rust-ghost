@@ -1,0 +1,14 @@
+{{!< default}}
+{{!-- Apps → Institute → Calendar, drawn by the theme: term dates as a list. --}}
+{{#with this as |rt|}}
+{{> "page-head" heading="Term dates" eyebrow="The school year" crumb=rt.institute.name crumb_url=rt.institute.url lede="Terms, holidays, exams and the days the whole school turns out for." tone="ice"}}
+<main id="main" class="wrap-text list">
+    {{#if rt.calendar}}
+    <ol class="cal-list">
+        {{#foreach rt.calendar}}
+        <li class="date date-{{kind}}"><span class="date-cal"><b>{{day}}</b>{{month}}</span><span class="date-t"><b>{{title}}</b><small>{{when}}</small></span><span class="cal-kind">{{kind_label}}</span></li>
+        {{/foreach}}
+    </ol>
+    {{else}}<p class="empty">Nothing on the calendar yet.</p>{{/if}}
+</main>
+{{/with}}

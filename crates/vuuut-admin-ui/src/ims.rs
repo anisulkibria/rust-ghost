@@ -51,7 +51,7 @@ pub(crate) use exams::*;
 pub(crate) use fees::*;
 pub(crate) use notices::*;
 pub(crate) use sample::sample_load;
-pub use sample::seed_sample_institute;
+pub use sample::{seed_english_school, seed_sample_institute};
 pub(crate) use settings::*;
 pub(crate) use staff::*;
 pub(crate) use students::*;
@@ -103,32 +103,32 @@ fn date(d: &str) -> String {
     esc(&rules::human_date(d))
 }
 
-/// The tab bar every IMS screen carries.
+/// The tab bar every IMS screen carries — the same wrapping `seg-bar` the
+/// other apps (Shop, Courses, Booking) use, so eleven tabs never scroll.
 fn tabs(active: &str, admin: bool, t: &Terms, new_apps: i64) -> String {
-    let tab = |k: &str, icon: &str, label: &str, href: &str, badge: i64| {
+    let tab = |k: &str, label: &str, href: &str, badge: i64| {
         let on = k == active;
         format!(
-            r#"<a class="tt-tab{on}" href="{href}"{cur}>{ic}<span>{label}</span>{b}</a>"#,
+            r#"<a class="seg{on}" href="{href}"{cur}>{label}{b}<span style="width:8px"></span></a>"#,
             on = if on { " on" } else { "" },
             cur = if on { r#" aria-current="page""# } else { "" },
-            ic = svg(icon),
             label = esc(label),
-            b = if badge > 0 { format!(r#"<span class="tt-count">{badge}</span>"#) } else { String::new() },
+            b = if badge > 0 { format!(r#" <span class="lm-badge">{badge}</span>"#) } else { String::new() },
         )
     };
     format!(
-        r#"<nav class="tool-tabs rise" style="--i:1" aria-label="Institute Management System">{}{}{}{}{}{}{}{}{}{}{}</nav>"#,
-        tab("overview", "dashboard", "Overview", BASE, 0),
-        tab("admissions", "inbox", "Admissions", "/vuuut/ims/admissions/", new_apps),
-        tab("students", "group", t.students, "/vuuut/ims/students/", 0),
-        tab("staff", "person", t.staff_plural, "/vuuut/ims/staff/", 0),
-        if admin { tab("academics", "school", "Academics", "/vuuut/ims/academics/", 0) } else { String::new() },
-        tab("timetable", "calendar", "Timetable", "/vuuut/ims/timetable/", 0),
-        tab("attendance", "checkin", "Attendance", "/vuuut/ims/attendance/", 0),
-        tab("exams", "list", "Exams & results", "/vuuut/ims/exams/", 0),
-        tab("fees", "receipt", "Fees", "/vuuut/ims/fees/", 0),
-        tab("notices", "campaign", "Notices", "/vuuut/ims/notices/", 0),
-        if admin { tab("settings", "settings", "Settings", "/vuuut/ims/settings/", 0) } else { String::new() },
+        r#"<nav class="seg-bar rise" style="--i:1" aria-label="Institute Management System">{}{}{}{}{}{}{}{}{}{}{}</nav>"#,
+        tab("overview", "Overview", BASE, 0),
+        tab("admissions", "Admissions", "/vuuut/ims/admissions/", new_apps),
+        tab("students", t.students, "/vuuut/ims/students/", 0),
+        tab("staff", t.staff_plural, "/vuuut/ims/staff/", 0),
+        if admin { tab("academics", "Academics", "/vuuut/ims/academics/", 0) } else { String::new() },
+        tab("timetable", "Timetable", "/vuuut/ims/timetable/", 0),
+        tab("attendance", "Attendance", "/vuuut/ims/attendance/", 0),
+        tab("exams", "Exams & results", "/vuuut/ims/exams/", 0),
+        tab("fees", "Fees", "/vuuut/ims/fees/", 0),
+        tab("notices", "Notices", "/vuuut/ims/notices/", 0),
+        if admin { tab("settings", "Settings", "/vuuut/ims/settings/", 0) } else { String::new() },
     )
 }
 
@@ -398,7 +398,7 @@ pub(crate) async fn ims_page(State(state): State<AppState>, headers: HeaderMap, 
         .collect();
     let chart = format!(
         r#"<div class="card padded lm-chart-card"><div class="lm-chart-head"><b>{rate}</b><span class="muted">attendance today · {taken} of {total} registers taken</span></div>
-<div class="lm-chart" role="img" aria-label="Attendance per day, last two weeks">{bars}</div></div>"#,
+<div class="lm-chart ims-chart" role="img" aria-label="Attendance per day, last two weeks">{bars}</div></div>"#,
         rate = if day.present + day.late + day.absent == 0 { "—".to_string() } else { format!("{}%", day.rate) },
         taken = taken.len(),
         total = sections.len(),

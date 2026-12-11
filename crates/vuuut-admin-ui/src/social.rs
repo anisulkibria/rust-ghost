@@ -70,7 +70,7 @@ fn avatar(profile: &Profile, large: bool) -> String {
 /// A name and handle, linking to the account's own page here.
 fn identity(profile: &Profile) -> String {
     format!(
-        r#"<a class="sw-who" href="/vuuut/social/account/?actor={q}">{avatar}
+        r#"<a class="sw-who" href="/vuuut/sharing/account/?actor={q}">{avatar}
 <span class="sw-names"><b>{name}</b><span class="sw-handle">{handle}</span></span></a>"#,
         q = esc(&url_value(&profile.actor)),
         avatar = avatar(profile, false),
@@ -128,7 +128,7 @@ pub fn note_card(
     // A note of ours is ours to withdraw; a note of theirs is one to react to.
     let actions = if note.local {
         format!(
-            r#"<form method="post" action="/vuuut/social/notes/delete/" class="sw-act"
+            r#"<form method="post" action="/vuuut/sharing/notes/delete/" class="sw-act"
  data-confirm="Delete this note|It will be withdrawn from every server it reached.">
 <input type="hidden" name="id" value="{id}">{back}
 <button class="sw-btn danger" type="submit">{icon} Delete</button></form>"#,
@@ -139,7 +139,7 @@ pub fn note_card(
     } else {
         format!(
             r#"{like}{boost}
-<form method="post" action="/vuuut/social/block/" class="sw-act"
+<form method="post" action="/vuuut/sharing/block/" class="sw-act"
  data-confirm="Block {handle}|Their posts stop appearing here, and the follow is dropped in both directions.">
 <input type="hidden" name="actor" value="{actor}">{back}
 <button class="sw-btn danger" type="submit">{block_icon} Block</button></form>"#,
@@ -154,7 +154,7 @@ pub fn note_card(
 
     let reply_to = match &note.in_reply_to {
         Some(parent) => format!(
-            r#"<a class="sw-replyto" href="/vuuut/social/thread/?id={q}">{icon} In reply to a note</a>"#,
+            r#"<a class="sw-replyto" href="/vuuut/sharing/thread/?id={q}">{icon} In reply to a note</a>"#,
             q = esc(&url_value(parent)),
             icon = svg("chevron"),
         ),
@@ -162,7 +162,7 @@ pub fn note_card(
     };
 
     let counts = format!(
-        r#"<a class="sw-count" href="/vuuut/social/thread/?id={q}" title="Replies">{reply_icon}{replies}</a>
+        r#"<a class="sw-count" href="/vuuut/sharing/thread/?id={q}" title="Replies">{reply_icon}{replies}</a>
 <span class="sw-count" title="Likes">{heart}{likes}</span>
 <span class="sw-count" title="Boosts">{repeat}{boosts}</span>"#,
         q = esc(&url_value(&note.id)),
@@ -191,7 +191,7 @@ pub fn note_card(
         text = esc(&note.text),
         counts = counts,
         reply = format!(
-            r#"<a class="sw-btn" href="/vuuut/social/thread/?id={q}">{icon} Reply</a>"#,
+            r#"<a class="sw-btn" href="/vuuut/sharing/thread/?id={q}">{icon} Reply</a>"#,
             q = esc(&url_value(&note.id)),
             icon = svg("comment"),
         ),
@@ -218,7 +218,7 @@ fn interaction_form(
         // activity that is being withdrawn, not the note — which is why the
         // standing activity id has to be carried here at all.
         Some(activity) => format!(
-            r#"<form method="post" action="/vuuut/social/interact/" class="sw-act">
+            r#"<form method="post" action="/vuuut/sharing/interact/" class="sw-act">
 <input type="hidden" name="type" value="Undo">
 <input type="hidden" name="actor" value="{actor}">
 <input type="hidden" name="object" value="{activity}">{back}
@@ -230,7 +230,7 @@ fn interaction_form(
             done = esc(done),
         ),
         None => format!(
-            r#"<form method="post" action="/vuuut/social/interact/" class="sw-act">
+            r#"<form method="post" action="/vuuut/sharing/interact/" class="sw-act">
 <input type="hidden" name="type" value="{kind}">
 <input type="hidden" name="actor" value="{actor}">
 <input type="hidden" name="object" value="{object}">{back}
@@ -265,7 +265,7 @@ pub fn composer(reply_to: Option<&ops::Note>) -> String {
         ),
     };
     format!(
-        r#"<form method="post" action="/vuuut/social/notes/" class="card padded sw-composer rise">
+        r#"<form method="post" action="/vuuut/sharing/notes/" class="card padded sw-composer rise">
 {hidden}
 <label class="field" style="margin:0"><textarea name="text" rows="3" maxlength="10000" placeholder=" " required></textarea><span>{placeholder}</span></label>
 <div class="sw-composer-foot"><p class="muted">Markdown is supported. Notes are public and go to every follower.</p>
@@ -283,20 +283,20 @@ pub fn account_row(account: &ops::Account, relation: ops::Relation) -> String {
     let actor = esc(&account.profile.actor);
     let action = match relation {
         ops::Relation::Following => format!(
-            r#"<form method="post" action="/vuuut/social/follow/" data-confirm="Unfollow {handle}|Their notes stop appearing in your feed.">
+            r#"<form method="post" action="/vuuut/sharing/follow/" data-confirm="Unfollow {handle}|Their notes stop appearing in your feed.">
 <input type="hidden" name="actor" value="{actor}"><input type="hidden" name="unfollow" value="1">
 <button class="btn tonal small" type="submit">Unfollow</button></form>"#,
             handle = esc(&account.profile.handle),
             actor = actor,
         ),
         ops::Relation::Blocked => format!(
-            r#"<form method="post" action="/vuuut/social/block/">
+            r#"<form method="post" action="/vuuut/sharing/block/">
 <input type="hidden" name="actor" value="{actor}"><input type="hidden" name="unblock" value="1">
 <button class="btn tonal small" type="submit">Unblock</button></form>"#,
             actor = actor,
         ),
         ops::Relation::Followers => format!(
-            r#"<form method="post" action="/vuuut/social/follow/">
+            r#"<form method="post" action="/vuuut/sharing/follow/">
 <input type="hidden" name="actor" value="{actor}">
 <button class="btn tonal small" type="submit">Follow back</button></form>"#,
             actor = actor,
@@ -350,7 +350,7 @@ pub fn notification_row(item: &ops::Notification) -> String {
     };
     let link = match &item.object {
         Some(object) => format!(
-            r#"<a class="btn tonal small" href="/vuuut/social/thread/?id={q}">View</a>"#,
+            r#"<a class="btn tonal small" href="/vuuut/sharing/thread/?id={q}">View</a>"#,
             q = esc(&url_value(object)),
         ),
         None => String::new(),
@@ -384,7 +384,7 @@ pub fn search_box(query: &str, found: Option<&Profile>, error: Option<&str>) -> 
         (Some(profile), _) => format!(
             r#"<div class="sw-found">{identity}
 <div class="sw-found-end">{counts}
-<form method="post" action="/vuuut/social/follow/"><input type="hidden" name="actor" value="{actor}">
+<form method="post" action="/vuuut/sharing/follow/"><input type="hidden" name="actor" value="{actor}">
 <button class="btn" type="submit">{icon} Follow</button></form></div>
 {summary}</div>"#,
             identity = identity(profile),
@@ -400,7 +400,7 @@ pub fn search_box(query: &str, found: Option<&Profile>, error: Option<&str>) -> 
         _ => String::new(),
     };
     format!(
-        r#"<form method="get" action="/vuuut/social/" class="card padded sw-search rise">
+        r#"<form method="get" action="/vuuut/sharing/" class="card padded sw-search rise">
 <input type="hidden" name="tab" value="following">
 <label class="field" style="margin:0"><input name="q" value="{query}" placeholder=" " autocomplete="off"><span>Find an account · @name@server or an actor URL</span></label>
 <button class="btn tonal" type="submit">{icon} Look up</button>
@@ -444,7 +444,7 @@ pub fn publication_header(
     enabled: bool,
 ) -> String {
     let toggle = format!(
-        r#"<form method="post" action="/vuuut/social/enabled/"{confirm}>
+        r#"<form method="post" action="/vuuut/sharing/enabled/"{confirm}>
 <input type="hidden" name="enabled" value="{next}">
 <button class="btn {style} small" type="submit">{label}</button></form>"#,
         confirm = if enabled {
@@ -494,19 +494,19 @@ pub fn publication_header(
 pub fn account_card(profile: &Profile, following: bool, blocked: bool) -> String {
     let action = if blocked {
         format!(
-            r#"<form method="post" action="/vuuut/social/block/"><input type="hidden" name="actor" value="{actor}">
-<input type="hidden" name="unblock" value="1"><input type="hidden" name="return" value="/vuuut/social/account/?actor={q}">
+            r#"<form method="post" action="/vuuut/sharing/block/"><input type="hidden" name="actor" value="{actor}">
+<input type="hidden" name="unblock" value="1"><input type="hidden" name="return" value="/vuuut/sharing/account/?actor={q}">
 <button class="btn tonal" type="submit">Unblock</button></form>"#,
             actor = esc(&profile.actor),
             q = esc(&url_value(&profile.actor)),
         )
     } else {
         format!(
-            r#"<form method="post" action="/vuuut/social/follow/"{confirm}>
+            r#"<form method="post" action="/vuuut/sharing/follow/"{confirm}>
 <input type="hidden" name="actor" value="{actor}">{unfollow}
-<input type="hidden" name="return" value="/vuuut/social/account/?actor={q}">
+<input type="hidden" name="return" value="/vuuut/sharing/account/?actor={q}">
 <button class="btn{style}" type="submit">{label}</button></form>
-<form method="post" action="/vuuut/social/block/" data-confirm="Block {handle}|Their posts stop appearing here, and the follow is dropped in both directions.">
+<form method="post" action="/vuuut/sharing/block/" data-confirm="Block {handle}|Their posts stop appearing here, and the follow is dropped in both directions.">
 <input type="hidden" name="actor" value="{actor}">
 <button class="btn text danger" type="submit">Block</button></form>"#,
             confirm = if following {
@@ -553,11 +553,11 @@ pub fn suggestion_card(item: &ops::Suggestion) -> String {
         r#"<div class="card padded sw-suggest rise">{identity}
 <p class="sw-reason">{reason}</p>{bio}
 <div class="sw-suggest-end">
-<form method="post" action="/vuuut/social/follow/">
+<form method="post" action="/vuuut/sharing/follow/">
 <input type="hidden" name="actor" value="{actor}">
-<input type="hidden" name="return" value="/vuuut/social/?tab=explore">
+<input type="hidden" name="return" value="/vuuut/sharing/?tab=explore">
 <button class="btn small" type="submit">{icon} Follow</button></form>
-<a class="btn text small" href="/vuuut/social/account/?actor={q}">View</a></div></div>"#,
+<a class="btn text small" href="/vuuut/sharing/account/?actor={q}">View</a></div></div>"#,
         identity = identity(&item.profile),
         reason = esc(&item.reason),
         bio = match item.profile.summary.as_deref() {
@@ -589,7 +589,7 @@ pub fn recommended_publications(hosts: &[(String, String)]) -> String {
             format!(
                 r#"<div class="row sw-row"><span class="ic tint-teal">{icon}</span>
 <div class="body"><span class="title">{title}</span><span class="detail">@index@{host}</span></div>
-<div class="trailing"><form method="get" action="/vuuut/social/">
+<div class="trailing"><form method="get" action="/vuuut/sharing/">
 <input type="hidden" name="tab" value="following">
 <input type="hidden" name="q" value="@index@{host}">
 <button class="btn tonal small" type="submit">Look up</button></form></div></div>"#,
@@ -659,7 +659,7 @@ mod tests {
             (note.id.clone(), "Like".to_string()),
             "https://local.test/activities/abc".to_string(),
         );
-        let html = note_card(&note, &own, "/vuuut/social/");
+        let html = note_card(&note, &own, "/vuuut/sharing/");
         assert!(html.contains(r#"value="Undo""#), "{html}");
         assert!(html.contains("https://local.test/activities/abc"), "{html}");
         assert!(html.contains("Liked"), "{html}");
@@ -667,7 +667,7 @@ mod tests {
         assert!(html.contains(r#"value="Announce""#), "{html}");
 
         // With nothing standing, it offers the plain Like.
-        let fresh = note_card(&note, &HashMap::new(), "/vuuut/social/");
+        let fresh = note_card(&note, &HashMap::new(), "/vuuut/sharing/");
         assert!(fresh.contains(r#"value="Like""#), "{fresh}");
         assert!(!fresh.contains(r#"value="Undo""#), "{fresh}");
     }
@@ -676,9 +676,9 @@ mod tests {
     /// Boost or Block button aimed at ourselves.
     #[test]
     fn a_local_note_offers_deletion_and_no_self_interaction() {
-        let html = note_card(&note(true), &HashMap::new(), "/vuuut/social/");
-        assert!(html.contains("/vuuut/social/notes/delete/"), "{html}");
-        assert!(!html.contains("/vuuut/social/block/"), "{html}");
+        let html = note_card(&note(true), &HashMap::new(), "/vuuut/sharing/");
+        assert!(html.contains("/vuuut/sharing/notes/delete/"), "{html}");
+        assert!(!html.contains("/vuuut/sharing/block/"), "{html}");
         assert!(!html.contains(r#"value="Like""#), "{html}");
     }
 
@@ -689,7 +689,7 @@ mod tests {
         let mut evil = note(false);
         evil.text = "<script>alert(1)</script>".into();
         evil.author = profile("https://remote.test/users/alice", Some("<b>Bad</b>"));
-        let html = note_card(&evil, &HashMap::new(), "/vuuut/social/");
+        let html = note_card(&evil, &HashMap::new(), "/vuuut/sharing/");
         assert!(!html.contains("<script>"), "{html}");
         assert!(html.contains("&lt;script&gt;"), "{html}");
         assert!(!html.contains("<b>Bad</b>"), "{html}");
@@ -747,7 +747,7 @@ pub(crate) fn social_flash(tab: &str, kind: &str, message: &str) -> Response {
         .append_pair("tab", tab)
         .append_pair(kind, message)
         .finish();
-    Redirect::to(&format!("/vuuut/social/?{encoded}")).into_response()
+    Redirect::to(&format!("/vuuut/sharing/?{encoded}")).into_response()
 }
 
 /// Back to wherever the form was submitted from.
@@ -759,12 +759,12 @@ pub(crate) fn social_return(form: &HashMap<String, String>, kind: &str, message:
     let encoded: String = form_urlencoded::Serializer::new(String::new())
         .append_pair(kind, message)
         .finish();
-    match form.get("return").map(String::as_str).filter(|r| r.starts_with("/vuuut/social/")) {
+    match form.get("return").map(String::as_str).filter(|r| r.starts_with("/vuuut/sharing/")) {
         Some(back) => {
             let join = if back.contains('?') { '&' } else { '?' };
             Redirect::to(&format!("{back}{join}{encoded}")).into_response()
         }
-        None => Redirect::to(&format!("/vuuut/social/?{encoded}")).into_response(),
+        None => Redirect::to(&format!("/vuuut/sharing/?{encoded}")).into_response(),
     }
 }
 
@@ -802,7 +802,7 @@ pub(crate) async fn social_shell(state: &AppState, tab: &str, body: &str, flash:
                 String::new()
             };
             format!(
-                r#"<a class="seg{on}" href="/vuuut/social/?tab={slug}">{label}{badge}</a>"#,
+                r#"<a class="seg{on}" href="/vuuut/sharing/?tab={slug}">{label}{badge}</a>"#,
                 on = if *slug == tab { " on" } else { "" },
                 slug = slug,
                 label = esc(label),
@@ -868,7 +868,7 @@ pub(crate) async fn social_page(
             let own = ops::own_interactions(&state.db).await;
             // Where this page's forms come back to, so an action taken on
             // page three of the feed does not land on page one.
-            let feed_return = format!("/vuuut/social/?tab={tab}&page={page}");
+            let feed_return = format!("/vuuut/sharing/?tab={tab}&page={page}");
             // Names for whoever we have not met yet, after this page is
             // built: a feed must not wait on a remote fetch per author.
             social_warm_profiles(&state, notes.iter().map(|n| n.author.actor.clone()).collect());
@@ -944,7 +944,7 @@ pub(crate) async fn social_page(
                 .iter()
                 .map(|(slug, label, _)| {
                     format!(
-                        r#"<a class="seg{on}" href="/vuuut/social/?tab=notifications&kind={slug}">{label}</a>"#,
+                        r#"<a class="seg{on}" href="/vuuut/sharing/?tab=notifications&kind={slug}">{label}</a>"#,
                         on = if *slug == kind.0 { " on" } else { "" },
                         slug = slug,
                         label = esc(label),
@@ -959,7 +959,7 @@ pub(crate) async fn social_page(
                 filters = filters,
                 mark = if unread > 0 {
                     format!(
-                        r#"<form method="post" action="/vuuut/social/read/" class="sw-markread"><button class="btn tonal small" type="submit">Mark all as read</button></form>"#
+                        r#"<form method="post" action="/vuuut/sharing/read/" class="sw-markread"><button class="btn tonal small" type="submit">Mark all as read</button></form>"#
                     )
                 } else {
                     String::new()
@@ -1026,9 +1026,8 @@ pub(crate) async fn social_page(
     page_for_role(
         actor.role,
         "Fediverse",
-        // Social web is a Tool since 2026-11-20; this lights the Tools rail
-        // item rather than Modules.
-        "tools",
+        // Sharing is a settings group since 2026-12-10.
+        "settings",
         Some(&actor.user),
         &social_shell(&state, tab, &body, &flash_banner(&q), actor.role.is_admin()).await,
         true,
@@ -1041,13 +1040,13 @@ pub(crate) fn social_pager(tab: &str, page: i64, shown: i64, per_page: i64) -> S
     let mut links = String::new();
     if page > 1 {
         links.push_str(&format!(
-            r#"<a class="btn tonal small" href="/vuuut/social/?tab={tab}&page={}">Previous</a>"#,
+            r#"<a class="btn tonal small" href="/vuuut/sharing/?tab={tab}&page={}">Previous</a>"#,
             page - 1
         ));
     }
     if shown == per_page {
         links.push_str(&format!(
-            r#"<a class="btn tonal small" href="/vuuut/social/?tab={tab}&page={}">Next</a>"#,
+            r#"<a class="btn tonal small" href="/vuuut/sharing/?tab={tab}&page={}">Next</a>"#,
             page + 1
         ));
     }
@@ -1089,7 +1088,7 @@ pub(crate) async fn social_thread_page(
         return social_flash("feed", "error", "That note is no longer here.");
     };
     let own = ops::own_interactions(&state.db).await;
-    let thread_return = format!("/vuuut/social/thread/?id={}", url_value(&note.id));
+    let thread_return = format!("/vuuut/sharing/thread/?id={}", url_value(&note.id));
     let replies = ops::notes(&state.db, ops::Feed::Replies, Some(&note.id), 1, 100).await;
 
     // The note it answers, when it answers one, so a thread opened from the
@@ -1111,7 +1110,7 @@ pub(crate) async fn social_thread_page(
         .collect();
 
     let body = format!(
-        r#"<p class="sw-back"><a href="/vuuut/social/">{icon} Back to the feed</a></p>
+        r#"<p class="sw-back"><a href="/vuuut/sharing/">{icon} Back to the feed</a></p>
 {parent}
 <div class="section">Note</div>
 {note}
@@ -1135,9 +1134,8 @@ pub(crate) async fn social_thread_page(
     page_for_role(
         actor.role,
         "Fediverse",
-        // Social web is a Tool since 2026-11-20; this lights the Tools rail
-        // item rather than Modules.
-        "tools",
+        // Sharing is a settings group since 2026-12-10.
+        "settings",
         Some(&actor.user),
         &format!("{}{}", flash_banner(&q), body),
         true,
@@ -1187,7 +1185,7 @@ pub(crate) async fn social_account_page(
     .await
     .unwrap_or_default();
     let own = ops::own_interactions(&state.db).await;
-    let account_return = format!("/vuuut/social/account/?actor={}", url_value(target));
+    let account_return = format!("/vuuut/sharing/account/?actor={}", url_value(target));
     let mut cards = String::new();
     for (id,) in &notes {
         if let Some(note) = ops::note(&state.db, id).await {
@@ -1198,12 +1196,11 @@ pub(crate) async fn social_account_page(
     page_for_role(
         user.role,
         "Fediverse",
-        // Social web is a Tool since 2026-11-20; this lights the Tools rail
-        // item rather than Modules.
-        "tools",
+        // Sharing is a settings group since 2026-12-10.
+        "settings",
         Some(&user.user),
         &format!(
-            r#"{flash}<p class="sw-back"><a href="/vuuut/social/">{icon} Back to the feed</a></p>
+            r#"{flash}<p class="sw-back"><a href="/vuuut/sharing/">{icon} Back to the feed</a></p>
 {card}
 <div class="section">Notes we have seen</div>
 {notes}"#,
@@ -1247,7 +1244,7 @@ pub(crate) async fn social_note_create(
                 .append_pair("id", parent)
                 .append_pair("ok", "Reply published.")
                 .finish();
-            Redirect::to(&format!("/vuuut/social/thread/?{encoded}")).into_response()
+            Redirect::to(&format!("/vuuut/sharing/thread/?{encoded}")).into_response()
         }
         (Ok(_), None) => social_flash("notes", "ok", "Note published."),
         (Err(e), Some(parent)) => {
@@ -1255,7 +1252,7 @@ pub(crate) async fn social_note_create(
                 .append_pair("id", parent)
                 .append_pair("error", &e.message())
                 .finish();
-            Redirect::to(&format!("/vuuut/social/thread/?{encoded}")).into_response()
+            Redirect::to(&format!("/vuuut/sharing/thread/?{encoded}")).into_response()
         }
         (Err(e), None) => social_flash("notes", "error", &e.message()),
     }

@@ -1,4 +1,4 @@
-//! Caching & Performance: the page cache, response headers, timing, and the
+//! Caching: the page cache, response headers, timing, and the
 //! CDN purge — the runtime half of the tool.
 //!
 //! **The page cache** is [`page_cache`], a middleware on the public router,

@@ -244,13 +244,13 @@ async fn published(f: &Fixture, title: &str) -> String {
 #[tokio::test]
 async fn accounts_are_for_administrators_and_composing_for_editors() {
     let f = fixture().await;
-    for uri in ["/social/media/", "/social/media/compose/", "/social/media/history/", "/social/media/settings/"] {
+    for uri in ["/sharing/media/", "/sharing/media/compose/", "/sharing/media/history/", "/sharing/media/settings/"] {
         let anon = send(&f.state, "GET", uri, None, None, None).await;
         assert!(anon.status.is_redirection() || anon.status == StatusCode::FORBIDDEN, "{uri}: {}", anon.status);
         assert_ne!(get(&f.state, uri, &f.author_session().await).await.status, StatusCode::OK, "{uri} opened for an Author");
     }
     let cookie = f.session().await;
-    let forged = send(&f.state, "POST", "/social/media/accounts/", Some(&cookie), Some("https://elsewhere.example"), Some(&[("network", "discord")])).await;
+    let forged = send(&f.state, "POST", "/sharing/media/accounts/", Some(&cookie), Some("https://elsewhere.example"), Some(&[("network", "discord")])).await;
     assert_eq!(forged.status, StatusCode::FORBIDDEN);
 }
 
@@ -259,15 +259,15 @@ async fn both_halves_of_social_say_what_they_are() {
     let f = fixture().await;
     let cookie = f.session().await;
     for (uri, current) in [
-        ("/social/", "/vuuut/social/"),
-        ("/social/media/", "/vuuut/social/media/"),
-        ("/social/recommendations/", "/vuuut/social/recommendations/"),
-        ("/social/signup-forms/", "/vuuut/social/signup-forms/"),
-        ("/social/explore/", "/vuuut/social/explore/"),
+        ("/sharing/", "/vuuut/sharing/"),
+        ("/sharing/media/", "/vuuut/sharing/media/"),
+        ("/sharing/recommendations/", "/vuuut/sharing/recommendations/"),
+        ("/sharing/signup-forms/", "/vuuut/sharing/signup-forms/"),
+        ("/sharing/explore/", "/vuuut/sharing/explore/"),
     ] {
         let page = get(&f.state, uri, &cookie).await;
         assert_eq!(page.status, StatusCode::OK, "{uri}");
-        assert!(page.body.contains("Growth &amp; Social Sharing"), "{uri}");
+        assert!(page.body.contains("Sharing"), "{uri}");
         for section in ["Fediverse", "Social sharing", "Recommendations", "Signup forms", "Vuuut Explore"] {
             assert!(page.body.contains(section), "{uri}: {section}");
         }
@@ -284,19 +284,19 @@ async fn bad_credentials_are_refused_and_stored_secrets_are_never_shown() {
         vec![("network", "mastodon"), ("instance", "http://localhost"), ("access_token", "t")],
         vec![("network", "nonsense")],
     ] {
-        let r = post(&f.state, "/social/media/accounts/", &cookie, &bad).await;
+        let r = post(&f.state, "/sharing/media/accounts/", &cookie, &bad).await;
         assert!(r.location.contains("error="), "{bad:?} → {}", r.location);
     }
     assert!(vuuut_db::repos::social_media::accounts(&f.state.db).await.unwrap().is_empty());
 
     let id = account(&f, "mastodon", false).await;
-    for uri in ["/social/media/".to_string(), format!("/social/media/accounts/{id}/")] {
+    for uri in ["/sharing/media/".to_string(), format!("/sharing/media/accounts/{id}/")] {
         let page = get(&f.state, &uri, &cookie).await;
         assert_eq!(page.status, StatusCode::OK, "{uri}");
         assert!(!page.body.contains(SECRET), "{uri} showed a stored secret");
     }
     // Toggling auto-share keeps the credentials.
-    post(&f.state, &format!("/social/media/accounts/{id}/auto/"), &cookie, &[("on", "1")]).await;
+    post(&f.state, &format!("/sharing/media/accounts/{id}/auto/"), &cookie, &[("on", "1")]).await;
     let a = vuuut_db::repos::social_media::account(&f.state.db, &id).await.unwrap().unwrap();
     assert!(a.shares_automatically());
     assert_eq!(a.creds()["access_token"], SECRET);
@@ -308,31 +308,31 @@ async fn a_share_is_composed_within_the_limit_scheduled_and_cancelled() {
     let cookie = f.session().await;
     let acc = account(&f, "mastodon", false).await;
     let post_id = published(&f, "A post worth sharing").await;
-    let page = get(&f.state, &format!("/social/media/compose/?post={post_id}"), &cookie).await;
+    let page = get(&f.state, &format!("/sharing/media/compose/?post={post_id}"), &cookie).await;
     assert!(page.body.contains("A post worth sharing"), "{}", page.body);
     assert!(page.body.contains("utm_source=mastodon"), "campaign tags on by default: {}", page.body);
 
     let field = format!("text_{acc}");
     let too_long = "word ".repeat(200);
-    let r = post(&f.state, "/social/media/compose/", &cookie, &[("post", &post_id), ("account", &acc), (&field, &too_long), ("send_at", "2099-01-01T09:00")]).await;
+    let r = post(&f.state, "/sharing/media/compose/", &cookie, &[("post", &post_id), ("account", &acc), (&field, &too_long), ("send_at", "2099-01-01T09:00")]).await;
     assert!(r.flash().contains("over Mastodon's 500"), "{}", r.flash());
 
-    let r = post(&f.state, "/social/media/compose/", &cookie, &[("post", &post_id), ("account", &acc), (&field, "Read this https://example.test/p/"), ("send_at", "2099-01-01T09:00")]).await;
+    let r = post(&f.state, "/sharing/media/compose/", &cookie, &[("post", &post_id), ("account", &acc), (&field, "Read this https://example.test/p/"), ("send_at", "2099-01-01T09:00")]).await;
     assert!(r.flash().contains("scheduled for 2099-01-01 09:00:00"), "{}", r.flash());
     let shares = vuuut_db::repos::social_media::history(&f.state.db, Some("scheduled"), 10).await.unwrap();
     assert_eq!(shares.len(), 1);
-    let history = get(&f.state, "/social/media/history/?status=scheduled", &cookie).await;
+    let history = get(&f.state, "/sharing/media/history/?status=scheduled", &cookie).await;
     assert!(history.body.contains("Read this https://example.test/p/"));
-    post(&f.state, &format!("/social/media/shares/{}/cancel/", shares[0].id), &cookie, &[]).await;
+    post(&f.state, &format!("/sharing/media/shares/{}/cancel/", shares[0].id), &cookie, &[]).await;
     assert!(vuuut_db::repos::social_media::history(&f.state.db, None, 10).await.unwrap().is_empty());
 
     // A draft cannot be shared; a time in the past is refused.
     let draft = vuuut_core::ids::new_id();
     sqlx::query("INSERT INTO posts (id, uuid, title, slug, type, status, visibility, created_at, updated_at) VALUES (?, ?, 'Draft', ?, 'post', 'draft', 'public', '2026-11-01 00:00:00', '2026-11-01 00:00:00')")
         .bind(&draft).bind(vuuut_core::ids::uuid_v4()).bind(format!("d-{draft}")).execute(&f.state.db).await.unwrap();
-    let r = post(&f.state, "/social/media/compose/", &cookie, &[("post", &draft), ("account", &acc), (&field, "x")]).await;
+    let r = post(&f.state, "/sharing/media/compose/", &cookie, &[("post", &draft), ("account", &acc), (&field, "x")]).await;
     assert!(r.flash().contains("Only a published post"), "{}", r.flash());
-    let r = post(&f.state, "/social/media/compose/", &cookie, &[("post", &post_id), ("account", &acc), (&field, "x"), ("send_at", "2001-01-01T09:00")]).await;
+    let r = post(&f.state, "/sharing/media/compose/", &cookie, &[("post", &post_id), ("account", &acc), (&field, "x"), ("send_at", "2001-01-01T09:00")]).await;
     assert!(r.flash().contains("passed"), "{}", r.flash());
 }
 
@@ -363,7 +363,7 @@ async fn share_buttons_reach_the_post_only_when_switched_on() {
     let cookie = f.session().await;
     let mut data = serde_json::json!({"post": {"html": "<p>Body</p>", "url": "/a-post/", "title": "A & B"}});
     assert!(!vuuut_api::social_media::apply_share_buttons(&f.state, &mut data, true), "off by default");
-    post(&f.state, "/social/media/settings/", &cookie, &[
+    post(&f.state, "/sharing/media/settings/", &cookie, &[
         ("social_share_buttons", "1"), ("button", "x"), ("button", "copy"), ("button", "bogus"),
         ("social_share_position", "bottom"), ("social_utm", "1"), ("social_default_template", "{title} {url}"),
     ]).await;

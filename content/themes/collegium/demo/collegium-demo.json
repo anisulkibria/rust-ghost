@@ -1,0 +1,714 @@
+{
+ "vuuut": {
+  "theme": "collegium",
+  "title": "University",
+  "description": "Northbridge University: nine faculties and fourteen programmes with staff and an academic calendar; a notice board and a tenders board with documents to download; online courses; a programme of lectures, open days and concerts; a careers board; and university news, study pathways and menus.",
+  "tools": [
+   "ims-university",
+   "courses",
+   "events-university",
+   "jobs-university",
+   "notices-university"
+  ],
+  "theme_settings": {
+   "established": "1891",
+   "hero_notice": "Applications for 2027 entry are open",
+   "stats": "1891 | Year founded; 4,200 | Students; 9 | Faculties and schools; 38 | Countries our students come from"
+  }
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1795000000000,
+    "version": "6.0.0"
+   },
+   "data": {
+    "users": [
+     {
+      "id": "796158037bde7c8d16155fe5",
+      "name": "Eleanor Hart",
+      "slug": "eleanor-hart",
+      "email": "eleanor.hart@example.com",
+      "profile_image": null,
+      "cover_image": null,
+      "bio": "Head of news at the university. Tips and stories to the press office, any time.",
+      "website": null,
+      "location": "Northbridge",
+      "status": "active",
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "5c9f6950dd89c2e80886720c",
+      "name": "Dr Amina Yusuf",
+      "slug": "dr-amina-yusuf",
+      "email": "dr.amina.yusuf@example.com",
+      "profile_image": null,
+      "cover_image": null,
+      "bio": "Associate Professor of Computer Science, working on language and learning machines.",
+      "website": null,
+      "location": "Northbridge",
+      "status": "active",
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "3da8001c051932761f6ee5d2",
+      "name": "Kwame Mensah",
+      "slug": "kwame-mensah",
+      "email": "kwame.mensah@example.com",
+      "profile_image": null,
+      "cover_image": null,
+      "bio": "Second-year law student and the Student Union's communications officer.",
+      "website": null,
+      "location": "Northbridge",
+      "status": "active",
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     }
+    ],
+    "tags": [
+     {
+      "id": "6e044f9622f660a63ce8775b",
+      "name": "Research",
+      "slug": "research",
+      "description": "What our academics are discovering, and why it matters.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "71e71f7be64ceae1a1f3876f",
+      "name": "Student life",
+      "slug": "student-life",
+      "description": "Clubs, halls, sport, music and the rest of student life.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "cdfebe1915880e067502fdff",
+      "name": "Admissions",
+      "slug": "admissions",
+      "description": "Applying, open days, fees and funding.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "ccf6cf04cb1ac8baf9368fb7",
+      "name": "Campus",
+      "slug": "campus",
+      "description": "Buildings, libraries, gardens and the life of the campus.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "53dd3d1f578b8e792cdbe904",
+      "name": "Alumni",
+      "slug": "alumni",
+      "description": "Where our graduates go, and what they do there.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "0df106ead14aeee519c002fd",
+      "name": "Engineering",
+      "slug": "engineering",
+      "description": "News from the Faculty of Engineering.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "575cc012c3bdcce6db78fe2a",
+      "name": "Health",
+      "slug": "health",
+      "description": "Public health, medicine and wellbeing.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "7102ee660d71a5f30324acc7",
+      "name": "#banner",
+      "slug": "hash-banner",
+      "description": null,
+      "feature_image": null,
+      "visibility": "internal",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "c1d4753d2d0038bbe5f78675",
+      "name": "#pathway",
+      "slug": "hash-pathway",
+      "description": null,
+      "feature_image": null,
+      "visibility": "internal",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     }
+    ],
+    "posts": [
+     {
+      "id": "9817b0b1712b669ad779e64d",
+      "uuid": "d1d19c16-63d3-4e10-a2b3-7b42ca44aaef",
+      "title": "Northbridge opens a new home for engineering and computing",
+      "slug": "northbridge-opens-a-new-home-for-engineering-and-computing",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The Harlow Building opened its doors this week: six floors of teaching labs, a 240-seat lecture theatre and the university\\u2019s first robotics hall, built around a glass atrium that students have already claimed as the best place on campus to work.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Built around how students learn\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The building was designed with students in the room. Every floor has open project space beside the labs, the lecture theatre records every session automatically, and the robotics hall can be split into four bays for team projects.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We asked students where they actually work, and the answer was: anywhere there is a plug, a whiteboard and somebody to argue with. So we built that.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Professor Kenji Watanabe, Dean of Engineering, said the building would let the faculty grow its intake of computer scientists by a third over five years.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"240-seat Harlow Lecture Theatre with a hearing loop\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Robotics hall with four reconfigurable bays\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Open study space on every floor, open 24 hours in term\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Rooftop solar meeting a fifth of the building\\u2019s needs\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 4}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>The Harlow Building opened its doors this week: six floors of teaching labs, a 240-seat lecture theatre and the university’s first robotics hall, built around a glass atrium that students have already claimed as the best place on campus to work.</p><h2 id=\"built-around-how-students-learn\">Built around how students learn</h2><p>The building was designed with students in the room. Every floor has open project space beside the labs, the lecture theatre records every session automatically, and the robotics hall can be split into four bays for team projects.</p><blockquote>We asked students where they actually work, and the answer was: anywhere there is a plug, a whiteboard and somebody to argue with. So we built that.</blockquote><p>Professor Kenji Watanabe, Dean of Engineering, said the building would let the faculty grow its intake of computer scientists by a third over five years.</p><ul><li>240-seat Harlow Lecture Theatre with a hearing loop</li><li>Robotics hall with four reconfigurable bays</li><li>Open study space on every floor, open 24 hours in term</li><li>Rooftop solar meeting a fifth of the building’s needs</li></ul>",
+      "plaintext": "The Harlow Building opened its doors this week: six floors of teaching labs, a 240-seat lecture theatre and the university’s first robotics hall, built around a glass atrium that students have already claimed as the best place on campus to work.\n\nBuilt around how students learn\n\nThe building was designed with students in the room. Every floor has open project space beside the labs, the lecture theatre records every session automatically, and the robotics hall can be split into four bays for team projects.\n\nWe asked students where they actually work, and the answer was: anywhere there is a plug, a whiteboard and somebody to argue with. So we built that.\n\nProfessor Kenji Watanabe, Dean of Engineering, said the building would let the faculty grow its intake of computer scientists by a third over five years.\n\n240-seat Harlow Lecture Theatre with a hearing loop\nRobotics hall with four reconfigurable bays\nOpen study space on every floor, open 24 hours in term\nRooftop solar meeting a fifth of the building’s needs",
+      "feature_image": "https://images.unsplash.com/photo-1592280771190-3e2e4d571952?w=2000&q=80&auto=format&fit=crop",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Six floors of labs, a robotics hall and a 240-seat lecture theatre, designed with the students who will use them.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-24T21:52:00.000Z",
+      "updated_at": "2026-11-24T21:52:00.000Z",
+      "published_at": "2026-11-24T21:52:00.000Z"
+     },
+     {
+      "id": "b42762625bdc3ee8d7c9660e",
+      "uuid": "9d1f68df-1312-449a-abcc-205efb627eba",
+      "title": "Congratulations to the winter graduates of 2026",
+      "slug": "congratulations-to-the-winter-graduates-of-2026",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"More than nine hundred students crossed the stage of the Great Hall last week, in four ceremonies over two days, cheered on by families who had travelled from thirty-eight countries.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The honorary degrees went to a marine biologist, a children\\u2019s author and the founder of the city\\u2019s food bank, who told the graduates that the most useful thing they had learned was how to ask a good question.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"You leave with a degree. I hope you also leave with the habit of not being satisfied with the first answer.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Photographs from every ceremony are online, and the recordings will be available until the end of January.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>More than nine hundred students crossed the stage of the Great Hall last week, in four ceremonies over two days, cheered on by families who had travelled from thirty-eight countries.</p><p>The honorary degrees went to a marine biologist, a children’s author and the founder of the city’s food bank, who told the graduates that the most useful thing they had learned was how to ask a good question.</p><blockquote>You leave with a degree. I hope you also leave with the habit of not being satisfied with the first answer.</blockquote><p>Photographs from every ceremony are online, and the recordings will be available until the end of January.</p>",
+      "plaintext": "More than nine hundred students crossed the stage of the Great Hall last week, in four ceremonies over two days, cheered on by families who had travelled from thirty-eight countries.\n\nThe honorary degrees went to a marine biologist, a children’s author and the founder of the city’s food bank, who told the graduates that the most useful thing they had learned was how to ask a good question.\n\nYou leave with a degree. I hope you also leave with the habit of not being satisfied with the first answer.\n\nPhotographs from every ceremony are online, and the recordings will be available until the end of January.",
+      "feature_image": "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=2000&q=80&auto=format&fit=crop",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Nine hundred graduates, four ceremonies and families from thirty-eight countries in the Great Hall.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-22T20:45:00.000Z",
+      "updated_at": "2026-11-22T20:45:00.000Z",
+      "published_at": "2026-11-22T20:45:00.000Z"
+     },
+     {
+      "id": "3c3b0321aba089df8579e15b",
+      "uuid": "739217c5-ea5b-45bc-aa89-c30d92394fa3",
+      "title": "Inside the library’s rare books room",
+      "slug": "inside-the-librarys-rare-books-room",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Behind a door on the second floor of the University Library are eleven thousand books printed before 1800, four hundred manuscripts and the city\\u2019s oldest surviving map. This winter, for the first time, the public can book a seat at its table.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A room for reading, not just for keeping\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The special collections team has spent two years cataloguing and photographing the collection, and every item can now be found in the library search. Readers can request up to five items a day.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"On the evening of Library Late, the curators will bring out the map, a fifteenth-century book of hours and the first edition of a novel written by a Northbridge student in 1847.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Behind a door on the second floor of the University Library are eleven thousand books printed before 1800, four hundred manuscripts and the city’s oldest surviving map. This winter, for the first time, the public can book a seat at its table.</p><h2 id=\"a-room-for-reading-not-just-for-keeping\">A room for reading, not just for keeping</h2><p>The special collections team has spent two years cataloguing and photographing the collection, and every item can now be found in the library search. Readers can request up to five items a day.</p><p>On the evening of Library Late, the curators will bring out the map, a fifteenth-century book of hours and the first edition of a novel written by a Northbridge student in 1847.</p>",
+      "plaintext": "Behind a door on the second floor of the University Library are eleven thousand books printed before 1800, four hundred manuscripts and the city’s oldest surviving map. This winter, for the first time, the public can book a seat at its table.\n\nA room for reading, not just for keeping\n\nThe special collections team has spent two years cataloguing and photographing the collection, and every item can now be found in the library search. Readers can request up to five items a day.\n\nOn the evening of Library Late, the curators will bring out the map, a fifteenth-century book of hours and the first edition of a novel written by a Northbridge student in 1847.",
+      "feature_image": "https://images.unsplash.com/photo-1564981797816-1043664bf78d?w=2000&q=80&auto=format&fit=crop",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Eleven thousand early printed books, four hundred manuscripts — and, from this winter, a seat at the table for anyone.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-20T19:38:00.000Z",
+      "updated_at": "2026-11-20T19:38:00.000Z",
+      "published_at": "2026-11-20T19:38:00.000Z"
+     },
+     {
+      "id": "6d975b93cd6e52ff5c194bbd",
+      "uuid": "f4b5b1fa-c2c5-4adb-a334-bda090138fff",
+      "title": "Designed enzymes that break down plastic bottles in hours",
+      "slug": "designed-enzymes-that-break-down-plastic-bottles-in-hours",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Researchers in the Faculty of Natural Sciences have designed an enzyme that breaks down PET, the plastic in drinks bottles, in under ten hours at temperatures a recycling plant can reach cheaply.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The team, led by Professor Ingrid Larsen, combined machine learning with laboratory evolution to make the enzyme stable at sixty degrees, where the plastic softens and is easier to digest.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Recycling bottles into bottles, again and again, without the quality dropping, is now an engineering problem rather than a scientific one.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The work is published this week and the university has filed a patent with a recycling company in the north of England.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Researchers in the Faculty of Natural Sciences have designed an enzyme that breaks down PET, the plastic in drinks bottles, in under ten hours at temperatures a recycling plant can reach cheaply.</p><p>The team, led by Professor Ingrid Larsen, combined machine learning with laboratory evolution to make the enzyme stable at sixty degrees, where the plastic softens and is easier to digest.</p><blockquote>Recycling bottles into bottles, again and again, without the quality dropping, is now an engineering problem rather than a scientific one.</blockquote><p>The work is published this week and the university has filed a patent with a recycling company in the north of England.</p>",
+      "plaintext": "Researchers in the Faculty of Natural Sciences have designed an enzyme that breaks down PET, the plastic in drinks bottles, in under ten hours at temperatures a recycling plant can reach cheaply.\n\nThe team, led by Professor Ingrid Larsen, combined machine learning with laboratory evolution to make the enzyme stable at sixty degrees, where the plastic softens and is easier to digest.\n\nRecycling bottles into bottles, again and again, without the quality dropping, is now an engineering problem rather than a scientific one.\n\nThe work is published this week and the university has filed a patent with a recycling company in the north of England.",
+      "feature_image": "https://images.unsplash.com/photo-1554475901-4538ddfbccc2?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "A Northbridge team combined machine learning and lab evolution to recycle PET at temperatures a plant can reach cheaply.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-23T18:31:00.000Z",
+      "updated_at": "2026-11-23T18:31:00.000Z",
+      "published_at": "2026-11-23T18:31:00.000Z"
+     },
+     {
+      "id": "d52781708b669932fbacc48a",
+      "uuid": "ce721991-1cc7-467a-aad3-2c22ff5a6c9d",
+      "title": "Applications for 2027 entry are now open",
+      "slug": "applications-for-2027-entry-are-now-open",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Applications for undergraduate and postgraduate programmes starting in September 2027 are now open, and can be made online in about fifteen minutes.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What you need\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Your qualifications and predicted grades\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A personal statement of up to 4,000 characters\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The name and email of one referee\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Every applicant gets a reference number to follow their application. Our admissions team answers questions by email and phone, and every faculty runs a session at the open day.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Applications for undergraduate and postgraduate programmes starting in September 2027 are now open, and can be made online in about fifteen minutes.</p><h2 id=\"what-you-need\">What you need</h2><ul><li>Your qualifications and predicted grades</li><li>A personal statement of up to 4,000 characters</li><li>The name and email of one referee</li></ul><p>Every applicant gets a reference number to follow their application. Our admissions team answers questions by email and phone, and every faculty runs a session at the open day.</p>",
+      "plaintext": "Applications for undergraduate and postgraduate programmes starting in September 2027 are now open, and can be made online in about fifteen minutes.\n\nWhat you need\n\nYour qualifications and predicted grades\nA personal statement of up to 4,000 characters\nThe name and email of one referee\n\nEvery applicant gets a reference number to follow their application. Our admissions team answers questions by email and phone, and every faculty runs a session at the open day.",
+      "feature_image": "https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Undergraduate and postgraduate applications for September 2027 open today — about fifteen minutes online.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-21T17:24:00.000Z",
+      "updated_at": "2026-11-21T17:24:00.000Z",
+      "published_at": "2026-11-21T17:24:00.000Z"
+     },
+     {
+      "id": "6639f269af94398dcafab86a",
+      "uuid": "ac765799-920b-4883-a88c-f2a0853d8097",
+      "title": "Six things I wish I had known in my first term",
+      "slug": "six-things-i-wish-i-had-known-in-my-first-term",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"I arrived at Northbridge two years ago with two suitcases, a reading list I had not started and no idea where the law library was. Here is what I would tell that person.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Go to the first week of every society, then keep two\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Office hours are not just for problems\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The library is quieter on the fourth floor\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Cook with your flatmates on Sundays\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 4}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Write the essay plan before the reading, not after\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 5}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Say yes to the open day ambassador job\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 6}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Most of all: everybody else is as new as you are. The people who look like they know what they are doing mostly arrived a week earlier.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>I arrived at Northbridge two years ago with two suitcases, a reading list I had not started and no idea where the law library was. Here is what I would tell that person.</p><ul><li>Go to the first week of every society, then keep two</li><li>Office hours are not just for problems</li><li>The library is quieter on the fourth floor</li><li>Cook with your flatmates on Sundays</li><li>Write the essay plan before the reading, not after</li><li>Say yes to the open day ambassador job</li></ul><p>Most of all: everybody else is as new as you are. The people who look like they know what they are doing mostly arrived a week earlier.</p>",
+      "plaintext": "I arrived at Northbridge two years ago with two suitcases, a reading list I had not started and no idea where the law library was. Here is what I would tell that person.\n\nGo to the first week of every society, then keep two\nOffice hours are not just for problems\nThe library is quieter on the fourth floor\nCook with your flatmates on Sundays\nWrite the essay plan before the reading, not after\nSay yes to the open day ambassador job\n\nMost of all: everybody else is as new as you are. The people who look like they know what they are doing mostly arrived a week earlier.",
+      "feature_image": "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "A second-year law student on societies, office hours and the quiet floor of the library.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-19T16:17:00.000Z",
+      "updated_at": "2026-11-19T16:17:00.000Z",
+      "published_at": "2026-11-19T16:17:00.000Z"
+     },
+     {
+      "id": "515da72a732da5ee0d997041",
+      "uuid": "ad9d6f20-a7ca-4c98-ae07-8e4431400795",
+      "title": "Can machines understand language? A public lecture",
+      "slug": "can-machines-understand-language-a-public-lecture",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Language models write essays and pass exams. But understanding is a slippery word. In this term\\u2019s public lecture, Dr Amina Yusuf will explain how the models work, where they fail, and what that tells us about our own minds.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The lecture is free and open to everyone, in the Harlow Lecture Theatre and online.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Language models write essays and pass exams. But understanding is a slippery word. In this term’s public lecture, Dr Amina Yusuf will explain how the models work, where they fail, and what that tells us about our own minds.</p><p>The lecture is free and open to everyone, in the Harlow Lecture Theatre and online.</p>",
+      "plaintext": "Language models write essays and pass exams. But understanding is a slippery word. In this term’s public lecture, Dr Amina Yusuf will explain how the models work, where they fail, and what that tells us about our own minds.\n\nThe lecture is free and open to everyone, in the Harlow Lecture Theatre and online.",
+      "feature_image": "https://images.unsplash.com/photo-1606761568499-6d2451b23c66?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Dr Amina Yusuf on what today’s language models can and cannot do — free, in person and online.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-18T15:10:00.000Z",
+      "updated_at": "2026-11-18T15:10:00.000Z",
+      "published_at": "2026-11-18T15:10:00.000Z"
+     },
+     {
+      "id": "aef00e004e927a971d1027b2",
+      "uuid": "a3ff94be-a799-4eac-af62-187f32e8f31c",
+      "title": "A new master’s in public health, built with the city",
+      "slug": "a-new-masters-in-public-health-built-with-the-city",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The Faculty of Health Sciences has redesigned its Master of Public Health around a year-long placement with the city council, the hospital trust and community organisations.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Students will spend two days a week inside a public health team, working on real problems from vaccination uptake to air quality.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>The Faculty of Health Sciences has redesigned its Master of Public Health around a year-long placement with the city council, the hospital trust and community organisations.</p><p>Students will spend two days a week inside a public health team, working on real problems from vaccination uptake to air quality.</p>",
+      "plaintext": "The Faculty of Health Sciences has redesigned its Master of Public Health around a year-long placement with the city council, the hospital trust and community organisations.\n\nStudents will spend two days a week inside a public health team, working on real problems from vaccination uptake to air quality.",
+      "feature_image": "https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Two days a week inside a real public health team, from vaccination to air quality.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-16T14:03:00.000Z",
+      "updated_at": "2026-11-16T14:03:00.000Z",
+      "published_at": "2026-11-16T14:03:00.000Z"
+     },
+     {
+      "id": "146eb8ae1b93a36f9c293adc",
+      "uuid": "07e9f481-a823-4831-a207-9189ddcd6ced",
+      "title": "Alumni return to mentor the class of 2028",
+      "slug": "alumni-return-to-mentor-the-class-of-2028",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"One hundred and twenty graduates \\u2014 engineers, lawyers, teachers and founders \\u2014 have signed up to mentor current students this year, the largest group since the programme began.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Mentors meet their students once a month for a year, online or on campus, and many open doors to internships.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>One hundred and twenty graduates — engineers, lawyers, teachers and founders — have signed up to mentor current students this year, the largest group since the programme began.</p><p>Mentors meet their students once a month for a year, online or on campus, and many open doors to internships.</p>",
+      "plaintext": "One hundred and twenty graduates — engineers, lawyers, teachers and founders — have signed up to mentor current students this year, the largest group since the programme began.\n\nMentors meet their students once a month for a year, online or on campus, and many open doors to internships.",
+      "feature_image": "https://images.unsplash.com/photo-1559136555-9303baea8ebd?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "One hundred and twenty graduates are back to mentor current students, the most since the scheme began.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-14T13:56:00.000Z",
+      "updated_at": "2026-11-14T13:56:00.000Z",
+      "published_at": "2026-11-14T13:56:00.000Z"
+     },
+     {
+      "id": "924a03b2f75f485d0e9bbf71",
+      "uuid": "1ab9a814-5309-4137-a2ac-efabad6d70b3",
+      "title": "Good luck to everyone sitting exams this winter",
+      "slug": "good-luck-to-everyone-sitting-exams-this-winter",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Exams begin on the eighth of February. The library is open around the clock from the first of the month, with extra quiet study space in the Great Hall, free tea from eight in the evening and wellbeing advisers on hand every afternoon.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"If you are unwell or something happens at home, tell us: the exams office can arrange extra time, a different room or a later sitting.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Exams begin on the eighth of February. The library is open around the clock from the first of the month, with extra quiet study space in the Great Hall, free tea from eight in the evening and wellbeing advisers on hand every afternoon.</p><p>If you are unwell or something happens at home, tell us: the exams office can arrange extra time, a different room or a later sitting.</p>",
+      "plaintext": "Exams begin on the eighth of February. The library is open around the clock from the first of the month, with extra quiet study space in the Great Hall, free tea from eight in the evening and wellbeing advisers on hand every afternoon.\n\nIf you are unwell or something happens at home, tell us: the exams office can arrange extra time, a different room or a later sitting.",
+      "feature_image": "https://images.unsplash.com/photo-1427504494785-3a9ca7044f45?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "The library is open around the clock, with extra study space, free tea and advisers on hand. If something goes wrong, tell us.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-17T12:49:00.000Z",
+      "updated_at": "2026-11-17T12:49:00.000Z",
+      "published_at": "2026-11-17T12:49:00.000Z"
+     },
+     {
+      "id": "1516cd8e6fbff6a38aa56afc",
+      "uuid": "92e429f2-94f3-4718-a3d5-d2d57fc50a02",
+      "title": "Undergraduate study",
+      "slug": "undergraduate",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Our undergraduate degrees last three to five years and combine lectures, small-group seminars and a final-year project you design yourself.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"How to apply\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Apply online, with your qualifications, a personal statement and one reference. Every applicant gets a reference number to follow their application.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Open days in December and June\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Scholarships for one in five students\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A room in halls guaranteed in your first year\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Our undergraduate degrees last three to five years and combine lectures, small-group seminars and a final-year project you design yourself.</p><h2 id=\"how-to-apply\">How to apply</h2><p>Apply online, with your qualifications, a personal statement and one reference. Every applicant gets a reference number to follow their application.</p><ul><li>Open days in December and June</li><li>Scholarships for one in five students</li><li>A room in halls guaranteed in your first year</li></ul>",
+      "plaintext": "Our undergraduate degrees last three to five years and combine lectures, small-group seminars and a final-year project you design yourself.\n\nHow to apply\n\nApply online, with your qualifications, a personal statement and one reference. Every applicant gets a reference number to follow their application.\n\nOpen days in December and June\nScholarships for one in five students\nA room in halls guaranteed in your first year",
+      "feature_image": "https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=1400&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Bachelor's degrees in nine faculties, from your first lecture to graduation.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-09-23T11:42:00.000Z",
+      "updated_at": "2026-09-23T11:42:00.000Z",
+      "published_at": "2026-09-23T11:42:00.000Z"
+     },
+     {
+      "id": "971ce97bff09d70ec81edb6b",
+      "uuid": "5c289122-fca1-4624-affb-87b64489eacf",
+      "title": "Graduate study",
+      "slug": "graduate",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We offer one- and two-year taught master's degrees and doctoral research in every faculty, many with funding.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Funding\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Funded PhD studentships cover fees and a tax-free stipend for four years. Master\\u2019s scholarships are awarded on merit and need.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>We offer one- and two-year taught master&#x27;s degrees and doctoral research in every faculty, many with funding.</p><h2 id=\"funding\">Funding</h2><p>Funded PhD studentships cover fees and a tax-free stipend for four years. Master’s scholarships are awarded on merit and need.</p>",
+      "plaintext": "We offer one- and two-year taught master's degrees and doctoral research in every faculty, many with funding.\n\nFunding\n\nFunded PhD studentships cover fees and a tax-free stipend for four years. Master’s scholarships are awarded on merit and need.",
+      "feature_image": "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1400&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Taught master's degrees and funded doctoral research.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-09-24T10:35:00.000Z",
+      "updated_at": "2026-09-24T10:35:00.000Z",
+      "published_at": "2026-09-24T10:35:00.000Z"
+     },
+     {
+      "id": "5c1a671bb7e28395ae905685",
+      "uuid": "29741c2b-5950-43b2-aeed-b9bf04ebc07e",
+      "title": "Lifelong learning",
+      "slug": "lifelong-learning",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Our short online courses are open to everyone: learn a language, a craft or a new skill at your own pace, with a certificate anyone can verify.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Most courses take a few hours a week and many are free.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Our short online courses are open to everyone: learn a language, a craft or a new skill at your own pace, with a certificate anyone can verify.</p><p>Most courses take a few hours a week and many are free.</p>",
+      "plaintext": "Our short online courses are open to everyone: learn a language, a craft or a new skill at your own pace, with a certificate anyone can verify.\n\nMost courses take a few hours a week and many are free.",
+      "feature_image": "https://images.unsplash.com/photo-1559136555-9303baea8ebd?w=1400&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Short online courses for curious minds, at any age.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-09-25T09:28:00.000Z",
+      "updated_at": "2026-09-25T09:28:00.000Z",
+      "published_at": "2026-09-25T09:28:00.000Z"
+     },
+     {
+      "id": "4341d971397729b0d9911a0e",
+      "uuid": "40f59ab8-74bc-4119-a42f-398d011a5609",
+      "title": "News",
+      "slug": "news",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The latest from Northbridge University.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>The latest from Northbridge University.</p>",
+      "plaintext": "The latest from Northbridge University.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Stories from our faculties, labs, libraries and lecture halls.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-09-25T08:21:00.000Z",
+      "updated_at": "2026-09-25T08:21:00.000Z",
+      "published_at": "2026-09-25T08:21:00.000Z"
+     }
+    ],
+    "posts_tags": [
+     {
+      "id": "667d109ab15283a728a1342c",
+      "post_id": "9817b0b1712b669ad779e64d",
+      "tag_id": "ccf6cf04cb1ac8baf9368fb7",
+      "sort_order": 0
+     },
+     {
+      "id": "bf117c251421d24d6239c021",
+      "post_id": "9817b0b1712b669ad779e64d",
+      "tag_id": "0df106ead14aeee519c002fd",
+      "sort_order": 1
+     },
+     {
+      "id": "36458502b240fe979f2da9c2",
+      "post_id": "b42762625bdc3ee8d7c9660e",
+      "tag_id": "53dd3d1f578b8e792cdbe904",
+      "sort_order": 0
+     },
+     {
+      "id": "7a7d516a7133c5f1d45bfa50",
+      "post_id": "b42762625bdc3ee8d7c9660e",
+      "tag_id": "71e71f7be64ceae1a1f3876f",
+      "sort_order": 1
+     },
+     {
+      "id": "2d4a6a842f20312431d835c1",
+      "post_id": "3c3b0321aba089df8579e15b",
+      "tag_id": "ccf6cf04cb1ac8baf9368fb7",
+      "sort_order": 0
+     },
+     {
+      "id": "a9e8e4c7199f95176f64f9c9",
+      "post_id": "3c3b0321aba089df8579e15b",
+      "tag_id": "6e044f9622f660a63ce8775b",
+      "sort_order": 1
+     },
+     {
+      "id": "f075a323d95ef324d44184ae",
+      "post_id": "6d975b93cd6e52ff5c194bbd",
+      "tag_id": "6e044f9622f660a63ce8775b",
+      "sort_order": 0
+     },
+     {
+      "id": "c3a818b2dabb9ef94a3d5321",
+      "post_id": "d52781708b669932fbacc48a",
+      "tag_id": "cdfebe1915880e067502fdff",
+      "sort_order": 0
+     },
+     {
+      "id": "a403d512985f4e3c0916d109",
+      "post_id": "6639f269af94398dcafab86a",
+      "tag_id": "71e71f7be64ceae1a1f3876f",
+      "sort_order": 0
+     },
+     {
+      "id": "d9e638a67cd4f4a806b89c86",
+      "post_id": "515da72a732da5ee0d997041",
+      "tag_id": "6e044f9622f660a63ce8775b",
+      "sort_order": 0
+     },
+     {
+      "id": "26ec8d7031a6fc8552fc70f9",
+      "post_id": "515da72a732da5ee0d997041",
+      "tag_id": "0df106ead14aeee519c002fd",
+      "sort_order": 1
+     },
+     {
+      "id": "c2f2f75d647804df9389c27d",
+      "post_id": "aef00e004e927a971d1027b2",
+      "tag_id": "575cc012c3bdcce6db78fe2a",
+      "sort_order": 0
+     },
+     {
+      "id": "952487f7abe8a132232c1438",
+      "post_id": "aef00e004e927a971d1027b2",
+      "tag_id": "cdfebe1915880e067502fdff",
+      "sort_order": 1
+     },
+     {
+      "id": "6d5e66bc03ac17bbce138eba",
+      "post_id": "146eb8ae1b93a36f9c293adc",
+      "tag_id": "53dd3d1f578b8e792cdbe904",
+      "sort_order": 0
+     },
+     {
+      "id": "7004dda4aa569c358fe19269",
+      "post_id": "146eb8ae1b93a36f9c293adc",
+      "tag_id": "71e71f7be64ceae1a1f3876f",
+      "sort_order": 1
+     },
+     {
+      "id": "6b0e98bbce2d04108203885e",
+      "post_id": "924a03b2f75f485d0e9bbf71",
+      "tag_id": "71e71f7be64ceae1a1f3876f",
+      "sort_order": 0
+     },
+     {
+      "id": "f922bfcef14d1dfa2f1096e8",
+      "post_id": "924a03b2f75f485d0e9bbf71",
+      "tag_id": "7102ee660d71a5f30324acc7",
+      "sort_order": 1
+     },
+     {
+      "id": "f691b17b6a10ab92eafc0acb",
+      "post_id": "1516cd8e6fbff6a38aa56afc",
+      "tag_id": "c1d4753d2d0038bbe5f78675",
+      "sort_order": 0
+     },
+     {
+      "id": "043a99b1042ca348501af180",
+      "post_id": "971ce97bff09d70ec81edb6b",
+      "tag_id": "c1d4753d2d0038bbe5f78675",
+      "sort_order": 0
+     },
+     {
+      "id": "095eb8104d7052a5e7e68c9f",
+      "post_id": "5c1a671bb7e28395ae905685",
+      "tag_id": "c1d4753d2d0038bbe5f78675",
+      "sort_order": 0
+     }
+    ],
+    "posts_authors": [
+     {
+      "id": "bafb61058d906d32e16f6318",
+      "post_id": "9817b0b1712b669ad779e64d",
+      "author_id": "796158037bde7c8d16155fe5",
+      "sort_order": 0
+     },
+     {
+      "id": "811aaee8f4fca7174ccbeb80",
+      "post_id": "b42762625bdc3ee8d7c9660e",
+      "author_id": "796158037bde7c8d16155fe5",
+      "sort_order": 0
+     },
+     {
+      "id": "780ae8105aae1cb7951d1ff3",
+      "post_id": "3c3b0321aba089df8579e15b",
+      "author_id": "796158037bde7c8d16155fe5",
+      "sort_order": 0
+     },
+     {
+      "id": "06f00e24b47c599b3bcea08a",
+      "post_id": "6d975b93cd6e52ff5c194bbd",
+      "author_id": "5c9f6950dd89c2e80886720c",
+      "sort_order": 0
+     },
+     {
+      "id": "0350185265ceda6c9d5bd55d",
+      "post_id": "d52781708b669932fbacc48a",
+      "author_id": "796158037bde7c8d16155fe5",
+      "sort_order": 0
+     },
+     {
+      "id": "1186ef09eef4e08c9f323ca6",
+      "post_id": "6639f269af94398dcafab86a",
+      "author_id": "3da8001c051932761f6ee5d2",
+      "sort_order": 0
+     },
+     {
+      "id": "8cf81e45dc8744c6c91ec533",
+      "post_id": "515da72a732da5ee0d997041",
+      "author_id": "5c9f6950dd89c2e80886720c",
+      "sort_order": 0
+     },
+     {
+      "id": "f99baf86a2eab80455bb171e",
+      "post_id": "aef00e004e927a971d1027b2",
+      "author_id": "796158037bde7c8d16155fe5",
+      "sort_order": 0
+     },
+     {
+      "id": "6918e1bae9c8591db80e69ce",
+      "post_id": "146eb8ae1b93a36f9c293adc",
+      "author_id": "3da8001c051932761f6ee5d2",
+      "sort_order": 0
+     },
+     {
+      "id": "c64e1e652e53983e98c3a313",
+      "post_id": "924a03b2f75f485d0e9bbf71",
+      "author_id": "796158037bde7c8d16155fe5",
+      "sort_order": 0
+     },
+     {
+      "id": "a90b0baeef5d023c378edeb9",
+      "post_id": "1516cd8e6fbff6a38aa56afc",
+      "author_id": "796158037bde7c8d16155fe5",
+      "sort_order": 0
+     },
+     {
+      "id": "8ea63850e71dd3be96165d06",
+      "post_id": "971ce97bff09d70ec81edb6b",
+      "author_id": "796158037bde7c8d16155fe5",
+      "sort_order": 0
+     },
+     {
+      "id": "5ef54b53d32b8b4b602eea56",
+      "post_id": "5c1a671bb7e28395ae905685",
+      "author_id": "796158037bde7c8d16155fe5",
+      "sort_order": 0
+     },
+     {
+      "id": "e2096c5584d5144cb9aa75a0",
+      "post_id": "4341d971397729b0d9911a0e",
+      "author_id": "796158037bde7c8d16155fe5",
+      "sort_order": 0
+     }
+    ],
+    "posts_meta": [
+     {
+      "id": "9d2d95d4107296a3c410da68",
+      "post_id": "9817b0b1712b669ad779e64d",
+      "feature_image_caption": "The Harlow Building, seen from Library Square."
+     }
+    ],
+    "settings": [
+     {
+      "id": "c82061871d64738910682182",
+      "group": "site",
+      "key": "navigation",
+      "value": "[{\"label\": \"Home\", \"url\": \"/\"}, {\"label\": \"Study\", \"url\": \"/institute/programs/\"}, {\"label\": \"Admissions\", \"url\": \"/institute/admissions/\", \"children\": [{\"label\": \"Undergraduate\", \"url\": \"/undergraduate/\"}, {\"label\": \"Graduate\", \"url\": \"/graduate/\"}, {\"label\": \"How to apply\", \"url\": \"/institute/admissions/\"}, {\"label\": \"Results\", \"url\": \"/institute/results/\"}]}, {\"label\": \"Online courses\", \"url\": \"/courses/\"}, {\"label\": \"News\", \"url\": \"/news/\"}, {\"label\": \"Events\", \"url\": \"/events/\"}, {\"label\": \"The University\", \"url\": \"/institute/\"}]",
+      "type": "array",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "40774067df2c349fcafaeee8",
+      "group": "site",
+      "key": "secondary_navigation",
+      "value": "[{\"label\": \"Students\", \"url\": \"/institute/portal/\"}, {\"label\": \"Staff\", \"url\": \"/institute/faculty/\"}, {\"label\": \"Alumni\", \"url\": \"/tag/alumni/\"}, {\"label\": \"Careers\", \"url\": \"/jobs/\"}, {\"label\": \"Visit\", \"url\": \"/events/\"}]",
+      "type": "array",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     }
+    ],
+    "products": []
+   }
+  }
+ ]
+}

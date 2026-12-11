@@ -16,7 +16,7 @@ pub(crate) async fn general_page(State(state): State<AppState>, headers: HeaderM
     let s = |k: &str| esc(&state.settings.get_str(k).unwrap_or_default());
     let group = SETTINGS_GROUPS.iter().find(|g| g.slug == "general").unwrap();
     page_for_role(actor_role,
-        "General settings",
+        "General",
         "settings",
         Some(&user),
         &format!(
@@ -55,7 +55,7 @@ pub(crate) async fn general_page(State(state): State<AppState>, headers: HeaderM
 <div class="body"><label class="field fixed" style="margin:0"><select name="timezone">{tz_opts}</select><span>Site timezone</span>{car}</label></div></div>
 </div>
 {metadata}
-{social}
+<p class="muted" style="margin:12px 0 0 16px">The site's social accounts are set under <a href="{social_path}">Sharing → Social media → Settings</a>.</p>
 </form>
 {admin_address}
 <script src="{assets}/unsplash-picker.js" defer></script>"#,
@@ -81,7 +81,7 @@ pub(crate) async fn general_page(State(state): State<AppState>, headers: HeaderM
             tz_opts = select_options(TIMEZONES, &state.settings.get_str("timezone").unwrap_or_else(|| "Etc/UTC".into())),
             admin_address = if actor_role == Role::Owner { admin_address_form(&state) } else { String::new() },
             metadata = metadata_sections(&state),
-            social = social_sections(&state),
+            social_path = SOCIAL_ACCOUNTS_PATH,
         ),
         true,
     )
@@ -111,9 +111,11 @@ pub(crate) async fn general_save(State(state): State<AppState>, headers: HeaderM
         ok &= state.settings.set(&state.db, "name", &serde_json::json!(name.trim())).await.is_ok();
     }
 
-    // Meta data and the social accounts post with this form now, so one Save
-    // covers the page.
-    for key in METADATA_KEYS.iter().chain(SOCIAL_ACCOUNTS.iter().map(|(k, _)| k)) {
+    // Meta data posts with this form, so one Save covers the page. The
+    // social accounts moved to Sharing on 2026-12-10 and are
+    // saved there; this form no longer carries them, and writing absent
+    // fields here would blank them.
+    for key in METADATA_KEYS.iter() {
         ok &= state.settings.set(&state.db, key, &serde_json::json!(get(key))).await.is_ok();
     }
     // Brand moved here from Customizations on 2026-11-20: accent colour, the

@@ -1,0 +1,65 @@
+{{#if @site.members_enabled}}{{#unless @member}}
+<section class="sub">
+    <div class="wrap sub-in">
+        {{> "doodle" kind="plane"}}
+        <div><p class="eyebrow">The parents' letter</p><h2>School news, dates and photos, <span class="hand">once a fortnight</span></h2></div>
+        <form class="sub-form" data-members-form="subscribe">
+            <label class="sr" for="sub-email">Email address</label>
+            <input id="sub-email" data-members-email type="email" placeholder="you@example.com" required>
+            <button class="btn btn-tomato" type="submit">Subscribe</button>
+            <p class="sub-msg sub-ok">Thank you — check your inbox to confirm.</p>
+            <p class="sub-msg sub-err">That didn't work. Please try again.</p>
+        </form>
+    </div>
+</section>
+{{/unless}}{{/if}}
+<footer class="ft">
+    {{> "cloud"}}
+    <div class="wrap ft-in">
+        <div class="ft-brand">
+            <a class="ft-logo" href="{{@site.url}}">{{> "crest"}}<span><b>{{@site.title}}</b><small>{{#if @site.description}}{{@site.description}}{{else}}Playgroup to A level{{/if}}</small></span></a>
+            {{#if @custom.footer_text}}<p>{{@custom.footer_text}}</p>{{/if}}
+            <p class="ft-social">
+                {{#if @site.facebook}}<a href="{{social_url type="facebook"}}" aria-label="Facebook">{{> "icons/facebook"}}</a>{{/if}}
+                {{#if @site.twitter}}<a href="{{social_url type="twitter"}}" aria-label="X">{{> "icons/x"}}</a>{{/if}}
+            </p>
+        </div>
+        {{#get "ims_institute" limit="1" as |insts|}}{{#foreach insts as |inst|}}
+        <nav class="ft-col" aria-label="Our school">
+            <h3>Our school</h3>
+            <ul>
+                <li><a href="{{url}}">About us</a></li>
+                <li><a href="{{departments_url}}">Stages of the school</a></li>
+                <li><a href="{{programs_url}}">{{terms.programs}}</a></li>
+                {{#if faculty_url}}<li><a href="{{faculty_url}}">Our {{terms.staff_plural}}</a></li>{{/if}}
+                <li><a href="/events/">Events</a></li>
+            </ul>
+        </nav>
+        <nav class="ft-col" aria-label="Families">
+            <h3>Families</h3>
+            <ul>
+                {{#if admissions_url}}<li><a href="{{admissions_url}}">Admissions</a></li>{{/if}}
+                <li><a href="{{calendar_url}}">Term dates</a></li>
+                <li><a href="{{#get "notice_boards" limit="1" as |nbs|}}{{#if nbs}}{{#foreach nbs}}{{url}}{{/foreach}}{{else}}{{inst.notices_url}}{{/if}}{{/get}}">Notice board</a></li>
+                {{#if portal_url}}<li><a href="{{portal_url}}">Parent &amp; student portal</a></li>{{/if}}
+                {{#if results_url}}<li><a href="{{results_url}}">Exam results</a></li>{{/if}}
+            </ul>
+        </nav>
+        <div class="ft-col ft-visit">
+            <h3>Visit us</h3>
+            <ul class="ft-contact">
+                {{#if address}}<li>{{> "icons/pin"}}<span>{{address}}</span></li>{{/if}}
+                {{#if phone}}<li>{{> "icons/phone"}}<a href="tel:{{phone}}">{{phone}}</a></li>{{/if}}
+                {{#if email}}<li>{{> "icons/mail"}}<a href="mailto:{{email}}">{{email}}</a></li>{{/if}}
+                {{#if @custom.school_hours}}<li>{{> "icons/clock"}}<span>{{@custom.school_hours}}</span></li>{{/if}}
+            </ul>
+            <a class="btn btn-sun" href="{{@custom.visit_url}}">Book a visit {{> "icons/arrow"}}</a>
+        </div>
+        {{/foreach}}{{/get}}
+    </div>
+    <div class="wrap ft-base">
+        <span>&copy; {{date format="YYYY"}} {{@site.title}}</span>
+        <span class="ft-base-links">{{navigation type="secondary"}}</span>
+    </div>
+    <div class="houses" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+</footer>

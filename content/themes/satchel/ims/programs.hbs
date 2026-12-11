@@ -1,0 +1,28 @@
+{{!< default}}
+{{!-- Apps → Institute → Programs, drawn by the theme: every class, grouped
+     by stage, with a stage filter. --}}
+{{#with this as |rt|}}
+{{> "page-head" heading=rt.institute.terms.programs eyebrow="Find your child's class" crumb=rt.institute.name crumb_url=rt.institute.url lede="Every class from Playgroup to A level, with fees and whether places are open." tone="butter"}}
+<main id="main" class="wrap list">
+    <div class="cf-bar" data-class-filter role="group" aria-label="Show a stage">
+        <button type="button" data-stage="" aria-pressed="true">Every stage</button>
+        {{#foreach rt.departments}}{{#if programs}}<button type="button" data-stage="{{slug}}" aria-pressed="false">{{name}}</button>{{/if}}{{/foreach}}
+    </div>
+    {{#foreach rt.departments as |d|}}{{#if d.programs}}
+    <section class="cf-group stage-page stage-{{d.number}}" data-group="{{d.slug}}">
+        <h2><i></i>{{d.name}}</h2>
+        {{#if d.summary_label}}<p>{{d.summary_label}}</p>{{/if}}
+        <ul class="classes">
+            {{#foreach rt.programs}}{{#match department.slug d.slug}}
+            <li class="class"><a href="{{url}}">
+                {{#if this.code}}<span class="class-code">{{this.code}}</span>{{/if}}
+                <b>{{name}}</b>
+                {{#if summary}}<p>{{summary}}</p>{{/if}}
+                <span class="class-meta">{{#if fee}}<span>{{fee}}</span>{{/if}}{{#if admissions_open}}<span class="open">Places open</span>{{/if}}</span>
+            </a></li>
+            {{/match}}{{/foreach}}
+        </ul>
+    </section>
+    {{/if}}{{/foreach}}
+</main>
+{{/with}}

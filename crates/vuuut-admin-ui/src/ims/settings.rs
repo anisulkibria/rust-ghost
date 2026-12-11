@@ -79,6 +79,7 @@ pub(crate) async fn ims_settings_page(State(state): State<AppState>, headers: He
 <span class="ec-urlfield-box"><span class="ec-urlfield-site">{site}/</span><input name="{b_key}" value="{base}" placeholder="institute" maxlength="80" spellcheck="false" autocomplete="off"><span class="ec-urlfield-site">/programs/</span></span></label>
 <p class="muted" style="margin:8px 0 0">Home, {progs}, {depts}, faculty, notices, calendar, admissions, results and the portal all live under this address. “school”, “college” or “campus” all work.</p>
 <label class="field" style="margin-top:12px"><input name="{notify_key}" type="email" value="{notify}" maxlength="191" placeholder=" "><span>Send new applications to (blank: the site's staff email)</span></label></div>
+<div class="section">School week</div><div class="card padded"><p class="muted" style="margin:0 0 10px">Tick the days the {kind_l} is closed every week. The timetable, registers, the portal and the website follow it — {week}.</p><div class="ims-weekdays">{weekend}</div></div>
 <div class="section">Results</div><div class="card padded"><label class="field" style="max-width:220px"><input name="{pass_key}" type="number" min="1" max="100" value="{pass}"><span>Pass mark, % of a subject</span></label>
 <table class="ec-table ims-grades"><thead><tr><th>Grade</th><th>From %</th><th>Point</th><th>Remark</th></tr></thead><tbody>{grade_rows}</tbody></table>
 <p class="muted" style="margin:8px 0 0">Highest first. Leave a row's grade blank to remove it; clear every row to go back to the default scale for a {kind_l}.</p></div>
@@ -122,6 +123,8 @@ pub(crate) async fn ims_settings_page(State(state): State<AppState>, headers: He
         pass = s.pass_percent,
         kind_l = esc(&s.kind.label().to_lowercase()),
         integrations = integrations(&state, &s),
+        week = esc(&if s.weekend.is_empty() { "open every day".to_string() } else { format!("open {}, closed {}", s.school_week_label(), s.weekend_label()) }),
+        weekend = rules::DAYS.iter().map(|(n, l, _)| checkbox(&format!("weekend_{n}"), l, s.weekend.contains(n))).collect::<String>(),
     );
     screen(&actor, "Institute settings", body)
 }
@@ -145,6 +148,12 @@ pub(crate) async fn ims_settings_save(State(state): State<AppState>, headers: He
             return flash_to(SETTINGS, "error", "One of the emails does not look right.");
         }
     }
+    // the school week: at least one day must stay open
+    let off: Vec<i64> = (1..=7).filter(|d| get(&format!("weekend_{d}")) == "1").collect();
+    if off.len() == 7 {
+        return flash_to(SETTINGS, "error", "Leave at least one day of the week open.");
+    }
+    let weekend = rules::weekend_value(&off);
     // the grade scale
     let (letters, mins, points, remarks) = (all("g_letter"), all("g_min"), all("g_point"), all("g_remark"));
     let mut grades: Vec<vuuut_core::ims::Grade> = Vec::new();
@@ -195,6 +204,7 @@ pub(crate) async fn ims_settings_save(State(state): State<AppState>, headers: He
         (rules::SETTING_PASS_PERCENT, serde_json::json!(get(rules::SETTING_PASS_PERCENT).trim().parse::<i64>().map(|n| n.clamp(1, 100)).unwrap_or(rules::DEFAULT_PASS))),
         (rules::SETTING_NOTIFY_EMAIL, serde_json::json!(rules::clean_email(&get(rules::SETTING_NOTIFY_EMAIL)))),
         (rules::SETTING_APPLICANT_EMAIL, serde_json::json!(flag(rules::SETTING_APPLICANT_EMAIL))),
+        (rules::SETTING_WEEKEND, serde_json::json!(weekend)),
     ];
     if let Err(e) = state.settings.set_many(&state.db, &writes).await {
         tracing::error!("ims: saving settings failed: {}", e.message());

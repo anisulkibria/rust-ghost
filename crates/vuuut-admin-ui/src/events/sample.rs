@@ -126,9 +126,147 @@ pub async fn seed_sample_events(db: &vuuut_db::Db, settings: &vuuut_db::Settings
 /// Creates whatever of the sample is missing (matched by slug) and switches
 /// the events page on. Returns how many events it made.
 pub async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, site_tz: &str) -> vuuut_core::Result<usize> {
+    load_programme(db, settings, site_tz, &GENERAL).await
+}
+
+/// `events-university` in a theme demo (Collegium): a university's public
+/// programme — lectures, open days, a concert, a study fair, a weekly
+/// research seminar and last term's graduation — instead of the arts and
+/// community sample. Nothing is loaded when the site already has events.
+pub async fn seed_university_events(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<usize> {
+    if !repo::events(db, false).await.is_empty() {
+        return Ok(0);
+    }
+    let tz = settings.get_str("timezone").unwrap_or_default();
+    load_programme(db, settings, &tz, &UNIVERSITY).await
+}
+
+/// One sample programme.
+struct Programme {
+    cals: &'static [(&'static str, &'static str, &'static str)],
+    venues: &'static [(&'static str, &'static str, &'static str, &'static str, i64, &'static str)],
+    events: &'static [Ev],
+    title: &'static str,
+    intro: &'static str,
+}
+
+const GENERAL: Programme = Programme {
+    cals: CALS,
+    venues: VENUES,
+    events: EVENTS,
+    title: "What's on",
+    intro: "Workshops, talks and community get-togethers — in person and online. Subscribe to the calendar so you never miss one.",
+};
+
+const UNIVERSITY: Programme = Programme {
+    cals: &[
+        ("Public lectures", "blue", "Talks by our academics and visiting speakers — free and open to everyone."),
+        ("Open days & visits", "green", "Open days, campus tours and family science days."),
+        ("Arts & culture", "amber", "Concerts, exhibitions and evenings in the library."),
+        ("Online", "purple", "Webinars and live streams you can join from anywhere."),
+    ],
+    venues: &[
+        ("The Great Hall", "Riverside Road", "Northbridge", "United Kingdom", 600, "The main entrance on Riverside Road is step-free. Visitor parking is in the North car park."),
+        ("Harlow Lecture Theatre", "Faculty of Engineering, Mill Lane", "Northbridge", "United Kingdom", 240, "Ground floor of the Engineering building, with a hearing loop and wheelchair spaces in the front row."),
+        ("University Library", "Library Square", "Northbridge", "United Kingdom", 90, "Bring photo ID to sign in at the front desk after 6pm."),
+    ],
+    events: &[
+        Ev { title: "Undergraduate Open Day", cal: 1, venue: Some(0), image: "1568792923760-d70635a89fdc", day: 6, at: (10, 0), minutes: 360, all_day_days: 0, repeat: None,
+            mode: "in_person", registration: "rsvp", capacity: 600, waitlist: true, approval: false, visibility: "public", status: "published", featured: true, tickets: &[],
+            summary: "Meet our academics, tour the campus and the halls, and ask current students anything.", organizer: "Registrar's Office", attendees: &[(42, 2, "confirmed")],
+            body: &[P("Spend a day with us. Every faculty runs taster lectures and drop-in stands, and our student ambassadors lead campus and accommodation tours all day."), H("The day at a glance"), L(&["10:00 Welcome from the Vice-Chancellor in the Great Hall", "10:45 Subject talks and taster lectures", "12:30 Lunch and the student life fair", "14:00 Campus and accommodation tours", "15:30 Admissions and funding Q&A"]), P("Booking helps us plan; you are welcome to bring a parent or friend.")] },
+        Ev { title: "Public Lecture: Can Machines Understand Language?", cal: 0, venue: Some(1), image: "1606761568499-6d2451b23c66", day: 4, at: (18, 0), minutes: 90, all_day_days: 0, repeat: None,
+            mode: "hybrid", registration: "rsvp", capacity: 240, waitlist: true, approval: false, visibility: "public", status: "published", featured: true, tickets: &[],
+            summary: "Dr Amina Yusuf on what today's language models can and cannot do.", organizer: "Faculty of Engineering", attendees: &[(61, 1, "confirmed")],
+            body: &[P("Large language models write essays, pass exams and hold conversations. But do they understand anything? Dr Amina Yusuf explains how they work, where they fail, and what that tells us about understanding itself."), P("The lecture is followed by questions from the audience and a drinks reception. It is also streamed live — register to get the link.")] },
+        Ev { title: "Thursday Research Seminar", cal: 0, venue: Some(1), image: "1519452575417-564c1401ecc0", day: 2, at: (13, 0), minutes: 60, all_day_days: 0, repeat: Some(("weekly", 1, 0)),
+            mode: "hybrid", registration: "rsvp", capacity: 0, waitlist: false, approval: false, visibility: "public", status: "published", featured: false, tickets: &[],
+            summary: "A weekly lunchtime talk from a different faculty — bring your lunch and your questions.", organizer: "Research Office", attendees: &[(18, 1, "confirmed")],
+            body: &[P("Every Thursday in term one of our researchers spends forty minutes on what they are working on, for an audience from every subject. Twenty minutes of questions follow."), P("All staff, students and members of the public are welcome.")] },
+        Ev { title: "Winter Choral Concert", cal: 2, venue: Some(0), image: "1475721027785-f74eccf877e2", day: 10, at: (19, 30), minutes: 120, all_day_days: 0, repeat: None,
+            mode: "in_person", registration: "tickets", capacity: 500, waitlist: false, approval: false, visibility: "public", status: "published", featured: false,
+            tickets: &[("Standard", 1500, 0, "Unreserved seating"), ("Students", 500, 0, "Bring your student card")],
+            summary: "The University Choir and Chamber Orchestra in a candlelit programme of winter music.", organizer: "Faculty of Arts & Humanities", attendees: &[(36, 2, "confirmed")],
+            body: &[P("The University Choir and Chamber Orchestra close the term with Bach, Britten and carols for everyone to sing, in the candlelit Great Hall."), P("Mulled wine and mince pies are served in the interval.")] },
+        Ev { title: "Graduate Study Fair", cal: 3, venue: None, image: "1522202176988-66273c2fd55f", day: 8, at: (16, 0), minutes: 90, all_day_days: 0, repeat: None,
+            mode: "online", registration: "rsvp", capacity: 0, waitlist: false, approval: false, visibility: "public", status: "published", featured: false, tickets: &[],
+            summary: "Meet our master's and PhD programme leads online and ask about funding.", organizer: "Registrar's Office", attendees: &[(33, 1, "confirmed")],
+            body: &[P("Every graduate programme has a virtual room with its programme lead, and our funding team runs a session on scholarships and studentships every half hour.")] },
+        Ev { title: "Library Late: Rare Books Night", cal: 2, venue: Some(2), image: "1532012197267-da84d127e765", day: 17, at: (18, 0), minutes: 180, all_day_days: 0, repeat: None,
+            mode: "in_person", registration: "rsvp", capacity: 90, waitlist: true, approval: false, visibility: "public", status: "published", featured: false, tickets: &[],
+            summary: "See treasures from the special collections up close, after hours.", organizer: "University Library", attendees: &[(54, 1, "confirmed")],
+            body: &[P("Our curators bring out manuscripts, early printed books and maps that are rarely on show, and tell the stories behind them. Live music on the reading-room balcony.")] },
+        Ev { title: "Family Science Day", cal: 1, venue: Some(1), image: "1554475901-4538ddfbccc2", day: 20, at: (10, 0), minutes: 300, all_day_days: 0, repeat: None,
+            mode: "in_person", registration: "rsvp", capacity: 150, waitlist: true, approval: false, visibility: "public", status: "published", featured: false, tickets: &[],
+            summary: "Hands-on chemistry, robots and rockets for children aged 7–14 and their grown-ups.", organizer: "Faculty of Natural Sciences", attendees: &[(40, 3, "confirmed")],
+            body: &[P("Our students and researchers run hands-on experiments all day: colour-changing chemistry, build-a-robot, bottle rockets and the cold-but-safe liquid nitrogen show at noon and 3pm.")] },
+        Ev { title: "Winter Graduation Ceremony", cal: 1, venue: Some(0), image: "1541339907198-e08756dedf3f", day: -12, at: (11, 0), minutes: 150, all_day_days: 0, repeat: None,
+            mode: "in_person", registration: "none", capacity: 0, waitlist: false, approval: false, visibility: "public", status: "published", featured: false, tickets: &[],
+            summary: "Congratulations to the class of 2026.", organizer: "", attendees: &[],
+            body: &[P("Congratulations to everyone who graduated. Photographs from the day are in the news section.")] },
+    ],
+    title: "Events",
+    intro: "Public lectures, open days, concerts and exhibitions — most of them free and open to everyone.",
+};
+
+/// `events-school` in a theme demo (Satchel): a school's calendar of open
+/// mornings, sports day, the winter concert, a science fair and a weekly
+/// story club — dated to line up with the `ims-school` term dates.
+pub async fn seed_school_events(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<usize> {
+    if !repo::events(db, false).await.is_empty() {
+        return Ok(0);
+    }
+    let tz = settings.get_str("timezone").unwrap_or_default();
+    load_programme(db, settings, &tz, &SCHOOL).await
+}
+
+const SCHOOL: Programme = Programme {
+    cals: &[
+        ("Visit us", "green", "Open mornings, tours and taster days for families thinking of joining."),
+        ("School life", "amber", "Sports, music, drama and the days the whole school turns out for."),
+        ("Parents", "blue", "Meetings, workshops and coffee mornings for parents and guardians."),
+        ("Clubs", "purple", "Weekly clubs and activities after school and on Saturdays."),
+    ],
+    venues: &[
+        ("The Main Hall", "Brightwater International School, Road 7", "Dhaka", "Bangladesh", 450, "Step-free from the main gate. Visitor parking beside the sports field."),
+        ("The Sports Field", "Brightwater International School, Road 7", "Dhaka", "Bangladesh", 1200, "Seating under the shade sails; bring a hat and a water bottle."),
+        ("The Library", "Brightwater International School, Road 7", "Dhaka", "Bangladesh", 60, "First floor of the Primary building, with a lift."),
+    ],
+    events: &[
+        Ev { title: "Open Morning for New Families", cal: 0, venue: Some(0), image: "1509062522246-3755977927d7", day: 8, at: (9, 30), minutes: 150, all_day_days: 0, repeat: None,
+            mode: "in_person", registration: "rsvp", capacity: 120, waitlist: true, approval: false, visibility: "public", status: "published", featured: true, tickets: &[],
+            summary: "Meet the Principal, see classes at work and ask our students anything — Playgroup to A level.", organizer: "Admissions Office", attendees: &[(38, 2, "confirmed")],
+            body: &[P("The best way to know a school is to walk round it on a working morning. Our student guides will show you classrooms, labs, the library and the playground, and every head of stage will be there to answer questions."), H("The morning"), L(&["9:30 Welcome from the Principal in the Main Hall", "9:50 Tours led by our students", "11:00 Meet the heads of each stage", "11:30 Admissions, assessments and fees"]), P("Little ones are welcome — there is a play corner with the Early Years team.")] },
+        Ev { title: "Annual Sports Day", cal: 1, venue: Some(1), image: "1461896836934-ffe607ba8211", day: 12, at: (8, 30), minutes: 330, all_day_days: 0, repeat: None,
+            mode: "in_person", registration: "none", capacity: 0, waitlist: false, approval: false, visibility: "public", status: "published", featured: true, tickets: &[],
+            summary: "Four houses, every year group and the famous parents' race. Families welcome all day.", organizer: "PE Department", attendees: &[],
+            body: &[P("From the Playgroup sack race to the A level relay, every child runs for their house. Points go on the big board through the day and the house cup is presented at 1.30."), P("Food stalls are run by the parents' association, with all proceeds going to the library fund.")] },
+        Ev { title: "Winter Concert", cal: 1, venue: Some(0), image: "1511671782779-c97d3d27a1d4", day: 19, at: (17, 0), minutes: 120, all_day_days: 0, repeat: None,
+            mode: "in_person", registration: "rsvp", capacity: 450, waitlist: true, approval: false, visibility: "public", status: "published", featured: false, tickets: &[],
+            summary: "The junior choir, the school orchestra and the A level band, in one evening.", organizer: "Music Department", attendees: &[(64, 3, "confirmed")],
+            body: &[P("Two hundred students on one stage: the KG nativity songs, the Class 4 recorders, the senior orchestra and a finale from the A level band."), P("Seats are free but please book so we can plan the hall.")] },
+        Ev { title: "Parent–Teacher Meetings", cal: 2, venue: Some(0), image: "1577896851231-70ef18881754", day: 5, at: (14, 0), minutes: 240, all_day_days: 0, repeat: None,
+            mode: "in_person", registration: "rsvp", capacity: 0, waitlist: false, approval: false, visibility: "public", status: "published", featured: false, tickets: &[],
+            summary: "Ten minutes with each of your child's teachers to talk about progress and next steps.", organizer: "Academic Office", attendees: &[(40, 2, "confirmed")],
+            body: &[P("Every family is offered a ten-minute slot with each teacher. Reports from the half-yearly examinations are in the parent portal beforehand.")] },
+        Ev { title: "Science & Robotics Fair", cal: 1, venue: Some(0), image: "1532094349884-543bc11b234d", day: 26, at: (10, 0), minutes: 240, all_day_days: 0, repeat: None,
+            mode: "in_person", registration: "rsvp", capacity: 300, waitlist: false, approval: false, visibility: "public", status: "published", featured: false, tickets: &[],
+            summary: "Volcanoes from Class 2, robots from Class 8 and research posters from A level.", organizer: "Science Department", attendees: &[(29, 2, "confirmed")],
+            body: &[P("Every year group shows what it has been building and testing this term, and visiting judges from local universities award the Brightwater Science Prize.")] },
+        Ev { title: "Saturday Story Club", cal: 3, venue: Some(2), image: "1588075592446-265fd1e6e76f", day: 2, at: (10, 0), minutes: 60, all_day_days: 0, repeat: Some(("weekly", 1, 0)),
+            mode: "in_person", registration: "rsvp", capacity: 24, waitlist: true, approval: false, visibility: "public", status: "published", featured: false, tickets: &[],
+            summary: "Stories, songs and crafts in the library for children aged three to seven.", organizer: "The Library", attendees: &[(14, 1, "confirmed")],
+            body: &[P("Our librarians read a new picture book every week, followed by a song and something to make and take home. Open to children from the neighbourhood as well as our own.")] },
+    ],
+    title: "What's on at school",
+    intro: "Open mornings, sports, concerts and clubs — the days that make a school year.",
+};
+
+
+async fn load_programme(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, site_tz: &str, prog: &Programme) -> vuuut_core::Result<usize> {
     let tz: chrono_tz::Tz = site_tz.trim().trim_matches('"').parse().unwrap_or(chrono_tz::UTC);
     let mut cal_ids = Vec::new();
-    for (i, (name, tint, desc)) in CALS.iter().enumerate() {
+    for (i, (name, tint, desc)) in prog.cals.iter().enumerate() {
         let slug = vuuut_core::directory::slugify(name);
         let id = match repo::calendar_by_slug(db, &slug).await {
             Some(c) => c.id,
@@ -137,7 +275,7 @@ pub async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, 
         cal_ids.push(id);
     }
     let mut venue_ids = Vec::new();
-    for (name, address, city, country, cap, notes) in VENUES {
+    for (name, address, city, country, cap, notes) in prog.venues {
         let slug = vuuut_core::directory::slugify(name);
         let id = match repo::venue_by_slug(db, &slug).await {
             Some(v) => v.id,
@@ -148,15 +286,20 @@ pub async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, 
     let today = Utc::now().with_timezone(&tz).date_naive();
     let mut made = 0;
     let mut seq = 0usize;
-    for ev in EVENTS {
+    for ev in prog.events {
         let slug = vuuut_core::directory::slugify(ev.title);
         if repo::event_by_slug(db, &slug).await.is_some() {
             continue;
         }
-        // The run club meets on Saturdays: move its first session to the next one.
+        // An event named for its weekday ("Saturday Run Club", "Thursday
+        // Research Seminar") starts on the next such day.
         let mut day = today + Duration::days(ev.day);
-        if ev.title.starts_with("Saturday") {
-            while day.weekday() != chrono::Weekday::Sat {
+        let named = [
+            ("Monday", chrono::Weekday::Mon), ("Tuesday", chrono::Weekday::Tue), ("Wednesday", chrono::Weekday::Wed),
+            ("Thursday", chrono::Weekday::Thu), ("Friday", chrono::Weekday::Fri), ("Saturday", chrono::Weekday::Sat), ("Sunday", chrono::Weekday::Sun),
+        ];
+        if let Some((_, wd)) = named.iter().find(|(n, _)| ev.title.starts_with(n)) {
+            while day.weekday() != *wd {
                 day += Duration::days(1);
             }
         }
@@ -257,8 +400,8 @@ pub async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, 
     }
     settings.set_many(db, &[
         (rules::SETTING_ENABLED, serde_json::json!(true)),
-        (rules::SETTING_TITLE, serde_json::json!("What's on")),
-        (rules::SETTING_INTRO, serde_json::json!("Workshops, talks and community get-togethers — in person and online. Subscribe to the calendar so you never miss one.")),
+        (rules::SETTING_TITLE, serde_json::json!(prog.title)),
+        (rules::SETTING_INTRO, serde_json::json!(prog.intro)),
     ]).await?;
     Ok(made)
 }

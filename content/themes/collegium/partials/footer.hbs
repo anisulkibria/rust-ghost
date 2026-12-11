@@ -1,0 +1,62 @@
+{{#if @site.members_enabled}}{{#unless @member}}
+<section class="sub">
+    <div class="wrap sub-in">
+        <div><p class="eyebrow eyebrow-brass">The {{@site.title}} letter</p><h2>News, research and events, <em>once a fortnight.</em></h2></div>
+        <form class="sub-form" data-members-form="subscribe">
+            <label class="sr" for="sub-email">Email address</label>
+            <input id="sub-email" data-members-email type="email" placeholder="you@example.com" required>
+            <button class="btn btn-brass" type="submit">Subscribe {{> "icons/arrow"}}</button>
+            <p class="sub-msg sub-ok">Thanks — check your inbox to confirm.</p>
+            <p class="sub-msg sub-err">That didn't work. Please try again.</p>
+        </form>
+    </div>
+</section>
+{{/unless}}{{/if}}
+<footer class="ft">
+    <div class="wrap ft-in">
+        <div class="ft-brand">
+            <a class="ft-logo" href="{{@site.url}}">{{> "crest"}}<span><b>{{@site.title}}</b>{{#if @custom.established}}<small>Est. {{@custom.established}}</small>{{/if}}</span></a>
+            {{#if @custom.footer_text}}<p>{{@custom.footer_text}}</p>{{/if}}
+            {{#get "ims_institute" limit="1"}}{{#foreach ims_institute}}
+            <ul class="ft-contact">
+                {{#if address}}<li>{{> "icons/pin"}}<span>{{address}}</span></li>{{/if}}
+                {{#if phone}}<li>{{> "icons/phone"}}<a href="tel:{{phone}}">{{phone}}</a></li>{{/if}}
+                {{#if email}}<li>{{> "icons/mail"}}<a href="mailto:{{email}}">{{email}}</a></li>{{/if}}
+            </ul>
+            {{/foreach}}{{/get}}
+            <p class="ft-social">
+                {{#if @site.twitter}}<a href="{{social_url type="twitter"}}" aria-label="X">{{> "icons/x"}}</a>{{/if}}
+                {{#if @site.facebook}}<a href="{{social_url type="facebook"}}" aria-label="Facebook">{{> "icons/facebook"}}</a>{{/if}}
+            </p>
+        </div>
+        <nav class="ft-col" aria-label="Study">
+            <h3>Study</h3>
+            <ul>
+                <li><a href="/institute/programs/">Degree programmes</a></li>
+                <li><a href="/institute/departments/">Faculties &amp; schools</a></li>
+                <li><a href="/courses/">Online courses</a></li>
+                <li><a href="{{@custom.apply_url}}">Admissions</a></li>
+                <li><a href="/institute/results/">Results</a></li>
+            </ul>
+        </nav>
+        <nav class="ft-col" aria-label="The university">
+            <h3>The university</h3>
+            <ul>
+                <li><a href="/institute/">About us</a></li>
+                <li><a href="/institute/faculty/">People</a></li>
+                <li><a href="/news/">News</a></li>
+                <li><a href="/events/">Events</a></li>
+                <li><a href="/jobs/">Careers</a></li>
+                <li><a href="/institute/calendar/">Academic calendar</a></li>
+            </ul>
+        </nav>
+        <nav class="ft-col" aria-label="Information for">
+            <h3>Information for</h3>
+            {{navigation type="secondary"}}
+        </nav>
+    </div>
+    <div class="wrap ft-base">
+        <span>&copy; {{date format="YYYY"}} {{@site.title}}. All rights reserved.</span>
+        <span class="ft-base-links"><a href="{{#get "notice_boards" limit="1" as |nbs|}}{{#if nbs}}{{#foreach nbs}}{{url}}{{/foreach}}{{else}}/institute/notices/{{/if}}{{/get}}">Notices</a><a href="/institute/portal/">Student portal</a><a href="{{@site.url}}/rss/">RSS</a></span>
+    </div>
+</footer>

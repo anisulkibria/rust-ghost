@@ -1,0 +1,11 @@
+{{!-- A page heading on a soft wash with a cloud edge underneath. --}}
+<header class="phead phead-{{#if tone}}{{tone}}{{else}}mint{{/if}}">
+    {{> "doodle" kind="star"}}{{> "doodle" kind="dots"}}
+    <div class="wrap phead-in">
+        {{#if crumb}}<nav class="crumbs" aria-label="Breadcrumb"><a href="{{@site.url}}">Home</a><span>›</span>{{#if crumb_url}}<a href="{{crumb_url}}">{{crumb}}</a>{{else}}<span>{{crumb}}</span>{{/if}}</nav>{{/if}}
+        {{#if eyebrow}}<p class="eyebrow">{{eyebrow}}</p>{{/if}}
+        <h1>{{heading}}</h1>
+        {{#if lede}}<p class="phead-lede">{{lede}}</p>{{/if}}
+    </div>
+    {{> "cloud"}}
+</header>

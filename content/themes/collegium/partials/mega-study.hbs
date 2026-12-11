@@ -1,0 +1,45 @@
+{{!-- The Study panel: faculties and programmes from the Institute, online
+     courses from the LMS and the next key date from the academic calendar.
+     Sections with nothing in them simply don't show. --}}
+<div class="mega" role="region" aria-label="Study">
+    <div class="wrap mega-in">
+        <div class="mega-intro">
+            <p class="eyebrow eyebrow-brass">Study with us</p>
+            <p class="mega-h">Find the course that <em>finds you.</em></p>
+            <p class="mega-p">Degrees, research and short online courses — taught by people who are changing their fields.</p>
+            <div class="mega-btns"><a class="btn btn-brass btn-sm" href="{{@custom.apply_url}}">Apply now</a><a class="btn btn-line-light btn-sm" href="/institute/programs/">All programmes</a></div>
+            {{#get "ims_calendar" limit="1"}}{{#foreach ims_calendar}}
+            <a class="mega-date" href="/institute/calendar/"><span class="date-tile"><b>{{day}}</b>{{month}}</span><span><small>Next key date · {{kind_label}}</small>{{title}}</span></a>
+            {{/foreach}}{{/get}}
+        </div>
+        {{#get "ims_departments" filter="kind:-office" limit="10"}}{{#if ims_departments}}
+        <div class="mega-col">
+            <p class="mega-k">Faculties &amp; schools</p>
+            <ul class="mega-fac">
+                {{#foreach ims_departments}}<li><a href="{{url}}"><span class="mega-ic">{{> "study-icon"}}</span>{{name}}</a></li>{{/foreach}}
+            </ul>
+        </div>
+        {{/if}}{{/get}}
+        {{#get "ims_programs" limit="7"}}{{#if ims_programs}}
+        <div class="mega-col">
+            <p class="mega-k">Programmes</p>
+            <ul class="mega-prog">
+                {{#foreach ims_programs}}<li><a href="{{url}}"><span>{{name}}</span><small>{{level}}{{#if duration}} · {{duration}}{{/if}}</small></a></li>{{/foreach}}
+            </ul>
+            <a class="mega-more" href="/institute/programs/">Every programme {{> "icons/arrow"}}</a>
+        </div>
+        {{/if}}{{/get}}
+        {{#get "courses" limit="2" order="popular"}}{{#if courses}}
+        <div class="mega-col mega-learn">
+            <p class="mega-k">Learn online</p>
+            {{#foreach courses}}
+            <a class="mega-course" href="{{url}}">
+                {{#if feature_image}}<img src="{{feature_image}}" alt="" loading="lazy">{{else}}<span class="mega-course-art"></span>{{/if}}
+                <span><b>{{title}}</b><small>{{level_label}}{{#if duration}} · {{duration}}{{/if}} · {{#if free}}Free{{else}}{{price_label}}{{/if}}</small></span>
+            </a>
+            {{/foreach}}
+            <a class="mega-more" href="/courses/">All online courses {{> "icons/arrow"}}</a>
+        </div>
+        {{/if}}{{/get}}
+    </div>
+</div>

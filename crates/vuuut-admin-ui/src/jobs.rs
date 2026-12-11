@@ -47,7 +47,7 @@ pub(crate) use categories::*;
 pub(crate) use companies::*;
 pub(crate) use editor::*;
 pub(crate) use sample::sample_load;
-pub use sample::{seed_sample_jobs, Loaded};
+pub use sample::{seed_sample_jobs, seed_university_jobs, Loaded};
 pub(crate) use settings::*;
 
 const BASE: &str = "/vuuut/jobs/";

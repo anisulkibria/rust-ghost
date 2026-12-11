@@ -3084,6 +3084,29 @@ impl HelperDef for SliderHelper {
     }
 }
 
+/// `{{poll "favourite-topic"}}` — a poll from Tools → Polls, by its handle
+/// (or id). Writes only the placeholder (`vuuut_core::polls::placeholder`);
+/// the site swaps it for the poll as it is now, so its schedule, results and
+/// edits show without touching the theme. A draft, a missing poll or a
+/// malformed handle leaves nothing behind.
+pub struct PollHelper;
+impl HelperDef for PollHelper {
+    fn call<'reg: 'rc, 'rc>(
+        &self,
+        h: &Helper<'rc>,
+        _r: &'reg Handlebars<'reg>,
+        _ctx: &'rc Context,
+        rc: &mut RenderContext<'reg, 'rc>,
+        out: &mut dyn Output,
+    ) -> HelperResult {
+        let handle = h.param(0).map(|p| value_to_plain(p.value())).unwrap_or_default();
+        match vuuut_core::polls::placeholder(handle.trim()) {
+            Some(html) => write_out(rc, out, &html, false),
+            None => Ok(()),
+        }
+    }
+}
+
 /// `{{mega_menu "main"}}` — a mega menu from Tools → Navigations & Menus,
 /// by its handle (or id), anywhere in a theme. Like `{{slider}}` it writes
 /// only the placeholder (`vuuut_core::megamenu::placeholder`), which the site
@@ -3918,6 +3941,7 @@ pub fn register_all(
     hb.register_helper("concat", Box::new(Concat));
     hb.register_helper("slider", Box::new(SliderHelper));
     hb.register_helper("table", Box::new(TableHelper));
+    hb.register_helper("poll", Box::new(PollHelper));
     hb.register_helper("mega_menu", Box::new(MegaMenuHelper));
     hb.register_helper("length", Box::new(Length));
     hb.register_helper("split", Box::new(SplitHelper));

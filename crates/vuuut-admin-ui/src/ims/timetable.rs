@@ -34,13 +34,18 @@ pub(crate) async fn timetable_page(State(state): State<AppState>, headers: Heade
     let subjects = repo::subjects(&state.db).await;
     let staff = repo::staff(&state.db).await;
     let sec = sections.iter().find(|x| x.id == section).cloned().unwrap_or_default();
-    let grid = grid(&periods, &subjects, &staff, true);
+    let grid = grid(&s, &periods, &subjects, &staff, true);
     let program_subjects: Vec<(String, String)> = subjects
         .iter()
         .filter(|x| x.program_id.is_none() || x.program_id.as_deref() == Some(sec.program_id.as_str()))
         .map(|x| (x.id.clone(), if x.code.is_empty() { x.name.clone() } else { format!("{} — {}", x.code, x.name) }))
         .collect();
-    let days: Vec<(String, String)> = rules::DAYS.iter().map(|(n, l, _)| (n.to_string(), l.to_string())).collect();
+    // the school week first, then any day off (a Saturday club, say)
+    let days: Vec<(String, String)> = s
+        .week_order()
+        .into_iter()
+        .map(|n| (n.to_string(), if s.is_school_day(n) { rules::day_name(n).to_string() } else { format!("{} (day off)", rules::day_name(n)) }))
+        .collect();
     let body = format!(
         r#"{head}{banner}{picker}
 <div class="card padded rise" style="--i:3">{grid}</div>
@@ -49,7 +54,7 @@ pub(crate) async fn timetable_page(State(state): State<AppState>, headers: Heade
         head = head(&state, &actor, "timetable", None, "").await,
         banner = flash_banner(&q),
         sid = esc(&section),
-        day = select("day", "Day", &days, &q.get("day").cloned().unwrap_or_else(|| "1".into()), None, true),
+        day = select("day", "Day", &days, &q.get("day").cloned().unwrap_or_else(|| s.school_days().first().copied().unwrap_or(1).to_string()), None, true),
         starts = input("starts", "Starts", q.get("starts").map(String::as_str).unwrap_or("09:00"), r#" type="time" required"#),
         ends = input("ends", "Ends", q.get("ends").map(String::as_str).unwrap_or("09:45"), r#" type="time" required"#),
         subject = select("subject", t.subject, &program_subjects, "", Some("— (break, assembly…)"), false),
@@ -64,8 +69,9 @@ pub(crate) async fn timetable_page(State(state): State<AppState>, headers: Heade
 
 /// The week as columns of days. With `actions`, each period has a remove
 /// button (the admin); without, it is the printable / portal view.
-pub(crate) fn grid(periods: &[repo::Period], subjects: &[repo::Subject], staff: &[repo::Staff], actions: bool) -> String {
-    let used: Vec<i64> = rules::DAYS.iter().map(|(n, _, _)| *n).filter(|d| *d <= 5 || periods.iter().any(|p| p.day == *d)).collect();
+pub(crate) fn grid(s: &Settings, periods: &[repo::Period], subjects: &[repo::Subject], staff: &[repo::Staff], actions: bool) -> String {
+    // The school week in its own order; a day off shows only when something is on it.
+    let used: Vec<i64> = s.week_order().into_iter().filter(|d| s.is_school_day(*d) || periods.iter().any(|p| p.day == *d)).collect();
     let cols: String = used
         .iter()
         .map(|d| {
@@ -109,7 +115,7 @@ pub(crate) async fn timetable_print(State(state): State<AppState>, headers: Head
     let body = format!(
         "<h1>Timetable — {}</h1>{}",
         esc(&label),
-        grid(&periods, &repo::subjects(&state.db).await, &repo::staff(&state.db).await, false)
+        grid(&s, &periods, &repo::subjects(&state.db).await, &repo::staff(&state.db).await, false)
     );
     printable(&s, &format!("Timetable — {label}"), &body)
 }

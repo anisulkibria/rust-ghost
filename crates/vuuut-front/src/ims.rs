@@ -369,6 +369,9 @@ async fn programs_page(State(state): State<AppState>, headers: HeaderMap, Query(
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
         data.insert("programs".into(), json!(programs.iter().map(|p| repo::program_json(&c.s, p, dept_of(p), 0)).collect::<Vec<_>>()));
+        // so a theme can group the programs by department (Satchel: classes by stage)
+        let count = |d: &repo::Department| programs.iter().filter(|p| p.department_id.as_deref() == Some(d.id.as_str())).count() as i64;
+        data.insert("departments".into(), json!(departments.iter().map(|d| repo::department_json(&c.s, d, None, count(d), 0)).collect::<Vec<_>>()));
         return theme_page(&state, &headers, &c, &path, t.programs, "", None, &templates, data).await;
     }
     let mut levels: Vec<String> = Vec::new();
@@ -522,7 +525,7 @@ async fn department_page(State(state): State<AppState>, headers: HeaderMap, Path
         desc = vuuut_core::directory::paragraphs(&d.description),
         progs = if programs.is_empty() { String::new() } else { format!(r#"<h2>{}</h2><div class="vi-cards">{}</div>"#, esc(t.programs), programs.iter().map(|p| program_card(p, Some(&d), &c.s)).collect::<String>()) },
         staff = if people.is_empty() { String::new() } else { format!(r#"<h2>{}</h2><div class="vi-people">{}</div>"#, esc(t.staff_plural), people.iter().map(person_card).collect::<String>()) },
-        head = head.map(|h| format!(r#"<div class="vi-person">{}<span><small class="vi-kicker">{}</small><b>{}</b></span></div>"#, face(&h.name, &h.photo, "vi-face"), esc(t.head), esc(&h.name))).unwrap_or_default(),
+        head = head.map(|h| format!(r#"<div class="vi-person">{}<span><small class="vi-kicker">{}</small><b>{}</b></span></div>"#, face(&h.name, &h.photo, "vi-face"), esc(rules::department_head_title(&d.kind)), esc(&h.name))).unwrap_or_default(),
         email = if d.email.is_empty() { String::new() } else { format!(r#"<div><dt>Email</dt><dd><a href="mailto:{0}">{0}</a></dd></div>"#, esc(&d.email)) },
         phone = if d.phone.is_empty() { String::new() } else { format!(r#"<div><dt>Phone</dt><dd>{}</dd></div>"#, esc(&d.phone)) },
     );
@@ -711,12 +714,11 @@ async fn admissions_page(State(state): State<AppState>, headers: HeaderMap, Quer
         let opts: String = open_programs.iter().map(|p| format!(r#"<option value="{}"{}>{}</option>"#, esc(&p.id), if p.slug == chosen || p.id == chosen { " selected" } else { "" }, esc(&p.name))).collect();
         format!(
             r#"<form class="vi-form" method="post" action="{action}">{guard}
-<fieldset><legend>{program}</legend><label class="vi-field"><span>Applying for</span><select name="program" required><option value="">Choose…</option>{opts}</select></label></fieldset>
-<fieldset><legend>The {student}</legend><div class="vi-two">{name}{dob}</div><div class="vi-two"><label class="vi-field"><span>Gender</span><select name="gender"><option value="">—</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></label>{phone}</div>{email}{address}</fieldset>
-<fieldset><legend>Parent or guardian{opt}</legend><div class="vi-two">{gname}{gphone}</div>{gemail}</fieldset>
-<fieldset><legend>Previous study</legend><div class="vi-two">{prev}{result}</div><label class="vi-field"><span>Anything we should know (optional)</span><textarea name="message" rows="4" maxlength="2000"></textarea></label></fieldset>
-<p class="vi-fine">We use these details only to process the application. You'll get a reference to check its status.</p>
-<button class="vi-btn" type="submit">Send application</button></form>"#,
+<fieldset><legend><i>1</i>{program}</legend><label class="vi-field"><span>Applying for</span><select name="program" required><option value="">Choose…</option>{opts}</select></label></fieldset>
+<fieldset><legend><i>2</i>The {student}</legend><div class="vi-two">{name}{dob}</div><div class="vi-two"><label class="vi-field"><span>Gender</span><select name="gender"><option value="">—</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></label>{phone}</div>{email}{address}</fieldset>
+<fieldset><legend><i>3</i>Parent or guardian{opt}</legend><div class="vi-two">{gname}{gphone}</div>{gemail}</fieldset>
+<fieldset><legend><i>4</i>Previous study</legend><div class="vi-two">{prev}{result}</div><label class="vi-field"><span>Anything we should know (optional)</span><textarea name="message" rows="4" maxlength="2000"></textarea></label></fieldset>
+<div class="vi-form-foot"><button class="vi-btn vi-btn-lg" type="submit">Send application</button><p class="vi-fine">We use these details only to process the application. You'll get a reference to check its status.</p></div></form>"#,
             action = link(&path),
             guard = guard_fields(),
             program = esc(t.program),
@@ -734,8 +736,28 @@ async fn admissions_page(State(state): State<AppState>, headers: HeaderMap, Quer
             result = field("previous_result", "Last result (GPA, grade, %)", r#" maxlength="80""#),
         )
     };
+    // Beside the form: how it works, what to have ready, and who to ask.
+    let ask = [c.s.phone.as_str(), c.s.email.as_str()]
+        .iter()
+        .filter(|x| !x.is_empty())
+        .map(|x| if x.contains('@') { format!(r#"<a href="mailto:{0}">{0}</a>"#, esc(x)) } else { format!(r#"<a href="tel:{0}">{0}</a>"#, esc(x)) })
+        .collect::<String>();
+    let aside = format!(
+        r#"<aside class="vi-apply-aside"><section><h2>How it works</h2><ol class="vi-steps"><li><b>Apply online</b><span>About fifteen minutes. You get a reference number straight away.</span></li><li><b>We review it</b><span>The admissions team reads every application and may invite you to {meet}.</span></li><li><b>Hear from us</b><span>Follow your application at any time with your reference.</span></li></ol></section>
+<section><h2>Have ready</h2><ul class="vi-ticks"><li>The {student}'s date of birth</li><li>{guardian}a phone number we can reach</li><li>The last {report} from the previous {prev}</li></ul></section>
+<section class="vi-apply-help"><h2>Questions?</h2>{ask}<a class="vi-link" href="{status}">Check an application</a><a class="vi-link" href="{progs}">{progs_l} and fees</a></section></aside>"#,
+        meet = if school { "a short assessment and a chat" } else { "an interview" },
+        student = esc(&t.student.to_lowercase()),
+        guardian = if school { "A parent or guardian's name and " } else { "" },
+        report = if school { "school report" } else { "transcript" },
+        prev = if school { "school" } else { "institution" },
+        ask = ask,
+        status = link("/institute/admissions/status/"),
+        progs = link("/institute/programs/"),
+        progs_l = esc(t.programs),
+    );
     let main = format!(
-        r#"<header class="vi-head"><h1>Admissions</h1><p class="vi-lede">Apply online in a few minutes. Already applied? <a class="vi-link" href="{status}">Check your application</a>.</p></header><div class="vi-narrow">{form}</div>"#,
+        r#"<header class="vi-head"><h1>Admissions</h1><p class="vi-lede">Apply online in a few minutes. Already applied? <a class="vi-link" href="{status}">Check your application</a>.</p></header><div class="vi-apply"><div class="vi-apply-main">{form}</div>{aside}</div>"#,
         status = link("/institute/admissions/status/"),
     );
     page(&state, &headers, &path, "Admissions", "Apply online", None, shell(&c, "admissions", &main)).await
@@ -990,11 +1012,14 @@ async fn portal_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
         Some(sid) => repo::timetable(&state.db, sid).await,
         None => Vec::new(),
     };
-    let week: String = rules::DAYS
-        .iter()
-        .filter(|(d, _, _)| periods.iter().any(|p| p.day == *d))
-        .map(|(d, name, _)| {
-            let cells: String = periods.iter().filter(|p| p.day == *d).map(|p| {
+    let week: String = c
+        .s
+        .week_order()
+        .into_iter()
+        .map(|d| (d, rules::day_name(d)))
+        .filter(|(d, _)| periods.iter().any(|p| p.day == *d))
+        .map(|(d, name)| {
+            let cells: String = periods.iter().filter(|p| p.day == d).map(|p| {
                 let sub = p.subject_id.as_deref().and_then(|i| subjects.iter().find(|s| s.id == i)).map(|s| s.name.as_str()).unwrap_or("Break");
                 let teacher = p.teacher_id.as_deref().and_then(|i| staff.iter().find(|s| s.id == i)).map(|s| s.name.as_str()).unwrap_or("");
                 format!(r#"<div class="vi-period" style="--h:{h}"><b>{sub}</b><span>{a}–{b}</span><small>{teacher}</small></div>"#, h = rules::hue(sub), sub = esc(sub), a = esc(&p.starts), b = esc(&p.ends), teacher = esc(teacher))

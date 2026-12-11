@@ -80,11 +80,8 @@ pub(crate) struct Entry {
 /// reachable by anybody the middleware does not know to ask about — so this
 /// table is a security boundary, not a convenience.
 const EXTRA_TOOL_PATHS: &[(&str, &[&str])] = &[
-    ("memberships", &["/members/"]),
-    ("analytics", &["/analytics/click/"]),
     // Tools merged in 2026-12 whose old addresses still take posts.
     ("crm", &["/automations/"]),
-    ("social", &["/growth/"]),
     ("backups", &["/migrations/"]),
     ("routes", &["/redirects/"]),
 ];
@@ -92,13 +89,13 @@ const EXTRA_TOOL_PATHS: &[(&str, &[&str])] = &[
 /// How the Tools grants are grouped on the Roles screen. A tool missing here
 /// lands in "Other tools", so a new tool is never left off the screen.
 pub(crate) const TOOL_CATEGORIES: &[(&str, &str, &[&str])] = &[
-    ("content", "Content & publishing", &["builder", "fields", "media", "sliders", "tables", "newsletters", "podcast", "portfolio", "workflows", "history", "dummies"]),
-    ("marketing", "Marketing & growth", &["analytics", "crm", "social", "seo", "popups", "forms", "announcement", "ads", "affiliates"]),
-    ("commerce", "Selling & bookings", &["ecom", "memberships", "booking", "events", "lms"]),
+    ("content", "Content & publishing", &["builder", "fields", "media", "sliders", "tables", "polls", "notices", "podcast", "portfolio", "workflows", "dummies"]),
+    ("marketing", "Marketing & growth", &["crm", "popups", "forms", "announcement", "ads", "affiliates"]),
+    ("commerce", "Selling & bookings", &["ecom", "booking", "events", "lms"]),
     ("education", "Education", &["ims"]),
     ("community", "Community & support", &["comments", "communities", "forums", "support"]),
     ("listings", "Listings", &["directories", "jobs", "properties"]),
-    ("site", "Site & administration", &["navigations", "routes", "caching", "cookies", "maintenance", "backups"]),
+    ("site", "Site & administration", &["navigations", "routes", "maintenance", "backups"]),
 ];
 
 /// Keys that are deliberately not grantable.
@@ -152,7 +149,18 @@ pub(crate) fn entries(family: Family) -> Vec<Entry> {
                 let extra: &[&str] = match g.slug {
                     "languages" => &["/languages/"],
                     "security" => &["/security/"],
-                    "integrations" => &["/code-injection/", "/settings/code-injection/", "/settings/advanced/integrations/"],
+                    "seo" => &["/seo/"],
+                    "analytics" => &["/analytics/"],
+                    "cookies" => &["/cookies/"],
+                    "caching" => &["/caching/"],
+                    "newsletters" => &["/newsletters/"],
+                    // Memberships also owns the Members screens, which kept
+                    // their Ghost address.
+                    "memberships" => &["/memberships/", "/members/"],
+                    // Sharing's group path is /sharing/ (key `social`);
+                    // the old /growth/ and /social/ addresses redirect into it.
+                    "social" => &["/growth/", "/social/"],
+                    "integrations" => &["/settings/advanced/integrations/"],
                     _ => &[],
                 };
                 paths.extend(extra.iter().map(|p| (*p).to_string()));
@@ -832,7 +840,7 @@ pub(crate) fn tabs(active: &str, owner: bool) -> String {
         )
     };
     format!(
-        r#"<nav class="tool-tabs rise" style="--i:1" aria-label="Staffs, Roles &amp; Permissions">{}{}{}{}{}{}</nav>"#,
+        r#"<nav class="tool-tabs rise" style="--i:1" aria-label="Staffs">{}{}{}{}{}{}</nav>"#,
         tab("people", "group", "People", "/vuuut/staffs/"),
         tab("roles", "lock", "Roles", "/vuuut/permissions/"),
         tab("users", "person", "Access by person", "/vuuut/permissions/users/"),
@@ -963,11 +971,13 @@ mod tests {
             assert_eq!(resource, Resource::One(Family::Settings, "seo".into()));
             assert_eq!(access_to(&grants, &resource), Access::None);
         }
-        assert_eq!(access_to(&grants, &resource_for_path("/vuuut/seo/").unwrap()), Access::Edit);
-        assert_eq!(
-            resource_for_path("/vuuut/seo/"),
-            Some(Resource::One(Family::Tool, "seo".into()))
-        );
+        // SEO became a settings group on 2026-12-10: its report screens
+        // answer to the same grant as its settings page.
+        for path in ["/vuuut/seo/", "/vuuut/seo/content/"] {
+            let resource = resource_for_path(path).unwrap();
+            assert_eq!(resource, Resource::One(Family::Settings, "seo".into()), "{path}");
+            assert_eq!(access_to(&grants, &resource), Access::None, "{path}");
+        }
         // Security and Languages answer to their settings grants across every
         // screen they own, the report screens included.
         assert_eq!(
@@ -1019,13 +1029,14 @@ mod tests {
     #[test]
     fn an_adopted_screen_belongs_to_the_module_that_adopted_it() {
         // Memberships owns /vuuut/members/ without having moved it.
+        // Both are settings groups since 2026-12-10.
         assert_eq!(
             resource_for_path("/vuuut/members/"),
-            Some(Resource::One(Family::Tool, "memberships".into()))
+            Some(Resource::One(Family::Settings, "memberships".into()))
         );
         assert_eq!(
             resource_for_path("/vuuut/analytics/click/"),
-            Some(Resource::One(Family::Tool, "analytics".into()))
+            Some(Resource::One(Family::Settings, "analytics".into()))
         );
     }
 
@@ -1042,7 +1053,7 @@ mod tests {
     fn a_hub_opens_for_the_one_row_a_role_can_reach() {
         let mut grants = rules::defaults("Editor");
         assert_eq!(access_to(&grants, &Resource::Hub(Family::Tool)), Access::None);
-        grants.tools.set("seo", Access::View);
+        grants.tools.set("ads", Access::View);
         assert_eq!(access_to(&grants, &Resource::Hub(Family::Tool)), Access::View);
         assert_eq!(
             access_to(&grants, &Resource::One(Family::Tool, "forms".into())),
@@ -1064,8 +1075,12 @@ mod tests {
 
     #[test]
     fn merged_tools_keep_their_old_addresses_under_the_new_grant() {
-        for (path, key) in [("/automations/new/", "crm"), ("/growth/recommendations/new/", "social"), ("/migrations/import/", "backups"), ("/crm/automations/", "crm"), ("/social/explore/", "social")] {
+        for (path, key) in [("/automations/new/", "crm"), ("/migrations/import/", "backups"), ("/crm/automations/", "crm")] {
             assert_eq!(resource_for_path(path), Some(Resource::One(Family::Tool, key.into())), "{path}");
+        }
+        // Growth joined Social, which is a settings group since 2026-12-10.
+        for path in ["/growth/recommendations/new/", "/social/explore/"] {
+            assert_eq!(resource_for_path(path), Some(Resource::One(Family::Settings, "social".into())), "{path}");
         }
         // the merged Staffs tool does not swallow the Owner-only screens
         assert_eq!(resource_for_path("/permissions/users/"), None);

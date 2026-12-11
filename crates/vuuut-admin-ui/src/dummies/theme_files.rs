@@ -18,7 +18,7 @@
 //! ```
 //!
 //! `tools` names tool samples to load with it (`store`, `directory`,
-//! `courses`, `booking`, `booking-dental`, `booking-legal`, `podcast`, `portfolio`, `portfolio-studio`, `interior-studio`, `photo-studio`,
+//! `courses`, `booking`, `booking-dental`, `booking-legal`, `ims-university`, `events-university`, `jobs-university`, `ims-school`, `events-school`, `podcast`, `portfolio`, `portfolio-studio`, `interior-studio`, `photo-studio`,
 //! `events`, `jobs`, `properties`, `forums`, `community`), and
 //! `theme_settings` fills the theme's custom settings where they are empty.
 //!
@@ -62,7 +62,7 @@ const MAX_FILE: u64 = 10 * 1024 * 1024;
 const FIXTURES: &[&str] = &["collections", "sliders", "mega_menus", "menus"];
 
 /// Tool samples a theme file may ask for.
-pub(super) const TOOL_KEYS: &[&str] = &["store", "directory", "courses", "booking", "podcast", "portfolio", "portfolio-studio", "booking-dental", "booking-legal", "interior-studio", "photo-studio", "events", "jobs", "ims", "properties", "forums", "community"];
+pub(super) const TOOL_KEYS: &[&str] = &["store", "directory", "courses", "booking", "podcast", "portfolio", "portfolio-studio", "booking-dental", "booking-legal", "interior-studio", "photo-studio", "events", "jobs", "ims", "ims-university", "events-university", "jobs-university", "ims-school", "events-school", "notices-school", "notices-university", "notices-office", "properties", "forums", "community"];
 
 /// One theme's demo folder.
 #[derive(Clone, Debug, Default)]
@@ -208,7 +208,7 @@ pub(super) async fn install(
     user_id: &str,
     demo: &ThemeDemo,
     images: bool,
-    menu: &mut Vec<(Menu, String, String)>,
+    menu: &mut Vec<(Menu, String, String, serde_json::Value)>,
 ) -> Result<Vec<(Kind, i64)>> {
     let mut made: HashMap<Kind, i64> = HashMap::new();
     // The fields first, so the posts' values have definitions to be read by.
@@ -249,7 +249,7 @@ async fn export(
     data: &Value,
     images: bool,
     defs: &[vuuut_core::custom_fields::FieldDef],
-    menu: &mut Vec<(Menu, String, String)>,
+    menu: &mut Vec<(Menu, String, String, serde_json::Value)>,
 ) -> Result<Vec<(Kind, i64)>> {
     let rows = |key: &str| data[key].as_array().cloned().unwrap_or_default();
     let image = |v: &Value, key: &str| Some(text(v, key)).filter(|s| images && !s.is_empty());
@@ -385,7 +385,7 @@ async fn export(
         for l in links {
             let (label, url) = (text(&l, "label"), text(&l, "url"));
             if !label.is_empty() && !url.is_empty() {
-                menu.push((which, label, url));
+                menu.push((which, label, url, l.get("children").filter(|c| c.as_array().is_some_and(|a| !a.is_empty())).cloned().unwrap_or(Value::Null)));
             }
         }
     }

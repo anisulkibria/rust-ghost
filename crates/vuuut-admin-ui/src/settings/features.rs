@@ -4,8 +4,8 @@ use super::*;
 
 // --- social accounts ---
 
-/// The Social accounts section, for the same form as everything else on
-/// General settings.
+/// The Social accounts section. On General until 2026-12-10; now part of
+/// the Social media settings form under Sharing.
 pub(crate) fn social_sections(state: &AppState) -> String {
     let rows: String = SOCIAL_ACCOUNTS
         .iter()

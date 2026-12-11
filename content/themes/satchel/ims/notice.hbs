@@ -1,0 +1,13 @@
+{{!< default}}
+{{#with this as |rt|}}
+{{> "page-head" heading=rt.notice.title eyebrow=rt.notice.category_label crumb="Notices" crumb_url=rt.institute.notices_url tone="blush"}}
+<main id="main" class="wrap-text list notice-page">
+    <article class="notice-paper">
+        <i class="pin" aria-hidden="true"></i>
+        <p class="hand" style="font-size:24px;color:var(--ink-3)">{{rt.notice.date_label}}</p>
+        <div class="prose">{{{rt.notice.body_html}}}</div>
+        {{#if rt.notice.attachment}}<p style="margin-top:24px"><a class="btn btn-brand btn-sm" href="{{rt.notice.attachment}}">Download the attachment</a></p>{{/if}}
+    </article>
+    <p style="margin-top:40px"><a class="btn btn-line" href="{{rt.institute.notices_url}}">{{> "icons/left"}} Every notice</a></p>
+</main>
+{{/with}}

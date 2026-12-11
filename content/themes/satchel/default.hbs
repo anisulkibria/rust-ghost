@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="{{@site.locale}}" data-palette="{{#match @custom.palette "Bottle green"}}green{{else match @custom.palette "Maroon"}}maroon{{else}}navy{{/match}}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{meta_title page=" (Page %)"}}</title>
+    <link rel="preload" as="font" type="font/woff2" href="{{asset "fonts/fredoka.woff2"}}" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" href="{{asset "fonts/lexend.woff2"}}" crossorigin>
+    <style>
+        @font-face { font-family: "Fredoka"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("{{asset "fonts/fredoka.woff2"}}") format("woff2"); }
+        @font-face { font-family: "Lexend"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("{{asset "fonts/lexend.woff2"}}") format("woff2"); }
+        @font-face { font-family: "Caveat"; font-style: normal; font-weight: 500 700; font-display: swap; src: url("{{asset "fonts/caveat.woff2"}}") format("woff2"); }
+    </style>
+    <link rel="stylesheet" href="{{asset "css/screen.css"}}">
+    {{ghost_head}}
+</head>
+<body class="{{body_class}}">
+<a class="skip" href="#main">Skip to content</a>
+{{> "header"}}
+{{{body}}}
+{{> "footer"}}
+<script src="{{asset "js/satchel.js"}}" defer></script>
+{{ghost_foot}}
+</body>
+</html>

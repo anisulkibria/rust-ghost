@@ -1,0 +1,27 @@
+{{!< default}}
+{{!-- Apps → Institute → Departments, drawn by the theme as the stages of
+     the school: the journey cards, then the offices. --}}
+{{#with this as |rt|}}
+{{> "page-head" heading="Our school, stage by stage" eyebrow="Playgroup to A level" crumb=rt.institute.name crumb_url=rt.institute.url lede="Each stage has its own teachers, building and rhythm, and one school that knows your child the whole way through." tone="mint"}}
+<main id="main" class="wrap list">
+    <ol class="stages stages-page">
+        {{#foreach rt.departments}}{{#match kind "!=" "office"}}
+        <li class="stage stage-{{number}}">
+            <a href="{{url}}">
+                <span class="stage-top"><span class="stage-n">{{number}}</span>{{> "stage-icon" n=number}}{{#if summary_label}}<span class="stage-ages">{{summary_label}}</span>{{/if}}</span>
+                <span class="stage-body">
+                    <b>{{name}}</b>
+                    <span class="stage-sum">{{summary_rest}}</span>
+                    <span class="stage-meta">{{#if programs}}<span>{{plural programs empty="" singular="% class" plural="% classes"}}</span>{{/if}}{{#if staff}}<span>{{plural staff empty="" singular="% teacher" plural="% teachers"}}</span>{{/if}}</span>
+                    {{#if head}}<span class="stage-sum">Led by {{head.name}}</span>{{/if}}
+                    <span class="stage-go">Explore {{> "icons/arrow"}}</span>
+                </span>
+            </a>
+        </li>
+        {{/match}}{{/foreach}}
+    </ol>
+    {{#foreach rt.departments}}{{#match kind "office"}}
+    <a class="office" href="{{url}}"><span class="today-ic">{{> "icons/building"}}</span><span><b>{{name}}</b><small>{{summary}}</small></span>{{> "icons/arrow"}}</a>
+    {{/match}}{{/foreach}}
+</main>
+{{/with}}

@@ -1,0 +1,12 @@
+{{!< default}}
+{{> "page-head" heading="News" eyebrow="News & research" lede="Stories from our faculties, labs, libraries and lecture halls."}}
+<main id="main" class="wrap list">
+    {{#if posts}}
+    <div class="news-grid news-grid-list">
+        {{#foreach posts}}{{> "post-card" chips=true}}{{/foreach}}
+    </div>
+    {{pagination}}
+    {{else}}
+    <p class="empty">No stories yet.</p>
+    {{/if}}
+</main>

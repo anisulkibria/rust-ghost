@@ -1,4 +1,4 @@
-//! Tools → Caching & Performance end to end, through the real public router:
+//! Tools → Caching end to end, through the real public router:
 //! turn the page cache on in the admin, then see an anonymous page come back
 //! from memory, a signed-in visitor bypass it, an edit empty it, a matching
 //! ETag answered with 304, and gzip switched on without a restart. Refusals

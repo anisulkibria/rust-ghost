@@ -392,15 +392,21 @@ async fn an_indexnow_key_that_could_not_work_is_refused_rather_than_stored() {
 }
 
 #[tokio::test]
-async fn seo_is_in_tools_with_its_own_settings() {
+async fn seo_is_a_settings_group_since_2026_12_10() {
     let f = fixture().await;
     let cookie = f.session().await;
     let hub = get(&f.state, "/tools/", &cookie).await;
-    assert!(hub.body.contains(r#"href="/vuuut/seo/""#), "the SEO card is missing from Tools");
-    assert!(hub.body.contains("<h2>SEO</h2>"), "{}", hub.body);
+    assert!(!hub.body.contains(r#"class="tool-card" href="/vuuut/seo/""#), "SEO is still a tool card");
 
     let settings = get(&f.state, "/settings/", &cookie).await;
-    assert!(!settings.body.contains(r#"/vuuut/seo/settings/"#), "SEO settings still appear on the Settings page");
+    assert!(settings.body.contains(r#"href="/vuuut/seo/settings/""#), "SEO is missing from the settings hub");
+    for page in ["/seo/", "/seo/content/", "/seo/settings/"] {
+        let r = get(&f.state, page, &cookie).await;
+        assert!(r.body.contains(r#"class="nav-item active" href="/vuuut/settings/""#), "{page} lights Settings");
+    }
+    let old = get(&f.state, "/settings/seo/", &cookie).await;
+    assert!(old.status.is_redirection());
+    assert_eq!(old.location, "/vuuut/seo/settings/");
 }
 
 /// The test the settings page exists for: a switch here has to change what a

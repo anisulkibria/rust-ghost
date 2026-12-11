@@ -1048,7 +1048,7 @@ pub(crate) async fn cookies_settings_page(
     page_for_role(
         actor.role,
         "Cookies",
-        "tools",
+        "settings",
         Some(&actor.user),
         &format!(
             r#"{head}{banner}

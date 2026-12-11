@@ -546,6 +546,7 @@ pub async fn expand(state: &AppState, html: &str, post: Option<&Value>, original
     out = vuuut_api::forms::expand_html(state, out).await;
     out = crate::sliders::expand_html(state, out).await;
     out = crate::tables::expand_html(state, out).await;
+    out = crate::polls::expand_html(state, out).await;
     out = crate::megamenu::expand_html(state, out, path).await;
     let title = state.settings.get_str("title").unwrap_or_default();
     let desc = state.settings.get_str("description").unwrap_or_default();

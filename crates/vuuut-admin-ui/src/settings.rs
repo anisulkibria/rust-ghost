@@ -12,6 +12,7 @@ mod membership;
 mod growth;
 mod advanced;
 mod backups;
+mod site_history;
 
 pub(crate) use general::*;
 pub(crate) use email::*;
@@ -21,6 +22,7 @@ pub(crate) use membership::*;
 pub(crate) use growth::*;
 pub(crate) use advanced::*;
 pub(crate) use backups::*;
+pub(crate) use site_history::*;
 
 // ---------------------------------------------------------------------------
 // settings hub (Ghost's settings navigation. Every group has a page; the
@@ -49,26 +51,50 @@ impl SettingsGroup {
             None => match self.slug {
                 "languages" => "/vuuut/languages/settings/".to_string(),
                 "security" => "/vuuut/security/settings/".to_string(),
+                // SEO followed later the same day; its report screens hold
+                // `/vuuut/seo/` and `/vuuut/seo/content/`.
+                // So do the tools that became groups later that day: their
+                // report screens hold `/vuuut/{slug}/`, the settings page is
+                // `/vuuut/{slug}/settings/` as it always was.
+                slug if FORMER_TOOL_GROUPS.contains(&slug) => format!("/vuuut/{slug}/settings/"),
                 "staff" => "/vuuut/staffs/".to_string(),
+                // Keyed `social` (stored grants and settings use it), shown
+                // as Sharing at /vuuut/sharing/ since 2026-12-10.
+                "social" => "/vuuut/sharing/".to_string(),
                 slug => format!("/vuuut/{slug}/"),
             },
         }
     }
 }
 
+/// Groups that were Tools until 2026-12-10 and kept their tool's screens:
+/// the report pages stay at `/vuuut/{slug}/`, the settings page at
+/// `/vuuut/{slug}/settings/`, and the old `/settings/{slug}/` address still
+/// redirects there. Every screen under `/vuuut/{slug}/` answers to the
+/// group's settings grant — see `permissions::entries`.
+pub(crate) const FORMER_TOOL_GROUPS: &[&str] =
+    &["analytics", "caching", "cookies", "memberships", "newsletters", "seo"];
+
 /// A–Z by title, with Danger zone last.
 pub(crate) const SETTINGS_GROUPS: &[SettingsGroup] = &[
-    SettingsGroup { slug: "analytics", tool: Some("analytics"), title: "Analytics", icon: "chart", tint: "green", items: &["Web analytics", "Email opens", "Email clicks", "Member sources", "Outbound link tagging"] },
-    SettingsGroup { slug: "cookies", tool: Some("cookies"), title: "Cookies", icon: "cookie", tint: "amber", items: &["On or off", "Banner", "Choices", "Proof of consent"] },
+    SettingsGroup { slug: "analytics", tool: None, title: "Analytics", icon: "chart", tint: "green", items: &["Web analytics", "Email opens", "Email clicks", "Member sources", "Outbound link tagging"] },
+    // Caching was a Tool until 2026-12-10; its overview and
+    // cached-pages screens keep /vuuut/caching/.
+    SettingsGroup { slug: "caching", tool: None, title: "Caching", icon: "trending", tint: "green", items: &["Page cache", "Browser & CDN headers", "Compression", "Faster pages", "Cloudflare"] },
+    // Code injection was its own Tool, then shared a group with
+    // Integrations for part of 2026-12-10; it is a group of its own again.
+    SettingsGroup { slug: "code-injection", tool: None, title: "Code injection", icon: "code", tint: "slate", items: &["Site head", "Site foot"] },
+    SettingsGroup { slug: "cookies", tool: None, title: "Cookies", icon: "cookie", tint: "amber", items: &["On or off", "Banner", "Choices", "Proof of consent"] },
     SettingsGroup { slug: "emails", tool: None, title: "Emails", icon: "mail", tint: "blue", items: &["Transactional email", "SMTP server", "Amazon SES", "Mailgun", "Sender identity", "Send a test"] },
     SettingsGroup { slug: "features", tool: None, title: "Features", icon: "tune", tint: "teal", items: &["Comments", "Automations", "Beta features", "Private features"] },
     SettingsGroup { slug: "forms", tool: Some("forms"), title: "Forms", icon: "form", tint: "amber", items: &["Notifications", "Spam protection", "Privacy & retention"] },
-    SettingsGroup { slug: "general", tool: None, title: "General settings", icon: "settings", tint: "pink", items: &["Name, title & description", "Brand", "Timezone", "Meta data", "Social accounts", "Admin address"] },
+    SettingsGroup { slug: "general", tool: None, title: "General", icon: "settings", tint: "pink", items: &["Name, title & description", "Brand", "Timezone", "Meta data", "Admin address"] },
+    // History was a Tool until 2026-12-10; its screens keep /vuuut/history/.
+    SettingsGroup { slug: "history", tool: None, title: "History", icon: "history", tint: "slate", items: &["Activity", "Export", "Retention", "Display"] },
     SettingsGroup { slug: "images", tool: Some("media"), title: "Images", icon: "image", tint: "green", items: &["Optimisation", "Size", "Quality", "Privacy"] },
-    // Integrations and Code injection were two Tools until 2026-12-10; they
-    // became this one group, two tabs over the pages they always had
-    // (`/vuuut/integrations/`, `/vuuut/code-injection/`).
-    SettingsGroup { slug: "integrations", tool: None, title: "Integrations & Code injection", icon: "integrations", tint: "pink", items: &["Built-in apps", "Custom integrations", "Webhooks", "Code injection"] },
+    // Integrations and Code injection were Tools until 2026-12-10; each is a
+    // group of its own at the address it always had.
+    SettingsGroup { slug: "integrations", tool: None, title: "Integrations", icon: "integrations", tint: "pink", items: &["Built-in apps", "Custom integrations", "Webhooks"] },
     // Languages, Security, Search and Filtering, and Staffs, Roles &
     // Permissions were Tools until 2026-12-10. Their pages keep the addresses
     // they had there, and every screen that came with them (the translation
@@ -76,14 +102,17 @@ pub(crate) const SETTINGS_GROUPS: &[SettingsGroup] = &[
     // try-it and insights; a staff member's profile) answers to the same
     // settings grant — see `permissions::entries`.
     SettingsGroup { slug: "languages", tool: None, title: "Languages", icon: "globe", tint: "teal", items: &["Default publication language", "Languages", "Search engines", "Navigation per language"] },
-    SettingsGroup { slug: "memberships", tool: Some("memberships"), title: "Membership", icon: "ghost", tint: "teal", items: &["Access", "Spam filters", "Tiers", "Signup portal", "Gift subscriptions", "Tips & donations", "Custom fields"] },
-    SettingsGroup { slug: "newsletters", tool: Some("newsletters"), title: "Newsletters", icon: "send", tint: "purple", items: &["Newsletter sending", "Default recipients", "Newsletter provider", "The newsletters themselves"] },
+    SettingsGroup { slug: "memberships", tool: None, title: "Membership", icon: "ghost", tint: "teal", items: &["Access", "Spam filters", "Tiers", "Signup portal", "Gift subscriptions", "Tips & donations", "Custom fields"] },
+    SettingsGroup { slug: "newsletters", tool: None, title: "Newsletters", icon: "send", tint: "purple", items: &["Newsletter sending", "Default recipients", "Newsletter provider", "The newsletters themselves"] },
     SettingsGroup { slug: "payments", tool: None, title: "Payments", icon: "card", tint: "green", items: &["Currency", "Stripe", "Polar", "Gumroad", "Store payment methods", "Tips & donations", "Machine payments"] },
     SettingsGroup { slug: "popups", tool: Some("popups"), title: "Popups", icon: "panel-show", tint: "pink", items: &["On or off", "On phones", "Space between popups", "Consent note"] },
-    SettingsGroup { slug: "search", tool: None, title: "Search and Filtering", icon: "search", tint: "pink", items: &["Engine", "What can be found", "Ranking", "Try it", "Insights"] },
+    SettingsGroup { slug: "search", tool: None, title: "Search", icon: "search", tint: "pink", items: &["Engine", "What can be found", "Ranking", "Try it", "Insights"] },
     SettingsGroup { slug: "security", tool: None, title: "Security", icon: "lock", tint: "red", items: &["Sign-in", "Sessions", "Response headers", "Requests this server makes and trusts", "Spam", "Firewall"] },
-    SettingsGroup { slug: "seo", tool: Some("seo"), title: "SEO", icon: "trending", tint: "blue", items: &["Search appearance", "Crawling", "robots.txt", "IndexNow"] },
-    SettingsGroup { slug: "staff", tool: None, title: "Staffs, Roles & Permissions", icon: "person", tint: "teal", items: &["People", "Invitations", "Roles", "Permissions"] },
+    SettingsGroup { slug: "seo", tool: None, title: "SEO", icon: "trending", tint: "blue", items: &["Search appearance", "Crawling", "robots.txt", "IndexNow"] },
+    // Sharing was a Tool until 2026-12-10; the group opens
+    // on its landing page and every screen under /vuuut/sharing/ belongs to it.
+    SettingsGroup { slug: "social", tool: None, title: "Sharing", icon: "share", tint: "teal", items: &["Social web", "Social media", "Social accounts", "Recommendations", "Signup forms", "Explore"] },
+    SettingsGroup { slug: "staff", tool: None, title: "Staffs", icon: "person", tint: "teal", items: &["People", "Invitations", "Roles", "Permissions"] },
     SettingsGroup { slug: "danger", tool: None, title: "Danger zone", icon: "delete", tint: "red", items: &["Delete all content", "Delete site"] },
 ];
 
@@ -109,7 +138,7 @@ pub(crate) fn legacy_tool_settings_routes() -> Router<AppState> {
     }
 
     let mut router = Router::new();
-    for g in SETTINGS_GROUPS.iter().filter(|g| g.tool.is_some()) {
+    for g in SETTINGS_GROUPS.iter().filter(|g| g.tool.is_some() || FORMER_TOOL_GROUPS.contains(&g.slug)) {
         let from = format!("/settings/{}/", g.slug);
         let to = g.path();
         router = router.route(&from, redirect(from.clone(), to.clone()));
@@ -218,6 +247,98 @@ pub(crate) const SETTINGS_INDEX: &[(&str, &str, &str)] = &[
     // Integrations & Code injection, Search and Filtering, and Staffs, Roles &
     // Permissions were Tools until 2026-12-10; these are the words their hub
     // cards used to answer to, so moving them did not make them unsearchable.
+    ("social", "Social web", "Growth"),
+    ("social", "Recommendations", "Recommendations"),
+    ("social", "Recommendations", "Recommend publications"),
+    ("social", "Signup forms", "Signup forms"),
+    ("social", "Signup forms", "Embed signup form"),
+    ("social", "Explore", "Vuuut Explore"),
+    ("social", "Social web", "Social sharing"),
+    ("social", "Social web", "Social web"),
+    ("social", "Social web", "Notes"),
+    ("social", "Social web", "Feed"),
+    ("social", "Social web", "Followers"),
+    ("social", "Social web", "Following"),
+    ("social", "Social web", "Fediverse"),
+    ("social", "Social web", "ActivityPub"),
+    ("social", "Social web", "Publish note"),
+    ("social", "Social web", "Suggested for you"),
+    ("social", "Social web", "Blocked"),
+    ("social", "Social media", "Social media"),
+    ("social", "Social media", "X"),
+    ("social", "Social media", "Twitter"),
+    ("social", "Social media", "Bluesky"),
+    ("social", "Social media", "Mastodon"),
+    ("social", "Social media", "Threads"),
+    ("social", "Social media", "LinkedIn"),
+    ("social", "Social media", "Facebook"),
+    ("social", "Social media", "Telegram"),
+    ("social", "Social media", "Discord"),
+    ("social", "Social media", "Connect an account"),
+    ("social", "Social media", "Auto-share"),
+    ("social", "Social media", "Share a post"),
+    ("social", "Social media", "Schedule a share"),
+    ("social", "Social media", "Share history"),
+    ("social", "Social media", "Share buttons"),
+    ("social", "Social media", "Hashtags"),
+    ("social", "Social media", "UTM"),
+    ("social", "Social media", "Campaign tags"),
+    ("caching", "Page cache", "Page cache"),
+    ("caching", "Page cache", "Purge everything"),
+    ("caching", "Page cache", "Cached pages"),
+    ("caching", "Page cache", "Hit rate"),
+    ("caching", "Page cache", "Response time"),
+    ("caching", "Page cache", "Slowest pages"),
+    ("caching", "Page cache", "Cache-Control"),
+    ("caching", "Page cache", "max-age"),
+    ("caching", "Page cache", "s-maxage"),
+    ("caching", "Page cache", "ETag"),
+    ("caching", "Page cache", "304 Not Modified"),
+    ("caching", "Page cache", "gzip"),
+    ("caching", "Page cache", "Compression"),
+    ("caching", "Page cache", "Lazy-load images"),
+    ("caching", "Page cache", "Speculation rules"),
+    ("caching", "Page cache", "Prerender"),
+    ("caching", "Page cache", "Preconnect"),
+    ("caching", "Page cache", "Cloudflare"),
+    ("caching", "Page cache", "CDN"),
+    ("caching", "Page cache", "Purge cache"),
+    ("caching", "Page cache", "Performance"),
+    ("caching", "Page cache", "Speed"),
+    ("caching", "Page cache", "TTFB"),
+    ("memberships", "Members & tiers", "Members"),
+    ("memberships", "Members & tiers", "Tiers"),
+    ("memberships", "Members & tiers", "Offers"),
+    ("memberships", "Members & tiers", "Growth"),
+    ("memberships", "Members & tiers", "Latest arrivals"),
+    ("memberships", "Members & tiers", "Where they came from"),
+    ("memberships", "Members & tiers", "What is in the way"),
+    ("memberships", "Members & tiers", "Monthly revenue"),
+    ("memberships", "Members & tiers", "Stripe"),
+    ("memberships", "Members & tiers", "Signup portal"),
+    ("memberships", "Members & tiers", "Paid members"),
+    ("memberships", "Members & tiers", "Free members"),
+    ("newsletters", "Editions", "Latest editions"),
+    ("newsletters", "Editions", "Delivery & measurement"),
+    ("newsletters", "Editions", "Open tracking"),
+    ("newsletters", "Editions", "Click tracking"),
+    ("newsletters", "Editions", "Newsletter sending"),
+    ("newsletters", "Editions", "Sending allowance"),
+    ("newsletters", "Editions", "Mailgun"),
+    ("newsletters", "Editions", "Retry failed edition"),
+    ("newsletters", "Editions", "Open rate"),
+    ("newsletters", "Editions", "Subscribers"),
+    ("history", "Activity", "History"),
+    ("history", "Activity", "Activity"),
+    ("history", "Activity", "Audit log"),
+    ("history", "Activity", "Who changed it"),
+    ("history", "Activity", "Staff actions"),
+    ("history", "Export", "Export history"),
+    ("history", "Export", "Export audit log CSV"),
+    ("history", "Retention", "Keep history for"),
+    ("history", "Retention", "History retention"),
+    ("history", "Display", "Entries per page"),
+    ("history", "Display", "Show automatic entries"),
     ("integrations", "Built-in apps", "Built-in apps"),
     ("integrations", "Built-in apps", "Zapier"),
     ("integrations", "Built-in apps", "Slack"),
@@ -234,15 +355,15 @@ pub(crate) const SETTINGS_INDEX: &[(&str, &str, &str)] = &[
     ("integrations", "Webhooks", "Webhooks"),
     ("integrations", "Webhooks", "Webhook secret"),
     ("integrations", "Webhooks", "X-Ghost-Signature"),
-    ("integrations", "Code injection", "Code injection"),
-    ("integrations", "Code injection", "Site head"),
-    ("integrations", "Code injection", "Site foot"),
-    ("integrations", "Code injection", "Site header"),
-    ("integrations", "Code injection", "Site footer"),
-    ("integrations", "Code injection", "Scripts"),
-    ("integrations", "Code injection", "Styles"),
-    ("integrations", "Code injection", "Tracking code"),
-    ("integrations", "Code injection", "Google Analytics snippet"),
+    ("code-injection", "Code injection", "Code injection"),
+    ("code-injection", "Code injection", "Site head"),
+    ("code-injection", "Code injection", "Site foot"),
+    ("code-injection", "Code injection", "Site header"),
+    ("code-injection", "Code injection", "Site footer"),
+    ("code-injection", "Code injection", "Scripts"),
+    ("code-injection", "Code injection", "Styles"),
+    ("code-injection", "Code injection", "Tracking code"),
+    ("code-injection", "Code injection", "Google Analytics snippet"),
     ("search", "Engine", "Search engine"),
     ("search", "Engine", "Vuuut search"),
     ("search", "Engine", "Sodo search"),
@@ -509,13 +630,14 @@ pub(crate) fn settings_entries(dev: bool, tool: Option<&str>) -> Vec<SearchEntry
     }
     let mut fields: Vec<(&str, &str, &str)> = SETTINGS_INDEX.to_vec();
     for (_, name) in SOCIAL_ACCOUNTS {
-        fields.push(("general", "Social accounts", name));
+        fields.push(("social", "Social accounts", name));
     }
     for (slug, section, field) in &fields {
         if let Some(g) = groups().find(|g| g.slug == *slug) {
             // Code injection is the second tab of its group, with its own page.
-            let url = if *slug == "integrations" && *section == "Code injection" {
-                "/vuuut/code-injection/".to_string()
+            let url = if *slug == "social" && *section == "Social accounts" {
+                // Moved off General on 2026-12-10, onto the sharing settings.
+                SOCIAL_ACCOUNTS_PATH.to_string()
             } else {
                 g.path()
             };
@@ -559,6 +681,10 @@ pub(crate) fn settings_entries(dev: bool, tool: Option<&str>) -> Vec<SearchEntry
 
 /// The editable social accounts, in Ghost's order. Keys are Ghost's settings
 /// keys; the seed keeps Ghost's own defaults (facebook `ghost`, x `@ghost`).
+/// Where the site's social accounts are set: Sharing →
+/// Social media → Settings (on General until 2026-12-10).
+pub(crate) const SOCIAL_ACCOUNTS_PATH: &str = "/vuuut/sharing/media/settings/";
+
 pub(crate) const SOCIAL_ACCOUNTS: &[(&str, &str)] = &[
     ("facebook", "Facebook"),
     ("twitter", "X (Twitter)"),
@@ -965,25 +1091,6 @@ pub(crate) fn group_head(g: &SettingsGroup, form_id: Option<&str>) -> String {
 pub(crate) fn settings_head(slug: &str, form_id: Option<&str>, extra: &str) -> String {
     let g = SETTINGS_GROUPS.iter().find(|g| g.slug == slug).expect("known settings group");
     group_head_with(g, form_id, extra)
-}
-
-/// Integrations & Code injection: one settings group over two pages, so
-/// both carry the same two tabs — the bar Staffs, Roles & Permissions uses.
-pub(crate) fn integrations_tabs(active: &str) -> String {
-    let tab = |k: &str, icon: &str, label: &str, href: &str| {
-        let on = k == active;
-        format!(
-            r#"<a class="tt-tab{on}" href="{href}"{current}>{ic}<span>{label}</span></a>"#,
-            on = if on { " on" } else { "" },
-            current = if on { r#" aria-current="page""# } else { "" },
-            ic = svg(icon),
-        )
-    };
-    format!(
-        r#"<nav class="tool-tabs rise" style="--i:1" aria-label="Integrations &amp; Code injection">{}{}</nav>"#,
-        tab("integrations", "integrations", "Integrations", "/vuuut/integrations/"),
-        tab("code-injection", "code", "Code injection", "/vuuut/code-injection/"),
-    )
 }
 
 fn group_head_with(g: &SettingsGroup, form_id: Option<&str>, extra: &str) -> String {

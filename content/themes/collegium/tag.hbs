@@ -1,0 +1,10 @@
+{{!< default}}
+{{#tag}}
+{{> "page-head" heading=name eyebrow="Topic" crumb="News" crumb_url="/news/" lede=description}}
+{{/tag}}
+<main id="main" class="wrap list">
+    <div class="news-grid news-grid-list">
+        {{#foreach posts}}{{> "post-card"}}{{/foreach}}
+    </div>
+    {{pagination}}
+</main>

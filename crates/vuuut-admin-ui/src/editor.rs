@@ -56,6 +56,8 @@ pub(crate) struct Editor<'a> {
     sliders: serde_json::Value,
     /// The tables the Table card can embed.
     tables: serde_json::Value,
+    /// The polls the Poll card can embed.
+    polls: serde_json::Value,
     site_url: String,
     site_title: String,
     site_description: String,
@@ -503,6 +505,8 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
         // What the Table card's picker lists: names, sizes and a glimpse of
         // the first rows as plain text.
         "tables": ed.tables,
+        // What the Poll card's picker lists: question, kind, answers, phase.
+        "polls": ed.polls,
     });
 
     let content = format!(
@@ -981,6 +985,7 @@ html {{ font-size: 62.5%; }}
 <script src="{assets}/koenig-forms.js" defer></script>
 <script src="{assets}/koenig-sliders.js" defer></script>
 <script src="{assets}/koenig-tables.js" defer></script>
+<script src="{assets}/koenig-polls.js" defer></script>
 <script src="{assets}/koenig-bridge.js" defer></script>
 {fields_script}
 <script>
@@ -1113,6 +1118,7 @@ pub(crate) async fn editor_context<'a>(
         forms: forms::editor_choices(state).await,
         sliders: crate::sliders::editor_choices(state).await,
         tables: crate::tables::editor_choices(state).await,
+        polls: crate::polls::editor_choices(state).await,
         can_manage_forms: false,
         site_url: state.site_url(),
         site_title: state.settings.get_str("title").unwrap_or_default(),

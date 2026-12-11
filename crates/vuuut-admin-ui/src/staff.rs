@@ -247,7 +247,7 @@ pub(crate) async fn staff_page(State(state): State<AppState>, headers: HeaderMap
 
     let head = crate::settings_head("staff", None, if manage { r##"<a class="btn" href="#invite">Invite people</a>"## } else { "" });
     page_for(
-        "Staffs, Roles & Permissions",
+        "Staffs",
         "settings",
         Some(&user),
         actor_role,

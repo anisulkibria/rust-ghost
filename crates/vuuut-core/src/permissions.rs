@@ -407,14 +407,22 @@ pub fn carry_merged(map: &mut BTreeMap<String, Access>) {
 
 /// Tools that became Settings groups on 2026-12-10: the old tool key and the
 /// settings group that now holds its screens. Integrations and Code
-/// injection became one group, so both lead to `integrations`.
+/// injection were one group for part of that day and are two again.
 pub const TOOLS_NOW_SETTINGS: &[(&str, &str)] = &[
     ("languages", "languages"),
     ("security", "security"),
     ("integrations", "integrations"),
-    ("code-injection", "integrations"),
+    ("code-injection", "code-injection"),
     ("search", "search"),
     ("staff", "staff"),
+    ("history", "history"),
+    ("seo", "seo"),
+    ("analytics", "analytics"),
+    ("cookies", "cookies"),
+    ("social", "social"),
+    ("caching", "caching"),
+    ("memberships", "memberships"),
+    ("newsletters", "newsletters"),
 ];
 
 /// Move an exception saved under a tool that became a settings group onto
@@ -434,6 +442,14 @@ pub fn carry_to_settings(tools: &mut BTreeMap<String, Access>, settings: &mut BT
     }
     for (new, access) in carried {
         settings.entry(new.to_string()).or_insert(access);
+    }
+    // Integrations and Code injection were one settings group, keyed
+    // `integrations`, for part of 2026-12-10. A rule written then covered
+    // both pages; Code injection keeps it unless it has its own.
+    if !settings.contains_key("code-injection") {
+        if let Some(access) = settings.get("integrations").copied() {
+            settings.insert("code-injection".to_string(), access);
+        }
     }
 }
 
@@ -746,7 +762,8 @@ mod merged_tests {
         let stored = serde_json::json!({"editor": {"tools": {"*": "view", "redirects": "edit", "growth": "edit", "social": "none"}}});
         let g = for_role(Some(&stored), "Editor");
         assert_eq!(g.tools.access("routes"), Access::Edit, "redirects → routes");
-        assert_eq!(g.tools.access("social"), Access::None, "the new key's own setting wins");
+        // Social then became a settings group; the refusal went with it.
+        assert_eq!(g.settings.access("social"), Access::None, "the new key's own setting wins");
         assert!(!g.tools.by_key.contains_key("redirects"));
         let o = Overrides::from_value(Some(&serde_json::json!({"tools": {"automations": "view"}})));
         assert_eq!(o.tools.get("crm"), Some(&Access::View));
@@ -983,11 +1000,11 @@ mod tests {
     #[test]
     fn a_default_covers_keys_that_did_not_exist_when_it_was_saved() {
         let stored = serde_json::json!({
-            "editor": {"tools": {"*": "view", "seo": "none"}}
+            "editor": {"tools": {"*": "view", "ads": "none"}}
         });
         let editor = for_role(Some(&stored), "Editor");
         // Named exception.
-        assert_eq!(editor.tools.access("seo"), Access::None);
+        assert_eq!(editor.tools.access("ads"), Access::None);
         // A module nobody has heard of yet still follows the default.
         assert_eq!(editor.tools.access("module-from-next-year"), Access::View);
     }
@@ -1023,16 +1040,16 @@ mod tests {
     fn a_round_trip_keeps_what_was_set() {
         let mut all = read(None);
         let editor = all.get_mut("Editor").unwrap();
-        editor.tools.set("seo", Access::Edit);
-        editor.tools.set("cookies", Access::View);
+        editor.tools.set("ads", Access::Edit);
+        editor.tools.set("events", Access::View);
         editor.settings.set("general", Access::View);
         editor.posts = Content::EditOwn;
         editor.tags = Tags::View;
 
         let json = write(&all);
         let back = read(Some(&json));
-        assert_eq!(back["Editor"].tools.access("seo"), Access::Edit);
-        assert_eq!(back["Editor"].tools.access("cookies"), Access::View);
+        assert_eq!(back["Editor"].tools.access("ads"), Access::Edit);
+        assert_eq!(back["Editor"].tools.access("events"), Access::View);
         assert_eq!(back["Editor"].tools.access("forms"), Access::None);
         assert_eq!(back["Editor"].settings.access("general"), Access::View);
         assert_eq!(back["Editor"].posts, Content::EditOwn);
@@ -1079,6 +1096,15 @@ mod tests {
     }
 
     #[test]
+    fn a_rule_from_the_combined_group_still_covers_code_injection() {
+        let stored = serde_json::json!({"editor": {"settings": {"*": "edit", "integrations": "none"}}});
+        let editor = read(Some(&stored)).remove("Editor").unwrap();
+        assert_eq!(editor.settings.access("code-injection"), Access::None);
+        let own = serde_json::json!({"editor": {"settings": {"integrations": "none", "code-injection": "view"}}});
+        assert_eq!(read(Some(&own)).remove("Editor").unwrap().settings.access("code-injection"), Access::View);
+    }
+
+    #[test]
     fn a_tool_grant_follows_the_tool_into_settings() {
         // An Administrator kept out of Staff and given only a look at Code
         // injection and the Integrations they had full access to — written
@@ -1092,7 +1118,8 @@ mod tests {
         });
         let admin = read(Some(&stored)).remove("Administrator").unwrap();
         assert_eq!(admin.settings.access("staff"), Access::None);
-        assert_eq!(admin.settings.access("integrations"), Access::View, "the lower of the two tools it combines");
+        assert_eq!(admin.settings.access("integrations"), Access::Edit);
+        assert_eq!(admin.settings.access("code-injection"), Access::View, "each tool keeps its own access");
         assert_eq!(admin.settings.access("search"), Access::View, "an explicit settings rule wins");
         for gone in ["staff", "code-injection", "integrations", "search"] {
             assert!(!admin.tools.by_key.contains_key(gone), "{gone} still a tool exception");
@@ -1123,8 +1150,9 @@ mod tests {
             }
         });
         let editor = read(Some(&stored)).remove("Editor").unwrap();
-        assert_eq!(editor.tools.access("seo"), Access::Edit);
-        assert_eq!(editor.tools.access("analytics"), Access::View, "the old modules default");
+        // SEO, like Security, went on to become a settings group.
+        assert_eq!(editor.settings.access("seo"), Access::Edit);
+        assert_eq!(editor.tools.access("forms"), Access::View, "the old modules default");
         // Security went on to become a settings group; the refusal followed.
         assert_eq!(editor.settings.access("security"), Access::None);
         assert_eq!(editor.tools.access("routes"), Access::Edit, "redirects joined routes");

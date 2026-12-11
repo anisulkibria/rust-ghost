@@ -50,6 +50,16 @@ struct Plan {
     per_section: usize,
     fee: (&'static str, i64, &'static str),
     exam: (&'static str, &'static str, i64),
+    /// Year founded; empty uses the kind's usual year.
+    established: &'static str,
+    /// A school's youngest class age; each class after it is a year older.
+    first_age: i32,
+    /// The weekly days off to set (`"5,6"`); empty leaves the setting alone.
+    weekend: &'static str,
+    /// title, category, audience, summary, pinned — empty uses the generic notices.
+    notices: &'static [(&'static str, &'static str, &'static str, &'static str, i64)],
+    /// title, kind, starts (days from today), ends (0 = one day) — empty uses the generic calendar.
+    calendar: &'static [(&'static str, &'static str, i64, i64)],
 }
 
 const SCHOOL: Plan = Plan {
@@ -79,6 +89,79 @@ const SCHOOL: Plan = Plan {
     per_section: 10,
     fee: ("Tuition", 350_000, "monthly"),
     exam: ("Half-yearly Examination", "Term 1", 100),
+    established: "",
+    first_age: 11,
+    weekend: "",
+    notices: &[],
+    calendar: &[],
+};
+
+/// `ims-school` in a theme demo (Satchel): an English-medium school from
+/// Playgroup to A level. Its "departments" are the stages of the school, and
+/// every class is one year older than the one before it.
+const SCHOOL_EN: Plan = Plan {
+    name: "Brightwater International School",
+    tagline: "Curious minds, kind hearts, bright futures",
+    about: "Brightwater is an English-medium school for children from three to eighteen, from their first morning in Playgroup to their Cambridge A level results. Early Years runs from Playgroup to KG, Primary from Class 1 to 5 and Secondary from Class 6 to 8; then come two years of Cambridge O level and two years of Cambridge International AS & A level.\n\nClasses are small, every child has a class teacher who knows them well, and our students leave for universities in the UK, Canada, Australia, Malaysia and at home. Along the way there is a great deal of music, sport, drama, debate and muddy knees.",
+    head: ("Mrs. Elizabeth Rahman", "Principal", "Every child who walks through our gate brings something the world needs. Our job, from Playgroup to A level, is to help them find it — with patience, high expectations and a great deal of encouragement. Come and see us on an ordinary Tuesday; that is when a school shows you who it really is."),
+    departments: &[
+        ("Early Years", "department", "Ages 3–5 · Playgroup, Nursery and KG. Learning through play, stories, songs and the garden."),
+        ("Primary School", "department", "Class 1–5 · Ages 6 to 10. Strong reading, writing and number, and a love of finding out."),
+        ("Secondary School", "department", "Class 6–8 · Ages 11 to 13. Specialist teachers, labs and a first taste of independence."),
+        ("O Level", "department", "Two years · Ages 14 to 15. Cambridge O level in up to eight subjects."),
+        ("A Level", "department", "Two years · Ages 16 to 17. Cambridge International AS & A level, with university guidance."),
+        ("Admissions Office", "office", "Visits, applications, assessments and fees."),
+    ],
+    programs: &[
+        ("Playgroup", "PG", 0, "Early Years", "1 year", "For three-year-olds: mornings of play, songs, stories and making friends.", "৳9,500 a month", &["Ladybirds"]),
+        ("Nursery", "NUR", 0, "Early Years", "1 year", "Early phonics, counting, painting and the garden, for children who are four.", "৳10,500 a month", &["Bumblebees", "Butterflies"]),
+        ("KG", "KG", 0, "Early Years", "1 year", "Kindergarten, the last year of the Early Years: reading, writing and numbers through play.", "৳11,500 a month", &["Owls", "Robins"]),
+        ("Class 1", "C1", 1, "Primary", "1 year", "The first year of primary school, with a class teacher and a teaching assistant.", "৳13,000 a month", &["A", "B"]),
+        ("Class 2", "C2", 1, "Primary", "1 year", "Confident readers and writers, with science and the arts every week.", "৳13,000 a month", &["A", "B"]),
+        ("Class 3", "C3", 1, "Primary", "1 year", "Times tables, longer writing and the first school trips.", "৳13,500 a month", &["A", "B"]),
+        ("Class 4", "C4", 1, "Primary", "1 year", "Projects, swimming and the school orchestra.", "৳13,500 a month", &["A", "B"]),
+        ("Class 5", "C5", 1, "Primary", "1 year", "Specialist science and ICT, the Cambridge Primary Checkpoint and the move to secondary.", "৳14,000 a month", &["A", "B"]),
+        ("Class 6", "C6", 2, "Secondary", "1 year", "Specialist teachers for every subject, and lockers of their own.", "৳16,000 a month", &["A", "B"]),
+        ("Class 7", "C7", 2, "Secondary", "1 year", "Labs, debate, Model UN and the first leadership roles.", "৳16,000 a month", &["A", "B"]),
+        ("Class 8", "C8", 2, "Secondary", "1 year", "The Lower Secondary Checkpoint and choosing O level subjects.", "৳16,500 a month", &["A", "B"]),
+        ("O Level — Year 1", "OL1", 3, "O level", "1 year", "The first of two years of Cambridge O level courses, in up to eight subjects.", "৳19,000 a month", &["Sciences", "Commerce"]),
+        ("O Level — Year 2", "OL2", 3, "O level", "1 year", "The second year, ending with the O level examinations in May and June.", "৳19,000 a month", &["Sciences", "Commerce"]),
+        ("A Level — Year 1", "AL1", 4, "A level", "1 year", "The first of two A level years: four subjects, the AS examinations and university planning.", "৳22,000 a month", &["Sciences", "Humanities"]),
+        ("A Level — Year 2", "AL2", 4, "A level", "1 year", "The second year: A level examinations, university applications and the leavers' ball.", "৳22,000 a month", &["Sciences", "Humanities"]),
+    ],
+    subjects: &[("English", "ENG", 1, 0), ("Mathematics", "MATH", 2, 0), ("Science", "SCI", 3, 0), ("Bangla", "BAN", 1, 0), ("Global Perspectives", "GP", 2, 0), ("Computing", "ICT", 3, 0), ("Art & Design", "ART", 0, 0)],
+    staff: &[
+        ("Charlotte Ahmed", "Head of Early Years", 0), ("Nadia Rahman", "Nursery Teacher", 0), ("Daniel Brooks", "Head of Primary", 1),
+        ("Farah Chowdhury", "Class 4 Teacher", 1), ("Sabrina Islam", "Primary English Lead", 1), ("Arif Hossain", "Head of Secondary", 2),
+        ("Priya Nair", "Mathematics Teacher", 2), ("Dr. Imran Kabir", "Head of O Level, Physics", 3), ("Lucy Fernandes", "English Literature Teacher", 3),
+        ("Tanvir Alam", "Head of A Level", 4), ("Dr. Meher Afroz", "A Level Chemistry", 4), ("Owen Price", "Economics & Business", 4),
+        ("Rumana Haque", "Admissions Officer", 5),
+    ],
+    per_section: 6,
+    fee: ("Tuition", 1_500_000, "monthly"),
+    exam: ("Half-yearly Examination", "Term 1", 100),
+    established: "2004",
+    first_age: 3,
+    weekend: "5,6",
+    notices: &[
+        ("Admissions open for 2027–28, Playgroup to A level", "admission", "public", "Book a visit and apply online. Assessments for Playgroup to Class 8 run through January.", 1),
+        ("Cambridge O level results: 74% of grades at A* or A", "exam", "public", "Congratulations to our O level students, and thank you to their teachers and families.", 0),
+        ("Annual Sports Day on the main field", "event", "public", "Every house, every year group and a parents' race. Families are welcome from 8.30 am.", 0),
+        ("School closed for Victory Day", "holiday", "public", "The campus is closed. Classes resume on the next working day.", 0),
+        ("Parent–teacher meetings next week", "general", "public", "Book a ten-minute slot with each teacher through the parent portal.", 0),
+        ("Half-yearly results are in the portal", "exam", "students", "Report cards can be printed from the student and guardian portal.", 0),
+    ],
+    calendar: &[
+        ("Term 2 begins", "term", -50, 0),
+        ("Half-yearly Examination", "exam", -40, -32),
+        ("Parent–teacher meetings", "event", 5, 6),
+        ("Annual Sports Day", "event", 12, 0),
+        ("Victory Day — school closed", "holiday", 16, 0),
+        ("Winter Concert", "event", 19, 0),
+        ("Winter break", "holiday", 24, 38),
+        ("Admission assessments, Playgroup to Class 8", "admission", 44, 46),
+        ("Cambridge mock examinations", "exam", 52, 60),
+    ],
 };
 
 const COLLEGE: Plan = Plan {
@@ -106,34 +189,62 @@ const COLLEGE: Plan = Plan {
     per_section: 12,
     fee: ("Tuition", 500_000, "monthly"),
     exam: ("Test Examination", "Year-end", 100),
+    established: "",
+    first_age: 11,
+    weekend: "",
+    notices: &[],
+    calendar: &[],
 };
 
 const UNIVERSITY: Plan = Plan {
     name: "Northbridge University",
     tagline: "Knowledge for a changing world",
-    about: "Northbridge University is a research university with three faculties, eleven undergraduate and graduate programmes and more than four thousand students.\n\nWe are known for engineering and computing, a business school with strong industry links, and a growing programme in public health.",
+    about: "Northbridge University is a research university of nine faculties, with undergraduate, master's and doctoral programmes and more than four thousand students on one riverside campus.\n\nWe are known for engineering and computing, a business school with strong industry links, a law school that argues in real courts, and a growing programme in public health.",
     head: ("Prof. Margaret Okafor", "Vice-Chancellor", "A university is a promise: that curiosity will be taken seriously, that evidence matters, and that what you learn here will be of use to others. Welcome."),
     departments: &[
         ("Faculty of Engineering", "faculty", "Computer science, electrical and civil engineering."),
         ("Faculty of Business", "faculty", "Business administration, finance and economics."),
         ("Faculty of Health Sciences", "faculty", "Public health and nutrition."),
         ("Registrar's Office", "office", "Admissions, records and examinations."),
+        ("School of Law", "faculty", "Common law, human rights and commercial law, with a working legal clinic."),
+        ("Faculty of Arts & Humanities", "faculty", "Literature, history, philosophy and languages."),
+        ("Faculty of Natural Sciences", "faculty", "Physics, chemistry, biochemistry and mathematics."),
+        ("School of Architecture & Design", "faculty", "Architecture, urban design and product design studios."),
+        ("School of Education", "faculty", "Teacher education, educational leadership and policy."),
+        ("Faculty of Social Sciences", "faculty", "Economics, politics, sociology and psychology."),
     ],
     programs: &[
         ("BSc in Computer Science & Engineering", "CSE", 0, "Undergraduate", "4 years", "Software, systems, AI and theory, with a capstone project.", "$2,400 a semester", &["Batch 2026", "Batch 2025"]),
         ("BSc in Electrical Engineering", "EEE", 0, "Undergraduate", "4 years", "Power, electronics and communications.", "$2,300 a semester", &["Batch 2026"]),
         ("Bachelor of Business Administration", "BBA", 1, "Undergraduate", "4 years", "Majors in finance, marketing, HR and supply chain.", "$2,100 a semester", &["Batch 2026", "Batch 2025"]),
         ("Master of Public Health", "MPH", 2, "Postgraduate", "2 years", "Epidemiology, biostatistics and health policy.", "$2,800 a semester", &["Batch 2026"]),
+        ("Bachelor of Laws (LLB)", "LLB", 4, "Undergraduate", "4 years", "Contract, constitutional and criminal law, moots and the legal clinic.", "$2,500 a semester", &["Batch 2026"]),
+        ("BA in English Literature", "ENGL", 5, "Undergraduate", "4 years", "From Chaucer to the contemporary novel, with creative writing.", "$1,900 a semester", &["Batch 2026"]),
+        ("BSc in Biochemistry", "BCH", 6, "Undergraduate", "4 years", "The chemistry of life, from enzymes to genomes, with research labs from year two.", "$2,300 a semester", &["Batch 2026"]),
+        ("Bachelor of Architecture", "BARCH", 7, "Undergraduate", "5 years", "Studio-led design of buildings and cities, with a year in practice.", "$2,600 a semester", &["Batch 2026"]),
+        ("BSS in Economics", "ECO", 9, "Undergraduate", "4 years", "Micro, macro and econometrics, with a policy track.", "$2,000 a semester", &["Batch 2026"]),
+        ("MSc in Data Science", "MDS", 0, "Postgraduate", "1 year", "Machine learning, statistics and data engineering for practice.", "$3,100 a semester", &["Batch 2026"]),
+        ("Master of Business Administration", "MBA", 1, "Postgraduate", "2 years", "An evening and weekend MBA for working managers.", "$3,400 a semester", &["Batch 2026"]),
+        ("Master of Education", "MED", 8, "Postgraduate", "2 years", "For teachers moving into leadership, curriculum and policy.", "$1,800 a semester", &["Batch 2026"]),
+        ("LLM in International Human Rights", "LLM", 4, "Postgraduate", "1 year", "Treaty law, courts and advocacy, with a placement abroad.", "$2,900 a semester", &["Batch 2026"]),
+        ("PhD in Physics", "PHD-PHY", 6, "Doctoral", "4 years", "Funded doctoral research in condensed matter and astrophysics.", "Fully funded", &["Batch 2026"]),
     ],
     subjects: &[("Programming Fundamentals", "CSE101", 0, 3), ("Discrete Mathematics", "MAT201", 0, 3), ("Data Structures", "CSE203", 0, 3), ("Principles of Management", "BUS101", 1, 3), ("Financial Accounting", "ACC101", 1, 3), ("Academic Writing", "ENG102", 3, 2)],
     staff: &[
         ("Prof. Kenji Watanabe", "Dean, Faculty of Engineering", 0), ("Dr. Amina Yusuf", "Associate Professor, CSE", 0), ("Dr. Paulo Mendes", "Assistant Professor, CSE", 0),
         ("Dr. Rehana Kabir", "Professor, EEE", 0), ("Dr. Thomas Reid", "Dean, Faculty of Business", 1), ("Nasrin Sultana", "Lecturer, Accounting", 1),
         ("Dr. Grace Mwangi", "Associate Professor, Public Health", 2), ("Leo Fischer", "Lecturer, English", 3), ("Shafiq Islam", "Registrar", 3),
+        ("Prof. Helena Marsh", "Dean, School of Law", 4), ("Dr. Samuel Achebe", "Professor of English", 5), ("Prof. Ingrid Larsen", "Dean, Faculty of Natural Sciences", 6),
+        ("Marco Bellini", "Head of Architecture", 7), ("Dr. Priya Raman", "Dean, School of Education", 8), ("Dr. Omar Haddad", "Professor of Economics", 9),
     ],
     per_section: 12,
     fee: ("Semester tuition", 240_000, "term"),
     exam: ("Midterm Examination", "Spring semester", 100),
+    established: "",
+    first_age: 11,
+    weekend: "",
+    notices: &[],
+    calendar: &[],
 };
 
 pub(crate) async fn sample_load(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
@@ -158,15 +269,31 @@ fn day_offset(days: i64) -> String {
 /// `vuuut seed-ims` and the Overview buttons: a sample institute, once —
 /// nothing is loaded when the institute already has programs.
 pub async fn seed_sample_institute(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, kind: rules::Kind) -> vuuut_core::Result<Loaded> {
-    if !repo::programs(db).await.is_empty() {
-        return Ok(Loaded::default());
-    }
     let plan = match kind {
         rules::Kind::School => &SCHOOL,
         rules::Kind::College => &COLLEGE,
         rules::Kind::University => &UNIVERSITY,
     };
+    seed_plan(db, settings, kind, plan).await
+}
+
+/// `ims-school` in a theme demo (Satchel): Brightwater International School,
+/// English-medium from Playgroup to A level, instead of the Grade 6–10 school.
+pub async fn seed_english_school(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<Loaded> {
+    seed_plan(db, settings, rules::Kind::School, &SCHOOL_EN).await
+}
+
+async fn seed_plan(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, kind: rules::Kind, plan: &Plan) -> vuuut_core::Result<Loaded> {
+    if !repo::programs(db).await.is_empty() {
+        return Ok(Loaded::default());
+    }
     let mut rng = Rng(0x5eed_1ced);
+    // The school week the sample follows: the plan's, or the one already set.
+    if !plan.weekend.is_empty() {
+        settings.set_many(db, &[(rules::SETTING_WEEKEND, serde_json::json!(plan.weekend))]).await?;
+    }
+    let week = rules::Settings::read(|k| settings.get_str(k));
+    let school_days = week.school_days();
     let year: i32 = chrono::Utc::now().format("%Y").to_string().parse().unwrap_or(2026);
     let session = repo::save_session(db, None, &format!("{year}–{}", (year + 1) % 100), &format!("{year}-01-01"), &format!("{year}-12-31"), true).await?;
 
@@ -178,7 +305,7 @@ pub async fn seed_sample_institute(db: &vuuut_db::Db, settings: &vuuut_db::Setti
             name: name.to_string(),
             slug,
             designation: desig.to_string(),
-            kind: if desig.contains("Officer") || desig.contains("Registrar") { "admin".into() } else { "teaching".into() },
+            kind: if desig.contains("Officer") || desig.contains("Registrar") || desig.contains("Bursar") { "admin".into() } else { "teaching".into() },
             email: format!("{}@example.com", vuuut_core::directory::slugify(name).replace('-', ".")),
             phone: format!("+880 1711-{:06}", 100_000 + i * 7_919),
             bio: format!("{name} joined in {} and teaches with a focus on clear explanations and practical work.", year - 2 - i as i32 % 9),
@@ -275,7 +402,7 @@ pub async fn seed_sample_institute(db: &vuuut_db::Db, settings: &vuuut_db::Setti
                 let last = LAST[rng.below(LAST.len() as u64) as usize];
                 let name = format!("{first} {last}");
                 let age = match kind {
-                    rules::Kind::School => 11 + pi as i32,
+                    rules::Kind::School => plan.first_age + pi as i32,
                     rules::Kind::College => 16 + si as i32,
                     rules::Kind::University => 19 + si as i32,
                 };
@@ -312,7 +439,7 @@ pub async fn seed_sample_institute(db: &vuuut_db::Db, settings: &vuuut_db::Setti
     // a week of timetable for every section: six periods a weekday
     let slots = [("09:00", "09:45"), ("09:50", "10:35"), ("10:55", "11:40"), ("11:45", "12:30"), ("13:15", "14:00"), ("14:05", "14:50")];
     for (si, (sid, _)) in all_sections.iter().enumerate() {
-        for day in 1..=5i64 {
+        for &day in school_days.iter().take(6) {
             for (k, (a, b)) in slots.iter().enumerate() {
                 let sub = &subject_ids[(k + day as usize + si) % subject_ids.len()];
                 let p = repo::Period { section_id: sid.clone(), day, starts: a.to_string(), ends: b.to_string(), subject_id: Some(sub.clone()), room: String::new(), ..Default::default() };
@@ -335,8 +462,7 @@ pub async fn seed_sample_institute(db: &vuuut_db::Db, settings: &vuuut_db::Setti
     while taken < 10 && d < 30 {
         let day = day_offset(-d);
         d += 1;
-        let weekday = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d").map(|x| chrono::Datelike::weekday(&x).number_from_monday()).unwrap_or(1);
-        if weekday > 5 {
+        if !rules::weekday_of(&day).is_some_and(|w| week.is_school_day(w)) {
             continue;
         }
         taken += 1;
@@ -401,13 +527,14 @@ pub async fn seed_sample_institute(db: &vuuut_db::Db, settings: &vuuut_db::Setti
 
     // notices and the calendar
     let results_title = format!("{} results published", plan.exam.0);
-    let notices: &[(&str, &str, &str, &str, i64)] = &[
+    let generic: &[(&str, &str, &str, &str, i64)] = &[
         ("Admissions open for next year", "admission", "public", "Applications are open online until the end of next month. Visit the admissions page to apply.", 1),
         (results_title.as_str(), "exam", "students", "Results are in the student portal. Report cards can be printed from there.", 0),
         ("Annual sports day", "event", "public", "Families are welcome to join us on the main field from 9 am.", 0),
         ("Holiday for the national day", "holiday", "public", "The campus will be closed. Classes resume the next working day.", 0),
         ("Staff meeting on Thursday", "general", "staff", "All teaching staff in the conference room at 3 pm.", 0),
     ];
+    let notices = if plan.notices.is_empty() { generic } else { plan.notices };
     for (i, (title, cat, aud, summary, pinned)) in notices.iter().enumerate() {
         let slug = repo::unique_slug(db, "ims_notices", title, None).await;
         repo::save_notice(db, None, &repo::Notice {
@@ -423,14 +550,16 @@ pub async fn seed_sample_institute(db: &vuuut_db::Db, settings: &vuuut_db::Setti
             ..Default::default()
         }).await?;
     }
-    for (title, k, a, b) in [
+    let generic_calendar = [
         ("Classes begin", "term", -60, 0),
         (plan.exam.0, "exam", -40, -30),
         ("Annual sports day", "event", 12, 0),
         ("Admission test", "admission", 25, 0),
         ("Winter break", "holiday", 40, 54),
         ("Final Examination", "exam", 60, 70),
-    ] {
+    ];
+    let calendar: &[(&str, &str, i64, i64)] = if plan.calendar.is_empty() { &generic_calendar } else { plan.calendar };
+    for &(title, k, a, b) in calendar {
         repo::save_entry(db, None, &repo::Entry { title: title.into(), kind: k.into(), starts_on: day_offset(a), ends_on: if b == 0 { String::new() } else { day_offset(b) }, summary: String::new(), ..Default::default() }).await?;
     }
 
@@ -465,7 +594,7 @@ pub async fn seed_sample_institute(db: &vuuut_db::Db, settings: &vuuut_db::Setti
             (rules::SETTING_NAME, serde_json::json!(plan.name)),
             (rules::SETTING_TAGLINE, serde_json::json!(plan.tagline)),
             (rules::SETTING_ABOUT, serde_json::json!(plan.about)),
-            (rules::SETTING_ESTABLISHED, serde_json::json!(match kind { rules::Kind::School => "1998", rules::Kind::College => "1972", rules::Kind::University => "2001" })),
+            (rules::SETTING_ESTABLISHED, serde_json::json!(if !plan.established.is_empty() { plan.established } else { match kind { rules::Kind::School => "1998", rules::Kind::College => "1972", rules::Kind::University => "2001" } })),
             (rules::SETTING_ADDRESS, serde_json::json!("12 College Road, Dhaka 1205")),
             (rules::SETTING_PHONE, serde_json::json!("+880 2-5566-7788")),
             (rules::SETTING_EMAIL, serde_json::json!(format!("office@{}.example.com", vuuut_core::directory::slugify(plan.name)))),

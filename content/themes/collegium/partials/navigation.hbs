@@ -1,0 +1,16 @@
+{{!-- Every menu that is not a mega menu from Tools → Navigations & Menus.
+     The primary item named in the Study menu setting opens the Study panel;
+     other items with sub-items open a dropdown. --}}
+<ul class="nav{{#if isSecondary}} nav--secondary{{/if}}{{#if menu}} nav--{{menu}}{{/if}}">
+  {{#foreach navigation}}
+  {{#if lang_switcher}}
+  <li class="nav-language"><a href="{{url}}">{{label}}</a></li>
+  {{else}}
+  {{#match label @custom.study_menu}}
+  <li class="{{link_class for=url class=classes}} nav-mega" data-mega><a href="{{url}}"{{#if current}} aria-current="page"{{/if}} aria-haspopup="true" aria-expanded="false">{{label}}{{> "icons/chev"}}</a>{{> "mega-study"}}</li>
+  {{else}}
+  <li class="{{link_class for=url class=classes}}"{{#if has_children}} data-drop{{/if}}><a href="{{url}}"{{#if current}} aria-current="page"{{/if}}{{#if has_children}} aria-haspopup="true" aria-expanded="false"{{/if}}>{{label}}{{#if has_children}}{{> "icons/chev"}}{{/if}}</a>{{#if has_children}}<ul class="nav-sub">{{#foreach children}}<li class="{{link_class for=url class=classes}}"><a href="{{url}}"{{#if current}} aria-current="page"{{/if}}>{{label}}</a>{{#if has_children}}<ul class="nav-sub">{{#foreach children}}<li class="{{link_class for=url class=classes}}"><a href="{{url}}"{{#if current}} aria-current="page"{{/if}}>{{label}}</a></li>{{/foreach}}</ul>{{/if}}</li>{{/foreach}}</ul>{{/if}}</li>
+  {{/match}}
+  {{/if}}
+  {{/foreach}}
+</ul>

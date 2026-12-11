@@ -1329,6 +1329,12 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             Some(html) => html,
             None => empty("Table"),
         },
+        // The Poll card's placeholder, swapped at request time by
+        // `vuuut_front::polls::expand_html`.
+        "poll" => match m["poll"].as_str().and_then(crate::polls::placeholder) {
+            Some(html) => html,
+            None => empty("Poll"),
+        },
         "signup" => {
             if let Some(c) = colour(m, "colour") {
                 r.rule("", sel, &format!("--vb-bc:{c};"));

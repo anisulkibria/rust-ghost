@@ -131,13 +131,41 @@ a.vi-notice:hover { background: var(--vi-tint); }
 .vi-table .vi-chip { min-height: 22px; font-size: 12px; margin-left: 6px; background: var(--vi-accent-soft); color: var(--vi-accent); }
 
 /* forms */
-.vi-form fieldset { border: 0; padding: 0; margin: 0 0 22px; }
-.vi-form legend { font-weight: 750; font-size: 17px; margin-bottom: 10px; }
-.vi-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; flex: 1; }
+.vi-form fieldset { border: 0; padding: 0; margin: 0 0 22px; min-width: 0; }
+.vi-form legend { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 17px; margin-bottom: 12px; padding: 0; }
+.vi-form legend i { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--vi-accent); color: #fff; font-style: normal; font-size: 13.5px; font-weight: 750; }
+.vi-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; flex: 1; min-width: 0; }
 .vi-field > span { font-size: 13.5px; font-weight: 600; color: var(--vi-soft); }
-.vi-field input, .vi-field select, .vi-field textarea { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--vi-line); background: var(--vi-card); }
-.vi-field input:focus, .vi-field select:focus, .vi-field textarea:focus { outline: 2px solid var(--vi-accent); outline-offset: 1px; }
+.vi-field input, .vi-field select, .vi-field textarea { width: 100%; min-height: 50px; padding: 12px 14px; border-radius: min(12px, calc(var(--vi-radius) * .75)); border: 1.5px solid color-mix(in srgb, currentColor 16%, transparent); background: var(--vi-field-bg, Canvas); font-size: 16px; line-height: 1.3; transition: border-color .15s, box-shadow .15s, background-color .15s; -webkit-appearance: none; appearance: none; }
+.vi-field textarea { min-height: 120px; resize: vertical; }
+.vi-field select { padding-right: 42px; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23778' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 18px; }
+.vi-field input[type="date"] { min-height: 50px; }
+.vi-field input:hover, .vi-field select:hover, .vi-field textarea:hover { border-color: color-mix(in srgb, currentColor 30%, transparent); }
+.vi-field input:focus, .vi-field select:focus, .vi-field textarea:focus { outline: none; border-color: var(--vi-accent); box-shadow: 0 0 0 4px var(--vi-accent-soft); }
+.vi-field input:user-invalid, .vi-field select:user-invalid { border-color: #d9483b; }
 .vi-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.vi-btn-lg { min-height: 54px; padding: 0 28px; font-size: 16.5px; }
+
+/* the admissions page: the form in section cards, help beside it */
+.vi-apply { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 32px; align-items: start; }
+.vi-apply .vi-form fieldset { padding: 24px 24px 12px; margin-bottom: 18px; border-radius: var(--vi-radius); background: var(--vi-card); box-shadow: inset 0 0 0 1px var(--vi-line), 0 12px 30px -24px rgba(0, 0, 0, .4); }
+.vi-apply .vi-form legend { float: left; width: 100%; margin-bottom: 16px; }
+.vi-apply .vi-form legend + * { clear: both; }
+.vi-form-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 6px 4px 0; }
+.vi-form-foot .vi-fine { flex: 1; min-width: 220px; margin: 0; }
+.vi-apply-aside { position: sticky; top: 24px; display: grid; gap: 14px; }
+.vi-apply-aside section { padding: 22px; border-radius: var(--vi-radius); background: var(--vi-tint); }
+.vi-apply-aside h2 { margin: 0 0 12px; font-size: 17px; }
+.vi-steps { margin: 0; padding: 0; list-style: none; counter-reset: vs; display: grid; gap: 14px; }
+.vi-steps li { position: relative; padding-left: 40px; counter-increment: vs; }
+.vi-steps li::before { content: counter(vs); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--vi-accent-soft); color: var(--vi-accent); font-weight: 750; font-size: 13.5px; }
+.vi-steps b { display: block; font-size: 15px; }
+.vi-steps span { display: block; font-size: 13.5px; color: var(--vi-soft); line-height: 1.5; }
+.vi-ticks { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 14.5px; }
+.vi-ticks li { position: relative; padding-left: 26px; }
+.vi-ticks li::before { content: ""; position: absolute; left: 2px; top: .38em; width: 12px; height: 7px; border: solid var(--vi-accent); border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg); }
+.vi-apply-help { display: grid; gap: 6px; font-size: 14.5px; }
+.vi-apply-help a:not(.vi-link) { font-weight: 600; }
 .vi-inline-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; padding: 20px; border-radius: var(--vi-radius); background: var(--vi-tint); }
 .vi-inline-form .vi-field { margin: 0; min-width: 200px; }
 .vi-status { padding: 22px; border-radius: var(--vi-radius); background: var(--vi-tint); margin-bottom: 22px; }
@@ -170,6 +198,8 @@ a.vi-notice:hover { background: var(--vi-tint); }
   .vi-aside { position: static; }
   .vi-profile { flex-direction: column; }
   .vi-two { grid-template-columns: 1fr; }
+  .vi-apply { grid-template-columns: 1fr; }
+  .vi-apply-aside { position: static; }
   .vi-nav-links { order: 3; flex-basis: 100%; overflow-x: auto; flex-wrap: nowrap; }
 }
 @media print { .vi-nav, .vi-actions, .vi-inline-form { display: none; } }

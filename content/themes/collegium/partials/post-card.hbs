@@ -1,0 +1,13 @@
+{{!-- A news card: picture with the date pinned to it, topic chips (with
+     chips=true), headline and author. --}}
+<article class="card {{post_class}}">
+    <a class="card-img" href="{{url}}" tabindex="-1" aria-hidden="true">
+        {{#if feature_image}}<img srcset="{{img_url feature_image size="s"}} 420w, {{img_url feature_image size="m"}} 800w" sizes="(max-width: 700px) 92vw, 380px" src="{{img_url feature_image size="m"}}" alt="" loading="lazy">{{else}}<span class="card-art"></span>{{/if}}
+        <time class="chip chip-brass card-date" datetime="{{date format="YYYY-MM-DD"}}">{{date format="D MMM YYYY"}}</time>
+    </a>
+    <div class="card-body">
+        <h3 class="card-title"><a href="{{url}}">{{title}}</a></h3>
+        {{#if chips}}{{#if tags}}<p class="chips">{{#foreach tags limit="3"}}<a class="chip chip-line" href="{{url}}">{{name}}</a>{{/foreach}}</p>{{/if}}{{else}}<p class="card-ex">{{excerpt words="22"}}</p>{{/if}}
+        <p class="card-by">{{#primary_author}}{{name}}{{/primary_author}}<span>{{reading_time}}</span></p>
+    </div>
+</article>

@@ -33,6 +33,8 @@ pub mod ads;
 pub mod workflows;
 pub mod announcements;
 pub mod sliders;
+pub mod notices;
+pub mod polls;
 pub mod megamenus;
 pub mod tables;
 pub mod social_media;

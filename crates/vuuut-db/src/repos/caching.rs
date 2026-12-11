@@ -1,4 +1,4 @@
-//! Caching & Performance: the CDN connection. The page cache itself lives in
+//! Caching: the CDN connection. The page cache itself lives in
 //! memory (`vuuut_api::caching`); only what must survive a restart is here.
 
 use super::dberr;

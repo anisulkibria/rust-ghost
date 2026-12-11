@@ -1,0 +1,498 @@
+{
+ "vuuut": {
+  "theme": "satchel",
+  "title": "School",
+  "description": "Brightwater International School, Playgroup to A level: five stages and sixteen classes with teachers and term dates; a notice board with forms, routines and fee schedules to download; open mornings, sports day, a concert and clubs; school news and menus.",
+  "tools": [
+   "ims-school",
+   "events-school",
+   "notices-school"
+  ],
+  "theme_settings": {
+   "hero_image": "https://images.unsplash.com/photo-1509062522246-3755977927d7?w=1400&q=80&auto=format&fit=crop",
+   "hero_image_2": "https://images.unsplash.com/photo-1516627145497-ae6968895b74?w=600&q=80&auto=format&fit=crop",
+   "stats": "800 | Children, aged 3 to 18; 1 : 12 | Teachers to children; 74% | A* or A at O level; 2004 | The year we opened"
+  }
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1795000000000,
+    "version": "6.0.0"
+   },
+   "data": {
+    "users": [
+     {
+      "id": "0f7a5aaaee665c22f392dad3",
+      "name": "Sadia Karim",
+      "slug": "sadia-karim",
+      "email": "sadia.karim@example.com",
+      "profile_image": null,
+      "cover_image": null,
+      "bio": "Communications at Brightwater. Photos and stories from every stage of the school.",
+      "website": null,
+      "location": "Brightwater",
+      "status": "active",
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "6622603015788332710d66e1",
+      "name": "Elizabeth Rahman",
+      "slug": "elizabeth-rahman",
+      "email": "elizabeth.rahman@example.com",
+      "profile_image": null,
+      "cover_image": null,
+      "bio": "Principal of Brightwater International School.",
+      "website": null,
+      "location": "Brightwater",
+      "status": "active",
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "3cca9f03eeef4b886141f68c",
+      "name": "Daniel Brooks",
+      "slug": "daniel-brooks",
+      "email": "daniel.brooks@example.com",
+      "profile_image": null,
+      "cover_image": null,
+      "bio": "Head of Primary, Class 4 enthusiast and keeper of the class tortoise.",
+      "website": null,
+      "location": "Brightwater",
+      "status": "active",
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     }
+    ],
+    "tags": [
+     {
+      "id": "0b284ddec8aba7828e36127b",
+      "name": "Early Years",
+      "slug": "early-years",
+      "description": "Playgroup, Nursery and KG.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "5506f35c413b86e9d83677c2",
+      "name": "Primary",
+      "slug": "primary",
+      "description": "Class 1 to 5.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "f18cb80e79e33c7054100d62",
+      "name": "Secondary",
+      "slug": "secondary",
+      "description": "Class 6 to 8.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "164872c4eb773444abc646b3",
+      "name": "O & A Level",
+      "slug": "o-and-a-level",
+      "description": "Two years of O level, then two of A level.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "9d757236404c762a4f46df9c",
+      "name": "Sport",
+      "slug": "sport",
+      "description": "Matches, sports day and the houses.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "cec6f19ccab0ce90f76f55e5",
+      "name": "Arts",
+      "slug": "arts",
+      "description": "Music, drama and art.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "8640a0c54ad407ccd0e5014d",
+      "name": "Results",
+      "slug": "results",
+      "description": "Examination results and achievements.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     }
+    ],
+    "posts": [
+     {
+      "id": "3a135319cae338aad822fb98",
+      "uuid": "96d561e9-4d02-4110-af00-8565fdddf893",
+      "title": "Our O level class of 2026: 74% of grades at A* or A",
+      "slug": "our-o-level-class-of-2026-74-of-grades-at-a-or-a",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Results day is always loud, and this year it was louder than ever. Our second-year O level students collected their Cambridge O level results this week, and almost three quarters of all grades were A* or A.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Every student, every subject\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Twelve students achieved straight A* grades, and every single student passed English and mathematics. Just as pleasing were the students who beat their own predictions by two grades or more.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Results like these come from years of patient teaching, from Playgroup onwards. Thank you to every teacher who has taught this class along the way.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"74% of grades at A* or A\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"12 students with straight A*\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"100% pass in English and mathematics\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Highest-ever results in Physics and Economics\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 4}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Results day is always loud, and this year it was louder than ever. Our second-year O level students collected their Cambridge O level results this week, and almost three quarters of all grades were A* or A.</p><h2 id=\"every-student-every-subject\">Every student, every subject</h2><p>Twelve students achieved straight A* grades, and every single student passed English and mathematics. Just as pleasing were the students who beat their own predictions by two grades or more.</p><blockquote>Results like these come from years of patient teaching, from Playgroup onwards. Thank you to every teacher who has taught this class along the way.</blockquote><ul><li>74% of grades at A* or A</li><li>12 students with straight A*</li><li>100% pass in English and mathematics</li><li>Highest-ever results in Physics and Economics</li></ul>",
+      "plaintext": "Results day is always loud, and this year it was louder than ever. Our second-year O level students collected their Cambridge O level results this week, and almost three quarters of all grades were A* or A.\n\nEvery student, every subject\n\nTwelve students achieved straight A* grades, and every single student passed English and mathematics. Just as pleasing were the students who beat their own predictions by two grades or more.\n\nResults like these come from years of patient teaching, from Playgroup onwards. Thank you to every teacher who has taught this class along the way.\n\n74% of grades at A* or A\n12 students with straight A*\n100% pass in English and mathematics\nHighest-ever results in Physics and Economics",
+      "feature_image": "https://images.unsplash.com/photo-1543269865-cbf427effbad?w=2000&q=80&auto=format&fit=crop",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Twelve students with straight A* grades, and every student passed English and maths.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-24T21:52:00.000Z",
+      "updated_at": "2026-11-24T21:52:00.000Z",
+      "published_at": "2026-11-24T21:52:00.000Z"
+     },
+     {
+      "id": "b73b4c7c20a8109c731d2735",
+      "uuid": "4fb89de8-3552-4547-af77-9ccafa17f03a",
+      "title": "A morning in KG: owls, robins and a great deal of glitter",
+      "slug": "a-morning-in-kg-owls-robins-and-a-great-deal-of-glitter",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"If you have ever wondered what happens between drop-off and pick-up in KG, the answer is: a lot. We spent a morning with the Owls and the Robins to find out.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Phonics at nine, number songs at half past, then outside to the garden to look for minibeasts. Snack time is a lesson in itself \\u2014 in sharing, pouring and waiting your turn.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"They come in at four not knowing their letters, and leave at five reading us stories. Every year it feels like magic.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Visits to the Early Years can be booked through the admissions office any weekday morning.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>If you have ever wondered what happens between drop-off and pick-up in KG, the answer is: a lot. We spent a morning with the Owls and the Robins to find out.</p><p>Phonics at nine, number songs at half past, then outside to the garden to look for minibeasts. Snack time is a lesson in itself — in sharing, pouring and waiting your turn.</p><blockquote>They come in at four not knowing their letters, and leave at five reading us stories. Every year it feels like magic.</blockquote><p>Visits to the Early Years can be booked through the admissions office any weekday morning.</p>",
+      "plaintext": "If you have ever wondered what happens between drop-off and pick-up in KG, the answer is: a lot. We spent a morning with the Owls and the Robins to find out.\n\nPhonics at nine, number songs at half past, then outside to the garden to look for minibeasts. Snack time is a lesson in itself — in sharing, pouring and waiting your turn.\n\nThey come in at four not knowing their letters, and leave at five reading us stories. Every year it feels like magic.\n\nVisits to the Early Years can be booked through the admissions office any weekday morning.",
+      "feature_image": "https://images.unsplash.com/photo-1588075592446-265fd1e6e76f?w=2000&q=80&auto=format&fit=crop",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Phonics, number songs, minibeasts and a great deal of glitter — a morning with our youngest learners.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-22T20:45:00.000Z",
+      "updated_at": "2026-11-22T20:45:00.000Z",
+      "published_at": "2026-11-22T20:45:00.000Z"
+     },
+     {
+      "id": "33888657890d3176db6c27fe",
+      "uuid": "e6b748d8-fbe3-4ab5-a0ff-ebfc30672d40",
+      "title": "Sports Day: Green house takes the cup for the first time in six years",
+      "slug": "sports-day-green-house-takes-the-cup-for-the-first-time-in-six-years",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Under a clear December sky, eight hundred children ran, jumped and threw for their houses on the main field \\u2014 and Green house finally broke Red house\\u2019s five-year winning streak.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The parents\\u2019 race was, as ever, the most fiercely contested event of the day.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Under a clear December sky, eight hundred children ran, jumped and threw for their houses on the main field — and Green house finally broke Red house’s five-year winning streak.</p><p>The parents’ race was, as ever, the most fiercely contested event of the day.</p>",
+      "plaintext": "Under a clear December sky, eight hundred children ran, jumped and threw for their houses on the main field — and Green house finally broke Red house’s five-year winning streak.\n\nThe parents’ race was, as ever, the most fiercely contested event of the day.",
+      "feature_image": "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Eight hundred children, four houses and one very competitive parents’ race.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-19T19:38:00.000Z",
+      "updated_at": "2026-11-19T19:38:00.000Z",
+      "published_at": "2026-11-19T19:38:00.000Z"
+     },
+     {
+      "id": "d5097a272295240f2abcf694",
+      "uuid": "e324ff3a-e76e-4c48-ac6f-63f7dda81401",
+      "title": "Class 8 scientists build a weather station on the roof",
+      "slug": "class-8-scientists-build-a-weather-station-on-the-roof",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Our Class 8 science club has spent the term building a working weather station, and it now reports temperature, rainfall and wind speed to a screen in the school library every ten minutes.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The data is already being used in geography lessons across the school.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Our Class 8 science club has spent the term building a working weather station, and it now reports temperature, rainfall and wind speed to a screen in the school library every ten minutes.</p><p>The data is already being used in geography lessons across the school.</p>",
+      "plaintext": "Our Class 8 science club has spent the term building a working weather station, and it now reports temperature, rainfall and wind speed to a screen in the school library every ten minutes.\n\nThe data is already being used in geography lessons across the school.",
+      "feature_image": "https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Temperature, rainfall and wind speed every ten minutes, built by the Class 8 science club.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-16T18:31:00.000Z",
+      "updated_at": "2026-11-16T18:31:00.000Z",
+      "published_at": "2026-11-16T18:31:00.000Z"
+     },
+     {
+      "id": "5b139aba959d001da104d0c5",
+      "uuid": "248880e7-9ca6-43c4-a546-54ac14be6e39",
+      "title": "The Winter Concert: two hundred students, one stage",
+      "slug": "the-winter-concert-two-hundred-students-one-stage",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"From the KG choir to the A level band, more than two hundred students will take the stage of the Main Hall for this year\\u2019s Winter Concert. Rehearsals are well under way.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>From the KG choir to the A level band, more than two hundred students will take the stage of the Main Hall for this year’s Winter Concert. Rehearsals are well under way.</p>",
+      "plaintext": "From the KG choir to the A level band, more than two hundred students will take the stage of the Main Hall for this year’s Winter Concert. Rehearsals are well under way.",
+      "feature_image": "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "The junior choir, the orchestra and the A level band, in one evening.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-13T17:24:00.000Z",
+      "updated_at": "2026-11-13T17:24:00.000Z",
+      "published_at": "2026-11-13T17:24:00.000Z"
+     },
+     {
+      "id": "583fca82a32d27fbcbad4214",
+      "uuid": "bfe55901-5015-4b9f-a18f-52044c9a1fff",
+      "title": "Why we teach handwriting before keyboards",
+      "slug": "why-we-teach-handwriting-before-keyboards",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Parents often ask why our youngest pupils still learn to write by hand. The short answer: writing letters by hand helps children learn to read them.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"From Class 3 we introduce typing alongside handwriting, so that by secondary school every child is fluent in both.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Parents often ask why our youngest pupils still learn to write by hand. The short answer: writing letters by hand helps children learn to read them.</p><p>From Class 3 we introduce typing alongside handwriting, so that by secondary school every child is fluent in both.</p>",
+      "plaintext": "Parents often ask why our youngest pupils still learn to write by hand. The short answer: writing letters by hand helps children learn to read them.\n\nFrom Class 3 we introduce typing alongside handwriting, so that by secondary school every child is fluent in both.",
+      "feature_image": "https://images.unsplash.com/photo-1588072432836-e10032774350?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Writing letters by hand helps children learn to read them. Here is how we balance both.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-10T16:17:00.000Z",
+      "updated_at": "2026-11-10T16:17:00.000Z",
+      "published_at": "2026-11-10T16:17:00.000Z"
+     },
+     {
+      "id": "46c1e8cab05c0776f49879e5",
+      "uuid": "02fc83a7-ce09-4190-aaf9-7d3054fe0acc",
+      "title": "A level university offers: Toronto, Edinburgh, Melbourne and home",
+      "slug": "a-level-university-offers-toronto-edinburgh-melbourne-and-home",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Our A level students have received their first university offers, from Toronto and Edinburgh to Melbourne, Kuala Lumpur and Dhaka. Our university guidance team has worked with every student on their applications since their first A level year.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Our A level students have received their first university offers, from Toronto and Edinburgh to Melbourne, Kuala Lumpur and Dhaka. Our university guidance team has worked with every student on their applications since their first A level year.</p>",
+      "plaintext": "Our A level students have received their first university offers, from Toronto and Edinburgh to Melbourne, Kuala Lumpur and Dhaka. Our university guidance team has worked with every student on their applications since their first A level year.",
+      "feature_image": "https://images.unsplash.com/photo-1584697964358-3e14ca57658b?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Offers from four continents, and a guidance team that has been with every student since their first A level year.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-06T15:10:00.000Z",
+      "updated_at": "2026-11-06T15:10:00.000Z",
+      "published_at": "2026-11-06T15:10:00.000Z"
+     },
+     {
+      "id": "e9cb9cfe1050d9e4a217852c",
+      "uuid": "689777d7-f7a3-4e54-a76d-124950e09c32",
+      "title": "Art week: every child, one giant mural",
+      "slug": "art-week-every-child-one-giant-mural",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"For art week, every child in the school \\u2014 all eight hundred of them \\u2014 added something to a single mural along the playground wall.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>For art week, every child in the school — all eight hundred of them — added something to a single mural along the playground wall.</p>",
+      "plaintext": "For art week, every child in the school — all eight hundred of them — added something to a single mural along the playground wall.",
+      "feature_image": "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Eight hundred children, one wall and a great many paintbrushes.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-01T14:03:00.000Z",
+      "updated_at": "2026-11-01T14:03:00.000Z",
+      "published_at": "2026-11-01T14:03:00.000Z"
+     },
+     {
+      "id": "35324d5490da8ce685ac7921",
+      "uuid": "8ee631f0-93ef-41df-a641-777db6c81d57",
+      "title": "News",
+      "slug": "news",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The latest from Brightwater International School.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>The latest from Brightwater International School.</p>",
+      "plaintext": "The latest from Brightwater International School.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Stories, photos and achievements from every stage of the school.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-09-25T13:56:00.000Z",
+      "updated_at": "2026-09-25T13:56:00.000Z",
+      "published_at": "2026-09-25T13:56:00.000Z"
+     }
+    ],
+    "posts_tags": [
+     {
+      "id": "aa9b37a2935c6b7465c2747b",
+      "post_id": "3a135319cae338aad822fb98",
+      "tag_id": "8640a0c54ad407ccd0e5014d",
+      "sort_order": 0
+     },
+     {
+      "id": "73c693f62fc9c65398e91dfd",
+      "post_id": "3a135319cae338aad822fb98",
+      "tag_id": "164872c4eb773444abc646b3",
+      "sort_order": 1
+     },
+     {
+      "id": "3dcfeeb6f9a825aed0cb7438",
+      "post_id": "b73b4c7c20a8109c731d2735",
+      "tag_id": "0b284ddec8aba7828e36127b",
+      "sort_order": 0
+     },
+     {
+      "id": "5f2bfe4c2ea2f345c493ddb1",
+      "post_id": "33888657890d3176db6c27fe",
+      "tag_id": "9d757236404c762a4f46df9c",
+      "sort_order": 0
+     },
+     {
+      "id": "39690dc0c06b3bba16186479",
+      "post_id": "d5097a272295240f2abcf694",
+      "tag_id": "f18cb80e79e33c7054100d62",
+      "sort_order": 0
+     },
+     {
+      "id": "7cb42bf6d930e8305f78ed8f",
+      "post_id": "5b139aba959d001da104d0c5",
+      "tag_id": "cec6f19ccab0ce90f76f55e5",
+      "sort_order": 0
+     },
+     {
+      "id": "1c709ad7e3289c37ea4af114",
+      "post_id": "583fca82a32d27fbcbad4214",
+      "tag_id": "5506f35c413b86e9d83677c2",
+      "sort_order": 0
+     },
+     {
+      "id": "875a4d7650b070696c3b5905",
+      "post_id": "46c1e8cab05c0776f49879e5",
+      "tag_id": "164872c4eb773444abc646b3",
+      "sort_order": 0
+     },
+     {
+      "id": "187dc96dd4f996c17927c031",
+      "post_id": "46c1e8cab05c0776f49879e5",
+      "tag_id": "8640a0c54ad407ccd0e5014d",
+      "sort_order": 1
+     },
+     {
+      "id": "228b9ebe51adae6a7e6a509a",
+      "post_id": "e9cb9cfe1050d9e4a217852c",
+      "tag_id": "cec6f19ccab0ce90f76f55e5",
+      "sort_order": 0
+     },
+     {
+      "id": "b38cdb172546c7406aab3481",
+      "post_id": "e9cb9cfe1050d9e4a217852c",
+      "tag_id": "5506f35c413b86e9d83677c2",
+      "sort_order": 1
+     }
+    ],
+    "posts_authors": [
+     {
+      "id": "9a24d03a5b60f1b3bf1be9f6",
+      "post_id": "3a135319cae338aad822fb98",
+      "author_id": "6622603015788332710d66e1",
+      "sort_order": 0
+     },
+     {
+      "id": "e308023a59d17d42b332f402",
+      "post_id": "b73b4c7c20a8109c731d2735",
+      "author_id": "0f7a5aaaee665c22f392dad3",
+      "sort_order": 0
+     },
+     {
+      "id": "fcf2aa47eb64275287f5dd63",
+      "post_id": "33888657890d3176db6c27fe",
+      "author_id": "3cca9f03eeef4b886141f68c",
+      "sort_order": 0
+     },
+     {
+      "id": "40446dffc91099617ce0f213",
+      "post_id": "d5097a272295240f2abcf694",
+      "author_id": "3cca9f03eeef4b886141f68c",
+      "sort_order": 0
+     },
+     {
+      "id": "ef98bee14f02ae742200a810",
+      "post_id": "5b139aba959d001da104d0c5",
+      "author_id": "0f7a5aaaee665c22f392dad3",
+      "sort_order": 0
+     },
+     {
+      "id": "5a155def16a8991e500fdef9",
+      "post_id": "583fca82a32d27fbcbad4214",
+      "author_id": "3cca9f03eeef4b886141f68c",
+      "sort_order": 0
+     },
+     {
+      "id": "2376a441a85f713a0a2b3b82",
+      "post_id": "46c1e8cab05c0776f49879e5",
+      "author_id": "6622603015788332710d66e1",
+      "sort_order": 0
+     },
+     {
+      "id": "15d48e02559051cb2de49eaa",
+      "post_id": "e9cb9cfe1050d9e4a217852c",
+      "author_id": "0f7a5aaaee665c22f392dad3",
+      "sort_order": 0
+     },
+     {
+      "id": "5a2ed77fd44de2ec61a8906f",
+      "post_id": "35324d5490da8ce685ac7921",
+      "author_id": "0f7a5aaaee665c22f392dad3",
+      "sort_order": 0
+     }
+    ],
+    "posts_meta": [
+     {
+      "id": "cddb91bd3767ada7e6a2da54",
+      "post_id": "3a135319cae338aad822fb98",
+      "feature_image_caption": "O level students on results morning."
+     }
+    ],
+    "settings": [
+     {
+      "id": "e8aa6e1be4383be0674d52dc",
+      "group": "site",
+      "key": "navigation",
+      "value": "[{\"label\": \"Home\", \"url\": \"/\"}, {\"label\": \"Our school\", \"url\": \"/institute/\", \"children\": [{\"label\": \"About us\", \"url\": \"/institute/\"}, {\"label\": \"Stages of the school\", \"url\": \"/institute/departments/\"}, {\"label\": \"Our teachers\", \"url\": \"/institute/faculty/\"}, {\"label\": \"Term dates\", \"url\": \"/institute/calendar/\"}]}, {\"label\": \"Classes\", \"url\": \"/institute/programs/\"}, {\"label\": \"Admissions\", \"url\": \"/institute/admissions/\", \"children\": [{\"label\": \"How to apply\", \"url\": \"/institute/admissions/\"}, {\"label\": \"Book a visit\", \"url\": \"/events/\"}, {\"label\": \"Fees\", \"url\": \"/institute/programs/\"}]}, {\"label\": \"School life\", \"url\": \"/events/\"}, {\"label\": \"News\", \"url\": \"/news/\"}]",
+      "type": "array",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "f0b9447e113cb5bef3768eea",
+      "group": "site",
+      "key": "secondary_navigation",
+      "value": "[{\"label\": \"Parent portal\", \"url\": \"/institute/portal/\"}, {\"label\": \"Results\", \"url\": \"/institute/results/\"}, {\"label\": \"Term dates\", \"url\": \"/institute/calendar/\"}]",
+      "type": "array",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     }
+    ],
+    "products": []
+   }
+  }
+ ]
+}

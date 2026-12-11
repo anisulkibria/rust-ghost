@@ -1148,6 +1148,27 @@
     "value": "10"
   },
   {
+    "group": "history",
+    "key": "history_retention_days",
+    "type": "string",
+    "flags": "",
+    "value": "0"
+  },
+  {
+    "group": "history",
+    "key": "history_page_size",
+    "type": "string",
+    "flags": "",
+    "value": "50"
+  },
+  {
+    "group": "history",
+    "key": "history_show_system",
+    "type": "boolean",
+    "flags": "",
+    "value": "true"
+  },
+  {
     "group": "security",
     "key": "firewall_enabled",
     "type": "boolean",

@@ -318,11 +318,20 @@
     console.error(error);
     tableCard = null;
   }
+  // The Poll card (koenig-polls.js), likewise.
+  var pollCard = null;
+  try {
+    pollCard = window.GhostKoenigPolls ? window.GhostKoenigPolls.create(Koenig, React, config) : null;
+  } catch (error) {
+    console.error(error);
+    pollCard = null;
+  }
   // Koenig's own nodes plus whichever extra cards started.
   var extraNodes = [];
   if (formCard && formCard.FormNode) { extraNodes.push(formCard.FormNode); }
   if (sliderCard && sliderCard.SliderNode) { extraNodes.push(sliderCard.SliderNode); }
   if (tableCard && tableCard.TableNode) { extraNodes.push(tableCard.TableNode); }
+  if (pollCard && pollCard.PollNode) { extraNodes.push(pollCard.PollNode); }
   var editorNodes = extraNodes.length ? Koenig.DEFAULT_NODES.concat(extraNodes) : undefined;
 
   // Snapshot the live editor independently of the hidden inputs. A settings
@@ -365,6 +374,7 @@
             if (formCard && editorApi) { formCard.register(editorApi.editorInstance); }
             if (sliderCard && editorApi) { sliderCard.register(editorApi.editorInstance); }
             if (tableCard && editorApi) { tableCard.register(editorApi.editorInstance); }
+            if (pollCard && editorApi) { pollCard.register(editorApi.editorInstance); }
           },
           // Lexical calls this for every editor update, not only edits: the
           // first render normalising the stored document, a selection move,
