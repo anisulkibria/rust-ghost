@@ -203,176 +203,209 @@ async fn main() {
         return;
     }
 
-    // `vuuut seed-podcast`: the sample show for Tools → Podcast.
-    if matches!(command, cli::Command::SeedPodcast) {
-        let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
-        match vuuut_admin_ui::podcast::seed_sample_podcast(&db, &settings).await {
-            Ok(n) => tracing::info!("sample podcast seeded: {n} episodes"),
-            Err(e) => {
-                tracing::error!("podcast seeding failed: {}", e.message());
-                std::process::exit(1);
+    // The tool sample loaders below write straight into the tools' tables.
+    // Whatever they add is recorded as one demo batch, so Demos → Remove
+    // takes it away again like a sample installed from the screen.
+    let tool_seed = matches!(
+        command,
+        cli::Command::SeedPodcast | cli::Command::SeedPortfolio(_) | cli::Command::SeedSupport | cli::Command::SeedAffiliates
+            | cli::Command::SeedJobs | cli::Command::SeedIms(_) | cli::Command::SeedProperties | cli::Command::SeedForums
+            | cli::Command::SeedCommunity | cli::Command::SeedEvents | cli::Command::SeedBooking | cli::Command::SeedLms
+            | cli::Command::SeedLanguages
+    );
+    let seed_before = if tool_seed { vuuut_db::repos::dummies::tool_rows_before(&db).await.ok() } else { None };
+    'seed: {
+        // `vuuut seed-podcast`: the sample show for Tools → Podcast.
+        if matches!(command, cli::Command::SeedPodcast) {
+            let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+            match vuuut_admin_ui::podcast::seed_sample_podcast(&db, &settings).await {
+                Ok(n) => tracing::info!("sample podcast seeded: {n} episodes"),
+                Err(e) => {
+                    tracing::error!("podcast seeding failed: {}", e.message());
+                    std::process::exit(1);
+                }
             }
+            break 'seed;
         }
-        return;
-    }
 
-    // `vuuut seed-portfolio [--studio]`: a sample for Tools → Portfolio.
-    if let cli::Command::SeedPortfolio(studio) = command {
-        let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
-        match vuuut_admin_ui::portfolio::seed_sample_portfolio(&db, &settings, studio).await {
-            Ok(n) => tracing::info!("sample portfolio seeded: {n} projects"),
-            Err(e) => {
-                tracing::error!("portfolio seeding failed: {}", e.message());
-                std::process::exit(1);
+        // `vuuut seed-portfolio [--studio]`: a sample for Tools → Portfolio.
+        if let cli::Command::SeedPortfolio(studio) = command {
+            let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+            match vuuut_admin_ui::portfolio::seed_sample_portfolio(&db, &settings, studio).await {
+                Ok(n) => tracing::info!("sample portfolio seeded: {n} projects"),
+                Err(e) => {
+                    tracing::error!("portfolio seeding failed: {}", e.message());
+                    std::process::exit(1);
+                }
             }
+            break 'seed;
         }
-        return;
-    }
 
-    // `vuuut seed-support`: a sample inbox for Tools → Live Chat.
-    if matches!(command, cli::Command::SeedSupport) {
-        let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
-        match vuuut_admin_ui::support::seed_sample_support(&db, &settings).await {
-            Ok(l) => tracing::info!("sample support seeded: {} conversations, {} canned replies, {} articles", l.conversations, l.canned, l.articles),
-            Err(e) => {
-                tracing::error!("support seeding failed: {}", e.message());
-                std::process::exit(1);
+        // `vuuut seed-support`: a sample inbox for Tools → Live Chat.
+        if matches!(command, cli::Command::SeedSupport) {
+            let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+            match vuuut_admin_ui::support::seed_sample_support(&db, &settings).await {
+                Ok(l) => tracing::info!("sample support seeded: {} conversations, {} canned replies, {} articles", l.conversations, l.canned, l.articles),
+                Err(e) => {
+                    tracing::error!("support seeding failed: {}", e.message());
+                    std::process::exit(1);
+                }
             }
+            break 'seed;
         }
-        return;
-    }
 
-    // `vuuut seed-affiliates`: the sample programme for Tools → Affiliates.
-    if matches!(command, cli::Command::SeedAffiliates) {
-        let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
-        match vuuut_admin_ui::affiliates::seed_sample_affiliates(&db, &settings).await {
-            Ok(l) => tracing::info!("sample affiliates seeded: {} affiliates, {} links", l.affiliates, l.links),
-            Err(e) => {
-                tracing::error!("affiliate seeding failed: {}", e.message());
-                std::process::exit(1);
+        // `vuuut seed-affiliates`: the sample programme for Tools → Affiliates.
+        if matches!(command, cli::Command::SeedAffiliates) {
+            let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+            match vuuut_admin_ui::affiliates::seed_sample_affiliates(&db, &settings).await {
+                Ok(l) => tracing::info!("sample affiliates seeded: {} affiliates, {} links", l.affiliates, l.links),
+                Err(e) => {
+                    tracing::error!("affiliate seeding failed: {}", e.message());
+                    std::process::exit(1);
+                }
             }
+            break 'seed;
         }
-        return;
-    }
 
-    // `vuuut seed-jobs`: the sample board for Tools → Jobs.
-    if matches!(command, cli::Command::SeedJobs) {
-        let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
-        match vuuut_admin_ui::jobs::seed_sample_jobs(&db, &settings).await {
-            Ok(l) => tracing::info!("sample jobs seeded: {} jobs, {} companies", l.jobs, l.companies),
-            Err(e) => {
-                tracing::error!("job seeding failed: {}", e.message());
-                std::process::exit(1);
+        // `vuuut seed-jobs`: the sample board for Tools → Jobs.
+        if matches!(command, cli::Command::SeedJobs) {
+            let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+            match vuuut_admin_ui::jobs::seed_sample_jobs(&db, &settings).await {
+                Ok(l) => tracing::info!("sample jobs seeded: {} jobs, {} companies", l.jobs, l.companies),
+                Err(e) => {
+                    tracing::error!("job seeding failed: {}", e.message());
+                    std::process::exit(1);
+                }
             }
+            break 'seed;
         }
-        return;
-    }
 
-    // `vuuut seed-ims`: a sample institute for Apps → Institute Management System.
-    if let cli::Command::SeedIms(kind) = &command {
-        let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
-        let kind = vuuut_core::ims::Kind::from_key(kind);
-        match vuuut_admin_ui::ims::seed_sample_institute(&db, &settings, kind).await {
-            Ok(l) if l.students == 0 => tracing::info!("the institute already has programs; nothing was seeded"),
-            Ok(l) => tracing::info!("sample {} seeded: {} programs, {} staff, {} students", kind.label().to_lowercase(), l.programs, l.staff, l.students),
-            Err(e) => {
-                tracing::error!("institute seeding failed: {}", e.message());
-                std::process::exit(1);
+        // `vuuut seed-ims`: a sample institute for Apps → Institute Management System.
+        if let cli::Command::SeedIms(kind) = &command {
+            let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+            let kind = vuuut_core::ims::Kind::from_key(kind);
+            match vuuut_admin_ui::ims::seed_sample_institute(&db, &settings, kind).await {
+                Ok(l) if l.students == 0 => tracing::info!("the institute already has programs; nothing was seeded"),
+                Ok(l) => tracing::info!("sample {} seeded: {} programs, {} staff, {} students", kind.label().to_lowercase(), l.programs, l.staff, l.students),
+                Err(e) => {
+                    tracing::error!("institute seeding failed: {}", e.message());
+                    std::process::exit(1);
+                }
             }
+            break 'seed;
         }
-        return;
-    }
 
-    // `vuuut seed-properties`: the sample agency for Tools → Properties.
-    if matches!(command, cli::Command::SeedProperties) {
-        let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
-        match vuuut_admin_ui::properties::seed_sample_properties(&db, &settings).await {
-            Ok(l) => tracing::info!("sample properties seeded: {} listings, {} agents", l.properties, l.agents),
-            Err(e) => {
-                tracing::error!("property seeding failed: {}", e.message());
-                std::process::exit(1);
+        // `vuuut seed-properties`: the sample agency for Tools → Properties.
+        if matches!(command, cli::Command::SeedProperties) {
+            let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+            match vuuut_admin_ui::properties::seed_sample_properties(&db, &settings).await {
+                Ok(l) => tracing::info!("sample properties seeded: {} listings, {} agents", l.properties, l.agents),
+                Err(e) => {
+                    tracing::error!("property seeding failed: {}", e.message());
+                    std::process::exit(1);
+                }
             }
+            break 'seed;
         }
-        return;
-    }
 
-    // `vuuut seed-forums`: the sample board for Tools → Forums.
-    if matches!(command, cli::Command::SeedForums) {
-        let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
-        match vuuut_admin_ui::forums::seed_sample_forums(&db, &settings).await {
-            Ok(made) => tracing::info!("sample forums seeded: {made} topics"),
-            Err(e) => {
-                tracing::error!("forum seeding failed: {}", e.message());
-                std::process::exit(1);
+        // `vuuut seed-forums`: the sample board for Tools → Forums.
+        if matches!(command, cli::Command::SeedForums) {
+            let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+            match vuuut_admin_ui::forums::seed_sample_forums(&db, &settings).await {
+                Ok(made) => tracing::info!("sample forums seeded: {made} topics"),
+                Err(e) => {
+                    tracing::error!("forum seeding failed: {}", e.message());
+                    std::process::exit(1);
+                }
             }
+            break 'seed;
         }
-        return;
-    }
 
-    // `vuuut seed-community`: the sample community for Tools → Community.
-    if matches!(command, cli::Command::SeedCommunity) {
-        let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
-        match vuuut_admin_ui::communities::seed_sample_community(&db, &settings).await {
-            Ok(made) => tracing::info!("sample community seeded: {made} members"),
-            Err(e) => {
-                tracing::error!("community seeding failed: {}", e.message());
-                std::process::exit(1);
+        // `vuuut seed-community`: the sample community for Tools → Community.
+        if matches!(command, cli::Command::SeedCommunity) {
+            let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+            match vuuut_admin_ui::communities::seed_sample_community(&db, &settings).await {
+                Ok(made) => tracing::info!("sample community seeded: {made} members"),
+                Err(e) => {
+                    tracing::error!("community seeding failed: {}", e.message());
+                    std::process::exit(1);
+                }
             }
+            break 'seed;
         }
-        return;
-    }
 
-    // `vuuut seed-events`: the sample programme for Tools → Events.
-    if matches!(command, cli::Command::SeedEvents) {
-        let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
-        match vuuut_admin_ui::events::seed_sample_events(&db, &settings).await {
-            Ok(made) => tracing::info!("sample events seeded: {made} events"),
-            Err(e) => {
-                tracing::error!("events seeding failed: {}", e.message());
-                std::process::exit(1);
+        // `vuuut seed-events`: the sample programme for Tools → Events.
+        if matches!(command, cli::Command::SeedEvents) {
+            let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+            match vuuut_admin_ui::events::seed_sample_events(&db, &settings).await {
+                Ok(made) => tracing::info!("sample events seeded: {made} events"),
+                Err(e) => {
+                    tracing::error!("events seeding failed: {}", e.message());
+                    std::process::exit(1);
+                }
             }
+            break 'seed;
         }
-        return;
-    }
 
-    // `vuuut seed-booking`: the sample business for Tools → Booking.
-    if matches!(command, cli::Command::SeedBooking) {
-        let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
-        match vuuut_admin_ui::booking::seed_sample_business(&db, &settings).await {
-            Ok(made) => tracing::info!("sample business seeded: {made} services"),
-            Err(e) => {
-                tracing::error!("booking seeding failed: {}", e.message());
-                std::process::exit(1);
+        // `vuuut seed-booking`: the sample business for Tools → Booking.
+        if matches!(command, cli::Command::SeedBooking) {
+            let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+            match vuuut_admin_ui::booking::seed_sample_business(&db, &settings).await {
+                Ok(made) => tracing::info!("sample business seeded: {made} services"),
+                Err(e) => {
+                    tracing::error!("booking seeding failed: {}", e.message());
+                    std::process::exit(1);
+                }
             }
+            break 'seed;
         }
-        return;
-    }
 
-    // Seed the selected LMS demo, then exit.
-    if matches!(command, cli::Command::SeedLms | cli::Command::SeedLanguages) {
-        let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
-        let result = if matches!(command, cli::Command::SeedLanguages) {
-            vuuut_admin_ui::lms::seed_language_academy(&db, &settings).await
-        } else {
-            vuuut_admin_ui::lms::seed_sample_academy(&db, &settings, None).await
-        };
-        match result {
-            Ok(made) => tracing::info!("sample academy seeded: {made} courses"),
-            Err(e) => {
-                tracing::error!("academy seeding failed: {}", e.message());
-                std::process::exit(1);
+        // Seed the selected LMS demo, then exit.
+        if matches!(command, cli::Command::SeedLms | cli::Command::SeedLanguages) {
+            let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+            let result = if matches!(command, cli::Command::SeedLanguages) {
+                vuuut_admin_ui::lms::seed_language_academy(&db, &settings).await
+            } else {
+                vuuut_admin_ui::lms::seed_sample_academy(&db, &settings, None).await
+            };
+            match result {
+                Ok(made) => tracing::info!("sample academy seeded: {made} courses"),
+                Err(e) => {
+                    tracing::error!("academy seeding failed: {}", e.message());
+                    std::process::exit(1);
+                }
             }
+            break 'seed;
         }
-        return;
-    }
 
-    if matches!(command, cli::Command::SeedDirectory) {
-        let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
-        match vuuut_admin_ui::dummies::seed_directory_demo(&db, &settings).await {
-            Ok(made) => tracing::info!("directory demo seeded: {made}"),
-            Err(e) => {
-                tracing::error!("directory seeding failed: {}", e.message());
-                std::process::exit(1);
+        if matches!(command, cli::Command::SeedDirectory) {
+            let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+            match vuuut_admin_ui::dummies::seed_directory_demo(&db, &settings).await {
+                Ok(made) => tracing::info!("directory demo seeded: {made}"),
+                Err(e) => {
+                    tracing::error!("directory seeding failed: {}", e.message());
+                    std::process::exit(1);
+                }
+            }
+            break 'seed;
+        }
+    }
+    if tool_seed {
+        if let Some(before) = seed_before {
+            let owner: Option<String> = sqlx::query_scalar(
+                "SELECT u.id FROM users u JOIN roles_users ru ON ru.user_id = u.id JOIN roles r ON r.id = ru.role_id WHERE r.name = 'Owner' LIMIT 1",
+            )
+            .fetch_optional(&db)
+            .await
+            .ok()
+            .flatten();
+            let label = format!("cli:{}", std::env::args().nth(1).unwrap_or_default());
+            match vuuut_db::repos::dummies::create_batch(&db, &label, "Sample loaded from the command line", owner.as_deref().unwrap_or("")).await {
+                Ok(batch) => match vuuut_db::repos::dummies::record_tool_rows(&db, &batch, &before).await {
+                    Ok(n) => tracing::info!("recorded {n} sample records as a demo batch (Demos → Remove takes them away)"),
+                    Err(e) => tracing::warn!("sample not recorded as a demo batch: {e}"),
+                },
+                Err(e) => tracing::warn!("sample not recorded as a demo batch: {e}"),
             }
         }
         return;

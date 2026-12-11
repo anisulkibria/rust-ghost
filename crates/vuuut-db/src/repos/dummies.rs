@@ -160,6 +160,9 @@ pub const TOOL_ROW: &str = "tool_row";
 /// The ids in every tool table, taken before a tool's sample loader runs.
 pub struct ToolRowsBefore(HashMap<String, HashSet<String>>);
 
+/// Where [`ToolRowsBefore`] keeps the member ids (not a table name).
+const MEMBERS_KEY: &str = " members";
+
 pub async fn tool_rows_before(pool: &Db) -> Result<ToolRowsBefore> {
     let mut seen = HashMap::new();
     for (table, has_id, _) in crate::snapshot::tool_table_shapes(pool).await? {
@@ -169,6 +172,11 @@ pub async fn tool_rows_before(pool: &Db) -> Result<ToolRowsBefore> {
         if let Some(ids) = table_ids(pool, &table).await {
             seen.insert(table, ids.into_iter().collect());
         }
+    }
+    // Tool samples sign up demo members (students, forum posters…); they
+    // are core rows, not tool rows, so they are compared separately.
+    if let Some(ids) = table_ids(pool, "members").await {
+        seen.insert(MEMBERS_KEY.to_string(), ids.into_iter().collect());
     }
     Ok(ToolRowsBefore(seen))
 }
@@ -205,6 +213,14 @@ pub async fn record_tool_rows(pool: &Db, batch_id: &str, before: &ToolRowsBefore
                 .execute(pool)
                 .await
                 .map_err(dberr)?;
+            n += 1;
+        }
+    }
+    // Members the sample signed up, recorded as ordinary demo members, so
+    // removal judges them like generated ones (kept if edited since).
+    if let (Some(old), Some(ids)) = (before.0.get(MEMBERS_KEY), table_ids(pool, "members").await) {
+        for id in ids.into_iter().filter(|id| !old.contains(id)) {
+            record(pool, batch_id, Kind::Members, &id).await?;
             n += 1;
         }
     }
@@ -531,6 +547,14 @@ async fn remove_row(pool: &Db, item: &Item) -> Result<Outcome> {
         Kind::BookingStaff => repos::booking::delete_staff(pool, id).await?,
         Kind::ServiceCategories => repos::booking::delete_category(pool, id).await?,
         Kind::Members => {
+            // Tool rows keyed by the member alone (forum and community
+            // profiles, reading state…) have no id of their own to record.
+            for (table, has_id, refs) in crate::snapshot::tool_table_shapes(pool).await? {
+                if !has_id && refs.iter().any(|c| c == "member_id") {
+                    let sql = format!("DELETE FROM {} WHERE member_id = ?", crate::snapshot::quote_table(&table));
+                    sqlx::query(&sql).bind(id).execute(pool).await.map_err(dberr)?;
+                }
+            }
             for sql in [
                 "DELETE FROM members_newsletters WHERE member_id = ?",
                 "DELETE FROM members_labels WHERE member_id = ?",

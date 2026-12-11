@@ -1048,96 +1048,67 @@ pub(crate) const CONTENT_TABLES: &[&str] = &[
     "media_meta",
 ];
 
-/// Tables wiped by "delete site" on top of the content set — identity, members
-/// and commerce data. Settings, roles and permissions survive so first-boot
-/// seeding can run again.
-pub(crate) const SITE_TABLES: &[&str] = &[
-    "users", "sessions", "actions", "invites", "roles_users",
-    "members", "members_products", "members_newsletters", "members_labels",
-    "members_created_events", "members_stripe_customers", "subscriptions",
-    "products", "products_benefits", "benefits", "offers",
-    "stripe_products", "stripe_prices",
-    "newsletters", "recommendations", "recommendation_click_events",
-    "recommendation_subscribe_events", "labels",
-    "comments", "comment_likes", "comment_reports",
-    "integrations", "api_keys", "webhooks", "custom_theme_settings",
-    "brute", "tokens", "milestones", "firewall_rules",
-    // Responses are visitors' personal data, so deleting the site deletes
-    // them; children first, so it holds whether or not the engine cascades.
-    "form_submissions", "forms",
-    "custom_field_groups",
-    // Leads are the same kind of thing: addresses people handed over. The
-    // popups go with them, children first.
-    "popup_leads", "popups",
-    // Tools → Slider & Carousel: one table, nothing hangs off it.
-    "sliders",
-    // Tools → Polls: votes are visitors' answers, children first.
-    "poll_picks", "poll_votes", "polls",
-    // Tools → Notice board: files first, then notices and categories.
-    "notice_files", "notices", "notice_categories", "notice_boards",
-    // Tools → Tables: likewise.
-    "data_tables",
-    // Tools → Navigations & Menus → Mega menus: likewise.
-    "mega_menus",
-    // The consent log is a record about visitors; the declaration goes with
-    // the site it describes.
-    "cookie_consents", "cookie_declarations",
-    // What visitors typed into the site's search box.
-    "search_queries",
-    // Ads: daily counts, then the ads, then who they were for.
-    "ad_daily", "ads", "ad_advertisers",
-    // The editorial board's records about posts, which go with the posts.
-    "workflow_events", "workflow_notes", "workflow_checks", "workflow_items",
-    // Shares, then the accounts (and their credentials) they went to.
-    "social_shares", "social_accounts",
-    // The store: orders (with the buyers' details) before the catalogue.
-    "ecom_download_log", "ecom_downloads", "ecom_files",
-    "ecom_order_events", "ecom_order_items", "ecom_orders", "ecom_carts", "ecom_collection_products", "ecom_collections", "ecom_variants", "ecom_products", "ecom_customers", "ecom_discounts", "ecom_shipping_rates",
-    // Listings (with what visitors sent), then their categories.
-    "directory_listings", "directory_categories",
-    // Page Builder: history and layouts (which go with their posts), then
-    // the saved templates.
-    "builder_revisions", "builder_layouts", "builder_templates",
-    // The podcast: downloads, credits, links and what listeners sent, then
-    // episodes, people, sponsors and shows. The signing secret stays.
-    "podcast_downloads", "podcast_requests", "podcast_reviews", "podcast_episode_sponsors", "podcast_credits",
-    "podcast_episodes", "podcast_people", "podcast_sponsors", "podcast_shows",
-    // The portfolio: enquiries (visitors' details) and links, then the rest.
-    "portfolio_enquiries", "portfolio_project_categories", "portfolio_project_services", "portfolio_projects",
-    "portfolio_categories", "portfolio_services", "portfolio_clients", "portfolio_testimonials", "portfolio_team",
-    "portfolio_entries", "portfolio_skills",
-    // Properties: IDX state and member lists, then enquiries, listings, agents and types.
-    "property_idx_runs", "property_alerts", "property_favorites", "property_saved_searches", "property_feeds",
-    "property_enquiries", "properties", "property_agents", "property_types",
-    // User Roles & Permissions: who held which custom role, their exceptions
-    // and the log — they name people. The custom roles themselves survive,
-    // like the built-in roles' access does.
-    "permission_events", "staff_user_overrides", "staff_role_assignments",
-    // Affiliates: clicks and visits, referrals and payouts, then the rest.
-    "affiliate_link_clicks", "affiliate_links", "affiliate_creatives", "affiliate_orders", "affiliate_payouts", "affiliate_referrals", "affiliate_visits", "affiliates",
-    // Live chat: messages, then conversations, visitors and the rest.
-    "support_messages", "support_conversations", "support_visitors", "support_presence", "support_canned", "support_articles",
-    // Jobs: alerts and applications, then jobs, companies and categories.
-    "job_alerts", "job_applications", "jobs", "job_companies", "job_categories",
-    // Institute: marks, registers, payments and invoices, then the people and the structure.
-    "ims_marks", "ims_attendance", "ims_payments", "ims_invoices", "ims_fee_plans", "ims_timetable", "ims_exams", "ims_grades",
-    "ims_applications", "ims_students", "ims_subjects", "ims_sections", "ims_programs", "ims_staff", "ims_departments", "ims_sessions",
-    "ims_calendar",
-    // Forums: reading state and notices, then posts, topics, the board and profiles.
-    "forum_reports", "forum_notifications", "forum_bookmarks", "forum_subscriptions", "forum_reads", "forum_likes",
-    "forum_posts", "forum_topics", "forum_forums", "forum_profiles",
-    // Community: what members wrote and sent, then their groups and profiles.
-    "community_reports", "community_notifications", "community_messages", "community_thread_members", "community_threads",
-    "community_likes", "community_posts", "community_follows", "community_blocks", "community_group_members", "community_groups", "community_profiles",
-    // Events: registrations (attendees' details) and ticket types, then the
-    // events, venues and calendars.
-    "event_registrations", "event_tickets", "events", "event_venues", "event_calendars",
-    // The CDN connection, credentials included.
-    "cdn_config",
-    // Which rows were generated as dummy content (the rows themselves are
-    // wiped with their own tables above).
-    "dummy_items", "dummy_batches",
+/// Tables "delete all content" keeps: who runs the site and how it is set up.
+/// Everything else — posts, members, and every tool's records (store, LMS,
+/// forums, bookings, CRM, analytics…) — is content. A keep-list rather than a
+/// wipe-list, so a tool added later is wiped without anyone remembering to
+/// list it. Any table ending in `_config` is kept too.
+const KEEP_ON_CONTENT_WIPE: &[&str] = &[
+    "_sqlx_migrations", "settings", "custom_theme_settings", "email_design_settings",
+    "users", "sessions", "roles", "roles_users", "permissions", "permissions_users", "permissions_roles",
+    "staff_roles", "staff_role_assignments", "staff_user_overrides", "staff_password_resets",
+    "invites", "tokens", "brute", "api_keys", "integrations", "webhooks", "firewall_rules",
+    // The default tiers and newsletter members sign up to, and their Stripe twins.
+    "newsletters", "products", "benefits", "products_benefits", "stripe_products", "stripe_prices",
+    "click_connection", "social_accounts", "mail_send_events", "mail_send_periods",
 ];
+
+/// Every table on the site (engine-agnostic), without SQLite's own.
+async fn all_tables(db: &vuuut_db::Db) -> Vec<String> {
+    let sql = match vuuut_db::pool::engine() {
+        vuuut_core::database::Engine::Sqlite => {
+            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+        }
+        vuuut_core::database::Engine::MySql => {
+            "SELECT table_name AS name FROM information_schema.tables \
+             WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'"
+        }
+    };
+    sqlx::query_scalar(sql).fetch_all(db).await.unwrap_or_default()
+}
+
+/// Wipe every table except `keep` (and `*_config`), repeating passes so
+/// foreign keys are satisfied whatever order the tables come in, and rows a
+/// trigger wrote during the wipe (the Click outbox) go too.
+pub(crate) async fn wipe_all_except(db: &vuuut_db::Db, keep: &[&str]) -> usize {
+    let targets: Vec<String> = all_tables(db)
+        .await
+        .into_iter()
+        .filter(|t| t.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
+        .filter(|t| !keep.contains(&t.as_str()) && !t.ends_with("_config"))
+        .collect();
+    let mut wiped = 0;
+    for _ in 0..8 {
+        let mut pending = 0;
+        for t in &targets {
+            let q = format!("DELETE FROM {}", t);
+            match sqlx::query(&q).execute(db).await {
+                Ok(r) => wiped += r.rows_affected() as usize,
+                Err(_) => pending += 1,
+            }
+        }
+        let mut left = 0i64;
+        for t in &targets {
+            let q = format!("SELECT COUNT(*) FROM {}", t);
+            left += sqlx::query_scalar::<_, i64>(&q).fetch_one(db).await.unwrap_or(0);
+        }
+        if pending == 0 && left == 0 {
+            break;
+        }
+    }
+    vuuut_db::content::touch();
+    wiped
+}
 
 pub(crate) async fn wipe_tables(db: &vuuut_db::Db, tables: &[&str]) -> usize {
     let mut wiped = 0;
@@ -1164,9 +1135,9 @@ pub(crate) async fn danger_page(State(state): State<AppState>, headers: HeaderMa
 <div class="section">Danger zone</div>
 <div class="card rows rise" style="--i:1">
 <div class="row"><span class="ic tint-red">{posts}</span>
-<div class="body"><span class="title">Delete all content</span><span class="detail">Permanently remove every post, page, tag and email draft. Users and settings are kept.</span></div>
+<div class="body"><span class="title">Delete all content</span><span class="detail">Permanently remove every post, page, tag, member and every tool’s records (store, courses, forums, bookings…). Staff users and settings are kept.</span></div>
 <div class="trailing">
-<form method="post" action="/vuuut/danger/content/" data-confirm="Delete all content|Every post, page and tag will be permanently deleted. This cannot be undone.">
+<form method="post" action="/vuuut/danger/content/" data-confirm="Delete all content|Every post, page, tag, member and every tool’s records will be permanently deleted. Staff users and settings are kept. This cannot be undone.">
 <button class="btn text danger" type="submit">Delete…</button></form></div></div>
 <div class="row"><span class="ic tint-red">{lock}</span>
 <div class="body"><span class="title">Reset all authentication</span><span class="detail">Sign every staff member and member out everywhere, and invalidate every outstanding magic link. Nobody loses their account.</span></div>
@@ -1204,7 +1175,7 @@ pub(crate) async fn danger_delete_content(State(state): State<AppState>, headers
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
     };
-    let _ = wipe_tables(&state.db, CONTENT_TABLES).await;
+    let _ = wipe_all_except(&state.db, KEEP_ON_CONTENT_WIPE).await;
     let _ = repos::actions::record(&state.db, "db", "content", &user.id, "deleted").await;
     settings_flash("danger", "ok", "All content deleted.")
 }
@@ -1213,8 +1184,13 @@ pub(crate) async fn danger_delete_site(State(state): State<AppState>, headers: H
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
-    let _ = wipe_tables(&state.db, CONTENT_TABLES).await;
-    let _ = wipe_tables(&state.db, SITE_TABLES).await;
+    // Everything but the schema, settings and the built-in (and custom) roles,
+    // so first-boot seeding and setup can run again.
+    let _ = wipe_all_except(
+        &state.db,
+        &["_sqlx_migrations", "settings", "roles", "permissions", "permissions_roles", "staff_roles"],
+    )
+    .await;
     state.refresh_setup_flag().await;
     // the session row is gone too — straight back to setup
     Redirect::to("/vuuut/setup/").into_response()

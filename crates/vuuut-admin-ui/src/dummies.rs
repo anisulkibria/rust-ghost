@@ -117,6 +117,9 @@ fn batch_name(label: &str) -> String {
             .or_else(|| Some(sample_label(key)).filter(|l| !l.is_empty()).map(|l| format!("{l} sample")))
             .unwrap_or_else(|| "Tool content".into());
     }
+    if let Some(cmd) = label.strip_prefix("cli:") {
+        return format!("{} sample (command line)", title_case(cmd.trim_start_matches("seed-")));
+    }
     if let Some(theme) = label.strip_prefix("theme:") {
         return format!("{} theme demo", title_case(theme));
     }
