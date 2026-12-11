@@ -30,7 +30,7 @@ impl GetHelper {
 ///
 /// And the directory's `listings`, `listing_categories` and `listing_places`
 /// (see [`browse_directory`]).
-const RESOURCES: &[&str] = &["posts", "pages", "tags", "authors", "tiers", "newsletters", "products", "collections", "listings", "listing_categories", "listing_places", "courses", "course_categories", "services", "service_categories", "booking_staff", "podcasts", "episodes", "podcast_people", "projects", "project_categories", "portfolio_services", "clients", "testimonials", "team_members", "resume", "skills", "events", "event_calendars", "jobs", "job_categories", "companies", "properties", "property_types", "agents", "property_cities", "community_posts", "community_members", "community_groups", "community_tags", "forum_topics", "forum_boards", "forum_categories", "forum_members", "forum_tags", "forms", "ims_programs", "ims_departments", "ims_staff", "ims_notices", "ims_calendar", "ims_institute", "notices", "notice_categories", "notice_boards"];
+const RESOURCES: &[&str] = &["posts", "pages", "tags", "authors", "tiers", "newsletters", "products", "collections", "listings", "listing_categories", "listing_places", "courses", "course_categories", "services", "service_categories", "booking_staff", "podcasts", "episodes", "podcast_people", "projects", "project_categories", "portfolio_services", "clients", "testimonials", "team_members", "resume", "skills", "events", "event_calendars", "jobs", "job_categories", "companies", "properties", "property_types", "agents", "property_cities", "community_posts", "community_members", "community_groups", "community_tags", "forum_topics", "forum_boards", "forum_categories", "forum_members", "forum_tags", "forms", "ims_programs", "ims_departments", "ims_staff", "ims_calendar", "ims_institute", "notices", "notice_categories", "notice_boards"];
 
 /// Ghost's `optimization:maxLimit`. Since 6.x `limit="all"` is capped here too
 /// rather than fetching the whole table.
@@ -525,7 +525,7 @@ async fn run_get(
         "properties" | "property_types" | "agents" | "property_cities" => browse_properties(deps, resource, filter_expr.as_ref(), order, limit, page).await,
         "community_posts" | "community_members" | "community_groups" | "community_tags" => browse_community(deps, resource, filter_expr.as_ref(), order, limit, page).await,
         "forms" => browse_forms(deps, filter_expr.as_ref(), limit, page).await,
-        "ims_programs" | "ims_departments" | "ims_staff" | "ims_notices" | "ims_calendar" | "ims_institute" => browse_institute(deps, resource, filter_expr.as_ref(), limit, page).await,
+        "ims_programs" | "ims_departments" | "ims_staff" | "ims_calendar" | "ims_institute" => browse_institute(deps, resource, filter_expr.as_ref(), limit, page).await,
         "notices" | "notice_categories" | "notice_boards" => browse_notices(deps, resource, filter_expr.as_ref(), limit, page).await,
         "forum_topics" | "forum_boards" | "forum_categories" | "forum_members" | "forum_tags" => browse_forums(deps, resource, filter_expr.as_ref(), order, limit, page, member_status).await,
         "podcasts" | "episodes" | "podcast_people" => browse_podcast(deps, resource, filter_expr.as_ref(), order, limit, page, member_status).await,
@@ -1311,7 +1311,7 @@ async fn browse_jobs(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nq
 ///   `apply_url`, `admissions_open`, `department.slug`…
 /// * `ims_departments` — with `head`, `programs` and `staff` counts.
 /// * `ims_staff` — the listed staff, with `department.slug`.
-/// * `ims_notices` — public, published notices, pinned first.
+/// * Notices moved to the Notice board tool: `{{#get "notices"}}` (below).
 /// * `ims_calendar` — entries from today on, soonest first.
 /// * `ims_institute` — one item: the institute itself
 ///   (`vuuut_db::repos::ims::institute_json`: `name`, `tagline`, `head`,
@@ -1349,7 +1349,6 @@ async fn browse_institute(deps: &HelperDeps, resource: &str, filter: Option<&vuu
             inst["counts"] = serde_json::json!(repo::headline_counts(&deps.pool).await);
             vec![inst]
         }
-        "ims_notices" => repo::notices(&deps.pool, Some(&["public"]), 200).await.iter().map(|n| repo::notice_json(&s, n)).collect(),
         "ims_calendar" => repo::calendar(&deps.pool, &chrono::Utc::now().format("%Y-%m-%d").to_string(), 200).await.iter().map(repo::entry_json).collect(),
         _ => repo::programs(&deps.pool).await.iter().filter(|p| p.is_public()).map(|p| repo::program_json(&s, p, dept(p.department_id.as_deref()), 0)).collect(),
     };

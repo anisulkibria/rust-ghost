@@ -34,7 +34,7 @@ mod setup;
 pub(crate) use attendees::*;
 pub(crate) use editor::*;
 pub(crate) use sample::events_sample_load;
-pub use sample::{load_sample, seed_sample_events, seed_school_events, seed_university_events};
+pub use sample::{load_sample, seed_city_events, seed_ngo_events, seed_sample_events, seed_school_events, seed_university_events};
 pub(crate) use setup::*;
 
 const BASE: &str = "/vuuut/events/";

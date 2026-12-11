@@ -337,9 +337,9 @@ fn editor(state: &AppState, n: &Notice, files: &[repo::File], cats: &[repo::Cate
 <div class="section">Downloads</div><div class="card padded"><ul class="nb-files" data-files>{file_rows}</ul>
 <label class="nb-drop" data-drop><input type="file" name="files" multiple accept="{accept}" data-picker>{up}<b>Add files</b><span>PDF, Word, Excel, CSV, PowerPoint, images or ZIP — up to {max_files} files, {max_mb} MB each. Drop them here or choose.</span><em data-chosen></em></label>
 <p class="muted nb-hint">Visitors download these straight from the board's list, without opening the notice.</p></div>
-<div class="section">Details</div><div class="card padded"><div class="wf-two">{reference}{issued}</div>{audience}{slug}</div></div>
+<div class="section">Details</div><div class="card padded"><div class="wf-two">{reference}<label class="field fixed"><input type="date" name="issued_on" value="{issued_on}"><span>Dated (the date on the memo, optional)</span></label></div>{issued}{audience}{slug}</div></div>
 <div><div class="section">Publish</div><div class="card padded">{status}<label class="field fixed"><input type="datetime-local" name="published_at" value="{published}"><span>Publish at (blank: now)</span></label>
-<label class="field fixed"><input type="date" name="expires_on" value="{expires}"><span>Expires on (optional)</span></label>
+<label class="field fixed"><input type="date" name="expires_on" value="{expires}"><span>Expires on / last date (optional)</span></label>
 <p class="muted nb-hint">{expiry_hint}</p></div>
 <div class="section">Show it</div><div class="card padded">{board_field}<label class="field fixed"><select name="category_id" data-cats>{cat_opts}</select><span>Category</span>{SELECT_CARET}</label>{priority}<div class="nb-switch-row"><span><b>Pin to the top</b><br><small class="muted">Pinned notices lead the board until unpinned.</small></span>{pin}</div></div>
 {counts}</div></form>"#,
@@ -358,7 +358,8 @@ fn editor(state: &AppState, n: &Notice, files: &[repo::File], cats: &[repo::Cate
         status = select("status", "Status", &[("published".into(), "Published".into()), ("draft".into(), "Draft".into())], if n.status.is_empty() { "published" } else { &n.status }),
         published = esc(&published),
         expires = esc(&n.expires_on),
-        expiry_hint = "After its expiry date a notice moves to its board's archive — or off the board, if the board keeps no archive.",
+        issued_on = esc(&n.issued_on),
+        expiry_hint = "Use it for a tender's or a vacancy's last date too. After it the notice moves to its board's archive — or off the board, if the board keeps no archive. The board decides the wording: “Valid until”, “Last date” or “Closes”.",
         priority = select("priority", "Priority", &list_options(rules::PRIORITIES), if n.priority.is_empty() { "normal" } else { &n.priority }),
         pin = switch("pinned", n.pinned != 0),
         counts = if n.id.is_empty() { String::new() } else { format!(r#"<div class="card padded nb-counts"><span><b>{}</b> views</span><span><b>{}</b> downloads</span></div>"#, n.views, files.iter().map(|f| f.downloads).sum::<i64>()) },
@@ -505,6 +506,7 @@ async fn notice_from(state: &AppState, p: &Posted, id: Option<&str>) -> Result<N
         status: status.into(),
         published_at,
         expires_on,
+        issued_on: rules::date_or_empty(&p.get("issued_on")),
         ..Default::default()
     })
 }
@@ -810,7 +812,7 @@ pub(crate) async fn boards_page(State(state): State<AppState>, headers: HeaderMa
             r#"<div class="section">{heading}</div><form method="post" action="{BASE}boards/" id="nb-board">{id}
 <div class="card rows rise" style="--i:2">{visible}{archive}{counts}</div>
 <div class="card padded" style="margin-top:12px">{name}<label class="field"><textarea name="intro" rows="2" maxlength="400" placeholder=" ">{intro}</textarea><span>Introduction (under the title)</span></label>
-<div class="wf-two">{per}{new_days}</div>{order}
+<div class="wf-two">{per}{new_days}</div><div class="wf-two">{deadline}{order}</div>
 <label class="ec-urlfield" style="margin-top:12px"><span class="ec-urlfield-label">Address</span><span class="ec-urlfield-box"><span class="ec-urlfield-site">{site}/</span><input name="path" value="{path}" placeholder="notices" maxlength="80" spellcheck="false" autocomplete="off" required><span class="ec-urlfield-site">/</span></span></label>
 <p class="muted" style="margin:8px 0 0">“notices”, “tenders”, “recruitment”, “circulars” or “about/notices” — up to three parts. A board answers before pages, so pick an address no page uses.</p>
 <div style="display:flex;gap:8px;margin-top:16px"><button class="btn" type="submit">{label}</button><a class="btn text" href="{BASE}boards/">Cancel</a></div></div></form>"#,
@@ -824,6 +826,7 @@ pub(crate) async fn boards_page(State(state): State<AppState>, headers: HeaderMa
             per = input("per_page", "Notices per page", &e.per_page.to_string(), r#" type="number" min="5" max="100""#),
             new_days = input("new_days", "Marked “New” for (days)", &e.new_days.to_string(), r#" type="number" min="0" max="90""#),
             order = input("sort_order", "Order among boards", &e.sort_order.to_string(), r#" type="number" min="0" max="999""#),
+            deadline = select("deadline", "Expiry dates read as", &rules::DEADLINES.iter().map(|d| (d.0.to_string(), d.1.to_string())).collect::<Vec<_>>(), &e.deadline),
             site = esc(site.trim_end_matches('/')),
             path = esc(&e.path),
             label = if e.id.is_empty() { "Add board" } else { "Save board" },
@@ -885,6 +888,7 @@ pub(crate) async fn board_save(State(state): State<AppState>, headers: HeaderMap
         show_counts: get("show_counts") == "1",
         per_page: get("per_page").trim().parse::<i64>().unwrap_or(20).clamp(5, 100),
         new_days: get("new_days").trim().parse::<i64>().unwrap_or(7).clamp(0, 90),
+        deadline: rules::deadline_key(&get("deadline")).to_string(),
         sort_order: get("sort_order").trim().parse::<i64>().unwrap_or(0).clamp(0, 999),
     };
     match repo::save_board(&state.db, &b).await {

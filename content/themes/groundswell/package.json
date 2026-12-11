@@ -1,0 +1,147 @@
+{
+  "name": "groundswell",
+  "description": "A non-profit theme for Vuuut. Every gift is translated into what it does, causes show their progress, programmes lead with their reach, and the money is accounted for on the homepage.",
+  "version": "1.0.0",
+  "engines": {
+    "ghost": ">=5.0.0"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Vuuut",
+    "email": "hello@vuuut.com",
+    "url": "https://vuuut.com"
+  },
+  "gpm": {
+    "type": "theme",
+    "categories": [
+      "Non-profit",
+      "Community"
+    ]
+  },
+  "keywords": [
+    "ghost-theme",
+    "vuuut-theme",
+    "ngo",
+    "non-profit",
+    "nonprofit",
+    "charity",
+    "foundation",
+    "donations",
+    "fundraising",
+    "causes",
+    "volunteers",
+    "impact"
+  ],
+  "config": {
+    "posts_per_page": 12,
+    "image_sizes": {
+      "xs": {
+        "width": 160
+      },
+      "s": {
+        "width": 420
+      },
+      "m": {
+        "width": 800
+      },
+      "l": {
+        "width": 1280
+      },
+      "xl": {
+        "width": 2000
+      }
+    },
+    "card_assets": true,
+    "custom": {
+      "palette": {
+        "type": "select",
+        "options": [
+          "Plum and saffron",
+          "Indigo and coral",
+          "Forest and sun",
+          "Ocean and lime"
+        ],
+        "default": "Plum and saffron",
+        "description": "Ink for headlines and dark bands, and the colour of every Give button."
+      },
+      "hero_title": {
+        "type": "text",
+        "default": "Every child in school. Every family ready for the next flood.",
+        "description": "The homepage headline."
+      },
+      "hero_image": {
+        "type": "image",
+        "description": "The homepage photograph. Empty uses the site cover image."
+      },
+      "hero_caption": {
+        "type": "text",
+        "description": "Who and where the homepage photograph shows. Empty hides it."
+      },
+      "currency": {
+        "type": "text",
+        "default": "৳",
+        "description": "The currency sign shown before every amount."
+      },
+      "gifts": {
+        "type": "text",
+        "default": "500 | buys a hot school lunch for 20 children; 1500 | buys books and a uniform for one child for a year; 5000 | pays a teacher in a river-island school for a month; 15000 | brings clean water to one family for good",
+        "description": "Gift amounts as amount | what it does; separated by semicolons."
+      },
+      "donate_url": {
+        "type": "text",
+        "description": "Your payment page (SSLCommerz, bKash, a bank). Empty: Donate shows the other ways to give."
+      },
+      "portal_donations": {
+        "type": "boolean",
+        "default": false,
+        "description": "Take card gifts through Stripe and Portal when there is no payment page."
+      },
+      "impact": {
+        "type": "text",
+        "description": "Up to four figures as number | label; separated by semicolons. Empty hides the band."
+      },
+      "impact_note": {
+        "type": "text",
+        "default": "From our latest annual report",
+        "description": "The line under the figures, linked to your reports."
+      },
+      "spending": {
+        "type": "text",
+        "default": "Programmes | 86; Fundraising | 9; Running the organisation | 5",
+        "description": "Where each 100 goes, as label | share; separated by semicolons."
+      },
+      "registration": {
+        "type": "text",
+        "description": "Your registration line for the footer, e.g. NGO Affairs Bureau reg. no. 2961."
+      },
+      "volunteer_form": {
+        "type": "text",
+        "description": "The name of a form (Tools → Forms) for volunteer sign-up."
+      },
+      "show_programmes": {
+        "type": "boolean",
+        "default": true,
+        "description": "Your programmes (pages tagged #programme).",
+        "group": "homepage"
+      },
+      "show_stories": {
+        "type": "boolean",
+        "default": true,
+        "description": "Stories from the field (posts tagged stories).",
+        "group": "homepage"
+      },
+      "show_events": {
+        "type": "boolean",
+        "default": true,
+        "description": "Upcoming events from the Events tool.",
+        "group": "homepage"
+      },
+      "show_reports": {
+        "type": "boolean",
+        "default": true,
+        "description": "Your latest reports from the Notice board.",
+        "group": "homepage"
+      }
+    }
+  }
+}

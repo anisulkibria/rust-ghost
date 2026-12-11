@@ -279,17 +279,6 @@
                 {{/foreach}}
             </ul>
         </div>
-        {{else}}
-        {{#get "ims_notices" limit="5"}}{{#if ims_notices}}
-        <div class="board-col">
-            <header class="board-h"><h2>{{> "icons/bell"}}Notices</h2><a href="/institute/notices/">Notice board {{> "icons/arrow"}}</a></header>
-            <ul class="notices">
-                {{#foreach ims_notices}}
-                <li><a class="notice{{#if pinned}} is-pinned{{/if}}" href="{{url}}"><small>{{#if pinned}}<i>Pinned</i>{{/if}}{{category_label}} · {{date_label}}</small><b>{{title}}</b></a></li>
-                {{/foreach}}
-            </ul>
-        </div>
-        {{/if}}{{/get}}
         {{/if}}{{/get}}
     </div>
 </section>

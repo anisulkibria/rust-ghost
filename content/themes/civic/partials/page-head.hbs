@@ -1,0 +1,10 @@
+{{!-- The band at the top of inner pages: where you are, the title and a
+     line about it. `crumb`/`crumb_url` add a middle step. --}}
+<header class="ph">
+    <span class="ph-rose" data-guilloche="big" aria-hidden="true"></span>
+    <div class="wrap ph-in">
+        <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="{{@site.url}}">Home</a></li>{{#if crumb}}<li><a href="{{crumb_url}}">{{crumb}}</a></li>{{/if}}<li aria-current="page">{{heading}}</li></ol></nav>
+        <h1 class="ph-h">{{heading}}</h1>
+        {{#if lede}}<p class="ph-lede">{{lede}}</p>{{/if}}
+    </div>
+</header>

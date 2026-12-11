@@ -1,0 +1,16 @@
+{{!-- One notice from Tools → Notice board as a pinned note: its category
+     colour, the date, the last date if it has one, and its downloads. --}}
+<li class="note sn-note tint-{{#if category}}{{category.tint}}{{else}}slate{{/if}}{{#if pinned}} is-pinned{{/if}}{{#if urgent}} is-urgent{{/if}}{{#if archived}} is-past{{/if}}">
+    <div class="paper">
+        <i class="pin" aria-hidden="true"></i>
+        <small>{{#if category}}{{category.name}} · {{/if}}<time datetime="{{./date}}">{{date_label}}</time>{{#if urgent}} · <em>Urgent</em>{{/if}}</small>
+        <a class="note-link" href="{{url}}"><b>{{title}}</b></a>
+        {{#if summary}}<span>{{summary}}</span>{{/if}}
+        {{#if expires_on}}<p class="sn-due{{#if archived}} is-over{{/if}}">{{> "icons/clock"}}{{expires_caption}} {{expires_label}}</p>{{/if}}
+        {{#if has_files}}
+        <ul class="note-files" aria-label="Downloads">
+            {{#foreach files limit="3"}}<li><a href="{{url}}" download title="Download {{name}} ({{size_label}})"><i class="ft-{{type}}">{{ext_label}}</i>{{name}}</a></li>{{/foreach}}
+        </ul>
+        {{/if}}
+    </div>
+</li>

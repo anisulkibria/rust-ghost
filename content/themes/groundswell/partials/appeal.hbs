@@ -1,0 +1,14 @@
+{{!-- An emergency appeal (a cause also tagged #appeal) on every page but
+     its own, until the visitor closes it. --}}
+{{#get "posts" filter="tag:hash-appeal" limit="1" include="tags"}}
+{{#foreach posts}}
+<div class="appeal" data-appeal="{{id}}" data-appeal-url="{{url}}" role="region" aria-label="Emergency appeal">
+    <div class="wrap appeal-in">
+        <span class="appeal-ic">{{> "icons/wave"}}</span>
+        <p><b>Emergency appeal</b> <span>{{title}}</span></p>
+        <a class="appeal-go" href="{{url}}">Give to the appeal</a>
+        <button class="appeal-x" type="button" data-appeal-close aria-label="Close the appeal banner">{{> "icons/close"}}</button>
+    </div>
+</div>
+{{/foreach}}
+{{/get}}

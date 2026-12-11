@@ -1,0 +1,9 @@
+{{!< default}}
+{{!-- A tag: its services first (when it is a topic), then its news. --}}
+{{#tag}}
+{{> "page-head" heading=name lede=description crumb="News" crumb_url="/news/"}}
+{{/tag}}
+<main id="main" class="wrap list">
+    <ul class="news-list news-list-wide">{{#foreach posts}}{{> "post-row"}}{{/foreach}}</ul>
+    {{pagination}}
+</main>

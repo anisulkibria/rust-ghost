@@ -427,7 +427,16 @@ async fn the_office_sample_makes_three_boards_and_loads_once() {
     assert_eq!(count(&f, "SELECT visible FROM notice_boards WHERE path = 'notices'").await, 1);
     assert!(count(&f, "SELECT COUNT(*) FROM notice_files").await >= 10);
     assert!(f.content.join("files/notices-sample").read_dir().unwrap().count() >= 10);
-    assert!(site(&f.state, "/tenders/").await.body.contains("embankment road"));
+    let tenders = site(&f.state, "/tenders/").await;
+    assert!(tenders.body.contains("embankment road"));
+    // a tenders board words its deadlines as closing dates, on the list itself
+    assert!(tenders.body.contains(r#"<span class="vn-deadline">Closes "#), "closing date on the list");
+    assert_eq!(count(&f, "SELECT COUNT(*) FROM notice_boards WHERE path = 'recruitment' AND deadline = 'last'").await, 1);
+    // a memo's own date is kept apart from the day it was posted
+    assert!(count(&f, "SELECT COUNT(*) FROM notices WHERE issued_on <> '' AND issued_on < substr(published_at, 1, 10)").await >= 1);
+    let tender = vuuut_db::repos::notices::all(&f.state.db).await.into_iter().find(|n| n.title.to_lowercase().contains("embankment road") && n.phase() == vuuut_core::notices::Phase::Live).expect("an open tender");
+    let page = site(&f.state, &format!("/tenders/{}/", tender.slug)).await;
+    assert!(page.body.contains("<dt>Dated</dt>") && page.body.contains("<dt>Closes</dt>"), "memo date and closing date on the notice");
     assert!(site(&f.state, "/recruitment/").await.body.contains("community health workers"));
     let general = site(&f.state, "/notices/").await;
     assert!(general.body.contains("water supply") && !general.body.contains("embankment road"));

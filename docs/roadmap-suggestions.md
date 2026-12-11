@@ -22,7 +22,7 @@ Already present when this was written:
   Sharing, Staffs.
 - **Tools:** Advertisement, Affiliates, Announcement, Backup, Comments,
   CRM, Custom fields, Demo content, Forms, Live chat, Maintenance, Media,
-  Navigations, Page builder, Polls, Popups, Routes & Redirects, Sliders,
+  Navigations, Notice board, Page builder, Polls, Popups, Routes & Redirects, Sliders,
   Tables, Workflows.
 - **Apps:** Booking, Social Networking, Directory, E-commerce, Events,
   Forums, IMS, Jobs, LMS, Podcast, Portfolio, Real Estate.
@@ -63,7 +63,7 @@ Already present when this was written:
 | ✓ | Name | What it is | Builds on |
 |---|------|------------|-----------|
 | [ ] | **Restaurant & Menu** | Menus, table reservations, online ordering | Booking, E-commerce |
-| [ ] | **Donations & Fundraising** | Campaigns with progress bars, one-off and recurring gifts, donor records | Payments, CRM |
+| [ ] | **Donations & Fundraising** | Campaigns with goals and progress bars, one-off and recurring gifts, donor receipts (including tax receipts), donor records, local gateways such as bKash and SSLCommerz | The Portal donation flow (`donation_checkout` in `vuuut-api/src/members.rs`: Stripe, one suggested amount, one-off only), Payments, CRM |
 | [ ] | **Helpdesk & Knowledge Base** | Help articles, tickets, response-time targets (SLAs) | Live chat (support tables) |
 | [ ] | **Membership Directory** | Searchable profiles of members, for associations and clubs | Members; kept separate from Social Networking |
 | [ ] | **Hotel & Rentals** | Rooms and holiday rentals booked by the night, availability calendars, seasonal prices, sync with booking sites | Booking |
@@ -74,13 +74,61 @@ Already present when this was written:
 
 ---
 
+## Government & non-profit sites
+
+Added 2026-12-11. The question was whether government, NGO and non-profit
+sites need a new app or can be built from themes and the existing tools.
+The answer: themes, plus upgrades to two existing tools. No new app is
+needed.
+
+### Covered today by a theme alone
+
+| Need | Existing tool |
+|------|---------------|
+| News, press releases, notices | Posts and tags (`#notice`, `#press-release`) |
+| About, mandate, leadership | Pages and Page builder; staff as authors or a Directory |
+| Office, branch and service-centre directory | Directory |
+| Programmes, campaigns, events, public hearings | Events |
+| Vacancies and recruitment | Jobs |
+| Contact, complaints, applications | Forms, CRM & Automations |
+| Training and capacity building | LMS |
+| Volunteers and members | Memberships, Social Networking |
+| Circulars, gazettes, office orders, tenders, RTI forms, reports | Notice board: one board each (Notices, Tenders, Recruitment, Publications) |
+| Newsletters and appeals | Newsletters |
+| Bangla and English | Languages |
+| Fee schedules, budget tables, statistics | Tables |
+| Emergency banners | Announcement |
+| Approval before publishing (a firm requirement for government) | Workflows, Staffs, Roles & Permissions |
+| Help desk | Live chat |
+| Cookie and privacy notices | Cookies |
+
+### To build
+
+| ✓ | Item | Kind | Notes |
+|---|------|------|-------|
+| [x] | **Notice board for official documents** | Tool upgrade | Done 2026-12-11, instead of a separate Documents & Notices app. The Notice board already had several boards, reference numbers, issuing office, categories, expiry with an archive, downloads, search (including references), year and file-type filters, RSS, and `{{#get "notices"}}` for a homepage ticker. Added: a memo date ("Dated") apart from the publish date, and per-board deadline wording ("Valid until", "Last date" or "Closes", then "Expired" or "Closed"), shown on the list as well as the notice. Migration `0077_notice_dates`. |
+| [ ] | **Notice board: filter by office** | Tool upgrade | `issued_by` is free text. A ministry with many departments may want it as a filter on the board. Wait for demand. |
+| [x] | **Government portal theme** | Theme | Done 2026-12-11: `content/themes/civic`. A public-counter homepage (service search, a Today panel with Open now, the next meeting and the next tender to close), services by topic, service pages with steps and Get help, the Notice board through `notices/*.hbs` (the theme loader now picks up `notices/`), public meetings, an accessibility panel and five palettes. Its demo uses the Notice board and Events (new `events-city` sample). Still open: a Directory, Jobs or Forms sample in the demo. |
+| [x] | **NGO / charity theme** | Theme | Done 2026-12-11: `content/themes/groundswell`. A homepage in the order a donor's questions come: hero, the gift translator (pick an amount, read what it does; per-cause gift lists), impact figures, causes with progress from Cause custom fields (goal, raised, donors, days left, emergency), programmes led by their reach, a where-every-৳100-goes split beside the reports board, stories led by the person, volunteering and events. Giving goes to a payment URL, Portal or the Donate page's other ways to give. Four palettes; serif headings with Epilogue figures. Demo: Kheya Foundation, with new `notices-ngo` (reports, procurement, careers) and `events-ngo` samples. Still open: a real Donations & Fundraising app (recurring gifts, receipts), and a Forms sample so the demo can embed the volunteer form. |
+| [ ] | **Donations & Fundraising** | App | Listed under [Apps](#apps). Today's Portal donation is too thin for a charity. Could live in Memberships instead of becoming its own app. |
+| [ ] | **Accessibility** | Setting | Listed under [Settings](#settings). Government buyers usually require WCAG. Both themes should meet WCAG 2.1 AA on their own and include text-size and contrast controls. |
+| [ ] | **Grievance tracking** | Later | A ticket number for each complaint, and a public page to look up its status. Start with Forms and CRM, or Live chat. |
+| [ ] | **Transparency / projects tracker** | Later | Projects with budget against amount spent, progress, and a map. Start with Tables and Directory; Maps & Locations would help. |
+
+Order: the two themes, then the Donations upgrade. The two "later" items wait for demand.
+
+---
+
 ## Suggested order
 
 1. **Quizzes & Surveys**: most of the engine already exists in Polls.
 2. **Reviews & Ratings**: it serves E-commerce, Directory, LMS and Booking.
 3. **Notifications** and **Privacy & Legal**: every vuuut-pro tenant
    needs them.
-4. Then follow demand from tenants.
+4. For government and non-profit sites: the two themes, then
+   **Donations & Fundraising** (see
+   [Government & non-profit sites](#government--non-profit-sites)).
+5. Then follow demand from tenants.
 
 ## Checklist for each new item
 

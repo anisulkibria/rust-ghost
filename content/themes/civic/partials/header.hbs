@@ -1,0 +1,35 @@
+{{!-- The seal and name, the emergency number, the reader's accessibility
+     choices and search; then the menu bar in the palette colour. --}}
+<header class="hd" data-head>
+    <div class="wrap hd-in">
+        <a class="brand{{#if @site.logo}} brand-logo{{/if}}" href="{{@site.url}}">
+            {{#if @site.logo}}<img src="{{img_url @site.logo size="s"}}" alt="{{@site.title}}">{{else}}{{> "seal" id="h"}}<span class="brand-name"><b>{{@site.title}}</b>{{#if @site.description}}<small>{{@site.description}}</small>{{/if}}</span>{{/if}}
+        </a>
+        <div class="hd-tools">
+            {{#if @custom.emergency}}<a class="hd-sos" href="tel:{{@custom.emergency}}" aria-label="Emergency: call {{@custom.emergency}}">{{> "icons/siren"}}<span><small>Emergency</small><b>{{@custom.emergency}}</b></span></a>{{/if}}
+            <div class="a11y" data-a11y>
+                <button class="hd-btn" type="button" aria-expanded="false" aria-controls="a11y-panel" data-toggle="a11y-panel">{{> "icons/access"}}<span>Accessibility</span></button>
+                <div class="a11y-panel" id="a11y-panel" hidden>
+                    <fieldset><legend>Text size</legend>
+                        <div class="seg"><button type="button" data-size="" aria-pressed="true">A<span class="sr"> standard</span></button><button type="button" data-size="l" aria-pressed="false" class="seg-l">A<span class="sr"> larger</span></button><button type="button" data-size="xl" aria-pressed="false" class="seg-xl">A<span class="sr"> largest</span></button></div>
+                    </fieldset>
+                    <fieldset><legend>Contrast</legend>
+                        <div class="seg"><button type="button" data-contrast="" aria-pressed="true">Standard</button><button type="button" data-contrast="high" aria-pressed="false">High</button></div>
+                    </fieldset>
+                    <p class="a11y-note">Your choice is kept on this device.</p>
+                </div>
+            </div>
+            <button class="hd-btn hd-search" type="button" data-ghost-search>{{> "icons/search"}}<span>Search</span></button>
+            <button class="hd-btn hd-burger" type="button" aria-expanded="false" aria-controls="bar" data-burger>{{> "icons/menu"}}<span>Menu</span></button>
+        </div>
+    </div>
+    <nav class="bar" id="bar" aria-label="Main" data-bar>
+        <div class="wrap bar-in">
+            {{navigation}}
+            <div class="bar-extra">
+                {{#if @custom.helpline}}<a href="tel:{{@custom.helpline}}">{{> "icons/headset"}}Helpline <b>{{@custom.helpline}}</b></a>{{/if}}
+                {{#if @site.members_enabled}}{{#unless @member}}<a href="#/portal/signin" data-portal="signin">Sign in</a>{{else}}<a href="#/portal/account" data-portal="account">Your account</a>{{/unless}}{{/if}}
+            </div>
+        </div>
+    </nav>
+</header>

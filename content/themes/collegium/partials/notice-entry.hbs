@@ -1,0 +1,15 @@
+{{!-- One notice from Tools → Notice board as a register entry: the date in
+     the margin, the reference and office above the title, the closing date
+     on the right, every document underneath. --}}
+<li class="cn-entry{{#if pinned}} is-pinned{{/if}}{{#if urgent}} is-urgent{{/if}}{{#if archived}} is-past{{/if}}">
+    <time class="cn-date" datetime="{{./date}}"><b>{{day}}</b><span>{{month}} {{year}}</span></time>
+    <div class="cn-main">
+        <p class="cn-meta">{{#if urgent}}<i class="is-urgent">Urgent</i>{{/if}}{{#if pinned}}<i>Pinned</i>{{/if}}{{#if category}}<span>{{category.name}}</span>{{/if}}{{#if reference}}<span>Ref. {{reference}}</span>{{/if}}{{#if issued_by}}<span>{{issued_by}}</span>{{/if}}</p>
+        <a class="cn-t" href="{{url}}">{{title}}</a>
+        {{#if summary}}<p class="cn-sum">{{summary}}</p>{{/if}}
+        {{#if has_files}}
+        <span class="notice-files">{{#foreach files}}<a href="{{url}}" download title="Download {{name}} ({{size_label}})"><i class="ft-{{type}}">{{ext_label}}</i>{{name}}<small>{{size_label}}</small></a>{{/foreach}}</span>
+        {{/if}}
+    </div>
+    {{#if expires_on}}<p class="cn-due{{#if archived}} is-over{{/if}}"><small>{{expires_caption}}</small><b>{{expires_label}}</b></p>{{/if}}
+</li>

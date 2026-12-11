@@ -33,6 +33,8 @@ pub struct Notice {
     pub status: String,
     pub published_at: String,
     pub expires_on: String,
+    /// The date on the memo itself, `YYYY-MM-DD` or empty.
+    pub issued_on: String,
     pub views: i64,
     pub created_at: String,
     pub updated_at: String,
@@ -51,7 +53,7 @@ impl Notice {
     }
 }
 
-const COLS: &str = "id, title, slug, board_id, summary, COALESCE(body, '') AS body, category_id, reference, issued_by, audience, priority, pinned, status, published_at, expires_on, views, created_at, updated_at";
+const COLS: &str = "id, title, slug, board_id, summary, COALESCE(body, '') AS body, category_id, reference, issued_by, audience, priority, pinned, status, published_at, expires_on, issued_on, views, created_at, updated_at";
 
 #[derive(Debug, Clone, Default, sqlx::FromRow)]
 pub struct Category {
@@ -84,13 +86,13 @@ const FILE_COLS: &str = "id, notice_id, name, ext, family, size, path, url, down
 // boards
 // ---------------------------------------------------------------------------
 
-type BoardRow = (String, String, String, String, i64, i64, i64, i64, i64, i64);
+type BoardRow = (String, String, String, String, i64, i64, i64, i64, i64, String, i64);
 
 fn board_of(r: BoardRow) -> Board {
-    Board { id: r.0, name: r.1, path: r.2, intro: r.3, visible: r.4 != 0, archive: r.5 != 0, show_counts: r.6 != 0, per_page: r.7.clamp(5, 100), new_days: r.8.clamp(0, 90), sort_order: r.9 }
+    Board { id: r.0, name: r.1, path: r.2, intro: r.3, visible: r.4 != 0, archive: r.5 != 0, show_counts: r.6 != 0, per_page: r.7.clamp(5, 100), new_days: r.8.clamp(0, 90), deadline: rules::deadline_key(&r.9).to_string(), sort_order: r.10 }
 }
 
-const BOARD_COLS: &str = "id, name, path, intro, visible, archive, show_counts, per_page, new_days, sort_order";
+const BOARD_COLS: &str = "id, name, path, intro, visible, archive, show_counts, per_page, new_days, deadline, sort_order";
 
 pub async fn boards(pool: &Db) -> Vec<Board> {
     sqlx::query_as::<_, BoardRow>(&format!("SELECT {BOARD_COLS} FROM notice_boards ORDER BY sort_order, name"))
@@ -116,13 +118,13 @@ pub async fn save_board(pool: &Db, b: &Board) -> Result<String> {
     let now = dates::now_db();
     let id = if b.id.is_empty() {
         let id = ids::new_id();
-        sqlx::query("INSERT INTO notice_boards (id, name, path, intro, visible, archive, show_counts, per_page, new_days, sort_order, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
-            .bind(&id).bind(&b.name).bind(&b.path).bind(&b.intro).bind(b.visible as i64).bind(b.archive as i64).bind(b.show_counts as i64).bind(b.per_page).bind(b.new_days).bind(b.sort_order).bind(&now).bind(&now)
+        sqlx::query("INSERT INTO notice_boards (id, name, path, intro, visible, archive, show_counts, per_page, new_days, deadline, sort_order, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
+            .bind(&id).bind(&b.name).bind(&b.path).bind(&b.intro).bind(b.visible as i64).bind(b.archive as i64).bind(b.show_counts as i64).bind(b.per_page).bind(b.new_days).bind(rules::deadline_key(&b.deadline)).bind(b.sort_order).bind(&now).bind(&now)
             .execute(pool).await.map_err(dberr)?;
         id
     } else {
-        sqlx::query("UPDATE notice_boards SET name = ?, path = ?, intro = ?, visible = ?, archive = ?, show_counts = ?, per_page = ?, new_days = ?, sort_order = ?, updated_at = ? WHERE id = ?")
-            .bind(&b.name).bind(&b.path).bind(&b.intro).bind(b.visible as i64).bind(b.archive as i64).bind(b.show_counts as i64).bind(b.per_page).bind(b.new_days).bind(b.sort_order).bind(&now).bind(&b.id)
+        sqlx::query("UPDATE notice_boards SET name = ?, path = ?, intro = ?, visible = ?, archive = ?, show_counts = ?, per_page = ?, new_days = ?, deadline = ?, sort_order = ?, updated_at = ? WHERE id = ?")
+            .bind(&b.name).bind(&b.path).bind(&b.intro).bind(b.visible as i64).bind(b.archive as i64).bind(b.show_counts as i64).bind(b.per_page).bind(b.new_days).bind(rules::deadline_key(&b.deadline)).bind(b.sort_order).bind(&now).bind(&b.id)
             .execute(pool).await.map_err(dberr)?;
         b.id.clone()
     };
@@ -187,17 +189,17 @@ pub async fn save(pool: &Db, id: Option<&str>, n: &Notice) -> Result<String> {
     let now = dates::now_db();
     let id = match id {
         Some(id) => {
-            sqlx::query("UPDATE notices SET title = ?, slug = ?, board_id = ?, summary = ?, body = ?, category_id = ?, reference = ?, issued_by = ?, audience = ?, priority = ?, pinned = ?, status = ?, published_at = ?, expires_on = ?, updated_at = ? WHERE id = ?")
+            sqlx::query("UPDATE notices SET title = ?, slug = ?, board_id = ?, summary = ?, body = ?, category_id = ?, reference = ?, issued_by = ?, audience = ?, priority = ?, pinned = ?, status = ?, published_at = ?, expires_on = ?, issued_on = ?, updated_at = ? WHERE id = ?")
                 .bind(&n.title).bind(&n.slug).bind(&n.board_id).bind(&n.summary).bind(Text(n.body.0.clone())).bind(&n.category_id).bind(&n.reference).bind(&n.issued_by)
-                .bind(&n.audience).bind(&n.priority).bind(n.pinned).bind(&n.status).bind(&n.published_at).bind(&n.expires_on).bind(&now).bind(id)
+                .bind(&n.audience).bind(&n.priority).bind(n.pinned).bind(&n.status).bind(&n.published_at).bind(&n.expires_on).bind(&n.issued_on).bind(&now).bind(id)
                 .execute(pool).await.map_err(dberr)?;
             id.to_string()
         }
         None => {
             let id = ids::new_id();
-            sqlx::query("INSERT INTO notices (id, title, slug, board_id, summary, body, category_id, reference, issued_by, audience, priority, pinned, status, published_at, expires_on, views, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?)")
+            sqlx::query("INSERT INTO notices (id, title, slug, board_id, summary, body, category_id, reference, issued_by, audience, priority, pinned, status, published_at, expires_on, issued_on, views, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?)")
                 .bind(&id).bind(&n.title).bind(&n.slug).bind(&n.board_id).bind(&n.summary).bind(Text(n.body.0.clone())).bind(&n.category_id).bind(&n.reference).bind(&n.issued_by)
-                .bind(&n.audience).bind(&n.priority).bind(n.pinned).bind(&n.status).bind(&n.published_at).bind(&n.expires_on).bind(&now).bind(&now)
+                .bind(&n.audience).bind(&n.priority).bind(n.pinned).bind(&n.status).bind(&n.published_at).bind(&n.expires_on).bind(&n.issued_on).bind(&now).bind(&now)
                 .execute(pool).await.map_err(dberr)?;
             id
         }
@@ -468,6 +470,7 @@ pub fn board_json(b: &Board, count: Option<i64>) -> serde_json::Value {
     serde_json::json!({
         "id": b.id, "name": b.name, "slug": b.key(), "path": b.path, "intro": b.intro,
         "url": b.link(""), "rss_url": b.link("rss/"), "archive_url": if b.archive { serde_json::json!(b.link("?archive=1")) } else { serde_json::Value::Null },
+        "deadline": b.deadline,
         "count": count,
     })
 }
@@ -508,6 +511,13 @@ pub fn notice_json(b: &Board, n: &Notice, files: &[File], category: Option<&Cate
         "month": date.map(|d| d.format("%b").to_string()).unwrap_or_default(),
         "year": day.get(..4).unwrap_or(""),
         "expires_on": n.expires_on, "expires_label": rules::human_date(&n.expires_on),
+        // "Valid until" / "Last date" / "Closes", or "Expired" / "Closed"
+        // once past, as the board words it; empty without an expiry date.
+        "expires_caption": if n.expires_on.is_empty() { "" } else {
+            let (open, past) = rules::deadline_words(&b.deadline);
+            if phase == Phase::Archived { past } else { open }
+        },
+        "issued_on": n.issued_on, "issued_on_label": rules::human_date(&n.issued_on),
         "board": board_json(b, None),
         "category": category.map(|c| category_json(b, c, None)),
         "files": files.iter().map(|f| file_json(b, f)).collect::<Vec<_>>(),

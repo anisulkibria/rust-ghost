@@ -409,8 +409,8 @@ pub fn load_and_activate(
     // markup (see `vuuut_front::shop`). They take a layout like any template.
     // The directory does the same with `directory/*.hbs` (see
     // `vuuut_front::directory`), and the LMS with `lms/*.hbs`
-    // (`vuuut_front::lms`); events and jobs likewise.
-    for app in ["shop", "directory", "lms", "booking", "podcast", "portfolio", "events", "jobs", "ims", "properties", "community", "builder"] {
+    // (`vuuut_front::lms`); events, jobs and the notice board likewise.
+    for app in ["shop", "directory", "lms", "booking", "podcast", "portfolio", "events", "jobs", "ims", "properties", "community", "builder", "notices"] {
     let shop_dir = theme_dir.join(app);
     if shop_dir.is_dir() {
         for entry in walkdir::WalkDir::new(&shop_dir).max_depth(1) {

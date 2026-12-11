@@ -2,7 +2,7 @@
 //!
 //! Sessions, departments, programs, sections, subjects, staff, students,
 //! admission applications, the timetable, attendance, exams and marks, the
-//! grade scale, fees (plans, invoices, payments), notices and the academic
+//! grade scale, fees (plans, invoices, payments) and the academic
 //! calendar. The rules for every column are `vuuut_core::ims`.
 //!
 //! Every value is bound; the few fragments written into SQL (table names for
@@ -35,12 +35,12 @@ fn opt(v: &str) -> serde_json::Value {
 }
 
 /// Tables with a `slug` column, for [`unique_slug`].
-const SLUGGED: &[&str] = &["ims_departments", "ims_programs", "ims_staff", "ims_notices"];
+const SLUGGED: &[&str] = &["ims_departments", "ims_programs", "ims_staff"];
 
 /// `wanted`, or `wanted-2`, `wanted-3`… — the first that `table` does not
 /// already use (besides `except`).
 pub async fn unique_slug(pool: &Db, table: &str, wanted: &str, except: Option<&str>) -> String {
-    let table = SLUGGED.iter().find(|t| **t == table).copied().unwrap_or("ims_notices");
+    let table = SLUGGED.iter().find(|t| **t == table).copied().unwrap_or("ims_staff");
     let base = {
         let s = vuuut_core::directory::slugify(wanted);
         if s.is_empty() { "item".to_string() } else { s.chars().take(150).collect() }
@@ -1441,91 +1441,6 @@ pub async fn collections_by_day(pool: &Db, since: &str) -> Vec<(String, i64)> {
 }
 
 // ---------------------------------------------------------------------------
-// notices
-// ---------------------------------------------------------------------------
-
-#[derive(Debug, Clone, Default, sqlx::FromRow)]
-pub struct Notice {
-    pub id: String,
-    pub title: String,
-    pub slug: String,
-    pub category: String,
-    pub summary: String,
-    pub body: String,
-    pub audience: String,
-    pub pinned: i64,
-    pub attachment: String,
-    pub status: String,
-    pub published_at: Option<String>,
-}
-
-impl Notice {
-    pub fn is_live(&self) -> bool {
-        self.status == "published"
-    }
-}
-
-const NOTICE_COLS: &str = "id, title, slug, category, summary, COALESCE(body, '') AS body, audience, pinned, attachment, status, published_at";
-
-/// Notices, pinned first then newest. `audiences` narrows to those audiences
-/// (and to published notices); `None` is every notice, for the admin.
-pub async fn notices(pool: &Db, audiences: Option<&[&str]>, limit: i64) -> Vec<Notice> {
-    match audiences {
-        None => sqlx::query_as::<_, Notice>(&format!("SELECT {NOTICE_COLS} FROM ims_notices ORDER BY pinned DESC, published_at DESC LIMIT ?"))
-            .bind(limit)
-            .fetch_all(pool)
-            .await
-            .unwrap_or_default(),
-        Some(list) => {
-            let marks = vec!["?"; list.len().max(1)].join(",");
-            let sql = format!("SELECT {NOTICE_COLS} FROM ims_notices WHERE status = 'published' AND audience IN ({marks}) ORDER BY pinned DESC, published_at DESC LIMIT ?");
-            let mut q = sqlx::query_as::<_, Notice>(&sql);
-            if list.is_empty() {
-                q = q.bind("public");
-            }
-            for a in list {
-                q = q.bind(*a);
-            }
-            q.bind(limit).fetch_all(pool).await.unwrap_or_default()
-        }
-    }
-}
-
-pub async fn find_notice(pool: &Db, id: &str) -> Option<Notice> {
-    sqlx::query_as::<_, Notice>(&format!("SELECT {NOTICE_COLS} FROM ims_notices WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
-}
-
-pub async fn notice_by_slug(pool: &Db, slug: &str) -> Option<Notice> {
-    sqlx::query_as::<_, Notice>(&format!("SELECT {NOTICE_COLS} FROM ims_notices WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
-}
-
-pub async fn save_notice(pool: &Db, id: Option<&str>, n: &Notice) -> Result<String> {
-    touch();
-    let now = now();
-    match id {
-        Some(id) => {
-            sqlx::query("UPDATE ims_notices SET title = ?, slug = ?, category = ?, summary = ?, body = ?, audience = ?, pinned = ?, attachment = ?, status = ?, published_at = ?, updated_at = ? WHERE id = ?")
-                .bind(&n.title).bind(&n.slug).bind(&n.category).bind(&n.summary).bind(&n.body).bind(&n.audience).bind(n.pinned).bind(&n.attachment).bind(&n.status).bind(&n.published_at).bind(&now).bind(id)
-                .execute(pool).await.map_err(dberr)?;
-            Ok(id.into())
-        }
-        None => {
-            let id = ids::new_id();
-            sqlx::query("INSERT INTO ims_notices (id, title, slug, category, summary, body, audience, pinned, attachment, status, published_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
-                .bind(&id).bind(&n.title).bind(&n.slug).bind(&n.category).bind(&n.summary).bind(&n.body).bind(&n.audience).bind(n.pinned).bind(&n.attachment).bind(&n.status).bind(&n.published_at).bind(&now).bind(&now)
-                .execute(pool).await.map_err(dberr)?;
-            Ok(id)
-        }
-    }
-}
-
-pub async fn delete_notice(pool: &Db, id: &str) -> Result<()> {
-    touch();
-    sqlx::query("DELETE FROM ims_notices WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    Ok(())
-}
-
-// ---------------------------------------------------------------------------
 // academic calendar
 // ---------------------------------------------------------------------------
 
@@ -1643,17 +1558,6 @@ pub fn staff_json(s: &rules::Settings, p: &Staff, department: Option<&Department
         "email": opt(&p.email),
         "department": department.map(|d| serde_json::json!({ "name": d.name, "slug": d.slug, "url": link(s, &format!("/institute/departments/{}/", d.slug)) })),
         "url": link(s, &format!("/institute/faculty/{}/", p.slug)),
-    })
-}
-
-pub fn notice_json(s: &rules::Settings, n: &Notice) -> serde_json::Value {
-    let day = n.published_at.as_deref().unwrap_or("").get(..10).unwrap_or("").to_string();
-    serde_json::json!({
-        "id": n.id, "title": n.title, "slug": n.slug, "category": n.category, "category_label": rules::label(rules::NOTICE_CATEGORIES, &n.category),
-        "summary": n.summary, "body_html": vuuut_core::directory::paragraphs(&n.body), "audience": n.audience,
-        "pinned": n.pinned != 0, "attachment": opt(&n.attachment), "date": day, "date_label": rules::human_date(&day),
-        "day": day.get(8..10).unwrap_or(""), "month": chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d").map(|d| d.format("%b").to_string()).unwrap_or_default(),
-        "url": link(s, &format!("/institute/notices/{}/", n.slug)),
     })
 }
 

@@ -1,0 +1,32 @@
+{{!< default}}
+{{!-- The Donate page (a page with the address donate). The gift translator
+     on the left; on the right where the money goes and the page itself,
+     which should say how else to give: bank transfer, mobile money, a
+     cheque, tax relief. With a payment page (Design → donate_url) the button
+     goes there; otherwise it opens Portal (when card gifts are on) or points
+     to the ways to give below. --}}
+{{#post}}
+<header class="ph ph-donate">
+    <div class="wrap ph-in">
+        <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="{{@site.url}}">Home</a></li></ol></nav>
+        <h1 class="ph-h">{{title}}</h1>
+        {{#if custom_excerpt}}<p class="ph-lede">{{custom_excerpt}}</p>{{/if}}
+    </div>
+</header>
+<main id="main" class="wrap donate" data-donate-page>
+    <div class="donate-give">
+        {{> "gift" variant="panel" heading="Choose your gift"}}
+        <p class="donate-chosen" data-chosen hidden></p>
+    </div>
+    <div class="donate-info">
+        {{#if @custom.spending}}
+        <section class="donate-split" aria-labelledby="ds-h">
+            <h2 id="ds-h">Where every {{@custom.currency}}100 goes</h2>
+            <div class="split split-sm" aria-hidden="true">{{#foreach (split @custom.spending separator=";" trim=true) limit="4"}}<span class="split-seg split-{{@number}}" style="flex-grow: {{#foreach (split this separator="|" trim=true) from="2" limit="1"}}{{this}}{{/foreach}}"></span>{{/foreach}}</div>
+            <ul class="split-key">{{#foreach (split @custom.spending separator=";" trim=true) limit="4"}}<li class="split-{{@number}}"><span class="split-name">{{#foreach (split this separator="|" trim=true) limit="1"}}{{this}}{{/foreach}}</span><b>{{@custom.currency}}{{#foreach (split this separator="|" trim=true) from="2" limit="1"}}{{this}}{{/foreach}}</b></li>{{/foreach}}</ul>
+        </section>
+        {{/if}}
+        <div class="prose gh-content donate-ways" id="ways" tabindex="-1">{{content}}</div>
+    </div>
+</main>
+{{/post}}

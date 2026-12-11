@@ -206,7 +206,6 @@ async fn every_admin_screen_opens_on_the_sample_school() {
     let exam = one(&f, "SELECT id FROM ims_exams WHERE published = 1 LIMIT 1").await;
     let invoice = one(&f, "SELECT id FROM ims_invoices LIMIT 1").await;
     let payment = one(&f, "SELECT id FROM ims_payments LIMIT 1").await;
-    let notice = one(&f, "SELECT id FROM ims_notices LIMIT 1").await;
     let application = one(&f, "SELECT id FROM ims_applications LIMIT 1").await;
     let pages = [
         "/ims/".to_string(), "/ims/admissions/".into(), format!("/ims/admissions/{application}/"), "/ims/students/".into(),
@@ -219,7 +218,7 @@ async fn every_admin_screen_opens_on_the_sample_school() {
         format!("/ims/exams/{exam}/?section={section}&view=results"), "/ims/fees/".into(), "/ims/fees/invoices/?overdue=1".into(),
         "/ims/fees/payments/".into(), "/ims/fees/plans/".into(), "/ims/fees/invoices/new/".into(), "/ims/fees/invoices/bulk/".into(),
         format!("/ims/fees/invoices/{invoice}/"), format!("/ims/fees/invoices/{invoice}/print/"), format!("/ims/fees/payments/{payment}/receipt/"),
-        "/ims/notices/".into(), "/ims/notices/new/".into(), format!("/ims/notices/{notice}/"), "/ims/settings/".into(),
+        "/ims/calendar/".into(), "/ims/settings/".into(),
     ];
     for p in &pages {
         let r = get(&f.state, p, &cookie).await;
@@ -285,11 +284,14 @@ async fn the_website_admissions_results_and_portal() {
     let off = site(&f.state, "GET", "/institute/", &[], None).await;
     assert_eq!(off.status, StatusCode::NOT_FOUND, "off until switched on");
     sample(&f).await;
-    for p in ["/institute/", "/institute/programs/", "/institute/programs/grade-6/", "/institute/departments/", "/institute/faculty/", "/institute/notices/", "/institute/calendar/", "/institute/admissions/", "/institute/admissions/status/", "/institute/results/", "/institute/portal/"] {
+    for p in ["/institute/", "/institute/programs/", "/institute/programs/grade-6/", "/institute/departments/", "/institute/faculty/", "/institute/calendar/", "/institute/admissions/", "/institute/admissions/status/", "/institute/results/", "/institute/portal/"] {
         let r = site(&f.state, "GET", p, &[], None).await;
         assert_eq!(r.status, StatusCode::OK, "{p}");
         assert!(r.body.contains(r#"class="vi""#), "{p}");
     }
+    // IMS notices moved to Tools → Notice board: the old address redirects.
+    let old = site(&f.state, "GET", "/institute/notices/", &[], None).await;
+    assert!(old.status.is_redirection(), "{}", old.status);
     let home = site(&f.state, "GET", "/institute/", &[], None).await;
     assert!(home.body.contains("Greenfield Model School"));
     assert!(!home.body.contains("Staff meeting"), "staff notices stay off the site");

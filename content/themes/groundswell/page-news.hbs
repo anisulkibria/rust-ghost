@@ -1,0 +1,9 @@
+{{!< default}}
+{{!-- The news page (a page with the address news): posts tagged news. --}}
+{{#post}}{{> "page-head" heading=title lede=custom_excerpt}}{{/post}}
+<main id="main" class="wrap list">
+    {{#get "posts" filter="tag:news" limit="18" include="tags"}}
+    {{#if posts}}<div class="grid-3">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>{{else}}<p class="empty">No news yet.</p>{{/if}}
+    {{/get}}
+    <p class="list-more"><a class="btn btn-line" href="{{@site.url}}/tag/news/">Older news</a></p>
+</main>

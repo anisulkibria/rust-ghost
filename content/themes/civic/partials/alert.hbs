@@ -1,0 +1,13 @@
+{{!-- The newest post tagged #alert, on every page, until the visitor
+     dismisses it (remembered per alert on this device). --}}
+{{#get "posts" filter="tag:hash-alert" limit="1"}}
+{{#foreach posts}}
+<div class="alert" data-alert="{{id}}" role="region" aria-label="Alert">
+    <div class="wrap alert-in">
+        <span class="alert-ic">{{> "icons/alert"}}</span>
+        <p><b>{{title}}</b>{{#if custom_excerpt}} <span>{{custom_excerpt}}</span>{{/if}} <a href="{{url}}">Read the full alert</a></p>
+        <button class="alert-x" type="button" data-alert-close aria-label="Dismiss this alert">{{> "icons/close"}}</button>
+    </div>
+</div>
+{{/foreach}}
+{{/get}}

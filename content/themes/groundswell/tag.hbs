@@ -1,0 +1,12 @@
+{{!< default}}
+{{!-- A tag. Causes are listed with their progress, stories with their
+     people, everything else as news. --}}
+{{#tag}}{{> "page-head" heading=name lede=description}}{{/tag}}
+<main id="main" class="wrap list">
+    {{#match tag.slug "causes"}}
+    <ul class="cause-grid">{{#foreach posts}}<li>{{> "cause-card"}}</li>{{/foreach}}</ul>
+    {{else}}
+    <div class="grid-3">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+    {{/match}}
+    {{pagination}}
+</main>

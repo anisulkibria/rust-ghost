@@ -1,0 +1,47 @@
+{{!< default}}
+{{!-- One notice as an official record: its particulars in a register, the
+     documents, the text, and more from the same category beside it. --}}
+{{#with notice}}
+<header class="phead">
+    <div class="wrap phead-in">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="{{@site.url}}">Home</a><span>/</span><a href="{{board.url}}">{{board.name}}</a>{{#if category}}<span>/</span><a href="{{category.url}}">{{category.name}}</a>{{/if}}</nav>
+        <p class="eyebrow eyebrow-brass">{{#if urgent}}Urgent notice{{else}}{{#if category}}{{category.name}}{{else}}Notice{{/if}}{{/if}}</p>
+        <h1 class="cn-h">{{title}}</h1>
+        {{#if summary}}<p class="phead-lede">{{summary}}</p>{{/if}}
+    </div>
+</header>
+<main id="main" class="list cn-notice">
+    <div class="wrap cn-notice-in">
+        <article class="cn-record">
+            <dl class="cn-register">
+                <div><dt>Published</dt><dd>{{date_label}}</dd></div>
+                {{#if issued_on}}<div><dt>Dated</dt><dd>{{issued_on_label}}</dd></div>{{/if}}
+                {{#if reference}}<div><dt>Reference</dt><dd>{{reference}}</dd></div>{{/if}}
+                {{#if issued_by}}<div><dt>Issued by</dt><dd>{{issued_by}}</dd></div>{{/if}}
+                {{#if audience}}<div><dt>For</dt><dd>{{audience}}</dd></div>{{/if}}
+                {{#if expires_on}}<div class="cn-register-due{{#if archived}} is-over{{/if}}"><dt>{{expires_caption}}</dt><dd>{{expires_label}}</dd></div>{{/if}}
+            </dl>
+            {{#if has_files}}
+            <section class="cn-docs" aria-labelledby="cn-docs-h">
+                <h2 id="cn-docs-h">{{#match file_count 1}}Document{{else}}Documents{{/match}}</h2>
+                <ul>
+                    {{#foreach files}}<li><a href="{{url}}" download><i class="ft-{{type}}">{{ext_label}}</i><span><b>{{name}}</b><small>{{type_label}}, {{size_label}}</small></span>{{> "icons/download"}}</a></li>{{/foreach}}
+                </ul>
+            </section>
+            {{/if}}
+            {{#if body_html}}<div class="prose cn-body">{{{body_html}}}</div>{{/if}}
+        </article>
+        <aside class="cn-side">
+            <h2>{{#if category}}More in {{category.name}}{{else}}More from {{board.name}}{{/if}}</h2>
+{{/with}}
+            {{#if related}}
+            <ul class="notices">
+                {{#foreach related}}<li><a class="notice" href="{{url}}"><small>{{date_label}}{{#if reference}} · {{reference}}{{/if}}</small><b>{{title}}</b></a></li>{{/foreach}}
+            </ul>
+            {{else}}
+            <p class="cn-none">No other notices here right now.</p>
+            {{/if}}
+            {{#with notice_board}}<a class="cn-all" href="{{url}}">Every notice {{> "icons/arrow"}}</a>{{/with}}
+        </aside>
+    </div>
+</main>

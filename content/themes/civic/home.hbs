@@ -1,0 +1,233 @@
+{{!< default}}
+{{!-- The homepage is a public counter: every block is something a resident
+     came to do or needs to know. Search and the most requested tasks first,
+     with the Today panel beside them; then services by topic, notices and
+     tenders with their documents, the head of office, news, public meetings
+     and the offices themselves. Each block hides itself when it has nothing
+     to show. --}}
+<main id="main" class="home">
+
+{{!-- the counter ---------------------------------------------------------- --}}
+<section class="counter">
+    <span class="counter-rose" data-guilloche="big" aria-hidden="true"></span>
+    <div class="wrap counter-in">
+        <div class="counter-main">
+            <h1 class="counter-h">{{#if @custom.hero_title}}{{@custom.hero_title}}{{else}}{{@site.title}}{{/if}}</h1>
+            <form class="ask" action="{{@site.url}}/" role="search" data-ask>
+                <label class="ask-label" for="ask-q">What do you need to do?</label>
+                <div class="ask-row">
+                    <input id="ask-q" type="search" name="q" autocomplete="off" spellcheck="false" placeholder="Try “birth certificate”, “holding tax” or “trade licence”" role="combobox" aria-expanded="false" aria-controls="ask-list" aria-autocomplete="list">
+                    <button class="btn btn-brand" type="submit">{{> "icons/search"}}<span>Search</span></button>
+                </div>
+                <ul class="ask-list" id="ask-list" role="listbox" aria-label="Suggestions" hidden></ul>
+                <p class="sr" aria-live="polite" data-ask-status></p>
+            </form>
+            <div class="most">
+                <h2 class="most-h">Most requested</h2>
+                <ul class="most-list">
+                    {{#if @custom.top_tasks}}
+                    {{#foreach (split @custom.top_tasks separator=";" trim=true) limit="8"}}
+                    <li><a href="{{#foreach (split this separator="|" trim=true) from="2" limit="1"}}{{this}}{{/foreach}}">{{#foreach (split this separator="|" trim=true) limit="1"}}{{this}}{{/foreach}}{{> "icons/right"}}</a></li>
+                    {{/foreach}}
+                    {{else}}
+                    {{#get "pages" filter="tag:hash-service+featured:true" limit="8" order="title asc"}}
+                    {{#foreach pages}}<li><a href="{{url}}">{{title}}{{> "icons/right"}}</a></li>{{/foreach}}
+                    {{/get}}
+                    {{/if}}
+                </ul>
+            </div>
+        </div>
+
+        {{!-- Today: what is true right now, in the site's own time zone. --}}
+        <aside class="today" aria-labelledby="today-h">
+            <h2 class="today-h" id="today-h">Today<time data-today datetime="{{date format="YYYY-MM-DD"}}">{{date format="dddd, D MMMM"}}</time></h2>
+            <dl class="today-list">
+                {{#if @custom.office_hours}}
+                <div class="today-row" data-open>
+                    <dt>{{> "icons/clock"}}Our offices</dt>
+                    <dd><b data-open-state>Opening hours</b><span data-open-detail>{{@custom.office_hours}}</span></dd>
+                </div>
+                {{/if}}
+                {{#if @custom.show_meetings}}
+                {{#get "events" limit="1" as |next|}}{{#foreach next}}
+                <div class="today-row">
+                    <dt>{{> "icons/calendar"}}Next public meeting</dt>
+                    <dd><a href="{{url}}"><b>{{title}}</b></a><span>{{weekday_short}} {{day}} {{month}}{{#unless all_day}}, {{time}}{{/unless}}{{#if location}} · {{location}}{{/if}}</span></dd>
+                </div>
+                {{/foreach}}{{/get}}
+                {{/if}}
+                {{#get "notices" filter="board.slug:tenders+archived:false" limit="1" as |tenders|}}{{#foreach tenders}}
+                <div class="today-row">
+                    <dt>{{> "icons/doc"}}Tender closing</dt>
+                    <dd><a href="{{url}}"><b>{{title}}</b></a>{{#if expires_on}}<span data-deadline="{{expires_on}}">{{expires_caption}} {{expires_label}}</span>{{/if}}</dd>
+                </div>
+                {{/foreach}}{{/get}}
+                {{#if @custom.emergency}}
+                <div class="today-row today-sos">
+                    <dt>{{> "icons/siren"}}Emergency</dt>
+                    <dd><a href="tel:{{@custom.emergency}}"><b class="today-num">{{@custom.emergency}}</b></a><span>Police, fire and ambulance, any time</span></dd>
+                </div>
+                {{/if}}
+            </dl>
+        </aside>
+    </div>
+</section>
+
+{{!-- services by topic --------------------------------------------------- --}}
+{{#get "pages" filter="tag:hash-topic" limit="12" order="title asc" as |topics|}}{{#if topics}}
+<section class="sec topics" aria-labelledby="topics-h">
+    <div class="wrap">
+        <header class="sec-h">
+            <h2 id="topics-h">Services by topic</h2>
+            <a class="more" href="{{@site.url}}/services/">All services, A to Z{{> "icons/arrow"}}</a>
+        </header>
+        {{#get "pages" filter="tag:hash-service" limit="100" order="title asc" include="tags" as |svc|}}
+        <ul class="topic-grid">
+            {{#foreach topics}}
+            <li class="topic">
+                <a class="topic-h" href="{{url}}"><span class="topic-ic">{{> "topic-icon"}}</span><b>{{title}}</b></a>
+                {{#if custom_excerpt}}<p class="topic-p">{{custom_excerpt}}</p>{{/if}}
+                <ul class="topic-links">
+                    {{#foreach svc}}{{#match primary_tag.slug ../slug}}<li><a href="{{url}}">{{title}}</a></li>{{/match}}{{/foreach}}
+                </ul>
+            </li>
+            {{/foreach}}
+        </ul>
+        {{/get}}
+    </div>
+</section>
+{{/if}}{{/get}}
+
+{{!-- figures -------------------------------------------------------------- --}}
+{{#if @custom.stats}}
+<section class="figures" aria-label="{{@site.title}} in figures">
+    <div class="wrap">
+        <dl class="figures-list">
+            {{#foreach (split @custom.stats separator=";" trim=true) limit="4"}}
+            <div>{{#foreach (split this separator="|" trim=true)}}{{#if @first}}<dt>{{this}}</dt>{{else}}<dd>{{this}}</dd>{{/if}}{{/foreach}}</div>
+            {{/foreach}}
+        </dl>
+    </div>
+</section>
+{{/if}}
+
+{{!-- notices, tenders and recruitment (Tools → Notice board) ------------- --}}
+{{#get "notices" filter="board.slug:-tenders+board.slug:-recruitment" limit="5" as |notes|}}
+{{#get "notices" filter="board.slug:[tenders,recruitment]+archived:false" limit="4" as |calls|}}
+{{#if notes}}
+<section class="sec docs" aria-labelledby="docs-h">
+    <div class="wrap">
+        <header class="sec-h">
+            <h2 id="docs-h">Notices and documents</h2>
+            {{#get "notice_boards" limit="1" as |nbs|}}{{#foreach nbs}}<a class="more" href="{{url}}">Every notice{{> "icons/arrow"}}</a>{{/foreach}}{{/get}}
+        </header>
+        <div class="docs-in{{#if calls}} has-calls{{/if}}">
+            <ul class="nl">
+                {{#foreach notes}}{{> "notice-row"}}{{/foreach}}
+            </ul>
+            {{#if calls}}
+            <div class="calls">
+                <h3 class="calls-h">Open tenders and vacancies</h3>
+                <ul class="calls-list">
+                    {{#foreach calls}}
+                    <li class="call">
+                        <a href="{{url}}"><small>{{board.name}}{{#if reference}} · {{reference}}{{/if}}</small><b>{{title}}</b></a>
+                        {{#if expires_on}}<p class="call-due" data-deadline="{{expires_on}}" data-posted="{{./date}}"><span class="call-bar" aria-hidden="true"><i></i></span><span class="call-t">{{expires_caption}} {{expires_label}}</span></p>{{/if}}
+                    </li>
+                    {{/foreach}}
+                </ul>
+            </div>
+            {{/if}}
+        </div>
+    </div>
+</section>
+{{/if}}
+{{/get}}{{/get}}
+
+{{!-- from the head of office (a page tagged #leader) ------------------------ --}}
+{{#if @custom.show_leader}}
+{{#get "pages" filter="tag:hash-leader" limit="1"}}{{#foreach pages}}
+<section class="leader" aria-labelledby="leader-h">
+    <div class="wrap leader-in">
+        <figure class="leader-photo">{{#if feature_image}}<img src="{{img_url feature_image size="m"}}" alt="{{title}}" loading="lazy">{{/if}}</figure>
+        <div class="leader-copy">
+            <h2 class="leader-h" id="leader-h">A message from the {{#if feature_image_caption}}{{feature_image_caption}}{{else}}head of office{{/if}}</h2>
+            {{#if custom_excerpt}}<blockquote class="leader-q"><p>{{custom_excerpt}}</p></blockquote>{{/if}}
+            <p class="leader-by"><b>{{title}}</b>{{#if feature_image_caption}}<span>{{feature_image_caption}}</span>{{/if}}</p>
+            <a class="btn btn-line" href="{{url}}">Read the full message{{> "icons/arrow"}}</a>
+        </div>
+    </div>
+</section>
+{{/foreach}}{{/get}}
+{{/if}}
+
+{{!-- news and press releases --------------------------------------------- --}}
+{{#get "posts" limit="5" include="tags"}}{{#if posts}}
+<section class="sec news" aria-labelledby="news-h">
+    <div class="wrap">
+        <header class="sec-h">
+            <h2 id="news-h">News and press releases</h2>
+            <a class="more" href="{{@site.url}}/news/">All news{{> "icons/arrow"}}</a>
+        </header>
+        <div class="news-in">
+            {{#foreach posts limit="1"}}
+            <article class="lead">
+                <a class="lead-img" href="{{url}}" tabindex="-1" aria-hidden="true">{{#if feature_image}}<img srcset="{{img_url feature_image size="m"}} 800w, {{img_url feature_image size="l"}} 1280w" sizes="(max-width: 900px) 92vw, 640px" src="{{img_url feature_image size="l"}}" alt="" loading="lazy">{{else}}<span class="art"></span>{{/if}}</a>
+                <p class="kicker">{{#primary_tag}}<span>{{name}}</span>{{/primary_tag}}<time datetime="{{date format="YYYY-MM-DD"}}">{{date format="D MMMM YYYY"}}</time></p>
+                <h3><a href="{{url}}">{{title}}</a></h3>
+                <p class="lead-ex">{{excerpt words="34"}}</p>
+            </article>
+            {{/foreach}}
+            <ul class="news-list">
+                {{#foreach posts from="2"}}{{> "post-row"}}{{/foreach}}
+            </ul>
+        </div>
+    </div>
+</section>
+{{/if}}{{/get}}
+
+{{!-- public meetings and events (Tools → Events) -------------------------- --}}
+{{#if @custom.show_meetings}}
+{{#get "events" limit="4"}}{{#if events}}
+<section class="sec meet" aria-labelledby="meet-h">
+    <div class="wrap">
+        <header class="sec-h">
+            <h2 id="meet-h">Public meetings and events</h2>
+            <a class="more" href="{{@site.url}}/events/">The full calendar{{> "icons/arrow"}}</a>
+        </header>
+        <ol class="agenda">
+            {{#foreach events}}
+            <li><a class="ag" href="{{url}}">
+                <span class="ag-date"><b>{{day}}</b><span>{{month}}</span><small>{{weekday_short}}</small></span>
+                <span class="ag-main">
+                    {{#if calendar}}<small class="ag-cal">{{calendar.name}}</small>{{/if}}
+                    <b>{{title}}</b>
+                    <span class="ag-meta"><span>{{> "icons/clock"}}{{time}}</span>{{#if online}}<span>{{> "icons/globe"}}Online</span>{{else}}{{#if location}}<span>{{> "icons/pin"}}{{location}}</span>{{/if}}{{/if}}</span>
+                </span>
+                <span class="ag-go">{{> "icons/arrow"}}</span>
+            </a></li>
+            {{/foreach}}
+        </ol>
+    </div>
+</section>
+{{/if}}{{/get}}
+{{/if}}
+
+{{!-- departments and offices, A to Z ---------------------------------------- --}}
+{{#if @custom.show_departments}}
+{{#get "pages" filter="tag:hash-department" limit="40" order="title asc"}}{{#if pages}}
+<section class="sec depts" aria-labelledby="depts-h">
+    <div class="wrap">
+        <header class="sec-h">
+            <h2 id="depts-h">Departments and offices</h2>
+            <a class="more" href="{{@site.url}}/departments/">Who does what{{> "icons/arrow"}}</a>
+        </header>
+        <ul class="dept-list">
+            {{#foreach pages}}<li><a href="{{url}}"><b>{{title}}</b>{{#if custom_excerpt}}<small>{{custom_excerpt}}</small>{{/if}}</a></li>{{/foreach}}
+        </ul>
+    </div>
+</section>
+{{/if}}{{/get}}
+{{/if}}
+
+</main>

@@ -1,0 +1,13 @@
+{{!< default}}
+{{!-- The page with the slug "news": topics to narrow by, then every story,
+     newest first, with older stories a page further on. --}}
+{{#post}}{{> "page-head" heading=title lede=custom_excerpt}}{{/post}}
+<main id="main" class="wrap list">
+    {{#get "tags" limit="10" filter="visibility:public" order="count.posts desc"}}{{#if tags}}
+    <nav class="filters" aria-label="Topics"><span>Narrow by topic</span>{{#foreach tags}}<a href="{{url}}">{{name}}</a>{{/foreach}}</nav>
+    {{/if}}{{/get}}
+    {{#get "posts" limit="12" include="tags"}}
+    <ul class="news-list news-list-wide">{{#foreach posts}}{{> "post-row"}}{{/foreach}}</ul>
+    {{#match pagination.pages ">" 1}}<p class="more-wrap"><a class="btn btn-line" href="{{@site.url}}/page/2/">Older news{{> "icons/right"}}</a></p>{{/match}}
+    {{/get}}
+</main>

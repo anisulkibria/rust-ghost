@@ -2,7 +2,7 @@
 //! departments, programs, sections, subjects, staff, about a hundred
 //! students with guardians, a week of timetable, two weeks of attendance, a
 //! published exam with marks, fee plans with invoices and payments,
-//! notices, the academic calendar and a few applications — so every screen
+//! the academic calendar and a few applications — so every screen
 //! and the public site can be seen working. Every address is at
 //! `example.com` and nobody is ever emailed.
 
@@ -56,8 +56,6 @@ struct Plan {
     first_age: i32,
     /// The weekly days off to set (`"5,6"`); empty leaves the setting alone.
     weekend: &'static str,
-    /// title, category, audience, summary, pinned — empty uses the generic notices.
-    notices: &'static [(&'static str, &'static str, &'static str, &'static str, i64)],
     /// title, kind, starts (days from today), ends (0 = one day) — empty uses the generic calendar.
     calendar: &'static [(&'static str, &'static str, i64, i64)],
 }
@@ -92,7 +90,6 @@ const SCHOOL: Plan = Plan {
     established: "",
     first_age: 11,
     weekend: "",
-    notices: &[],
     calendar: &[],
 };
 
@@ -143,14 +140,6 @@ const SCHOOL_EN: Plan = Plan {
     established: "2004",
     first_age: 3,
     weekend: "5,6",
-    notices: &[
-        ("Admissions open for 2027–28, Playgroup to A level", "admission", "public", "Book a visit and apply online. Assessments for Playgroup to Class 8 run through January.", 1),
-        ("Cambridge O level results: 74% of grades at A* or A", "exam", "public", "Congratulations to our O level students, and thank you to their teachers and families.", 0),
-        ("Annual Sports Day on the main field", "event", "public", "Every house, every year group and a parents' race. Families are welcome from 8.30 am.", 0),
-        ("School closed for Victory Day", "holiday", "public", "The campus is closed. Classes resume on the next working day.", 0),
-        ("Parent–teacher meetings next week", "general", "public", "Book a ten-minute slot with each teacher through the parent portal.", 0),
-        ("Half-yearly results are in the portal", "exam", "students", "Report cards can be printed from the student and guardian portal.", 0),
-    ],
     calendar: &[
         ("Term 2 begins", "term", -50, 0),
         ("Half-yearly Examination", "exam", -40, -32),
@@ -192,7 +181,6 @@ const COLLEGE: Plan = Plan {
     established: "",
     first_age: 11,
     weekend: "",
-    notices: &[],
     calendar: &[],
 };
 
@@ -243,7 +231,6 @@ const UNIVERSITY: Plan = Plan {
     established: "",
     first_age: 11,
     weekend: "",
-    notices: &[],
     calendar: &[],
 };
 
@@ -525,31 +512,7 @@ async fn seed_plan(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, kind: 
         }
     }
 
-    // notices and the calendar
-    let results_title = format!("{} results published", plan.exam.0);
-    let generic: &[(&str, &str, &str, &str, i64)] = &[
-        ("Admissions open for next year", "admission", "public", "Applications are open online until the end of next month. Visit the admissions page to apply.", 1),
-        (results_title.as_str(), "exam", "students", "Results are in the student portal. Report cards can be printed from there.", 0),
-        ("Annual sports day", "event", "public", "Families are welcome to join us on the main field from 9 am.", 0),
-        ("Holiday for the national day", "holiday", "public", "The campus will be closed. Classes resume the next working day.", 0),
-        ("Staff meeting on Thursday", "general", "staff", "All teaching staff in the conference room at 3 pm.", 0),
-    ];
-    let notices = if plan.notices.is_empty() { generic } else { plan.notices };
-    for (i, (title, cat, aud, summary, pinned)) in notices.iter().enumerate() {
-        let slug = repo::unique_slug(db, "ims_notices", title, None).await;
-        repo::save_notice(db, None, &repo::Notice {
-            title: title.to_string(),
-            slug,
-            category: cat.to_string(),
-            summary: summary.to_string(),
-            body: format!("{summary}\n\nFor questions, contact the office during working hours."),
-            audience: aud.to_string(),
-            pinned: *pinned,
-            status: "published".into(),
-            published_at: Some(format!("{} 09:00:00", day_offset(-(i as i64) * 3))),
-            ..Default::default()
-        }).await?;
-    }
+    // the academic calendar (notices live in Tools → Notice board)
     let generic_calendar = [
         ("Classes begin", "term", -60, 0),
         (plan.exam.0, "exam", -40, -30),

@@ -14,15 +14,17 @@ pub enum NoticeSample {
     School,
     University,
     Office,
+    Ngo,
 }
 
 impl NoticeSample {
-    pub const ALL: [NoticeSample; 3] = [NoticeSample::School, NoticeSample::University, NoticeSample::Office];
+    pub const ALL: [NoticeSample; 4] = [NoticeSample::School, NoticeSample::University, NoticeSample::Office, NoticeSample::Ngo];
     pub fn key(self) -> &'static str {
         match self {
             NoticeSample::School => "school",
             NoticeSample::University => "university",
             NoticeSample::Office => "office",
+            NoticeSample::Ngo => "ngo",
         }
     }
     pub fn from_key(k: &str) -> Option<Self> {
@@ -33,13 +35,15 @@ impl NoticeSample {
             NoticeSample::School => "A school's notices",
             NoticeSample::University => "A university's notices",
             NoticeSample::Office => "A public office's notices",
+            NoticeSample::Ngo => "A charity's reports and notices",
         }
     }
     pub fn hint(self) -> &'static str {
         match self {
             NoticeSample::School => "Admissions, exam routines, fee schedules and holidays, with forms and timetables to download.",
             NoticeSample::University => "Admission circulars, exam schedules, scholarships, recruitment and tenders.",
-            NoticeSample::Office => "Tenders, recruitment, circulars and public notices — for a government office, council or NGO.",
+            NoticeSample::Office => "Tenders, recruitment, circulars and public notices — for a government office or council.",
+            NoticeSample::Ngo => "Annual reports, audited accounts, procurement and jobs — the accountability pages of a charity or NGO.",
         }
     }
     fn plan(self) -> &'static Plan {
@@ -47,6 +51,7 @@ impl NoticeSample {
             NoticeSample::School => &SCHOOL,
             NoticeSample::University => &UNIVERSITY,
             NoticeSample::Office => &OFFICE,
+            NoticeSample::Ngo => &NGO,
         }
     }
 }
@@ -175,6 +180,42 @@ const OFFICE: Plan = Plan {
     ],
 };
 
+const NGO: Plan = Plan {
+    org: "Kheya Foundation",
+    boards: &[
+        ("Reports & publications", "reports", "Annual reports, audited accounts and programme evaluations. Every taka we receive is accounted for here."),
+        ("Procurement", "tenders", "Requests for quotations and tenders. Suppliers can download every document from the list."),
+        ("Careers", "recruitment", "Jobs, fellowships and volunteer roles. Apply before the last date shown."),
+    ],
+    categories: &[
+        (0, "Annual reports", "blue", "What we did each year, and what it cost."),
+        (0, "Audited accounts", "green", "Financial statements checked by independent auditors."),
+        (0, "Evaluations", "purple", "Independent reviews of our programmes, including what did not work."),
+        (1, "Tenders", "red", "Requests for quotations and open tenders."),
+        (2, "Jobs", "amber", "Staff posts and fellowships."),
+        (2, "Volunteering", "teal", "Roles for volunteers."),
+    ],
+    items: &[
+        Item { title: "Annual report 2025–26", cat: 0, summary: "48,200 children in school, 312 water points and our response to the cyclone, with every figure explained.", body: "Our annual report covers July 2025 to June 2026. It sets out what each programme achieved against its targets, what we spent, and where we fell short.\n\nThe summary in Bangla is the second file. Printed copies are free from our Dhaka office.", reference: "KF/AR/2026", issued_by: "Board of Trustees", audience: "Everyone", priority: "important", pinned: true, days_ago: 18, expires: None,
+            files: &[("Annual report 2025–26", "pdf"), ("Summary in Bangla", "pdf")] },
+        Item { title: "Audited financial statements 2025–26", cat: 1, summary: "Income of ৳38.6 crore; 86% spent on programmes. Audited by an independent chartered accountancy firm.", body: "The audited financial statements for the year ended 30 June 2026 were approved by the Board of Trustees. The auditors gave an unqualified opinion.\n\nThe spending breakdown by programme is attached as a spreadsheet.", reference: "KF/FIN/2026/04", issued_by: "Finance and Audit Committee", audience: "Everyone", priority: "normal", pinned: false, days_ago: 22, expires: None,
+            files: &[("Audited statements 2025–26", "pdf"), ("Spending by programme", "csv")] },
+        Item { title: "Evaluation: river-island schools, 2022–2026", cat: 2, summary: "An independent review of learning in 120 boat and island schools — including why attendance fell in the monsoon.", body: "An external team measured reading and arithmetic in 120 of our river-island schools and compared them with nearby government schools.\n\nChildren in our schools read at grade level 1.6 times as often. Attendance dropped by a third in the monsoon months; the report recommends the boat-school model we are now piloting.", reference: "KF/EVAL/2026/02", issued_by: "Monitoring, Evaluation and Learning", audience: "Everyone", priority: "normal", pinned: false, days_ago: 46, expires: None,
+            files: &[("Evaluation report", "pdf"), ("Learning results by school", "csv")] },
+        Item { title: "Annual report 2024–25", cat: 0, summary: "Our work in 2024–25, with the audited accounts for that year.", body: "The annual report for July 2024 to June 2025.", reference: "KF/AR/2025", issued_by: "Board of Trustees", audience: "Everyone", priority: "normal", pinned: false, days_ago: 380, expires: None,
+            files: &[("Annual report 2024–25", "pdf"), ("Audited statements 2024–25", "pdf")] },
+        Item { title: "Request for quotation: 2,000 family hygiene kits", cat: 3, summary: "Soap, sanitary pads, water purification tablets and buckets for the cyclone response on the Satkhira coast.", body: "Kheya Foundation invites quotations from registered suppliers for 2,000 family hygiene kits, delivered to our Khulna warehouse within 21 days of the order.\n\nThe specification of each item and the quotation form are attached. Sealed quotations may be delivered to the Dhaka office or sent by email.", reference: "KF/PROC/RFQ/2026/19", issued_by: "Procurement Unit", audience: "Suppliers", priority: "urgent", pinned: false, days_ago: 3, expires: Some(9),
+            files: &[("Request for quotation", "pdf"), ("Item specifications", "csv"), ("Quotation form", "rtf")] },
+        Item { title: "Tender: construction of six deep tube wells in Satkhira", cat: 3, summary: "Arsenic-safe deep tube wells with platforms, in six villages of Shyamnagar.", body: "Sealed tenders are invited from experienced contractors for six deep tube wells (minimum depth 300 m) with concrete platforms and drainage.\n\nA site visit for bidders will be arranged on request.", reference: "KF/PROC/TEN/2026/07", issued_by: "Procurement Unit", audience: "Contractors", priority: "normal", pinned: false, days_ago: 8, expires: Some(20),
+            files: &[("Tender document", "pdf"), ("Bill of quantities", "csv")] },
+        Item { title: "Programme manager, education (Sylhet)", cat: 4, summary: "Lead our 140 community schools in the haor. Five years' experience in education programmes.", body: "We are looking for a programme manager to lead our education work in the Sylhet haor: 140 community schools, 260 teachers and 9,800 children.\n\nYou will need at least five years' experience managing education programmes in Bangladesh, and fluent Bangla and English. Women are strongly encouraged to apply.", reference: "KF/HR/2026/31", issued_by: "People and Culture", audience: "Applicants", priority: "normal", pinned: false, days_ago: 6, expires: Some(16),
+            files: &[("Job description", "pdf"), ("Application form", "rtf")] },
+        Item { title: "Young Changemakers fellowship 2027", cat: 4, summary: "A paid year with our field teams for twelve graduates under 27.", body: "Twelve fellows spend a year working alongside our field teams in education, health and climate programmes, with a monthly stipend and a mentor.\n\nWe welcome graduates in any subject.", reference: "KF/HR/2026/28", issued_by: "People and Culture", audience: "Graduates", priority: "important", pinned: false, days_ago: 12, expires: Some(24),
+            files: &[("Fellowship guide", "pdf")] },
+        Item { title: "Volunteer teachers for the winter reading camps", cat: 5, summary: "Two weeks in January teaching reading in river-island schools. Food and travel covered.", body: "Spend two weeks of January helping children who fell behind after the cyclone catch up on reading. Training is given in Dhaka before you travel.", reference: "KF/VOL/2026/09", issued_by: "Volunteer Office", audience: "Volunteers", priority: "normal", pinned: false, days_ago: 4, expires: Some(14), files: &[] },
+    ],
+};
+
 /// The bytes of one sample file.
 fn sample_file(org: &str, item: &Item, name: &str, kind: &str) -> Vec<u8> {
     let meta = format!("Ref. {} · {} · {}", item.reference, item.issued_by, item.audience);
@@ -187,6 +228,12 @@ fn sample_file(org: &str, item: &Item, name: &str, kind: &str) -> Vec<u8> {
                 rules::sample_csv(&[&["Class / programme", "Seats", "Admission fee", "Monthly fee"], &["Playgroup", "20", "25,000", "9,500"], &["KG", "20", "25,000", "11,500"], &["Class 1", "30", "30,000", "13,000"], &["Class 6", "30", "35,000", "16,000"], &["O Level — Year 1", "40", "40,000", "19,000"], &["A Level — Year 1", "40", "45,000", "22,000"]])
             } else if lower.contains("bus") {
                 rules::sample_csv(&[&["Route", "First stop", "Pick-up", "Drop-off"], &["1", "Lake Road", "06:55", "14:45"], &["3", "Station Square", "06:40", "14:50"], &["7", "Riverside", "07:05", "14:40"], &["8", "Old Town", "07:00", "14:55"]])
+            } else if lower.contains("spending") {
+                rules::sample_csv(&[&["Programme", "Spent (৳ lakh)", "Share"], &["Education", "1,412", "37%"], &["Water and sanitation", "702", "18%"], &["Health", "486", "13%"], &["Emergencies", "394", "10%"], &["Livelihoods and climate", "317", "8%"], &["Fundraising", "347", "9%"], &["Running the organisation", "193", "5%"]])
+            } else if lower.contains("specification") {
+                rules::sample_csv(&[&["Item", "Specification", "Per kit", "Kits"], &["Bath soap", "100 g bar, wrapped", "6", "2,000"], &["Sanitary pads", "Pack of 8, regular", "4", "2,000"], &["Purification tablets", "Aquatabs 33 mg, strip of 10", "5", "2,000"], &["Bucket with lid", "20 litre, food-grade plastic", "1", "2,000"]])
+            } else if lower.contains("learning") {
+                rules::sample_csv(&[&["School", "Upazila", "Children", "Reading at grade level", "Attendance"], &["Char Rasulpur", "Chilmari", "86", "71%", "88%"], &["Char Shoulmari", "Rowmari", "74", "64%", "79%"], &["Nayarhat boat school", "Chilmari", "40", "68%", "93%"], &["Char Ashariadaha", "Godagari", "92", "59%", "74%"]])
             } else if lower.contains("quantit") || lower.contains("budget") {
                 rules::sample_csv(&[&["Item", "Unit", "Quantity", "Rate", "Amount"], &["Earthwork", "m³", "1,200", "450", "540,000"], &["Brick soling", "m²", "3,400", "620", "2,108,000"], &["Bituminous carpeting", "m²", "3,400", "980", "3,332,000"], &["Road markings", "km", "4.2", "35,000", "147,000"]])
             } else {
@@ -198,6 +245,16 @@ fn sample_file(org: &str, item: &Item, name: &str, kind: &str) -> Vec<u8> {
             &["Full name: ______________________________", "Date of birth: ____________   Phone: ____________", "Address: ______________________________________", "Class / post applied for: ______________________", "Signature: ____________________   Date: __________", &format!("Ref. {}", item.reference)],
         ),
         _ => rules::sample_pdf(org, &format!("{name}"), &meta, &format!("{}\n\n{}\n\n{}", item.title, item.summary, item.body)),
+    }
+}
+
+/// How a sample board words its deadlines: tenders close, vacancies have a
+/// last date, everything else is valid until a day.
+fn sample_deadline(path: &str) -> &'static str {
+    match path {
+        "tenders" => "closes",
+        "recruitment" => "last",
+        _ => "valid",
     }
 }
 
@@ -216,7 +273,7 @@ pub async fn seed_sample_notices(db: &vuuut_db::Db, files_dir: &std::path::Path,
             existing => {
                 // An empty board at the address (the first one, made hidden)
                 // becomes the sample's.
-                let b = Board { id: existing.map(|b| b.id).unwrap_or_default(), name: name.to_string(), path: path.to_string(), intro: intro.to_string(), sort_order: i as i64, ..Default::default() };
+                let b = Board { id: existing.map(|b| b.id).unwrap_or_default(), name: name.to_string(), path: path.to_string(), intro: intro.to_string(), deadline: sample_deadline(path).into(), sort_order: i as i64, ..Default::default() };
                 board_ids.push((repo::save_board(db, &b).await?, true));
             }
         }
@@ -261,6 +318,8 @@ pub async fn seed_sample_notices(db: &vuuut_db::Db, files_dir: &std::path::Path,
             status: "published".into(),
             published_at: vuuut_core::dates::to_db_string(&published),
             expires_on: item.expires.map(|d| (now + chrono::Duration::days(d)).format("%Y-%m-%d").to_string()).unwrap_or_default(),
+            // A memo is signed a day or two before it is posted.
+            issued_on: if item.reference.is_empty() { String::new() } else { (published - chrono::Duration::days(1 + (k as i64 % 2))).format("%Y-%m-%d").to_string() },
             ..Default::default()
         };
         let id = repo::save(db, None, &n).await?;

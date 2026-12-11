@@ -19,7 +19,7 @@
 //! | Attendance | `ims/attendance.rs` | Editor |
 //! | Exams | `ims/exams.rs` — exams, marks, results | Editor |
 //! | Fees | `ims/fees.rs` — plans, invoices, payments, receipts | Editor (plans: Administrator) |
-//! | Notices | `ims/notices.rs` — notices and the calendar | Editor |
+//! | Calendar | `ims/calendar.rs` — the academic calendar (notices: Tools → Notice board) | Editor |
 //! | Settings | `ims/settings.rs` — the institute, the site, grades, integrations | Administrator |
 //!
 //! The role is a ceiling; the Permissions matrix grants the app itself per
@@ -38,7 +38,7 @@ mod admissions;
 mod attendance;
 mod exams;
 mod fees;
-mod notices;
+mod calendar;
 mod sample;
 mod settings;
 mod staff;
@@ -49,7 +49,7 @@ pub(crate) use admissions::*;
 pub(crate) use attendance::*;
 pub(crate) use exams::*;
 pub(crate) use fees::*;
-pub(crate) use notices::*;
+pub(crate) use calendar::*;
 pub(crate) use sample::sample_load;
 pub use sample::{seed_english_school, seed_sample_institute};
 pub(crate) use settings::*;
@@ -127,7 +127,7 @@ fn tabs(active: &str, admin: bool, t: &Terms, new_apps: i64) -> String {
         tab("attendance", "Attendance", "/vuuut/ims/attendance/", 0),
         tab("exams", "Exams & results", "/vuuut/ims/exams/", 0),
         tab("fees", "Fees", "/vuuut/ims/fees/", 0),
-        tab("notices", "Notices", "/vuuut/ims/notices/", 0),
+        tab("calendar", "Calendar", "/vuuut/ims/calendar/", 0),
         if admin { tab("settings", "Settings", "/vuuut/ims/settings/", 0) } else { String::new() },
     )
 }
@@ -411,7 +411,10 @@ pub(crate) async fn ims_page(State(state): State<AppState>, headers: HeaderMap, 
     } else {
         format!(r#"<div class="card rows">{}</div>"#, latest.iter().map(|a| admissions::application_row(a, &programs)).collect::<String>())
     };
-    let notices = repo::notices(&state.db, None, 4).await;
+    // the latest from Tools → Notice board, every board
+    let mut notices = vuuut_db::repos::notices::all(&state.db).await;
+    notices.sort_by(|a, b| b.pinned.cmp(&a.pinned).then(b.published_at.cmp(&a.published_at)));
+    notices.truncate(4);
     let notice_list = if notices.is_empty() {
         String::new()
     } else {
@@ -420,13 +423,13 @@ pub(crate) async fn ims_page(State(state): State<AppState>, headers: HeaderMap, 
             notices
                 .iter()
                 .map(|nt| format!(
-                    r#"<a class="row" href="/vuuut/ims/notices/{id}/"><span class="ic tint-{tint}">{ic}</span><div class="body"><span class="title">{t}</span><span class="detail">{cat} · {when}</span></div>{pin}</a>"#,
+                    r#"<a class="row" href="/vuuut/notices/{id}/"><span class="ic tint-{tint}">{ic}</span><div class="body"><span class="title">{t}</span><span class="detail">{when}{st}</span></div>{pin}</a>"#,
                     id = esc(&nt.id),
                     tint = if nt.pinned != 0 { "amber" } else { "blue" },
                     ic = svg("campaign"),
                     t = esc(&nt.title),
-                    cat = esc(rules::label(rules::NOTICE_CATEGORIES, &nt.category)),
-                    when = date(nt.published_at.as_deref().unwrap_or("")),
+                    when = date(nt.published_at.get(..10).unwrap_or("")),
+                    st = if nt.status == "published" { "" } else { " · Draft" },
                     pin = if nt.pinned != 0 { chip("tonal", "Pinned") } else { String::new() },
                 ))
                 .collect::<String>()

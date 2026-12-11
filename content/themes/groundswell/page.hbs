@@ -1,0 +1,58 @@
+{{!< default}}
+{{!-- Pages, by tag:
+      #programme  a programme: led by the people it reaches (its Programme
+                  fields), then the page, the causes tagged with the page's
+                  slug, and the other programmes.
+      anything else is a plain page. Tool pages (events, forms, the store…)
+      come with the title switched off and get the full width. --}}
+{{#post}}
+{{#match @page.show_title_and_feature_image}}
+
+{{#has tag="#programme"}}
+<header class="prog-hd">
+    <div class="wrap prog-hd-in">
+        <div class="prog-copy">
+            <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="{{@site.url}}">Home</a></li><li><a href="{{@site.url}}/our-work/">Our work</a></li></ol></nav>
+            <span class="prog-ic">{{> "programme-icon"}}</span>
+            <h1 class="ph-h">{{title}}</h1>
+            {{#if custom_excerpt}}<p class="ph-lede">{{custom_excerpt}}</p>{{/if}}
+            {{#if fields.reach}}<p class="prog-reach"><b>{{fields.reach}}</b>{{#if fields.reach_label}}<span>{{fields.reach_label}}</span>{{/if}}</p>{{/if}}
+            {{#if fields.since}}<p class="prog-since">Running since {{fields.since}}</p>{{/if}}
+        </div>
+        {{#if feature_image}}<figure class="prog-photo"><img srcset="{{img_url feature_image size="m"}} 800w, {{img_url feature_image size="l"}} 1280w" sizes="(max-width: 900px) 100vw, 50vw" src="{{img_url feature_image size="l"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}">{{#if feature_image_caption}}<figcaption>{{feature_image_caption}}</figcaption>{{/if}}</figure>{{/if}}
+    </div>
+</header>
+<main id="main" class="wrap-text prog-body">
+    <div class="prose gh-content">{{content}}</div>
+</main>
+{{#get "posts" filter="tag:{{slug}}+tag:causes" limit="3" include="tags"}}{{#if posts}}
+<section class="sec sec-tint" aria-labelledby="prog-causes-h">
+    <div class="wrap">
+        <header class="sec-h"><h2 id="prog-causes-h">Give to {{../title}}</h2><a class="more" href="{{@site.url}}/tag/causes/">Every cause{{> "icons/arrow"}}</a></header>
+        <div class="grid-3 cause-cols">{{#foreach posts}}{{> "cause-card"}}{{/foreach}}</div>
+    </div>
+</section>
+{{/if}}{{/get}}
+{{#get "pages" filter="tag:hash-programme+id:-{{id}}" limit="6" order="published_at asc"}}{{#if pages}}
+<section class="sec" aria-labelledby="prog-more-h">
+    <div class="wrap">
+        <header class="sec-h"><h2 id="prog-more-h">More of our work</h2></header>
+        <ul class="prog-more">{{#foreach pages}}<li><a href="{{url}}"><span class="work-ic">{{> "programme-icon"}}</span><b>{{title}}</b>{{#if fields.reach}}<small>{{fields.reach}} {{fields.reach_label}}</small>{{/if}}</a></li>{{/foreach}}</ul>
+    </div>
+</section>
+{{/if}}{{/get}}
+
+{{else}}
+{{> "page-head" heading=title lede=custom_excerpt}}
+<main id="main" class="wrap-text page-{{slug}}">
+    {{#if feature_image}}<figure class="cover"><img srcset="{{img_url feature_image size="m"}} 800w, {{img_url feature_image size="l"}} 1280w" sizes="(max-width: 800px) 100vw, 760px" src="{{img_url feature_image size="l"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}">{{#if feature_image_caption}}<figcaption>{{feature_image_caption}}</figcaption>{{/if}}</figure>{{/if}}
+    <div class="prose gh-content">{{content}}</div>
+</main>
+{{/has}}
+
+{{else}}
+<main id="main" class="tool page-{{slug}}">
+    <div class="wrap gh-content tool-content">{{content}}</div>
+</main>
+{{/match}}
+{{/post}}

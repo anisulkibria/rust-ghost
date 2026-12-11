@@ -1,0 +1,11 @@
+{{!-- Beside every service: how to get help from a person. --}}
+<div class="help">
+    <h2 class="side-h">Get help</h2>
+    <ul class="help-list">
+        {{#if @custom.helpline}}<li>{{> "icons/headset"}}<span>Call the helpline <a href="tel:{{@custom.helpline}}"><b>{{@custom.helpline}}</b></a></span></li>{{/if}}
+        {{#if @custom.phone}}<li>{{> "icons/phone"}}<span>Call the office <a href="tel:{{@custom.phone}}">{{@custom.phone}}</a></span></li>{{/if}}
+        {{#if @custom.email}}<li>{{> "icons/mail"}}<span>Email <a href="mailto:{{@custom.email}}">{{@custom.email}}</a></span></li>{{/if}}
+        {{#if @custom.address}}<li>{{> "icons/pin"}}<span>Visit {{@custom.address}}</span></li>{{/if}}
+    </ul>
+    <a class="help-report" href="{{@site.url}}/contact/">{{> "icons/question"}}Something wrong with this page? Tell us</a>
+</div>

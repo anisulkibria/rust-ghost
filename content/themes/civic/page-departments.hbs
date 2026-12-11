@@ -1,0 +1,14 @@
+{{!< default}}
+{{!-- The page with the slug "departments": every office (pages tagged
+     #department), A to Z, each with what it does. --}}
+{{#post}}{{> "page-head" heading=title lede=custom_excerpt}}{{/post}}
+<main id="main" class="wrap list">
+    {{#get "pages" filter="tag:hash-department" limit="60" order="title asc"}}
+    {{#if pages}}
+    <ul class="dept-list dept-list-full">
+        {{#foreach pages}}<li><a href="{{url}}"><b>{{title}}</b>{{#if custom_excerpt}}<small>{{custom_excerpt}}</small>{{/if}}</a></li>{{/foreach}}
+    </ul>
+    {{else}}<p class="empty">Departments will be listed here.</p>{{/if}}
+    {{/get}}
+    {{#post}}{{#if html}}<div class="prose gh-content dept-more">{{content}}</div>{{/if}}{{/post}}
+</main>

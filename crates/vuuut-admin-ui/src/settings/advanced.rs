@@ -1122,7 +1122,7 @@ pub(crate) const SITE_TABLES: &[&str] = &[
     // Institute: marks, registers, payments and invoices, then the people and the structure.
     "ims_marks", "ims_attendance", "ims_payments", "ims_invoices", "ims_fee_plans", "ims_timetable", "ims_exams", "ims_grades",
     "ims_applications", "ims_students", "ims_subjects", "ims_sections", "ims_programs", "ims_staff", "ims_departments", "ims_sessions",
-    "ims_notices", "ims_calendar",
+    "ims_calendar",
     // Forums: reading state and notices, then posts, topics, the board and profiles.
     "forum_reports", "forum_notifications", "forum_bookmarks", "forum_subscriptions", "forum_reads", "forum_likes",
     "forum_posts", "forum_topics", "forum_forums", "forum_profiles",

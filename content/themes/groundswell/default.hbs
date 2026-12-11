@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="{{@site.locale}}" data-palette="{{#match @custom.palette "Indigo and coral"}}indigo{{else match @custom.palette "Forest and sun"}}forest{{else match @custom.palette "Ocean and lime"}}ocean{{else}}plum{{/match}}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{meta_title page=" (Page %)"}}</title>
+    <link rel="preload" as="font" type="font/woff2" href="{{asset "fonts/petrona.woff2"}}" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" href="{{asset "fonts/epilogue.woff2"}}" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" href="{{asset "fonts/source-serif.woff2"}}" crossorigin>
+    <link rel="stylesheet" href="{{asset "css/screen.css"}}">
+    {{ghost_head}}
+</head>
+<body class="{{body_class}}" data-currency="{{@custom.currency}}" data-gifts="{{@custom.gifts}}"{{#if @custom.donate_url}} data-pay="{{@custom.donate_url}}"{{/if}}{{#if @custom.portal_donations}} data-portal-gifts{{/if}}>
+<a class="skip" href="#main">Skip to main content</a>
+{{> "appeal"}}
+{{> "header"}}
+{{{body}}}
+{{> "footer"}}
+<script src="{{asset "js/groundswell.js"}}" defer></script>
+{{ghost_foot}}
+</body>
+</html>

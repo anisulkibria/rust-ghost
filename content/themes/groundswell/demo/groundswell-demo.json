@@ -1,0 +1,1392 @@
+{
+ "vuuut": {
+  "theme": "groundswell",
+  "title": "Charity or NGO",
+  "description": "Kheya Foundation: six programmes led by their reach; six causes with goals, progress and what each gift buys, one an emergency appeal; four stories told by the people they are about; news; a Donate page with bank, bKash and zakat details; annual reports, audited accounts, procurement and jobs with documents to download; a charity run, volunteer days and a report launch; menus.",
+  "custom_fields": true,
+  "tools": [
+   "notices-ngo",
+   "events-ngo"
+  ],
+  "theme_settings": {
+   "hero_image": "https://images.unsplash.com/photo-1542810634-71277d95dcbb?w=2000&q=80&auto=format&fit=crop",
+   "hero_caption": "A river-island school in Chilmari, Kurigram",
+   "impact": "48,200 | children learning in our schools; 312 | water points built or repaired; 1.1 lakh | people reached after the cyclone; 9,400 | women earning from a new trade",
+   "registration": "Registered with the NGO Affairs Bureau, no. 2841"
+  }
+ },
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1795000000000,
+    "version": "6.0.0"
+   },
+   "data": {
+    "users": [
+     {
+      "id": "1b49b817fdd198f6b6c49a1b",
+      "name": "Tahmina Sultana",
+      "slug": "tahmina-sultana",
+      "email": "tahmina@example.org",
+      "bio": "Head of communications at Kheya Foundation. Spent eight years as a field officer in the haor before that.",
+      "profile_image": null,
+      "cover_image": null,
+      "website": null,
+      "location": "Dhaka",
+      "status": "active",
+      "visibility": "public",
+      "created_at": "2026-12-10T09:00:00.000Z",
+      "updated_at": "2026-12-10T09:00:00.000Z"
+     },
+     {
+      "id": "04c93590f4920f3e5cda974b",
+      "name": "Arif Hossain",
+      "slug": "arif-hossain",
+      "email": "arif@example.org",
+      "bio": "Field writer and photographer. Travels to every programme at least twice a year.",
+      "profile_image": null,
+      "cover_image": null,
+      "website": null,
+      "location": "Dhaka",
+      "status": "active",
+      "visibility": "public",
+      "created_at": "2026-12-10T09:00:00.000Z",
+      "updated_at": "2026-12-10T09:00:00.000Z"
+     }
+    ],
+    "tags": [
+     {
+      "id": "e79f0b81ddf80a8ef9e11dc6",
+      "name": "Causes",
+      "slug": "causes",
+      "description": "Appeals that need your gift now. Each one shows how far it has got and what your money does.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-12-10T09:00:00.000Z",
+      "updated_at": "2026-12-10T09:00:00.000Z"
+     },
+     {
+      "id": "ae95f05f8981a04f1a00f664",
+      "name": "Stories",
+      "slug": "stories",
+      "description": "The people our programmes are for, in their own words.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-12-10T09:00:00.000Z",
+      "updated_at": "2026-12-10T09:00:00.000Z"
+     },
+     {
+      "id": "e551ddc32c7ac4eec5c9d638",
+      "name": "News",
+      "slug": "news",
+      "description": "What we have done, what we have learned and what is coming next.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-12-10T09:00:00.000Z",
+      "updated_at": "2026-12-10T09:00:00.000Z"
+     },
+     {
+      "id": "e99ab74474fcf59f15be9659",
+      "name": "Education",
+      "slug": "education",
+      "description": null,
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-12-10T09:00:00.000Z",
+      "updated_at": "2026-12-10T09:00:00.000Z"
+     },
+     {
+      "id": "3ae9fb4d7aee415c9c73fd1e",
+      "name": "Health",
+      "slug": "health",
+      "description": null,
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-12-10T09:00:00.000Z",
+      "updated_at": "2026-12-10T09:00:00.000Z"
+     },
+     {
+      "id": "8c40824d6d713fcf9985da67",
+      "name": "Water and sanitation",
+      "slug": "water",
+      "description": null,
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-12-10T09:00:00.000Z",
+      "updated_at": "2026-12-10T09:00:00.000Z"
+     },
+     {
+      "id": "a51ad1898ac2ce0930f16ad7",
+      "name": "Emergencies",
+      "slug": "emergencies",
+      "description": null,
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-12-10T09:00:00.000Z",
+      "updated_at": "2026-12-10T09:00:00.000Z"
+     },
+     {
+      "id": "ae8e5e105f3b4e762c634f47",
+      "name": "Livelihoods",
+      "slug": "livelihoods",
+      "description": null,
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-12-10T09:00:00.000Z",
+      "updated_at": "2026-12-10T09:00:00.000Z"
+     },
+     {
+      "id": "9682fca1145232ea0b0b962c",
+      "name": "Climate",
+      "slug": "climate",
+      "description": null,
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-12-10T09:00:00.000Z",
+      "updated_at": "2026-12-10T09:00:00.000Z"
+     },
+     {
+      "id": "f2b24139d4a0346518459fe1",
+      "name": "#programme",
+      "slug": "hash-programme",
+      "description": null,
+      "feature_image": null,
+      "visibility": "internal",
+      "created_at": "2026-12-10T09:00:00.000Z",
+      "updated_at": "2026-12-10T09:00:00.000Z"
+     },
+     {
+      "id": "d5c865ceb3df45fdf3e9affc",
+      "name": "#appeal",
+      "slug": "hash-appeal",
+      "description": null,
+      "feature_image": null,
+      "visibility": "internal",
+      "created_at": "2026-12-10T09:00:00.000Z",
+      "updated_at": "2026-12-10T09:00:00.000Z"
+     }
+    ],
+    "posts": [
+     {
+      "id": "72f7ba7aaa68366a7ca5143b",
+      "uuid": "3e759634-bada-9dad-59a8-c261976a88c6",
+      "title": "Education",
+      "slug": "education",
+      "type": "page",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>On the chars, the sandbanks of the Brahmaputra and Teesta, the nearest government school can be an hour away by boat. In the haor wetlands of Sylhet it is under water for five months of the year. So children start late, fall behind and leave.</p><p>We open one-room schools inside the village, train a young woman from that village to teach, and follow the national curriculum so every child can sit the primary completion exam. Where the water rises, the school moves onto a boat.</p><h2>What we do</h2><ul><li>412 one-room schools on river islands and in the haor</li><li>36 boat schools that collect children and teach on board</li><li>Free books, uniforms and a hot lunch on school days</li><li>Teacher training every month, and a mentor for every ten teachers</li><li>Bridge classes for children who left school and want to return</li></ul><h2>What we have learned</h2><p>An independent evaluation in 2026 found children in our schools read at grade level 1.6 times as often as children in nearby schools. It also found attendance fell by a third in the monsoon. That is why every new school we open on a river island now has a boat.</p>",
+      "plaintext": " On the chars, the sandbanks of the Brahmaputra and Teesta, the nearest government school can be an hour away by boat. In the haor wetlands of Sylhet it is under water for five months of the year. So children start late, fall behind and leave.  We open one-room schools inside the village, train a young woman from that village to teach, and follow the national curriculum so every child can sit the primary completion exam. Where the water rises, the school moves onto a boat.  What we do   412 one-room schools on river islands and in the haor  36 boat schools that collect children and teach on board  Free books, uniforms and a hot lunch on school days  Teacher training every month, and a mentor for every ten teachers  Bridge classes for children who left school and want to return   What we have learned  An independent evaluation in 2026 found children in our schools read at grade level 1.6 times as often as children in nearby schools. It also found attendance fell by a third in the monsoon. That is why every new school we open on a river island now has a boat. ",
+      "feature_image": "https://images.unsplash.com/photo-1529390079861-591de354faf5?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "River-island and haor schools that open where the government school is a boat ride away, with teachers from the same village.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2025-11-05T09:00:00.000Z",
+      "updated_at": "2025-11-05T09:00:00.000Z",
+      "published_at": "2025-11-05T09:00:00.000Z",
+      "fields": {
+       "reach": "48,200",
+       "reach_label": "children in our schools this year",
+       "icon": "Education",
+       "since": "2009"
+      }
+     },
+     {
+      "id": "7e75b56da79b8139a2d6211f",
+      "uuid": "fa24331c-6227-e3b9-4501-2550a249063a",
+      "title": "Health",
+      "slug": "health",
+      "type": "page",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>In the haor, a mother in labour can be six hours from a hospital. We train women from the community as midwives and health workers, and send boat clinics where roads do not reach.</p><h2>What we do</h2><ul><li>184 community midwives, each attending births in her own union</li><li>Monthly boat clinics with a doctor, a nurse and medicines</li><li>Vaccination days with the government health service</li><li>Nutrition support for children under five</li></ul>",
+      "plaintext": " In the haor, a mother in labour can be six hours from a hospital. We train women from the community as midwives and health workers, and send boat clinics where roads do not reach.  What we do   184 community midwives, each attending births in her own union  Monthly boat clinics with a doctor, a nurse and medicines  Vaccination days with the government health service  Nutrition support for children under five  ",
+      "feature_image": "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Midwives, community health workers and mobile clinics for mothers and children far from a hospital.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2025-11-06T09:00:00.000Z",
+      "updated_at": "2025-11-06T09:00:00.000Z",
+      "published_at": "2025-11-06T09:00:00.000Z",
+      "fields": {
+       "reach": "1,26,000",
+       "reach_label": "check-ups for mothers and children",
+       "icon": "Health",
+       "since": "2012"
+      }
+     },
+     {
+      "id": "005c4dee9c2e10fed3ad116c",
+      "uuid": "197cb657-09ae-2e81-619b-c2b3fc9e9fcf",
+      "title": "Water and sanitation",
+      "slug": "water",
+      "type": "page",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>On the south-west coast, the groundwater is salty and the shallow wells carry arsenic. Women walk hours a day for drinking water that still makes children ill.</p><h2>What we do</h2><ul><li>Deep tube wells that reach clean water below 300 metres</li><li>Rainwater harvesting tanks for every household in a village</li><li>Pond sand filters run by a village water committee</li><li>Toilets and hand-washing stations in every school we run</li></ul>",
+      "plaintext": " On the south-west coast, the groundwater is salty and the shallow wells carry arsenic. Women walk hours a day for drinking water that still makes children ill.  What we do   Deep tube wells that reach clean water below 300 metres  Rainwater harvesting tanks for every household in a village  Pond sand filters run by a village water committee  Toilets and hand-washing stations in every school we run  ",
+      "feature_image": "https://images.unsplash.com/photo-1574482620811-1aa16ffe3c82?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Safe drinking water and toilets where the water is salty, poisoned with arsenic, or both.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2025-11-07T09:00:00.000Z",
+      "updated_at": "2025-11-07T09:00:00.000Z",
+      "published_at": "2025-11-07T09:00:00.000Z",
+      "fields": {
+       "reach": "312",
+       "reach_label": "water points built or repaired",
+       "icon": "Water",
+       "since": "2011"
+      }
+     },
+     {
+      "id": "7feff14a4699bf5e43064a2a",
+      "uuid": "23add988-32b5-7f22-3e23-e7dccb8b2803",
+      "title": "Emergencies",
+      "slug": "emergencies",
+      "type": "page",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>We keep food, hygiene kits and tarpaulins in four warehouses close to the places hit most often. When a cyclone warning goes up, our teams are already there.</p><h2>How we respond</h2><ul><li>Within 72 hours: dry food, safe water and hygiene kits</li><li>Within two weeks: cash so families can buy what they need most</li><li>Within six months: rebuilt homes, raised plinths and restored livelihoods</li></ul>",
+      "plaintext": " We keep food, hygiene kits and tarpaulins in four warehouses close to the places hit most often. When a cyclone warning goes up, our teams are already there.  How we respond   Within 72 hours: dry food, safe water and hygiene kits  Within two weeks: cash so families can buy what they need most  Within six months: rebuilt homes, raised plinths and restored livelihoods  ",
+      "feature_image": "https://images.unsplash.com/photo-1599059813005-11265ba4b4ce?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Food, water, shelter and cash within 72 hours of a cyclone, flood or fire, and help rebuilding after.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2025-11-08T09:00:00.000Z",
+      "updated_at": "2025-11-08T09:00:00.000Z",
+      "published_at": "2025-11-08T09:00:00.000Z",
+      "fields": {
+       "reach": "1.1 lakh",
+       "reach_label": "people reached after this year’s cyclone",
+       "icon": "Emergency",
+       "since": "2007"
+      }
+     },
+     {
+      "id": "b5179840ee76415213b7631b",
+      "uuid": "e8fbdc76-c707-ae09-f083-070721fb3f7e",
+      "title": "Livelihoods",
+      "slug": "livelihoods",
+      "type": "page",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>A family that depends on one crop loses everything in one bad season. We help women add a second income: tailoring, poultry, crab fattening, a small shop.</p><h2>What we do</h2><ul><li>Six months of training in a trade, chosen by the woman herself</li><li>A grant or interest-free loan to start</li><li>Savings groups that meet every week</li><li>Links to buyers in the nearest town</li></ul>",
+      "plaintext": " A family that depends on one crop loses everything in one bad season. We help women add a second income: tailoring, poultry, crab fattening, a small shop.  What we do   Six months of training in a trade, chosen by the woman herself  A grant or interest-free loan to start  Savings groups that meet every week  Links to buyers in the nearest town  ",
+      "feature_image": "https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Training, seed money and markets for women, so a family has more than one way to earn.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2025-11-09T09:00:00.000Z",
+      "updated_at": "2025-11-09T09:00:00.000Z",
+      "published_at": "2025-11-09T09:00:00.000Z",
+      "fields": {
+       "reach": "9,400",
+       "reach_label": "women earning from a new trade",
+       "icon": "Women",
+       "since": "2014"
+      }
+     },
+     {
+      "id": "21d1e4c4fd587377848932c9",
+      "uuid": "cdc824df-bacf-138b-7aa3-622627ea29dd",
+      "title": "Climate",
+      "slug": "climate",
+      "type": "page",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>Rising seas push salt further inland every year. With the villages of the coast, we plant mangroves to break the storm surge, grow rice that tolerates salt, and bring solar power to clinics and schools.</p><h2>What we do</h2><ul><li>Mangrove belts planted and cared for by village committees</li><li>Saline-tolerant rice and vegetable seed, with training</li><li>Solar systems for 64 clinics and schools</li></ul>",
+      "plaintext": " Rising seas push salt further inland every year. With the villages of the coast, we plant mangroves to break the storm surge, grow rice that tolerates salt, and bring solar power to clinics and schools.  What we do   Mangrove belts planted and cared for by village committees  Saline-tolerant rice and vegetable seed, with training  Solar systems for 64 clinics and schools  ",
+      "feature_image": "https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Mangroves, saline-tolerant rice and solar power, with the villages who live on the front line.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2025-11-10T09:00:00.000Z",
+      "updated_at": "2025-11-10T09:00:00.000Z",
+      "published_at": "2025-11-10T09:00:00.000Z",
+      "fields": {
+       "reach": "6.4 lakh",
+       "reach_label": "mangrove saplings planted",
+       "icon": "Climate",
+       "since": "2018"
+      }
+     },
+     {
+      "id": "1231566badbba7b87c4fc8db",
+      "uuid": "fbcf7922-72cf-0f80-b52c-536a55240ef1",
+      "title": "Cyclone emergency: families on the Satkhira coast",
+      "slug": "cyclone-emergency-satkhira-coast",
+      "type": "post",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>Last week’s cyclone pushed a two-metre surge through the embankment at Gabura. Thirty-eight villages are under salt water, the ponds that hold drinking water are ruined, and more than 9,000 families are living on the embankment road.</p><p>Our teams reached the first villages within 30 hours. We have already given out 4,100 food packs. We need to reach every family, and then help them rebuild.</p><h2>What we will do</h2><ul><li>Food packs and safe water for 9,000 families for a month</li><li>Tarpaulins and tools so families can make a shelter</li><li>Cash grants so they can buy what they need most</li><li>Repairs to 120 drinking-water ponds and rainwater tanks</li></ul><h2>What your gift buys</h2><table><thead><tr><th>Gift</th><th>What it buys</th></tr></thead><tbody><tr><td>৳1,200</td><td>Safe drinking water for a family for a fortnight</td></tr><tr><td>৳2,500</td><td>Food for a family of five for two weeks</td></tr><tr><td>৳6,000</td><td>A tarpaulin, rope and tools to rebuild a shelter</td></tr><tr><td>৳15,000</td><td>Cash to replace a family’s fishing nets</td></tr></tbody></table><div class=\"kg-card kg-callout-card kg-callout-card-yellow\"><div class=\"kg-callout-emoji\">💛</div><div class=\"kg-callout-text\">Gifts above the appeal goal go to rebuilding: raised homes, repaired embankments and new rainwater tanks in the same villages.</div></div><h2>How we will report back</h2><p>Everyone who gives gets an update when the appeal closes, with what we spent and what it achieved. The figures go into our annual report and our audited accounts, which you can download from the reports page.</p>",
+      "plaintext": " Last week’s cyclone pushed a two-metre surge through the embankment at Gabura. Thirty-eight villages are under salt water, the ponds that hold drinking water are ruined, and more than 9,000 families are living on the embankment road.  Our teams reached the first villages within 30 hours. We have already given out 4,100 food packs. We need to reach every family, and then help them rebuild.  What we will do   Food packs and safe water for 9,000 families for a month  Tarpaulins and tools so families can make a shelter  Cash grants so they can buy what they need most  Repairs to 120 drinking-water ponds and rainwater tanks   What your gift buys     Gift  What it buys      ৳1,200  Safe drinking water for a family for a fortnight    ৳2,500  Food for a family of five for two weeks    ৳6,000  A tarpaulin, rope and tools to rebuild a shelter    ৳15,000  Cash to replace a family’s fishing nets      💛  Gifts above the appeal goal go to rebuilding: raised homes, repaired embankments and new rainwater tanks in the same villages.   How we will report back  Everyone who gives gets an update when the appeal closes, with what we spent and what it achieved. The figures go into our annual report and our audited accounts, which you can download from the reports page. ",
+      "feature_image": "https://images.unsplash.com/photo-1617450365226-9bf28c04e130?w=2000&q=80&auto=format&fit=crop",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "The storm surge broke the embankment and flooded 38 villages with salt water. Families need food, water and shelter now.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-12-08T10:00:00.000Z",
+      "updated_at": "2026-12-08T10:00:00.000Z",
+      "published_at": "2026-12-08T10:00:00.000Z",
+      "fields": {
+       "goal": 5000000,
+       "raised": 3462500,
+       "donors": 2874,
+       "ends": "2026-12-24",
+       "place": "Shyamnagar and Koyra, on the Satkhira coast",
+       "urgent": true,
+       "gifts": [
+        "1200 | gives a family safe drinking water for a fortnight",
+        "2500 | feeds a family of five for two weeks",
+        "6000 | buys a tarpaulin, rope and tools to rebuild a shelter",
+        "15000 | gives a family cash to replace their fishing nets"
+       ]
+      }
+     },
+     {
+      "id": "0246d117056fdbbf71e2c54e",
+      "uuid": "50dc1549-e6d0-647f-bfe6-ebeb894dbd8e",
+      "title": "Boat schools for the river islands",
+      "slug": "boat-schools-river-islands",
+      "type": "post",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>When the river rises, the paths between the chars disappear and children stop coming to school. Our evaluation found attendance in river-island schools falls by a third in the monsoon.</p><p>A boat school solves it: the school comes to the child.</p><h2>What we will do</h2><ul><li>Build and fit out 12 boats, each with solar lights and a library</li><li>Train 24 teachers from the islands</li><li>Run the boats for their first year</li></ul><h2>What your gift buys</h2><table><thead><tr><th>Gift</th><th>What it buys</th></tr></thead><tbody><tr><td>৳800</td><td>A term’s books for one child</td></tr><tr><td>৳3,000</td><td>A boat teacher for a week</td></tr><tr><td>৳12,000</td><td>A boat school for a month</td></tr><tr><td>৳3,00,000</td><td>A new boat, built and fitted out</td></tr></tbody></table><h2>How we will report back</h2><p>Everyone who gives gets an update when the appeal closes, with what we spent and what it achieved. The figures go into our annual report and our audited accounts, which you can download from the reports page.</p>",
+      "plaintext": " When the river rises, the paths between the chars disappear and children stop coming to school. Our evaluation found attendance in river-island schools falls by a third in the monsoon.  A boat school solves it: the school comes to the child.  What we will do   Build and fit out 12 boats, each with solar lights and a library  Train 24 teachers from the islands  Run the boats for their first year   What your gift buys     Gift  What it buys      ৳800  A term’s books for one child    ৳3,000  A boat teacher for a week    ৳12,000  A boat school for a month    ৳3,00,000  A new boat, built and fitted out     How we will report back  Everyone who gives gets an update when the appeal closes, with what we spent and what it achieved. The figures go into our annual report and our audited accounts, which you can download from the reports page. ",
+      "feature_image": "https://images.unsplash.com/photo-1567057419565-4349c49d8a04?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Twelve new boats that pick children up from the chars, teach them on board and bring them home before dark.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-12-01T10:00:00.000Z",
+      "updated_at": "2026-12-01T10:00:00.000Z",
+      "published_at": "2026-12-01T10:00:00.000Z",
+      "fields": {
+       "goal": 3600000,
+       "raised": 2214000,
+       "donors": 1190,
+       "ends": "2027-01-31",
+       "place": "Chilmari and Rowmari, Kurigram",
+       "gifts": [
+        "800 | buys a term’s books for a child on the boat",
+        "3000 | pays a boat teacher for a week",
+        "12000 | runs a boat school for a month",
+        "300000 | builds and fits out a new boat"
+       ]
+      }
+     },
+     {
+      "id": "1d45f56ce861095d3a108d25",
+      "uuid": "b1bed760-e198-cff7-35e9-4e52d1267041",
+      "title": "Winter blankets for the north",
+      "slug": "winter-blankets-north",
+      "type": "post",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>Every winter the cold wave fills the children’s wards in Rangpur. Families on the chars sleep in tin houses with no walls to speak of.</p><p>Thank you: this appeal has reached its goal. Gifts now go to the families on our waiting list.</p><h2>What we will do</h2><ul><li>Blankets for 2,400 families</li><li>Warm jackets for every child in our 140 northern schools</li></ul><h2>What your gift buys</h2><table><thead><tr><th>Gift</th><th>What it buys</th></tr></thead><tbody><tr><td>৳450</td><td>A thick blanket</td></tr><tr><td>৳900</td><td>A warm jacket for a child</td></tr><tr><td>৳1,800</td><td>Blankets and jackets for a family</td></tr></tbody></table><h2>How we will report back</h2><p>Everyone who gives gets an update when the appeal closes, with what we spent and what it achieved. The figures go into our annual report and our audited accounts, which you can download from the reports page.</p>",
+      "plaintext": " Every winter the cold wave fills the children’s wards in Rangpur. Families on the chars sleep in tin houses with no walls to speak of.  Thank you: this appeal has reached its goal. Gifts now go to the families on our waiting list.  What we will do   Blankets for 2,400 families  Warm jackets for every child in our 140 northern schools   What your gift buys     Gift  What it buys      ৳450  A thick blanket    ৳900  A warm jacket for a child    ৳1,800  Blankets and jackets for a family     How we will report back  Everyone who gives gets an update when the appeal closes, with what we spent and what it achieved. The figures go into our annual report and our audited accounts, which you can download from the reports page. ",
+      "feature_image": "https://images.unsplash.com/photo-1594708767771-a7502209ff51?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Night temperatures in the north have dropped to 6°C. A blanket and a warm jacket keep a child out of hospital.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-12-05T10:00:00.000Z",
+      "updated_at": "2026-12-05T10:00:00.000Z",
+      "published_at": "2026-12-05T10:00:00.000Z",
+      "fields": {
+       "goal": 1200000,
+       "raised": 1244000,
+       "donors": 3021,
+       "ends": "2026-12-18",
+       "place": "Kurigram, Lalmonirhat and Panchagarh",
+       "gifts": [
+        "450 | buys a thick blanket",
+        "900 | buys a warm jacket for a child",
+        "1800 | keeps a family warm all winter"
+       ]
+      }
+     },
+     {
+      "id": "7d91ba13443a385ddbb924a0",
+      "uuid": "04b1de29-80ee-a065-ff3d-622b32765374",
+      "title": "Clean water for Shyamnagar",
+      "slug": "clean-water-shyamnagar",
+      "type": "post",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>In Shyamnagar, women walk up to three hours a day for drinking water, and still the water is salty. Children get diarrhoea all year; adults get high blood pressure.</p><p>Below 300 metres, the water is fresh. A deep tube well costs ৳4 lakh and lasts for decades.</p><h2>What we will do</h2><ul><li>Sink six deep tube wells with concrete platforms</li><li>Train a water committee in each village to look after them</li><li>Test the water every year and publish the results</li></ul><h2>What your gift buys</h2><table><thead><tr><th>Gift</th><th>What it buys</th></tr></thead><tbody><tr><td>৳1,500</td><td>A water test for a whole village</td></tr><tr><td>৳6,000</td><td>A rainwater tank for a family</td></tr><tr><td>৳4,00,000</td><td>A deep tube well for 500 families</td></tr></tbody></table><h2>How we will report back</h2><p>Everyone who gives gets an update when the appeal closes, with what we spent and what it achieved. The figures go into our annual report and our audited accounts, which you can download from the reports page.</p>",
+      "plaintext": " In Shyamnagar, women walk up to three hours a day for drinking water, and still the water is salty. Children get diarrhoea all year; adults get high blood pressure.  Below 300 metres, the water is fresh. A deep tube well costs ৳4 lakh and lasts for decades.  What we will do   Sink six deep tube wells with concrete platforms  Train a water committee in each village to look after them  Test the water every year and publish the results   What your gift buys     Gift  What it buys      ৳1,500  A water test for a whole village    ৳6,000  A rainwater tank for a family    ৳4,00,000  A deep tube well for 500 families     How we will report back  Everyone who gives gets an update when the appeal closes, with what we spent and what it achieved. The figures go into our annual report and our audited accounts, which you can download from the reports page. ",
+      "feature_image": "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Six deep tube wells will give 3,000 families water that is free of salt and arsenic, for good.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-24T10:00:00.000Z",
+      "updated_at": "2026-11-24T10:00:00.000Z",
+      "published_at": "2026-11-24T10:00:00.000Z",
+      "fields": {
+       "goal": 2400000,
+       "raised": 1872000,
+       "donors": 860,
+       "place": "Shyamnagar, Satkhira",
+       "gifts": [
+        "1500 | tests a village’s water for arsenic and salt",
+        "6000 | builds a rainwater tank for a family",
+        "400000 | sinks a deep tube well for 500 families"
+       ]
+      }
+     },
+     {
+      "id": "91c6b9ac747db675c02843e5",
+      "uuid": "d6bea350-adb9-7556-2d15-8be3edaaccf0",
+      "title": "Midwives for the haor",
+      "slug": "midwives-for-the-haor",
+      "type": "post",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>In the haor, half of all births happen at home without a skilled attendant. When something goes wrong, the hospital is six hours away by boat.</p><h2>What we will do</h2><ul><li>Train 40 women from the haor villages as community midwives</li><li>Give each one a delivery kit and a phone to call a doctor</li><li>Pay their first year’s stipend</li></ul><h2>What your gift buys</h2><table><thead><tr><th>Gift</th><th>What it buys</th></tr></thead><tbody><tr><td>৳2,000</td><td>A midwife’s delivery kit</td></tr><tr><td>৳7,500</td><td>A month of a midwife’s training</td></tr><tr><td>৳45,000</td><td>A midwife, trained from start to finish</td></tr></tbody></table><h2>How we will report back</h2><p>Everyone who gives gets an update when the appeal closes, with what we spent and what it achieved. The figures go into our annual report and our audited accounts, which you can download from the reports page.</p>",
+      "plaintext": " In the haor, half of all births happen at home without a skilled attendant. When something goes wrong, the hospital is six hours away by boat.  What we will do   Train 40 women from the haor villages as community midwives  Give each one a delivery kit and a phone to call a doctor  Pay their first year’s stipend   What your gift buys     Gift  What it buys      ৳2,000  A midwife’s delivery kit    ৳7,500  A month of a midwife’s training    ৳45,000  A midwife, trained from start to finish     How we will report back  Everyone who gives gets an update when the appeal closes, with what we spent and what it achieved. The figures go into our annual report and our audited accounts, which you can download from the reports page. ",
+      "feature_image": "https://images.unsplash.com/photo-1631815588090-d4bfec5b1ccb?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Train 40 women as community midwives, so no mother in the wetlands gives birth without someone skilled beside her.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-16T10:00:00.000Z",
+      "updated_at": "2026-11-16T10:00:00.000Z",
+      "published_at": "2026-11-16T10:00:00.000Z",
+      "fields": {
+       "goal": 1800000,
+       "raised": 612000,
+       "donors": 402,
+       "ends": "2027-02-23",
+       "place": "Tahirpur and Dharmapasha, Sunamganj",
+       "gifts": [
+        "2000 | buys a midwife’s delivery kit",
+        "7500 | pays for a month of a midwife’s training",
+        "45000 | trains a midwife from start to finish"
+       ]
+      }
+     },
+     {
+      "id": "c8a17ae2bc9d612fe12f98c5",
+      "uuid": "83da0ef3-40a1-4be9-7ca3-d3d0013ec6bf",
+      "title": "Solar power for village clinics",
+      "slug": "solar-power-village-clinics",
+      "type": "post",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>Twenty community clinics on the coast lose power every evening. Vaccines spoil and midwives deliver babies by torchlight.</p><h2>What we will do</h2><ul><li>Fit 20 clinics with solar panels and batteries</li><li>Install a solar vaccine fridge in each one</li><li>Train clinic staff to look after the system</li></ul><h2>What your gift buys</h2><table><thead><tr><th>Gift</th><th>What it buys</th></tr></thead><tbody><tr><td>৳5,000</td><td>A solar lantern for a midwife</td></tr><tr><td>৳25,000</td><td>A battery for a vaccine fridge</td></tr><tr><td>৳1,50,000</td><td>Solar power for one clinic, for good</td></tr></tbody></table><h2>How we will report back</h2><p>Everyone who gives gets an update when the appeal closes, with what we spent and what it achieved. The figures go into our annual report and our audited accounts, which you can download from the reports page.</p>",
+      "plaintext": " Twenty community clinics on the coast lose power every evening. Vaccines spoil and midwives deliver babies by torchlight.  What we will do   Fit 20 clinics with solar panels and batteries  Install a solar vaccine fridge in each one  Train clinic staff to look after the system   What your gift buys     Gift  What it buys      ৳5,000  A solar lantern for a midwife    ৳25,000  A battery for a vaccine fridge    ৳1,50,000  Solar power for one clinic, for good     How we will report back  Everyone who gives gets an update when the appeal closes, with what we spent and what it achieved. The figures go into our annual report and our audited accounts, which you can download from the reports page. ",
+      "feature_image": "https://images.unsplash.com/photo-1509391366360-2e959784a276?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Fridges for vaccines and lights for night-time births in 20 clinics that lose power every evening.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-07T10:00:00.000Z",
+      "updated_at": "2026-11-07T10:00:00.000Z",
+      "published_at": "2026-11-07T10:00:00.000Z",
+      "fields": {
+       "goal": 3000000,
+       "raised": 930000,
+       "donors": 318,
+       "ends": "2027-03-30",
+       "place": "Khulna and Bagerhat",
+       "gifts": [
+        "5000 | buys a solar lantern for a midwife",
+        "25000 | buys a vaccine fridge battery",
+        "150000 | powers a clinic for good"
+       ]
+      }
+     },
+     {
+      "id": "89d802eaf0b75bab85641d8a",
+      "uuid": "2c2922d1-03f3-4a44-f8c6-8eb3149ad5a3",
+      "title": "The boat that comes to Shirin’s door",
+      "slug": "boat-that-comes-to-shirins-door",
+      "type": "post",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>Shirin lives on a char in the Brahmaputra with her parents and two brothers. Every monsoon the path to the mainland disappears, and for years that meant every monsoon she stopped going to school.</p><p>Last year a boat school started stopping at the ghat below her house. It has a blackboard, benches for thirty children and a shelf of books. Her teacher, Moushumi, grew up on the next char.</p><blockquote>I want to be a teacher like Apa. Then children here will not have to wait for a boat.</blockquote><p>Shirin finished Class 4 in the top three of her school. Her younger brother started on the boat this year.</p><figure class=\"kg-card kg-image-card kg-width-wide kg-card-hascaption\"><img src=\"https://images.unsplash.com/photo-1529390079861-591de354faf5?w=2000&q=80&auto=format&fit=crop\" class=\"kg-image\" alt=\"\" loading=\"lazy\"><figcaption>Children on the boat school practise writing before the boat reaches the next ghat.</figcaption></figure><h2>How the boat schools work</h2><p>Each boat collects children from four or five chars, teaches them on board for four hours, and takes them home. In the dry season, the boat moors and becomes a classroom on the sand.</p>",
+      "plaintext": " Shirin lives on a char in the Brahmaputra with her parents and two brothers. Every monsoon the path to the mainland disappears, and for years that meant every monsoon she stopped going to school.  Last year a boat school started stopping at the ghat below her house. It has a blackboard, benches for thirty children and a shelf of books. Her teacher, Moushumi, grew up on the next char.  I want to be a teacher like Apa. Then children here will not have to wait for a boat.  Shirin finished Class 4 in the top three of her school. Her younger brother started on the boat this year.    Children on the boat school practise writing before the boat reaches the next ghat.   How the boat schools work  Each boat collects children from four or five chars, teaches them on board for four hours, and takes them home. In the dry season, the boat moors and becomes a classroom on the sand. ",
+      "feature_image": "https://images.unsplash.com/photo-1497486751825-1233686d5d80?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Shirin missed half of Class 3 when the river cut her island off. Now her school arrives at 8 every morning.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-12-07T11:00:00.000Z",
+      "updated_at": "2026-12-07T11:00:00.000Z",
+      "published_at": "2026-12-07T11:00:00.000Z",
+      "fields": {
+       "quote": "When the water comes, the school comes too. I have not missed a day this year.",
+       "person": "Shirin Akter, 11",
+       "location": "Char Rasulpur, Kurigram"
+      }
+     },
+     {
+      "id": "0c1f8ef74af072b87cfdb144",
+      "uuid": "68c4b1c0-7b68-0d9b-c3ed-3dbb42b3084d",
+      "title": "A midwife in the haor",
+      "slug": "a-midwife-in-the-haor",
+      "type": "post",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>Rahima lost her first child in a home birth with no one trained beside her. Five years ago she became one of the first women in Tahirpur to train as a community midwife.</p><p>Now she keeps a delivery kit by the door and a phone that reaches the doctor at the upazila hospital. In the wet season she travels by boat; in the dry season, by motorbike.</p><blockquote>The women trust me because I am one of them. They tell me things they would never tell a doctor.</blockquote>",
+      "plaintext": " Rahima lost her first child in a home birth with no one trained beside her. Five years ago she became one of the first women in Tahirpur to train as a community midwife.  Now she keeps a delivery kit by the door and a phone that reaches the doctor at the upazila hospital. In the wet season she travels by boat; in the dry season, by motorbike.  The women trust me because I am one of them. They tell me things they would never tell a doctor. ",
+      "feature_image": "https://images.unsplash.com/photo-1631815588090-d4bfec5b1ccb?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Rahima has delivered 312 babies in her union. In five years, she has not lost a mother.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-27T11:00:00.000Z",
+      "updated_at": "2026-11-27T11:00:00.000Z",
+      "published_at": "2026-11-27T11:00:00.000Z",
+      "fields": {
+       "quote": "They call me at two in the morning and I go. I know what it is to give birth with nobody to help.",
+       "person": "Rahima Khatun, 38",
+       "location": "Tahirpur, Sunamganj"
+      }
+     },
+     {
+      "id": "bc5e69520af3891106943267",
+      "uuid": "32ca9081-9842-e680-7791-13f77ef05fc6",
+      "title": "Water that does not make us sick",
+      "slug": "water-that-does-not-make-us-sick",
+      "type": "post",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>Nurjahan used to spend three hours a day carrying water from a pond two kilometres away, and still her children were ill every summer. The water was salty; the shallow wells had arsenic.</p><p>In 2023 the village water committee, which she now chairs, sank a deep tube well with our help. It reaches fresh water at 320 metres.</p>",
+      "plaintext": " Nurjahan used to spend three hours a day carrying water from a pond two kilometres away, and still her children were ill every summer. The water was salty; the shallow wells had arsenic.  In 2023 the village water committee, which she now chairs, sank a deep tube well with our help. It reaches fresh water at 320 metres. ",
+      "feature_image": "https://images.unsplash.com/photo-1574482620811-1aa16ffe3c82?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "For thirty years Nurjahan walked to the pond for water. The deep tube well outside the mosque changed everything.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-19T11:00:00.000Z",
+      "updated_at": "2026-11-19T11:00:00.000Z",
+      "published_at": "2026-11-19T11:00:00.000Z",
+      "fields": {
+       "quote": "My grandchildren have never had the fever my children had every summer.",
+       "person": "Nurjahan Begum, 54",
+       "location": "Gabura, Shyamnagar"
+      }
+     },
+     {
+      "id": "a28144b5c6753c87be5b924d",
+      "uuid": "f881f850-8e4d-d5b0-2b9d-95a926b0079f",
+      "title": "From one sewing machine to a shop of four",
+      "slug": "one-sewing-machine-to-four",
+      "type": "post",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>After the 2020 cyclone, Mitu’s husband went to Dhaka to work and she was left with two children and no income. She chose tailoring for her six months of training, and used her start-up grant to buy a machine.</p><p>Four years on, she has a small shop at the bazar with four machines and three employees, and makes school uniforms for the whole union.</p>",
+      "plaintext": " After the 2020 cyclone, Mitu’s husband went to Dhaka to work and she was left with two children and no income. She chose tailoring for her six months of training, and used her start-up grant to buy a machine.  Four years on, she has a small shop at the bazar with four machines and three employees, and makes school uniforms for the whole union. ",
+      "feature_image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Mitu started with a grant for one machine. Now she employs three women from her village.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-10T11:00:00.000Z",
+      "updated_at": "2026-11-10T11:00:00.000Z",
+      "published_at": "2026-11-10T11:00:00.000Z",
+      "fields": {
+       "quote": "The first month I made 900 taka. Last month I paid three other women.",
+       "person": "Mitu Rani Das, 29",
+       "location": "Koyra, Khulna"
+      }
+     },
+     {
+      "id": "bbb259244c6bca2632b507c6",
+      "uuid": "8d7c9109-8ed5-f8a2-17d4-d38f118a2ed4",
+      "title": "Our annual report for 2025–26 is out",
+      "slug": "annual-report-2025-26",
+      "type": "post",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>48,200 children in our schools, 312 water points and our response to the cyclone, with every figure explained.</p><p>Kheya Foundation shared the news on 2026-11-23. You can read every report and audit in full on our reports page, and follow each programme on its own page.</p><h2>What happens next</h2><p>We will post updates here and send them to everyone on our newsletter. If you gave to this work, thank you: you made it possible.</p>",
+      "plaintext": " 48,200 children in our schools, 312 water points and our response to the cyclone, with every figure explained.  Kheya Foundation shared the news on 2026-11-23. You can read every report and audit in full on our reports page, and follow each programme on its own page.  What happens next  We will post updates here and send them to everyone on our newsletter. If you gave to this work, thank you: you made it possible. ",
+      "feature_image": "https://images.unsplash.com/photo-1532629345422-7515f3d16bb6?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "48,200 children in our schools, 312 water points and our response to the cyclone, with every figure explained.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-23T09:00:00.000Z",
+      "updated_at": "2026-11-23T09:00:00.000Z",
+      "published_at": "2026-11-23T09:00:00.000Z"
+     },
+     {
+      "id": "45120224a7b5b609b8821cf6",
+      "uuid": "e4b271d7-2523-7ebc-5ea6-1c1838e242b5",
+      "title": "Cyclone response: 4,100 families reached in the first week",
+      "slug": "cyclone-response-first-week",
+      "type": "post",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>Food, water and tarpaulins have reached every village on Gabura island. Cash grants start on Sunday.</p><p>Kheya Foundation shared the news on 2026-12-09. You can read every report and audit in full on our reports page, and follow each programme on its own page.</p><h2>What happens next</h2><p>We will post updates here and send them to everyone on our newsletter. If you gave to this work, thank you: you made it possible.</p>",
+      "plaintext": " Food, water and tarpaulins have reached every village on Gabura island. Cash grants start on Sunday.  Kheya Foundation shared the news on 2026-12-09. You can read every report and audit in full on our reports page, and follow each programme on its own page.  What happens next  We will post updates here and send them to everyone on our newsletter. If you gave to this work, thank you: you made it possible. ",
+      "feature_image": "https://images.unsplash.com/photo-1599059813005-11265ba4b4ce?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Food, water and tarpaulins have reached every village on Gabura island. Cash grants start on Sunday.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-12-09T09:00:00.000Z",
+      "updated_at": "2026-12-09T09:00:00.000Z",
+      "published_at": "2026-12-09T09:00:00.000Z"
+     },
+     {
+      "id": "9a237750996c5d11ab33a01f",
+      "uuid": "877eab1b-8060-8a14-ea76-c9ede902962e",
+      "title": "Registration opens for Run for the River Schools",
+      "slug": "run-for-the-river-schools-registration",
+      "type": "post",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>5 km and 10 km around Hatirjheel on 26 December. Every entry keeps a boat school running for a day.</p><p>Kheya Foundation shared the news on 2026-12-04. You can read every report and audit in full on our reports page, and follow each programme on its own page.</p><h2>What happens next</h2><p>We will post updates here and send them to everyone on our newsletter. If you gave to this work, thank you: you made it possible.</p>",
+      "plaintext": " 5 km and 10 km around Hatirjheel on 26 December. Every entry keeps a boat school running for a day.  Kheya Foundation shared the news on 2026-12-04. You can read every report and audit in full on our reports page, and follow each programme on its own page.  What happens next  We will post updates here and send them to everyone on our newsletter. If you gave to this work, thank you: you made it possible. ",
+      "feature_image": "https://images.unsplash.com/photo-1559027615-cd4628902d4a?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "5 km and 10 km around Hatirjheel on 26 December. Every entry keeps a boat school running for a day.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-12-04T09:00:00.000Z",
+      "updated_at": "2026-12-04T09:00:00.000Z",
+      "published_at": "2026-12-04T09:00:00.000Z"
+     },
+     {
+      "id": "f59afe56c423fcca565c926f",
+      "uuid": "d1c214ee-d3ee-648f-a68c-5c3d66509ec6",
+      "title": "Evaluation: what worked in our river-island schools, and what did not",
+      "slug": "evaluation-river-island-schools",
+      "type": "post",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>An independent review of 120 schools found reading results up, and attendance down in the monsoon.</p><p>Kheya Foundation shared the news on 2026-10-25. You can read every report and audit in full on our reports page, and follow each programme on its own page.</p><h2>What happens next</h2><p>We will post updates here and send them to everyone on our newsletter. If you gave to this work, thank you: you made it possible.</p>",
+      "plaintext": " An independent review of 120 schools found reading results up, and attendance down in the monsoon.  Kheya Foundation shared the news on 2026-10-25. You can read every report and audit in full on our reports page, and follow each programme on its own page.  What happens next  We will post updates here and send them to everyone on our newsletter. If you gave to this work, thank you: you made it possible. ",
+      "feature_image": "https://images.unsplash.com/photo-1476234251651-f353703a034d?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "An independent review of 120 schools found reading results up, and attendance down in the monsoon.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-10-25T09:00:00.000Z",
+      "updated_at": "2026-10-25T09:00:00.000Z",
+      "published_at": "2026-10-25T09:00:00.000Z"
+     },
+     {
+      "id": "82d74bc2acff3ca9d526e686",
+      "uuid": "22de08b7-2590-1a49-e3c8-86249e150121",
+      "title": "Volunteers plant 60,000 mangroves in Shyamnagar",
+      "slug": "volunteers-plant-mangroves",
+      "type": "post",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>Two hundred volunteers and the village committees planted a 4 km belt along the embankment.</p><p>Kheya Foundation shared the news on 2026-10-13. You can read every report and audit in full on our reports page, and follow each programme on its own page.</p><h2>What happens next</h2><p>We will post updates here and send them to everyone on our newsletter. If you gave to this work, thank you: you made it possible.</p>",
+      "plaintext": " Two hundred volunteers and the village committees planted a 4 km belt along the embankment.  Kheya Foundation shared the news on 2026-10-13. You can read every report and audit in full on our reports page, and follow each programme on its own page.  What happens next  We will post updates here and send them to everyone on our newsletter. If you gave to this work, thank you: you made it possible. ",
+      "feature_image": "https://images.unsplash.com/photo-1618477461853-cf6ed80faba5?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Two hundred volunteers and the village committees planted a 4 km belt along the embankment.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-10-13T09:00:00.000Z",
+      "updated_at": "2026-10-13T09:00:00.000Z",
+      "published_at": "2026-10-13T09:00:00.000Z"
+     },
+     {
+      "id": "6ff4715b5b6f193fad6c29bc",
+      "uuid": "02d5ca14-91c6-50d9-ad5c-800c7da6a165",
+      "title": "Donate",
+      "slug": "donate",
+      "type": "page",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<h2>Other ways to give</h2><h3>Bank transfer</h3><table><tbody><tr><th>Account name</th><td>Kheya Foundation</td></tr><tr><th>Account number</th><td>0123 4567 8901</td></tr><tr><th>Bank</th><td>Example Bank, Dhanmondi branch</td></tr><tr><th>Routing number</th><td>090 260 123</td></tr></tbody></table><h3>bKash and Nagad</h3><p>Send to our merchant number 01700 000 000 and use your phone number as the reference, so we can thank you.</p><h3>Cheque</h3><p>Make it payable to Kheya Foundation and send it to House 12, Road 7, Dhanmondi, Dhaka 1205.</p><h3>Zakat</h3><p>We keep zakat in a separate fund and spend it only on people who are eligible to receive it, with the advice of a scholar. Tell us your gift is zakat and we will do the rest.</p><h2>Tax</h2><p>Gifts to Kheya Foundation are eligible for investment tax rebate under the Income Tax Act. We send every donor a receipt.</p><div class=\"kg-card kg-callout-card kg-callout-card-green\"><div class=\"kg-callout-emoji\">📞</div><div class=\"kg-callout-text\">Questions about a gift? Call Supporter Care on +880 2 5500 0000, Sunday to Thursday, 9 am to 6 pm.</div></div>",
+      "plaintext": " Other ways to give  Bank transfer     Account name  Kheya Foundation    Account number  0123 4567 8901    Bank  Example Bank, Dhanmondi branch    Routing number  090 260 123     bKash and Nagad  Send to our merchant number 01700 000 000 and use your phone number as the reference, so we can thank you.  Cheque  Make it payable to Kheya Foundation and send it to House 12, Road 7, Dhanmondi, Dhaka 1205.  Zakat  We keep zakat in a separate fund and spend it only on people who are eligible to receive it, with the advice of a scholar. Tell us your gift is zakat and we will do the rest.  Tax  Gifts to Kheya Foundation are eligible for investment tax rebate under the Income Tax Act. We send every donor a receipt.   📞  Questions about a gift? Call Supporter Care on +880 2 5500 0000, Sunday to Thursday, 9 am to 6 pm.  ",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Every gift reaches the families who need it. Choose an amount, see what it does, and give once or every month.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-02-13T09:00:00.000Z",
+      "updated_at": "2026-02-13T09:00:00.000Z",
+      "published_at": "2026-02-13T09:00:00.000Z"
+     },
+     {
+      "id": "91dfdcb477e8a9799af00acc",
+      "uuid": "856e88a1-8218-1af0-80e1-0eb67355694f",
+      "title": "Our work",
+      "slug": "our-work",
+      "type": "page",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "",
+      "plaintext": "",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Six long-term programmes in the places that need them most, run with the people who live there.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-02-13T09:00:00.000Z",
+      "updated_at": "2026-02-13T09:00:00.000Z",
+      "published_at": "2026-02-13T09:00:00.000Z"
+     },
+     {
+      "id": "4873c31e863b48d5998aacd2",
+      "uuid": "8f9fbe3e-cac3-be02-ba25-9edbc45263ae",
+      "title": "News",
+      "slug": "news",
+      "type": "page",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "",
+      "plaintext": "",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "What we have done, what we have learned and what is coming next.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-02-13T09:00:00.000Z",
+      "updated_at": "2026-02-13T09:00:00.000Z",
+      "published_at": "2026-02-13T09:00:00.000Z"
+     },
+     {
+      "id": "ef9f3675defbe085e5237cc6",
+      "uuid": "cb30ce92-017e-d9a1-efe7-687bba19531d",
+      "title": "About us",
+      "slug": "about",
+      "type": "page",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>Kheya means ferry. We started in 2007 with one boat carrying relief to the river islands of Kurigram after a flood. Today 1,400 staff and 6,000 volunteers work in 21 districts, most of them from the places they serve.</p><h2>What we believe</h2><ul><li>People who live closest to a problem know the most about it</li><li>A programme is only finished when the community can run it without us</li><li>We publish what goes wrong, not only what goes right</li></ul><h2>How we are governed</h2><p>A board of nine unpaid trustees oversees our work and our finances. Our accounts are audited every year by an independent firm and published in full.</p><h2>Registration</h2><p>Registered with the NGO Affairs Bureau, no. 2841, and with the Department of Social Services.</p>",
+      "plaintext": " Kheya means ferry. We started in 2007 with one boat carrying relief to the river islands of Kurigram after a flood. Today 1,400 staff and 6,000 volunteers work in 21 districts, most of them from the places they serve.  What we believe   People who live closest to a problem know the most about it  A programme is only finished when the community can run it without us  We publish what goes wrong, not only what goes right   How we are governed  A board of nine unpaid trustees oversees our work and our finances. Our accounts are audited every year by an independent firm and published in full.  Registration  Registered with the NGO Affairs Bureau, no. 2841, and with the Department of Social Services. ",
+      "feature_image": "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "A ferry, a school, a well: since 2007, working with the people of the river islands, the haor and the coast.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-02-13T09:00:00.000Z",
+      "updated_at": "2026-02-13T09:00:00.000Z",
+      "published_at": "2026-02-13T09:00:00.000Z"
+     },
+     {
+      "id": "e7f5b8a29369046770a3dbe2",
+      "uuid": "0430c7b4-0954-2dfb-7728-d7002b35ea46",
+      "title": "Volunteer",
+      "slug": "volunteer",
+      "type": "page",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>Most of our volunteers give a weekend a month. Some come for two weeks to teach; some pack relief every Saturday after a disaster.</p><h2>Ways to volunteer</h2><ul><li>Relief packing at our Tejgaon warehouse, Saturdays</li><li>Teaching in the winter reading camps, two weeks in January</li><li>Planting and caring for mangroves on the coast</li><li>Skills: design, photography, accounts or IT, from home</li></ul><h2>What we ask of you</h2><ul><li>You are 18 or over (16 with a parent for packing days)</li><li>You come to a two-hour induction</li><li>You follow our safeguarding policy</li></ul>",
+      "plaintext": " Most of our volunteers give a weekend a month. Some come for two weeks to teach; some pack relief every Saturday after a disaster.  Ways to volunteer   Relief packing at our Tejgaon warehouse, Saturdays  Teaching in the winter reading camps, two weeks in January  Planting and caring for mangroves on the coast  Skills: design, photography, accounts or IT, from home   What we ask of you   You are 18 or over (16 with a parent for packing days)  You come to a two-hour induction  You follow our safeguarding policy  ",
+      "feature_image": "https://images.unsplash.com/photo-1559027615-cd4628902d4a?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Teach a class, pack relief, plant mangroves, or lend us a skill from home.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-02-13T09:00:00.000Z",
+      "updated_at": "2026-02-13T09:00:00.000Z",
+      "published_at": "2026-02-13T09:00:00.000Z"
+     },
+     {
+      "id": "1b0784409243f32ffdb41022",
+      "uuid": "ba5672b6-ef94-a092-b802-4350ce9fff6b",
+      "title": "Fundraise for us",
+      "slug": "fundraise",
+      "type": "page",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>Run, cycle, swim, shave your head or ask for gifts instead of birthday presents. We send you a T-shirt, a fundraising page and everything else you need.</p><h2>Ideas</h2><ul><li>Run for the River Schools in December</li><li>A birthday fundraiser</li><li>A bake sale at your office</li><li>A Ramadan iftar for your friends</li></ul>",
+      "plaintext": " Run, cycle, swim, shave your head or ask for gifts instead of birthday presents. We send you a T-shirt, a fundraising page and everything else you need.  Ideas   Run for the River Schools in December  A birthday fundraiser  A bake sale at your office  A Ramadan iftar for your friends  ",
+      "feature_image": "https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Run, cycle or ask for gifts instead of presents. We send you everything you need.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-02-13T09:00:00.000Z",
+      "updated_at": "2026-02-13T09:00:00.000Z",
+      "published_at": "2026-02-13T09:00:00.000Z"
+     },
+     {
+      "id": "116fc08895680808bb5f7681",
+      "uuid": "8ace9e9e-ca20-1c86-2509-1924a10ffaf2",
+      "title": "Partner with us",
+      "slug": "partners",
+      "type": "page",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>We work with companies, foundations, schools and government on programmes and appeals. Our partners get a named programme, quarterly reports and a field visit each year.</p><h2>Ways to partner</h2><ul><li>Fund a programme in one district</li><li>Match your staff’s gifts</li><li>Give your team a volunteer day</li><li>Sponsor Run for the River Schools</li></ul>",
+      "plaintext": " We work with companies, foundations, schools and government on programmes and appeals. Our partners get a named programme, quarterly reports and a field visit each year.  Ways to partner   Fund a programme in one district  Match your staff’s gifts  Give your team a volunteer day  Sponsor Run for the River Schools  ",
+      "feature_image": "https://images.unsplash.com/photo-1531206715517-5c0ba140b2b8?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Companies, schools and foundations working with us on a programme or an appeal.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-02-13T09:00:00.000Z",
+      "updated_at": "2026-02-13T09:00:00.000Z",
+      "published_at": "2026-02-13T09:00:00.000Z"
+     },
+     {
+      "id": "e61e64f326eebf6120386e25",
+      "uuid": "b51be557-a026-cd2e-0fda-66fe25072447",
+      "title": "Contact us",
+      "slug": "contact",
+      "type": "page",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>Kheya Foundation, House 12, Road 7, Dhanmondi, Dhaka 1205.</p><table><tbody><tr><th>Supporter Care</th><td>+880 2 5500 0000</td></tr><tr><th>Email</th><td>hello@kheya.example.org</td></tr><tr><th>Press</th><td>press@kheya.example.org</td></tr><tr><th>Hours</th><td>Sunday to Thursday, 9 am to 6 pm</td></tr></tbody></table><h2>Report a concern</h2><p>If you are worried about the safety of a child or adult in one of our programmes, email safeguarding@kheya.example.org. Every report is read by our safeguarding lead within a day.</p>",
+      "plaintext": " Kheya Foundation, House 12, Road 7, Dhanmondi, Dhaka 1205.     Supporter Care  +880 2 5500 0000    Email  hello@kheya.example.org    Press  press@kheya.example.org    Hours  Sunday to Thursday, 9 am to 6 pm     Report a concern  If you are worried about the safety of a child or adult in one of our programmes, email safeguarding@kheya.example.org. Every report is read by our safeguarding lead within a day. ",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Call, write or visit. We answer every message within two working days.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-02-13T09:00:00.000Z",
+      "updated_at": "2026-02-13T09:00:00.000Z",
+      "published_at": "2026-02-13T09:00:00.000Z"
+     },
+     {
+      "id": "dcc5bdf9525d2ea50336e6cc",
+      "uuid": "28ffb7bd-0788-8604-4665-177821bb3116",
+      "title": "Privacy",
+      "slug": "privacy",
+      "type": "page",
+      "lexical": null,
+      "mobiledoc": null,
+      "html": "<p>We collect only what we need to process your gift and keep you informed, keep it safely, and never sell or swap it.</p>",
+      "plaintext": " We collect only what we need to process your gift and keep you informed, keep it safely, and never sell or swap it. ",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "What we collect when you give, and how we look after it.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-02-13T09:00:00.000Z",
+      "updated_at": "2026-02-13T09:00:00.000Z",
+      "published_at": "2026-02-13T09:00:00.000Z"
+     }
+    ],
+    "posts_tags": [
+     {
+      "id": "e726dfcde0f45cd1fdfb773c",
+      "post_id": "72f7ba7aaa68366a7ca5143b",
+      "tag_id": "f2b24139d4a0346518459fe1",
+      "sort_order": 0
+     },
+     {
+      "id": "d003f8f1c52357912889dcec",
+      "post_id": "7e75b56da79b8139a2d6211f",
+      "tag_id": "f2b24139d4a0346518459fe1",
+      "sort_order": 0
+     },
+     {
+      "id": "48d44f89f1aefc1612545e01",
+      "post_id": "005c4dee9c2e10fed3ad116c",
+      "tag_id": "f2b24139d4a0346518459fe1",
+      "sort_order": 0
+     },
+     {
+      "id": "d6a0a9ffd8a3b7bd39c656ab",
+      "post_id": "7feff14a4699bf5e43064a2a",
+      "tag_id": "f2b24139d4a0346518459fe1",
+      "sort_order": 0
+     },
+     {
+      "id": "fa0587189da234cd9afaf76e",
+      "post_id": "b5179840ee76415213b7631b",
+      "tag_id": "f2b24139d4a0346518459fe1",
+      "sort_order": 0
+     },
+     {
+      "id": "3a7a074535156277160c17d8",
+      "post_id": "21d1e4c4fd587377848932c9",
+      "tag_id": "f2b24139d4a0346518459fe1",
+      "sort_order": 0
+     },
+     {
+      "id": "f190edcaf17da2e9fd41a34d",
+      "post_id": "1231566badbba7b87c4fc8db",
+      "tag_id": "e79f0b81ddf80a8ef9e11dc6",
+      "sort_order": 0
+     },
+     {
+      "id": "f316b6093b5744335ad69639",
+      "post_id": "1231566badbba7b87c4fc8db",
+      "tag_id": "a51ad1898ac2ce0930f16ad7",
+      "sort_order": 1
+     },
+     {
+      "id": "e13781d12e1242a195155b57",
+      "post_id": "1231566badbba7b87c4fc8db",
+      "tag_id": "d5c865ceb3df45fdf3e9affc",
+      "sort_order": 2
+     },
+     {
+      "id": "5cdc2df79a3327ff56898122",
+      "post_id": "0246d117056fdbbf71e2c54e",
+      "tag_id": "e79f0b81ddf80a8ef9e11dc6",
+      "sort_order": 0
+     },
+     {
+      "id": "08041220e05155f55e3bc51f",
+      "post_id": "0246d117056fdbbf71e2c54e",
+      "tag_id": "e99ab74474fcf59f15be9659",
+      "sort_order": 1
+     },
+     {
+      "id": "0aa8d9115780cd3888c4dbda",
+      "post_id": "1d45f56ce861095d3a108d25",
+      "tag_id": "e79f0b81ddf80a8ef9e11dc6",
+      "sort_order": 0
+     },
+     {
+      "id": "230183aea0e7883d115ed701",
+      "post_id": "1d45f56ce861095d3a108d25",
+      "tag_id": "a51ad1898ac2ce0930f16ad7",
+      "sort_order": 1
+     },
+     {
+      "id": "d48a081919d0a405f9722922",
+      "post_id": "7d91ba13443a385ddbb924a0",
+      "tag_id": "e79f0b81ddf80a8ef9e11dc6",
+      "sort_order": 0
+     },
+     {
+      "id": "a1220aedef5c16704e6cf197",
+      "post_id": "7d91ba13443a385ddbb924a0",
+      "tag_id": "8c40824d6d713fcf9985da67",
+      "sort_order": 1
+     },
+     {
+      "id": "7aa4820b9376fe4db92795eb",
+      "post_id": "91c6b9ac747db675c02843e5",
+      "tag_id": "e79f0b81ddf80a8ef9e11dc6",
+      "sort_order": 0
+     },
+     {
+      "id": "58e24c2a7edba9a99777db2c",
+      "post_id": "91c6b9ac747db675c02843e5",
+      "tag_id": "3ae9fb4d7aee415c9c73fd1e",
+      "sort_order": 1
+     },
+     {
+      "id": "c2a74d5b8b96728e22dda67a",
+      "post_id": "c8a17ae2bc9d612fe12f98c5",
+      "tag_id": "e79f0b81ddf80a8ef9e11dc6",
+      "sort_order": 0
+     },
+     {
+      "id": "0715baed5683a1cbdf4c2a72",
+      "post_id": "c8a17ae2bc9d612fe12f98c5",
+      "tag_id": "9682fca1145232ea0b0b962c",
+      "sort_order": 1
+     },
+     {
+      "id": "307e9fb031fbf13de9dca622",
+      "post_id": "89d802eaf0b75bab85641d8a",
+      "tag_id": "ae95f05f8981a04f1a00f664",
+      "sort_order": 0
+     },
+     {
+      "id": "9c9aec06235cbbc62755f09a",
+      "post_id": "89d802eaf0b75bab85641d8a",
+      "tag_id": "e99ab74474fcf59f15be9659",
+      "sort_order": 1
+     },
+     {
+      "id": "ad38cc58b526a76d90dd6936",
+      "post_id": "0c1f8ef74af072b87cfdb144",
+      "tag_id": "ae95f05f8981a04f1a00f664",
+      "sort_order": 0
+     },
+     {
+      "id": "bd8da90c535eaf041c109892",
+      "post_id": "0c1f8ef74af072b87cfdb144",
+      "tag_id": "3ae9fb4d7aee415c9c73fd1e",
+      "sort_order": 1
+     },
+     {
+      "id": "dda95a8c5aeb7592228aab5f",
+      "post_id": "bc5e69520af3891106943267",
+      "tag_id": "ae95f05f8981a04f1a00f664",
+      "sort_order": 0
+     },
+     {
+      "id": "73e146288d8b2a48021a2d2a",
+      "post_id": "bc5e69520af3891106943267",
+      "tag_id": "8c40824d6d713fcf9985da67",
+      "sort_order": 1
+     },
+     {
+      "id": "081461f07ddd489718be96ba",
+      "post_id": "a28144b5c6753c87be5b924d",
+      "tag_id": "ae95f05f8981a04f1a00f664",
+      "sort_order": 0
+     },
+     {
+      "id": "0ba370eb93196a5763b833c2",
+      "post_id": "a28144b5c6753c87be5b924d",
+      "tag_id": "ae8e5e105f3b4e762c634f47",
+      "sort_order": 1
+     },
+     {
+      "id": "d18c8c9fcaede86c06e01d93",
+      "post_id": "bbb259244c6bca2632b507c6",
+      "tag_id": "e551ddc32c7ac4eec5c9d638",
+      "sort_order": 0
+     },
+     {
+      "id": "e71ccb77f0a6e92f9b7615e7",
+      "post_id": "bbb259244c6bca2632b507c6",
+      "tag_id": "e99ab74474fcf59f15be9659",
+      "sort_order": 1
+     },
+     {
+      "id": "4ae28719445b0c496708041e",
+      "post_id": "45120224a7b5b609b8821cf6",
+      "tag_id": "e551ddc32c7ac4eec5c9d638",
+      "sort_order": 0
+     },
+     {
+      "id": "8564a707e6bfe96bf6eaf2b7",
+      "post_id": "45120224a7b5b609b8821cf6",
+      "tag_id": "a51ad1898ac2ce0930f16ad7",
+      "sort_order": 1
+     },
+     {
+      "id": "9c8ab6dcb33a19e9cd97b9eb",
+      "post_id": "9a237750996c5d11ab33a01f",
+      "tag_id": "e551ddc32c7ac4eec5c9d638",
+      "sort_order": 0
+     },
+     {
+      "id": "27a775ef04ae5b87fd9e4925",
+      "post_id": "9a237750996c5d11ab33a01f",
+      "tag_id": "e99ab74474fcf59f15be9659",
+      "sort_order": 1
+     },
+     {
+      "id": "f72d738f5b9b632372000ee3",
+      "post_id": "f59afe56c423fcca565c926f",
+      "tag_id": "e551ddc32c7ac4eec5c9d638",
+      "sort_order": 0
+     },
+     {
+      "id": "5fbc8aa365cbe3d2e9ad2118",
+      "post_id": "f59afe56c423fcca565c926f",
+      "tag_id": "e99ab74474fcf59f15be9659",
+      "sort_order": 1
+     },
+     {
+      "id": "ae84ff8556ac7e315fff909a",
+      "post_id": "82d74bc2acff3ca9d526e686",
+      "tag_id": "e551ddc32c7ac4eec5c9d638",
+      "sort_order": 0
+     },
+     {
+      "id": "9127a06a8da120778ea9683f",
+      "post_id": "82d74bc2acff3ca9d526e686",
+      "tag_id": "9682fca1145232ea0b0b962c",
+      "sort_order": 1
+     }
+    ],
+    "posts_authors": [
+     {
+      "id": "542a59f9f48b8642353b4cff",
+      "post_id": "72f7ba7aaa68366a7ca5143b",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "b4864acf3114e448964520f4",
+      "post_id": "7e75b56da79b8139a2d6211f",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "c12a6a4ddec1ec10b5ebcb53",
+      "post_id": "005c4dee9c2e10fed3ad116c",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "d4c386d1697767aa7919dba7",
+      "post_id": "7feff14a4699bf5e43064a2a",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "16d61797e4fc0fc9e8a3e013",
+      "post_id": "b5179840ee76415213b7631b",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "fd29146e9bf1dc96b5852ecc",
+      "post_id": "21d1e4c4fd587377848932c9",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "aebdf393134cb52526be8455",
+      "post_id": "1231566badbba7b87c4fc8db",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "9a49eef9acb64e4cccc36546",
+      "post_id": "0246d117056fdbbf71e2c54e",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "027acf6fdd122751bbe54f26",
+      "post_id": "1d45f56ce861095d3a108d25",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "c9239290871646125552f90f",
+      "post_id": "7d91ba13443a385ddbb924a0",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "1e944020f89fcc506cd034c8",
+      "post_id": "91c6b9ac747db675c02843e5",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "a8cf6a6e1d9ff3472953c637",
+      "post_id": "c8a17ae2bc9d612fe12f98c5",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "b51ca1bfd0270801e073158a",
+      "post_id": "89d802eaf0b75bab85641d8a",
+      "author_id": "04c93590f4920f3e5cda974b",
+      "sort_order": 0
+     },
+     {
+      "id": "6dff0bee51108c6ba80d4588",
+      "post_id": "0c1f8ef74af072b87cfdb144",
+      "author_id": "04c93590f4920f3e5cda974b",
+      "sort_order": 0
+     },
+     {
+      "id": "94330a29e8e0b7d0168f26aa",
+      "post_id": "bc5e69520af3891106943267",
+      "author_id": "04c93590f4920f3e5cda974b",
+      "sort_order": 0
+     },
+     {
+      "id": "eb7814135febee91a7a7f6c5",
+      "post_id": "a28144b5c6753c87be5b924d",
+      "author_id": "04c93590f4920f3e5cda974b",
+      "sort_order": 0
+     },
+     {
+      "id": "9ae7b86b26df821fa243e5ad",
+      "post_id": "bbb259244c6bca2632b507c6",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "880410d19707187cab4860d1",
+      "post_id": "45120224a7b5b609b8821cf6",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "bf8f441fabdeba7c9223d57b",
+      "post_id": "9a237750996c5d11ab33a01f",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "c6cc7c0ca5747fd08d54da70",
+      "post_id": "f59afe56c423fcca565c926f",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "db34ff56d190ba8676bc6812",
+      "post_id": "82d74bc2acff3ca9d526e686",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "98976bdaadec370da35b9272",
+      "post_id": "6ff4715b5b6f193fad6c29bc",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "1f600455cbe559da59304b39",
+      "post_id": "91dfdcb477e8a9799af00acc",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "bd9f9056069af56d59d2c893",
+      "post_id": "4873c31e863b48d5998aacd2",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "e187904d4391b575371c6a7a",
+      "post_id": "ef9f3675defbe085e5237cc6",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "cb6a66594576485f84b906a3",
+      "post_id": "e7f5b8a29369046770a3dbe2",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "65998503ca9327dc0fcf0651",
+      "post_id": "1b0784409243f32ffdb41022",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "3493fb311c3d91e5f32c0cd2",
+      "post_id": "116fc08895680808bb5f7681",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "af91ffebaf5acdcca66d6a6a",
+      "post_id": "e61e64f326eebf6120386e25",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     },
+     {
+      "id": "9a8c73b7f303bcb92062278a",
+      "post_id": "dcc5bdf9525d2ea50336e6cc",
+      "author_id": "1b49b817fdd198f6b6c49a1b",
+      "sort_order": 0
+     }
+    ],
+    "posts_meta": [],
+    "settings": [
+     {
+      "id": "562cd61895253a54ff78e841",
+      "group": "site",
+      "key": "navigation",
+      "type": "array",
+      "created_at": "2026-12-10T09:00:00.000Z",
+      "updated_at": "2026-12-10T09:00:00.000Z",
+      "value": "[{\"label\": \"Our work\", \"url\": \"/our-work/\", \"children\": [{\"label\": \"Education\", \"url\": \"/education/\"}, {\"label\": \"Health\", \"url\": \"/health/\"}, {\"label\": \"Water and sanitation\", \"url\": \"/water/\"}, {\"label\": \"Emergencies\", \"url\": \"/emergencies/\"}, {\"label\": \"Livelihoods\", \"url\": \"/livelihoods/\"}, {\"label\": \"Climate\", \"url\": \"/climate/\"}]}, {\"label\": \"Causes\", \"url\": \"/tag/causes/\"}, {\"label\": \"Stories\", \"url\": \"/tag/stories/\"}, {\"label\": \"Get involved\", \"url\": \"/volunteer/\", \"children\": [{\"label\": \"Volunteer\", \"url\": \"/volunteer/\"}, {\"label\": \"Fundraise\", \"url\": \"/fundraise/\"}, {\"label\": \"Partner with us\", \"url\": \"/partners/\"}, {\"label\": \"Events\", \"url\": \"/events/\"}]}, {\"label\": \"Reports\", \"url\": \"/reports/\"}, {\"label\": \"News\", \"url\": \"/news/\"}, {\"label\": \"About\", \"url\": \"/about/\"}]"
+     },
+     {
+      "id": "e0a8337b47c45204bfecf8ac",
+      "group": "site",
+      "key": "secondary_navigation",
+      "type": "array",
+      "created_at": "2026-12-10T09:00:00.000Z",
+      "updated_at": "2026-12-10T09:00:00.000Z",
+      "value": "[{\"label\": \"About us\", \"url\": \"/about/\"}, {\"label\": \"Careers\", \"url\": \"/recruitment/\"}, {\"label\": \"Contact us\", \"url\": \"/contact/\"}, {\"label\": \"Privacy\", \"url\": \"/privacy/\"}]"
+     }
+    ],
+    "products": []
+   }
+  }
+ ]
+}

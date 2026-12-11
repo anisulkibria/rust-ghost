@@ -31,7 +31,7 @@ use serde_json::json;
 use std::collections::HashMap;
 use vuuut_api::AppState;
 use std::sync::Arc;
-use vuuut_core::notices::{self as rules, Board, Filters, Phase};
+use vuuut_core::notices::{self as rules, Board, Filters};
 use vuuut_db::repos::notices as repo;
 
 static CSS: &str = include_str!("../assets/notices.css");
@@ -183,6 +183,12 @@ fn meta_line(n: &serde_json::Value) -> String {
         if !v.is_empty() {
             bits.push(if label.is_empty() { esc(v) } else { format!("{label} {}", esc(v)) });
         }
+    }
+    // An open deadline on the list itself, so a tender's closing date is
+    // seen without opening it ("Closes 12 January 2027").
+    let caption = n["expires_caption"].as_str().unwrap_or("");
+    if !caption.is_empty() && n["archived"].as_bool() != Some(true) {
+        bits.push(format!(r#"<span class="vn-deadline">{} {}</span>"#, esc(caption), esc(n["expires_label"].as_str().unwrap_or(""))));
     }
     if bits.is_empty() { String::new() } else { format!(r#"<p class="vn-meta">{}</p>"#, bits.join(r#"<span aria-hidden="true">·</span>"#)) }
 }
@@ -393,9 +399,12 @@ async fn notice_page(State(state): State<AppState>, headers: HeaderMap, Path((bo
             facts.push((label, esc(&st(key))));
         }
     }
+    if !st("issued_on_label").is_empty() {
+        facts.insert(0, ("Dated", esc(&st("issued_on_label"))));
+    }
     facts.insert(0, ("Published", esc(&st("date_label"))));
     if !n.expires_on.is_empty() {
-        facts.push((if n.phase() == Phase::Archived { "Expired" } else { "Valid until" }, esc(&st("expires_label"))));
+        facts.push((notice["expires_caption"].as_str().unwrap_or("Valid until"), esc(&st("expires_label"))));
     }
     let facts: String = facts.iter().map(|(l, v)| format!("<div><dt>{l}</dt><dd>{v}</dd></div>")).collect();
     let file_list: String = notice["files"].as_array().map(|fs| fs.iter().map(|f| file_link(f, true)).collect()).unwrap_or_default();

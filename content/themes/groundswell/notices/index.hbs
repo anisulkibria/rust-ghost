@@ -1,0 +1,42 @@
+{{!< default}}
+{{!-- Tools → Notice board, drawn by the theme: reports, procurement and
+     careers as tabs, a search with category, year and file type, then every
+     document with its downloads right on the list. --}}
+{{#with notice_board}}
+<header class="ph">
+    <div class="wrap ph-in">
+        <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="{{@site.url}}">Home</a></li><li aria-current="page">{{title}}</li></ol></nav>
+        <h1 class="ph-h">{{#if in_archive}}{{title}}: archive{{else}}{{#if category}}{{category.name}}{{else}}{{title}}{{/if}}{{/if}}</h1>
+        {{#if intro}}<p class="ph-lede">{{intro}}</p>{{/if}}
+        {{#match boards.length ">" 1}}
+        <nav class="tabs" aria-label="Notice boards">{{#foreach boards}}<a href="{{url}}"{{#if active}} aria-current="page"{{/if}}>{{name}}</a>{{/foreach}}</nav>
+        {{/match}}
+    </div>
+</header>
+<main id="main" class="wrap nb">
+    <form class="nb-find" method="get" action="{{url}}" role="search">
+        {{#if in_archive}}<input type="hidden" name="archive" value="1">{{/if}}
+        <div class="nb-q"><label class="sr" for="nb-q">Search</label>{{> "icons/search"}}<input id="nb-q" type="search" name="q" value="{{filters.q}}" placeholder="Search titles and reference numbers"></div>
+        {{#if categories}}<label class="nb-sel"><span class="sr">Category</span><select name="category"><option value="">All categories</option>{{#foreach categories}}<option value="{{slug}}"{{#if active}} selected{{/if}}>{{name}}</option>{{/foreach}}</select></label>{{/if}}
+        {{#if years}}<label class="nb-sel"><span class="sr">Year</span><select name="year"><option value="">Any year</option>{{#foreach years}}<option value="{{this}}"{{#match this ../filters.year}} selected{{/match}}>{{this}}</option>{{/foreach}}</select></label>{{/if}}
+        <label class="nb-sel"><span class="sr">File type</span><select name="type"><option value="">Any file</option>{{#foreach types}}<option value="{{key}}"{{#match key ../filters.type}} selected{{/match}}>{{label}}</option>{{/foreach}}</select></label>
+        <button class="btn btn-ink" type="submit">Search</button>
+    </form>
+    <div class="nb-bar">
+        <p class="nb-count">{{#match total 1}}1 document{{else}}{{total}} documents{{/match}}{{#if filters.narrowed}} found <a href="{{url}}{{#if in_archive}}?archive=1{{/if}}">Clear the search</a>{{/if}}</p>
+        <p class="nb-links">{{#if archive_url}}{{#if in_archive}}<a href="{{url}}">Current</a>{{else}}<a href="{{archive_url}}">Archive</a>{{/if}}{{/if}}<a href="{{rss_url}}">{{> "icons/bell"}}Follow by RSS</a></p>
+    </div>
+    {{/with}}
+    {{#if notices}}
+    <ul class="nl nl-full">{{#foreach notices}}{{> "notice-row"}}{{/foreach}}</ul>
+    {{else}}
+    <p class="empty">Nothing matches. Try fewer words, or another year.</p>
+    {{/if}}
+    {{#with notice_board.pagination}}{{#match pages ">" 1}}
+    <nav class="pager" aria-label="Pages">
+        {{#if prev}}<a class="btn btn-line" href="{{prev}}">{{> "icons/left"}}Newer</a>{{else}}<span></span>{{/if}}
+        <span class="pager-n">Page {{page}} of {{pages}}</span>
+        {{#if next}}<a class="btn btn-line" href="{{next}}">Older{{> "icons/right"}}</a>{{else}}<span></span>{{/if}}
+    </nav>
+    {{/match}}{{/with}}
+</main>

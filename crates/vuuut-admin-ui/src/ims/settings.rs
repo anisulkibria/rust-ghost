@@ -85,7 +85,7 @@ pub(crate) async fn ims_settings_page(State(state): State<AppState>, headers: He
 <p class="muted" style="margin:8px 0 0">Highest first. Leave a row's grade blank to remove it; clear every row to go back to the default scale for a {kind_l}.</p></div>
 </form>
 <div class="section">Works with</div><div class="card rows">{integrations}</div>
-<p class="muted" style="margin-top:12px">Themes show the institute with <code>{{{{#get "ims_programs"}}}}</code>, <code>ims_departments</code>, <code>ims_staff</code>, <code>ims_notices</code> and <code>ims_calendar</code>, and templates in an <code>ims/</code> folder.</p>"#,
+<p class="muted" style="margin-top:12px">Themes show the institute with <code>{{{{#get "ims_programs"}}}}</code>, <code>ims_departments</code>, <code>ims_staff</code> and <code>ims_calendar</code>, and templates in an <code>ims/</code> folder. Notices come from Tools → Notice board: <code>{{{{#get "notices"}}}}</code>.</p>"#,
         head = head(&state, &actor, "settings", Some("ims-settings"), "").await,
         banner = flash_banner(&q),
         kind = select(rules::SETTING_TYPE, "Kind of institute", &kinds, s.kind.key(), None, true),

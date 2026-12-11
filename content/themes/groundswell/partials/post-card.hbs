@@ -1,0 +1,9 @@
+{{!-- A news post or story in a grid. --}}
+<article class="pc{{#if feature_image}} has-img{{/if}}">
+    {{#if feature_image}}<a class="pc-img" href="{{url}}" tabindex="-1" aria-hidden="true"><img srcset="{{img_url feature_image size="s"}} 420w, {{img_url feature_image size="m"}} 800w" sizes="(max-width: 700px) 100vw, 400px" src="{{img_url feature_image size="m"}}" alt="" loading="lazy"></a>{{/if}}
+    <div class="pc-body">
+        <p class="pc-meta">{{#primary_tag}}<a href="{{url}}">{{name}}</a>{{/primary_tag}}<time datetime="{{date format="YYYY-MM-DD"}}">{{date format="D MMMM YYYY"}}</time></p>
+        <h3 class="pc-t"><a href="{{url}}">{{title}}</a></h3>
+        {{#if custom_excerpt}}<p class="pc-ex">{{custom_excerpt}}</p>{{/if}}
+    </div>
+</article>

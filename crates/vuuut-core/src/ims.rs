@@ -471,15 +471,10 @@ pub const FEE_FREQUENCIES: &[(&str, &str)] =
 pub const PAYMENT_METHODS: &[(&str, &str)] =
     &[("cash", "Cash"), ("bank", "Bank transfer"), ("card", "Card"), ("cheque", "Cheque"), ("online", "Online (store)"), ("waiver", "Waiver / scholarship")];
 pub const INVOICE_STATUSES: &[(&str, &str)] = &[("unpaid", "Unpaid"), ("partial", "Part paid"), ("paid", "Paid"), ("void", "Void")];
-pub const NOTICE_CATEGORIES: &[(&str, &str)] = &[
-    ("general", "General"),
-    ("admission", "Admissions"),
-    ("exam", "Exams & results"),
-    ("academic", "Academic"),
-    ("holiday", "Holiday"),
-    ("event", "Event"),
-];
-pub const AUDIENCES: &[(&str, &str)] = &[("public", "Everyone"), ("students", "Students & guardians"), ("staff", "Staff only")];
+/// The hidden Notice board board for students and guardians: its notices
+/// show in the portal, nowhere else. The institute's public notices are the
+/// visible boards' (Tools → Notice board).
+pub const STUDENT_NOTICES_BOARD: &str = "student-notices";
 pub const CALENDAR_KINDS: &[(&str, &str)] = &[("term", "Term"), ("exam", "Exams"), ("holiday", "Holiday"), ("event", "Event"), ("admission", "Admissions")];
 pub const GENDERS: &[(&str, &str)] = &[("female", "Female"), ("male", "Male"), ("other", "Other")];
 pub const DAYS: &[(i64, &str, &str)] = &[(1, "Monday", "Mon"), (2, "Tuesday", "Tue"), (3, "Wednesday", "Wed"), (4, "Thursday", "Thu"), (5, "Friday", "Fri"), (6, "Saturday", "Sat"), (7, "Sunday", "Sun")];

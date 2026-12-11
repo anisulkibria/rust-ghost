@@ -1,0 +1,5 @@
+{{!< default}}
+{{> "page-head" heading="News and stories" lede="Updates from our programmes, our appeals and the people we work with."}}
+<main id="main" class="wrap list">
+    {{#if posts}}<div class="grid-3">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>{{pagination}}{{else}}<p class="empty">Nothing here yet.</p>{{/if}}
+</main>

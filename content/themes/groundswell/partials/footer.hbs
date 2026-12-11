@@ -1,0 +1,53 @@
+{{!-- A newsletter sign-up, then the footer: who we are, the menus, how
+     to give and the registration line donors look for. --}}
+{{#if @site.members_enabled}}{{#unless @member}}
+<section class="letter" aria-labelledby="letter-h">
+    <div class="wrap letter-in">
+        <div>
+            <h2 id="letter-h">Hear from the field</h2>
+            <p>One letter a month: what your gifts did, in photos and numbers. No more than that.</p>
+        </div>
+        <form class="letter-form" data-members-form="subscribe">
+            <label class="sr" for="letter-email">Your email address</label>
+            <input id="letter-email" type="email" data-members-email required placeholder="you@example.com" autocomplete="email">
+            <button class="btn btn-give" type="submit"><span class="btn-idle">Subscribe</span><span class="btn-busy">Subscribing…</span></button>
+            <p class="letter-ok" role="status">Check your inbox to confirm.</p>
+            <p class="letter-err" role="alert">That didn't work. Check the address and try again.</p>
+        </form>
+    </div>
+</section>
+{{/unless}}{{/if}}
+<footer class="ft">
+    <div class="wrap ft-in">
+        <div class="ft-brand">
+            {{> "brand" light=true}}
+            {{#if @site.description}}<p class="ft-about">{{@site.description}}</p>{{/if}}
+            <a class="btn btn-give" href="{{@site.url}}/donate/">{{> "icons/heart"}}Donate</a>
+            <p class="ft-social">
+                {{#if @site.facebook}}<a href="{{social_url type="facebook"}}" aria-label="Facebook">{{> "icons/facebook"}}</a>{{/if}}
+                {{#if @site.twitter}}<a href="{{social_url type="twitter"}}" aria-label="X">{{> "icons/x"}}</a>{{/if}}
+                <a href="{{@site.url}}/rss/" aria-label="News feed (RSS)">{{> "icons/bell"}}</a>
+            </p>
+        </div>
+        {{#get "pages" filter="tag:hash-programme" limit="8" order="title asc"}}{{#if pages}}
+        <nav class="ft-col" aria-label="Our work">
+            <h2>Our work</h2>
+            <ul>{{#foreach pages}}<li><a href="{{url}}">{{title}}</a></li>{{/foreach}}</ul>
+        </nav>
+        {{/if}}{{/get}}
+        <nav class="ft-col" aria-label="About us">
+            <h2>About us</h2>
+            {{navigation type="secondary"}}
+        </nav>
+        {{#get "notice_boards" limit="6" as |nbs|}}{{#if nbs}}
+        <nav class="ft-col" aria-label="Reports and documents">
+            <h2>Accountability</h2>
+            <ul>{{#foreach nbs}}<li><a href="{{url}}">{{name}}</a></li>{{/foreach}}</ul>
+        </nav>
+        {{/if}}{{/get}}
+    </div>
+    <div class="wrap ft-base">
+        <p>&copy; {{date format="YYYY"}} {{@site.title}}{{#if @custom.registration}}. {{@custom.registration}}{{/if}}</p>
+        <a href="#top" data-top>Back to top</a>
+    </div>
+</footer>

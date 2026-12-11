@@ -1,0 +1,10 @@
+{{!-- A cause's progress, from its Cause fields: raised against the goal
+     (the bar is drawn by CSS from the two numbers), the share funded, donors
+     and the days left (worked out in the browser). compact=true for lists. --}}
+{{#if fields.goal}}
+<div class="pg{{#if compact}} pg-compact{{/if}}{{#if fields.urgent}} pg-urgent{{/if}}" style="--raised: {{#if fields.raised}}{{fields.raised}}{{else}}0{{/if}}; --goal: {{fields.goal}}" data-progress data-raised="{{#if fields.raised}}{{fields.raised}}{{else}}0{{/if}}" data-goal="{{fields.goal}}"{{#if fields.ends}} data-ends="{{fields.ends}}"{{/if}}>
+    <div class="pg-bar" role="progressbar" aria-label="Raised so far" aria-valuemin="0" aria-valuemax="{{fields.goal}}" aria-valuenow="{{#if fields.raised}}{{fields.raised}}{{else}}0{{/if}}"><i></i></div>
+    <p class="pg-nums"><span class="pg-raised"><b data-money="{{#if fields.raised}}{{fields.raised}}{{else}}0{{/if}}">{{#if fields.raised}}{{fields.raised}}{{else}}0{{/if}}</b> raised</span><span class="pg-goal">of <span data-money="{{fields.goal}}">{{fields.goal}}</span></span></p>
+    {{#unless compact}}<p class="pg-meta"><span class="pg-pct" data-pct></span>{{#if fields.donors}}<span><span data-num>{{fields.donors}}</span> donors</span>{{/if}}{{#if fields.ends}}<span data-left>Ends {{fields.ends}}</span>{{/if}}</p>{{/unless}}
+</div>
+{{/if}}

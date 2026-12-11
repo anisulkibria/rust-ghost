@@ -1,0 +1,16 @@
+{{!-- Name, the menu, search and the one button that is always there:
+     Donate. On a phone the menu folds away and Donate stays. --}}
+<header class="hd" data-head>
+    <div class="wrap hd-in">
+        {{> "brand"}}
+        <nav class="hd-nav" id="hd-nav" aria-label="Main" data-nav>
+            {{navigation}}
+            {{#if @site.members_enabled}}<p class="hd-account">{{#unless @member}}<a href="#/portal/signin" data-portal="signin">Sign in</a>{{else}}<a href="#/portal/account" data-portal="account">Your account</a>{{/unless}}</p>{{/if}}
+        </nav>
+        <div class="hd-tools">
+            <button class="hd-btn" type="button" data-ghost-search aria-label="Search">{{> "icons/search"}}</button>
+            <a class="btn btn-give hd-give" href="{{@site.url}}/donate/">{{> "icons/heart"}}Donate</a>
+            <button class="hd-btn hd-burger" type="button" aria-expanded="false" aria-controls="hd-nav" data-burger>{{> "icons/menu"}}<span class="sr">Menu</span></button>
+        </div>
+    </div>
+</header>

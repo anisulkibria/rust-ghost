@@ -1,0 +1,30 @@
+{{!-- The gift translator. Pick an amount and it says, in plain words, what
+     that gift does: from a cause's own "What a gift does" list, otherwise
+     the site's gifts (Design → gifts). It sends the amount and how often to
+     the payment page when there is one, otherwise to /donate/, so it works
+     without JavaScript too.
+     Params: variant ("strip" on the homepage, "panel" elsewhere), heading,
+     cause (the cause's slug, passed on to the payment page). --}}
+<form class="gift gift-{{#if variant}}{{variant}}{{else}}panel{{/if}}" action="{{#if @custom.donate_url}}{{@custom.donate_url}}{{else}}{{@site.url}}/donate/{{/if}}" method="get" data-gift>
+    {{#if heading}}<h2 class="gift-h">{{heading}}</h2>{{/if}}
+    <fieldset class="gift-freq">
+        <legend class="sr">How often</legend>
+        <label><input type="radio" name="frequency" value="once" checked><span>Once</span></label>
+        <label><input type="radio" name="frequency" value="monthly"><span>{{> "icons/repeat"}}Monthly</span></label>
+    </fieldset>
+    <fieldset class="gift-amts">
+        <legend class="sr">Amount</legend>
+        {{#if fields.gifts}}
+        {{#foreach fields.gifts limit="5"}}{{> "gift-pick"}}{{/foreach}}
+        {{else}}
+        {{#foreach (split @custom.gifts separator=";" trim=true) limit="5"}}{{> "gift-pick"}}{{/foreach}}
+        {{/if}}
+        <label class="gift-pick gift-other" data-other-pick hidden><input type="radio" name="amount" value="" data-other-radio><span><small aria-hidden="true">{{@custom.currency}}</small><input type="number" min="1" step="1" inputmode="numeric" placeholder="Other" aria-label="Another amount" data-other></span></label>
+    </fieldset>
+    <p class="gift-says" aria-live="polite" data-sentence>{{#if fields.gifts}}{{#foreach fields.gifts from="2" limit="1"}}{{#foreach (split this separator="|" trim=true) from="2" limit="1"}}{{this}}{{/foreach}}{{/foreach}}{{else}}{{#foreach (split @custom.gifts separator=";" trim=true) from="2" limit="1"}}{{#foreach (split this separator="|" trim=true) from="2" limit="1"}}{{this}}{{/foreach}}{{/foreach}}{{/if}}</p>
+    <div class="gift-act">
+        <button class="btn btn-give gift-go" type="submit">{{> "icons/heart"}}<span data-go>Give now</span></button>
+        <p class="gift-note">{{> "icons/lock"}}{{#if @custom.donate_url}}Secure payment. Your receipt comes by email.{{else}}You choose how to pay on the next page.{{/if}}</p>
+    </div>
+    {{#if cause}}<input type="hidden" name="cause" value="{{cause}}">{{/if}}
+</form>

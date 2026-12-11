@@ -10,7 +10,8 @@
 //! * `/institute/programs/` and `/institute/programs/{slug}/`.
 //! * `/institute/departments/` and `/institute/departments/{slug}/`.
 //! * `/institute/faculty/` and `/institute/faculty/{slug}/` — listed staff.
-//! * `/institute/notices/` and `/institute/notices/{slug}/` — public notices.
+//! * `/institute/notices/` and `/institute/notices/{slug}/` — redirects: the
+//!   institute's notices live in Tools → Notice board (see [`notice_boards`]).
 //! * `/institute/calendar/` — the academic calendar.
 //! * `/institute/admissions/` — apply online; `/institute/admissions/status/`
 //!   — an applicant checks their application with its reference and email.
@@ -23,7 +24,7 @@
 //! A theme can take over the read-only pages with `ims/index.hbs`,
 //! `ims/programs.hbs`, `ims/program.hbs`, `ims/departments.hbs`,
 //! `ims/department.hbs`, `ims/faculty.hbs`, `ims/person.hbs`,
-//! `ims/notices.hbs`, `ims/notice.hbs` and `ims/calendar.hbs`; it gets the
+//! and `ims/calendar.hbs`; it gets the
 //! data as JSON (`vuuut_db::repos::ims::*_json`) and an `institute` object
 //! everywhere. The forms (admission, status, results) and the portal stay
 //! here, so every check around personal data stays here too.
@@ -46,6 +47,7 @@ use std::collections::HashMap;
 use vuuut_api::AppState;
 use vuuut_core::ims::{self as rules, Settings};
 use vuuut_db::repos::ims as repo;
+use vuuut_db::repos::notices as notice_repo;
 
 const BASE: &str = "/institute/";
 static CSS: &str = include_str!("../assets/ims.css");
@@ -74,8 +76,8 @@ pub fn router() -> Router<AppState> {
         .route("/institute/departments/{slug}/", get(department_page))
         .route("/institute/faculty/", get(faculty_page))
         .route("/institute/faculty/{slug}/", get(person_page))
-        .route("/institute/notices/", get(notices_page))
-        .route("/institute/notices/{slug}/", get(notice_page))
+        .route("/institute/notices/", get(old_notices))
+        .route("/institute/notices/{slug}/", get(old_notice))
         .route("/institute/calendar/", get(calendar_page))
         .route("/institute/admissions/", get(admissions_page).post(admissions_save))
         .route("/institute/admissions/status/", get(status_page).post(status_lookup))
@@ -248,20 +250,63 @@ fn program_card(p: &repo::Program, dept: Option<&repo::Department>, s: &Settings
     )
 }
 
-fn notice_row(n: &repo::Notice) -> String {
-    let day = n.published_at.as_deref().unwrap_or("").get(..10).unwrap_or("").to_string();
-    let month = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d").map(|d| d.format("%b").to_string()).unwrap_or_default();
-    format!(
-        r#"<a class="vi-notice{pin}" href="{url}"><span class="vi-date"><b>{d}</b>{m}</span><span><small class="vi-kicker">{cat}</small><b>{t}</b><span class="vi-muted">{sum}</span></span></a>"#,
-        pin = if n.pinned != 0 { " pinned" } else { "" },
-        url = link(&format!("/institute/notices/{}/", n.slug)),
-        d = esc(day.get(8..10).unwrap_or("")),
-        m = esc(&month),
-        cat = rules::label(rules::NOTICE_CATEGORIES, &n.category),
-        t = esc(&n.title),
-        sum = esc(&n.summary),
-    )
+// ---------------------------------------------------------------------------
+// notices: Tools → Notice board
+// ---------------------------------------------------------------------------
+
+/// The institute's notices live in Tools → Notice board: its visible boards
+/// for everyone, and the hidden "Student notices" board
+/// ([`rules::STUDENT_NOTICES_BOARD`]) for the portal only.
+struct NoticeBoards {
+    boards: Vec<vuuut_core::notices::Board>,
+    categories: Vec<notice_repo::Category>,
 }
+
+impl NoticeBoards {
+    async fn load(state: &AppState) -> Self {
+        NoticeBoards { boards: notice_repo::boards(&state.db).await, categories: notice_repo::categories(&state.db, None).await }
+    }
+    /// The first visible board: where "All notices" goes.
+    fn main(&self) -> Option<&vuuut_core::notices::Board> {
+        self.boards.iter().find(|b| b.visible)
+    }
+    /// The latest public notices, across every visible board.
+    async fn public(&self, state: &AppState, limit: i64) -> Vec<notice_repo::Notice> {
+        notice_repo::latest_everywhere(&state.db, &self.boards, limit).await
+    }
+    /// The latest notices a student or guardian sees: the public ones and
+    /// the student board's, newest first.
+    async fn for_students(&self, state: &AppState, limit: i64) -> Vec<notice_repo::Notice> {
+        let mut all = self.public(state, limit).await;
+        if let Some(b) = self.boards.iter().find(|b| b.path == rules::STUDENT_NOTICES_BOARD) {
+            all.extend(notice_repo::latest(&state.db, b, limit).await);
+        }
+        all.sort_by(|a, b| b.pinned.cmp(&a.pinned).then(b.published_at.cmp(&a.published_at)));
+        all.truncate(limit.max(1) as usize);
+        all
+    }
+    fn row(&self, n: &notice_repo::Notice) -> String {
+        let board = self.boards.iter().find(|b| b.id == n.board_id);
+        let day = n.published_at.get(..10).unwrap_or("").to_string();
+        let month = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d").map(|d| d.format("%b").to_string()).unwrap_or_default();
+        let cat = self.categories.iter().find(|c| c.id == n.category_id).map(|c| c.name.as_str()).unwrap_or("");
+        // a hidden board has no pages, so its notices are read right here
+        let inner = format!(
+            r#"<span class="vi-date"><b>{d}</b>{m}</span><span><small class="vi-kicker">{cat}</small><b>{t}</b><span class="vi-muted">{sum}</span></span>"#,
+            d = esc(day.get(8..10).unwrap_or("")),
+            m = esc(&month),
+            cat = esc(cat),
+            t = esc(&n.title),
+            sum = esc(&n.summary),
+        );
+        let pin = if n.pinned != 0 { " pinned" } else { "" };
+        match board.filter(|b| b.visible) {
+            Some(b) => format!(r#"<a class="vi-notice{pin}" href="{}">{inner}</a>"#, esc(&b.link(&format!("{}/", n.slug)))),
+            None => format!(r#"<div class="vi-notice{pin}">{inner}</div>"#),
+        }
+    }
+}
+
 
 fn entry_row(e: &repo::Entry) -> String {
     let month = chrono::NaiveDate::parse_from_str(&e.starts_on, "%Y-%m-%d").map(|d| d.format("%b").to_string()).unwrap_or_default();
@@ -289,7 +334,8 @@ async fn home(State(state): State<AppState>, headers: HeaderMap, Query(q): Query
     let t = c.s.terms();
     let programs: Vec<repo::Program> = repo::programs(&state.db).await.into_iter().filter(|p| p.is_public()).collect();
     let departments = repo::departments(&state.db).await;
-    let notices = repo::notices(&state.db, Some(&["public"]), 6).await;
+    let boards = NoticeBoards::load(&state).await;
+    let notices = boards.public(&state, 6).await;
     let entries = repo::calendar(&state.db, &today(), 6).await;
     let counts = repo::headline_counts(&state.db).await;
     let templates = theme_templates(&state, &["ims/index"]).await;
@@ -297,7 +343,7 @@ async fn home(State(state): State<AppState>, headers: HeaderMap, Query(q): Query
         let mut data = serde_json::Map::new();
         data.insert("programs".into(), json!(programs.iter().map(|p| repo::program_json(&c.s, p, p.department_id.as_deref().and_then(|d| departments.iter().find(|x| x.id == d)), 0)).collect::<Vec<_>>()));
         data.insert("departments".into(), json!(departments.iter().map(|d| repo::department_json(&c.s, d, None, 0, 0)).collect::<Vec<_>>()));
-        data.insert("notices".into(), json!(notices.iter().map(|n| repo::notice_json(&c.s, n)).collect::<Vec<_>>()));
+        data.insert("notices".into(), json!(notice_repo::notices_json(&state.db, &boards.boards, &notices).await));
         data.insert("calendar".into(), json!(entries.iter().map(repo::entry_json).collect::<Vec<_>>()));
         return theme_page(&state, &headers, &c, BASE, &c.s.name, &c.s.tagline, (!c.s.cover.is_empty()).then(|| c.s.cover.clone()), &templates, data).await;
     }
@@ -339,8 +385,8 @@ async fn home(State(state): State<AppState>, headers: HeaderMap, Query(q): Query
         },
         progs = esc(t.programs),
         cards = programs.iter().take(6).map(|p| program_card(p, p.department_id.as_deref().and_then(|d| departments.iter().find(|x| x.id == d)), &c.s)).collect::<String>(),
-        notices_url = link("/institute/notices/"),
-        notices = if notices.is_empty() { r#"<p class="vi-muted">No notices right now.</p>"#.to_string() } else { notices.iter().map(notice_row).collect() },
+        notices_url = boards.main().map(|b| b.link("")).unwrap_or_else(|| link("/institute/notices/")),
+        notices = if notices.is_empty() { r#"<p class="vi-muted">No notices right now.</p>"#.to_string() } else { notices.iter().map(|n| boards.row(n)).collect() },
         cal_url = link("/institute/calendar/"),
         entries = if entries.is_empty() { r#"<p class="vi-muted">Nothing scheduled.</p>"#.to_string() } else { entries.iter().map(entry_row).collect() },
         w_apply = if c.s.admissions { format!(r#"<a class="vi-way" href="{}"><b>Apply online</b><span>Fill in the form and get a reference to follow your application.</span></a>"#, link("/institute/admissions/")) } else { String::new() },
@@ -604,58 +650,23 @@ async fn person_page(State(state): State<AppState>, headers: HeaderMap, Path(slu
 // notices and the calendar
 // ---------------------------------------------------------------------------
 
-async fn notices_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
-    let path = format!("{BASE}notices/");
-    let c = match open(&state, &headers, &q, &path).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let cat = q.get("category").map(String::as_str).filter(|k| rules::NOTICE_CATEGORIES.iter().any(|(x, _)| x == k));
-    let notices: Vec<repo::Notice> = repo::notices(&state.db, Some(&["public"]), 200).await.into_iter().filter(|n| cat.is_none_or(|k| n.category == k)).collect();
-    let templates = theme_templates(&state, &["ims/notices"]).await;
-    if !templates.is_empty() {
-        let mut data = serde_json::Map::new();
-        data.insert("notices".into(), json!(notices.iter().map(|n| repo::notice_json(&c.s, n)).collect::<Vec<_>>()));
-        return theme_page(&state, &headers, &c, &path, "Notices", "", None, &templates, data).await;
+/// `/institute/notices/`: the notices moved to Tools → Notice board (0078).
+async fn old_notices(State(state): State<AppState>) -> Response {
+    match NoticeBoards::load(&state).await.main() {
+        Some(b) => Redirect::permanent(&b.link("")).into_response(),
+        None => Redirect::temporary(&link(BASE)).into_response(),
     }
-    let chips: String = std::iter::once(("", "All"))
-        .chain(rules::NOTICE_CATEGORIES.iter().copied())
-        .map(|(k, l)| format!(r#"<a class="vi-chip{}" href="{}{}">{}</a>"#, if cat.unwrap_or("") == k { " on" } else { "" }, link(&path), if k.is_empty() { String::new() } else { format!("?category={k}") }, esc(l)))
-        .collect();
-    let main = format!(
-        r#"<header class="vi-head"><h1>Notices</h1><div class="vi-chips">{chips}</div></header><div class="vi-list vi-narrow">{}</div>"#,
-        if notices.is_empty() { r#"<p class="vi-muted">No notices.</p>"#.to_string() } else { notices.iter().map(notice_row).collect() }
-    );
-    page(&state, &headers, &path, "Notices", "", None, shell(&c, "notices", &main)).await
 }
 
-async fn notice_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
-    let path = format!("{BASE}notices/{slug}/");
-    let c = match open(&state, &headers, &q, &path).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let Some(n) = repo::notice_by_slug(&state.db, &slug).await.filter(|n| n.is_live() && n.audience == "public") else {
-        return not_found(&state, &headers, &path).await;
-    };
-    let templates = theme_templates(&state, &["ims/notice"]).await;
-    if !templates.is_empty() {
-        let mut data = serde_json::Map::new();
-        data.insert("notice".into(), repo::notice_json(&c.s, &n));
-        return theme_page(&state, &headers, &c, &path, &n.title, &n.summary, None, &templates, data).await;
+/// `/institute/notices/{slug}/`: the notice on its board, when it is there
+/// and public; else the board.
+async fn old_notice(State(state): State<AppState>, Path(slug): Path<String>) -> Response {
+    let boards = NoticeBoards::load(&state).await;
+    let moved = notice_repo::by_slug(&state.db, &slug).await.and_then(|n| boards.boards.iter().find(|b| b.id == n.board_id && b.visible).map(|b| b.link(&format!("{}/", n.slug))));
+    match moved.or_else(|| boards.main().map(|b| b.link(""))) {
+        Some(to) => Redirect::permanent(&to).into_response(),
+        None => Redirect::temporary(&link(BASE)).into_response(),
     }
-    let day = n.published_at.as_deref().unwrap_or("").get(..10).unwrap_or("").to_string();
-    let main = format!(
-        r#"<article class="vi-narrow"><a class="vi-link" href="{back}">← All notices</a><small class="vi-kicker" style="display:block;margin-top:18px">{cat} · {date}</small><h1>{title}</h1><p class="vi-lede">{sum}</p><div class="vi-prose">{body}</div>{att}</article>"#,
-        back = link("/institute/notices/"),
-        cat = rules::label(rules::NOTICE_CATEGORIES, &n.category),
-        date = esc(&rules::human_date(&day)),
-        title = esc(&n.title),
-        sum = esc(&n.summary),
-        body = vuuut_core::directory::paragraphs(&n.body),
-        att = if n.attachment.is_empty() { String::new() } else { format!(r#"<p><a class="vi-btn vi-btn-ghost" href="{}" target="_blank" rel="noopener">Download the attachment</a></p>"#, esc(&n.attachment)) },
-    );
-    page(&state, &headers, &path, &n.title, &n.summary, None, shell(&c, "notices", &main)).await
 }
 
 async fn calendar_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
@@ -1056,8 +1067,9 @@ async fn portal_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
         ));
     }
     let owed: i64 = invoices.iter().map(|i| i.balance()).sum();
-    // notices for students
-    let notices = repo::notices(&state.db, Some(&["public", "students"]), 6).await;
+    // notices for students: the public boards' and the student board's
+    let boards = NoticeBoards::load(&state).await;
+    let notices = boards.for_students(&state, 6).await;
     // online courses
     let course_ids: Vec<String> = subjects.iter().filter(|s| s.program_id.is_none() || s.program_id == chosen.program_id).filter_map(|s| s.lms_course_id.clone()).collect();
     let courses: Vec<_> = vuuut_db::repos::lms::courses_by_ids(&state.db, &course_ids).await.into_iter().filter(|c| c.status == "published").collect();
@@ -1091,7 +1103,7 @@ async fn portal_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
         late = att.late,
         excused = att.excused,
         session = esc(&t.session.to_lowercase()),
-        notices = if notices.is_empty() { r#"<p class="vi-muted">No notices.</p>"#.to_string() } else { notices.iter().map(notice_row).collect() },
+        notices = if notices.is_empty() { r#"<p class="vi-muted">No notices.</p>"#.to_string() } else { notices.iter().map(|n| boards.row(n)).collect() },
         week = if week.is_empty() { r#"<p class="vi-muted">No timetable yet.</p>"#.to_string() } else { format!(r#"<div class="vi-week">{week}</div>"#) },
         reports = if reports.is_empty() { r#"<p class="vi-muted">No published results yet.</p>"#.to_string() } else { reports.iter().map(|r| report_html(r, &t)).collect() },
         fees = if fee_rows.is_empty() { r#"<p class="vi-muted">No invoices.</p>"#.to_string() } else { format!(r#"<table class="vi-table"><thead><tr><th>Invoice</th><th>Due</th><th class="vi-n">Amount</th><th class="vi-n">Balance</th><th></th></tr></thead><tbody>{fee_rows}</tbody></table><p class="vi-fine">Paying online? Put the admission number <b>{}</b> in the order note so the payment reaches the right account.</p>"#, esc(&chosen.admission_no)) },

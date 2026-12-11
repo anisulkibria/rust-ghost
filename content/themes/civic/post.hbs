@@ -1,0 +1,35 @@
+{{!< default}}
+{{!-- A news story or press release. --}}
+{{#post}}
+<header class="ph ph-post">
+    <div class="wrap-text ph-in">
+        <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="{{@site.url}}">Home</a></li><li><a href="{{@site.url}}/news/">News</a></li>{{#primary_tag}}<li><a href="{{url}}">{{name}}</a></li>{{/primary_tag}}</ol></nav>
+        <h1 class="ph-h">{{title}}</h1>
+        {{#if custom_excerpt}}<p class="ph-lede">{{custom_excerpt}}</p>{{/if}}
+        <p class="post-meta"><time datetime="{{date format="YYYY-MM-DD"}}">{{date format="D MMMM YYYY"}}</time>{{#primary_author}}<span>{{name}}</span>{{/primary_author}}<span>{{reading_time}}</span></p>
+    </div>
+</header>
+<main id="main" class="article {{post_class}}">
+    {{#if feature_image}}
+    <figure class="cover cover-wide wrap"><img srcset="{{img_url feature_image size="m"}} 800w, {{img_url feature_image size="l"}} 1280w, {{img_url feature_image size="xl"}} 2000w" sizes="(max-width: 1240px) 100vw, 1180px" src="{{img_url feature_image size="xl"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}">{{#if feature_image_caption}}<figcaption>{{feature_image_caption}}</figcaption>{{/if}}</figure>
+    {{/if}}
+    <div class="wrap-text">
+        <div class="prose gh-content">{{content}}</div>
+        <footer class="post-foot">
+            {{#if tags}}<p class="post-tags">{{#foreach tags}}<a href="{{url}}">{{name}}</a>{{/foreach}}</p>{{/if}}
+            <p class="post-acts"><button class="btn btn-line" type="button" data-print>{{> "icons/print"}}Print</button><button class="btn btn-line" type="button" data-copy>{{> "icons/link"}}<span>Copy link</span></button></p>
+        </footer>
+        <div class="post-comments">{{comments}}</div>
+    </div>
+</main>
+{{/post}}
+{{#post}}
+{{#get "posts" filter="id:-{{id}}" limit="3" include="tags"}}{{#if posts}}
+<section class="sec related" aria-labelledby="rel-h">
+    <div class="wrap">
+        <header class="sec-h"><h2 id="rel-h">More news</h2><a class="more" href="{{@site.url}}/news/">All news{{> "icons/arrow"}}</a></header>
+        <ul class="news-list news-list-3">{{#foreach posts}}{{> "post-row"}}{{/foreach}}</ul>
+    </div>
+</section>
+{{/if}}{{/get}}
+{{/post}}

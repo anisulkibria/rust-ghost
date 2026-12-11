@@ -43,6 +43,27 @@ pub const MAX_FORM_BYTES: usize = MAX_FILES * MAX_FILE_BYTES + 1024 * 1024;
 pub const RESERVED_SLUGS: &[&str] = &["rss", "download", "assets", "page", "archive", "category"];
 
 pub const PRIORITIES: &[(&str, &str)] = &[("normal", "Normal"), ("important", "Important"), ("urgent", "Urgent")];
+
+/// How a board words a notice's expiry date: `(key, admin label, while
+/// open, once past)`. A circular is "Valid until"; a tender or a vacancy has
+/// a "Last date" or "Closes", and is "Closed" afterwards.
+pub const DEADLINES: &[(&str, &str, &str, &str)] = &[
+    ("valid", "Valid until … / Expired", "Valid until", "Expired"),
+    ("last", "Last date … / Closed", "Last date", "Closed"),
+    ("closes", "Closes … / Closed", "Closes", "Closed"),
+];
+
+/// The deadline wording key, or the first one.
+pub fn deadline_key(raw: &str) -> &'static str {
+    DEADLINES.iter().find(|d| d.0 == raw).unwrap_or(&DEADLINES[0]).0
+}
+
+/// What a visitor reads beside an expiry date on a board with this
+/// `deadline` wording: `(while open, once past)`.
+pub fn deadline_words(deadline: &str) -> (&'static str, &'static str) {
+    let d = DEADLINES.iter().find(|d| d.0 == deadline).unwrap_or(&DEADLINES[0]);
+    (d.2, d.3)
+}
 pub const TINTS: &[(&str, &str)] = &[
     ("blue", "Blue"), ("green", "Green"), ("amber", "Amber"), ("red", "Red"), ("purple", "Purple"), ("teal", "Teal"), ("pink", "Pink"), ("slate", "Slate"),
 ];
@@ -79,6 +100,8 @@ pub struct Board {
     pub per_page: i64,
     /// A notice is marked "New" for this many days.
     pub new_days: i64,
+    /// How expiry dates are worded, a key of [`DEADLINES`].
+    pub deadline: String,
     pub sort_order: i64,
 }
 
@@ -94,6 +117,7 @@ impl Default for Board {
             show_counts: false,
             per_page: 20,
             new_days: 7,
+            deadline: DEADLINES[0].0.into(),
             sort_order: 0,
         }
     }

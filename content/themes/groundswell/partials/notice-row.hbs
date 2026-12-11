@@ -1,0 +1,15 @@
+{{!-- One notice from Tools → Notice board: its date, flags, reference,
+     memo date, deadline and every download, right on the list. --}}
+<li class="nr{{#if urgent}} is-urgent{{/if}}{{#if pinned}} is-pinned{{/if}}{{#if archived}} is-past{{/if}}">
+    <time class="nr-date" datetime="{{./date}}"><b>{{day}}</b><span>{{month}} {{year}}</span></time>
+    <div class="nr-main">
+        {{#if urgent}}<p class="nr-flags"><span class="flag flag-urgent">Urgent</span>{{#if category}}<span class="flag">{{category.name}}</span>{{/if}}</p>{{else}}<p class="nr-flags">{{#if pinned}}<span class="flag flag-pin">Pinned</span>{{/if}}{{#if important}}<span class="flag flag-imp">Important</span>{{/if}}{{#if new}}<span class="flag flag-new">New</span>{{/if}}{{#if category}}<span class="flag">{{category.name}}</span>{{/if}}</p>{{/if}}
+        <a class="nr-t" href="{{url}}">{{title}}</a>
+        <p class="nr-meta">{{#if reference}}<span>Ref. {{reference}}</span>{{/if}}{{#if issued_on}}<span>Dated {{issued_on_label}}</span>{{/if}}{{#if issued_by}}<span>{{issued_by}}</span>{{/if}}{{#if expires_on}}<span class="nr-due{{#if archived}} is-over{{/if}}" data-deadline="{{expires_on}}">{{expires_caption}} {{expires_label}}</span>{{/if}}</p>
+        {{#if has_files}}
+        <ul class="files" aria-label="Downloads">
+            {{#foreach files}}<li><a href="{{url}}" download>{{> "icons/download"}}<span class="fx fx-{{type}}">{{ext_label}}</span><span class="fn">{{name}}</span><small>{{size_label}}</small></a></li>{{/foreach}}
+        </ul>
+        {{/if}}
+    </div>
+</li>

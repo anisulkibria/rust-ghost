@@ -111,15 +111,6 @@ async fn an_institute_runs_from_admission_to_report_card_and_fees() {
     let (by_name, _) = repo::browse_invoices(&db, &repo::InvoiceQuery { q: "ben ito", limit: 10, ..Default::default() }).await;
     assert_eq!(by_name.len(), 1);
 
-    // Notices for the public never include staff-only ones.
-    for (title, audience) in [("Open day", "public"), ("Staff meeting", "staff"), ("Uniform reminder", "students")] {
-        let slug = repo::unique_slug(&db, "ims_notices", title, None).await;
-        repo::save_notice(&db, None, &repo::Notice { title: title.into(), slug, category: "general".into(), audience: audience.into(), status: "published".into(), published_at: Some(vuuut_core::dates::now_db()), ..Default::default() }).await.unwrap();
-    }
-    assert_eq!(repo::notices(&db, Some(&["public"]), 10).await.len(), 1);
-    assert_eq!(repo::notices(&db, Some(&["public", "students"]), 10).await.len(), 2);
-    assert_eq!(repo::notices(&db, None, 10).await.len(), 3);
-
     // Deleting a student takes their records with them.
     repo::delete_student(&db, &amara).await.unwrap();
     assert!(repo::find_invoice(&db, &inv).await.is_none());

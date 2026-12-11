@@ -72,14 +72,7 @@
                 <span class="today-ic">{{> "icons/bell"}}</span>
                 <div><small>Notice · {{date_label}}{{#if has_files}} · {{plural file_count empty="" singular="% download" plural="% downloads"}}{{/if}}</small><b>{{title}}</b></div>
             </a>
-            {{/foreach}}{{else}}
-            {{#get "ims_notices" limit="1" as |latest|}}{{#foreach latest}}
-            <a class="today-cell today-notice" href="{{url}}">
-                <span class="today-ic">{{> "icons/bell"}}</span>
-                <div><small>Notice · {{date_label}}</small><b>{{title}}</b></div>
-            </a>
-            {{/foreach}}{{/get}}
-            {{/if}}{{/get}}
+            {{/foreach}}{{/if}}{{/get}}
             <nav class="today-cell today-links" aria-label="Quick links">
                 {{#if portal_url}}<a href="{{portal_url}}">{{> "icons/id"}}Portal</a>{{/if}}
                 {{#if results_url}}<a href="{{results_url}}">{{> "icons/award"}}Results</a>{{/if}}
@@ -186,7 +179,7 @@
         </header>
         <div class="board-in">
             {{!-- The Notice board tool, with each notice's downloads pinned on
-                 the note; the IMS notices when the tool has none. --}}
+                 the note. --}}
             {{#get "notices" limit="4" as |board_notes|}}
             {{#if board_notes}}
             <ul class="cork">
@@ -206,23 +199,6 @@
                 </li>
                 {{/foreach}}
             </ul>
-            {{else}}
-            {{#get "ims_notices" limit="4" as |notes|}}
-            {{#if notes}}
-            <ul class="cork">
-                {{#foreach notes}}
-                <li class="note note-{{@number}}{{#if pinned}} is-pinned{{/if}}">
-                    <a href="{{url}}">
-                        <i class="pin" aria-hidden="true"></i>
-                        <small>{{category_label}} · {{date_label}}</small>
-                        <b>{{title}}</b>
-                        {{#if summary}}<span>{{summary}}</span>{{/if}}
-                    </a>
-                </li>
-                {{/foreach}}
-            </ul>
-            {{/if}}
-            {{/get}}
             {{/if}}
             {{/get}}
             <div class="ruled">

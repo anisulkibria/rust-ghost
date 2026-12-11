@@ -1,0 +1,9 @@
+{{!-- A cause in a list: small photo, title, a compact bar. --}}
+<li class="crow{{#if fields.urgent}} is-urgent{{/if}}">
+    {{#if feature_image}}<img class="crow-img" src="{{img_url feature_image size="s"}}" alt="" loading="lazy">{{/if}}
+    <div class="crow-body">
+        <h3 class="crow-t"><a href="{{url}}">{{title}}</a></h3>
+        {{#if fields.place}}<p class="crow-place">{{fields.place}}</p>{{/if}}
+        {{> "progress" compact=true}}
+    </div>
+</li>

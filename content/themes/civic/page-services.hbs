@@ -1,0 +1,26 @@
+{{!< default}}
+{{!-- The page with the slug "services": every service, grouped by topic,
+     with a box that narrows the list as you type. --}}
+{{#post}}{{> "page-head" heading=title lede=custom_excerpt}}{{/post}}
+<main id="main" class="wrap all-svc" data-filter-list>
+    <div class="finder">
+        <label class="finder-l" for="svc-q">Find a service</label>
+        <div class="finder-row">{{> "icons/search"}}<input id="svc-q" type="search" placeholder="Type a word, e.g. licence, tax, certificate" autocomplete="off" data-filter-input></div>
+        <p class="finder-n" aria-live="polite" data-filter-count></p>
+    </div>
+    {{#get "pages" filter="tag:hash-service" limit="100" order="title asc" include="tags" as |svc|}}
+    {{#get "pages" filter="tag:hash-topic" limit="20" order="title asc"}}
+    <div class="groups">
+        {{#foreach pages}}
+        <section class="group" data-filter-group aria-labelledby="g-{{slug}}">
+            <h2 class="group-h" id="g-{{slug}}"><span class="topic-ic">{{> "topic-icon"}}</span><a href="{{url}}">{{title}}</a></h2>
+            <ul class="svc-list">
+                {{#foreach svc}}{{#match primary_tag.slug ../slug}}<li data-filter-item><a href="{{url}}"><b>{{title}}</b>{{#if custom_excerpt}}<span>{{custom_excerpt}}</span>{{/if}}</a></li>{{/match}}{{/foreach}}
+            </ul>
+        </section>
+        {{/foreach}}
+    </div>
+    {{/get}}
+    {{/get}}
+    <p class="empty" data-filter-empty hidden>No service matches that. Try another word, or <button class="linklike" type="button" data-ghost-search>search the whole site</button>.</p>
+</main>

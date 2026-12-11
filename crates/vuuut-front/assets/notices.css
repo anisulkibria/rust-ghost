@@ -81,6 +81,7 @@
 .vn-row h2 a { text-decoration: none; }
 .vn-row h2 a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .vn-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; color: var(--vn-soft); font-size: 13.5px; }
+.vn-deadline { color: var(--vn-ink); font-weight: 600; }
 .vn-summary { margin: 8px 0 0; color: var(--vn-soft); font-size: 15px; }
 
 /* downloads, right on the list */

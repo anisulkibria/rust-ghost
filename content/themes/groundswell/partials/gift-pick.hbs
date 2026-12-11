@@ -1,0 +1,3 @@
+{{!-- One amount in the translator, from an "amount | what it does" line.
+     The second amount is picked to start with. --}}
+<label class="gift-pick"><input type="radio" name="amount" value="{{#foreach (split this separator="|" trim=true) limit="1"}}{{this}}{{/foreach}}" data-says="{{#foreach (split this separator="|" trim=true) from="2" limit="1"}}{{this}}{{/foreach}}"{{#match @number 2}} checked{{/match}}><span><small aria-hidden="true">{{@custom.currency}}</small><b data-money="{{#foreach (split this separator="|" trim=true) limit="1"}}{{this}}{{/foreach}}">{{#foreach (split this separator="|" trim=true) limit="1"}}{{this}}{{/foreach}}</b></span></label>

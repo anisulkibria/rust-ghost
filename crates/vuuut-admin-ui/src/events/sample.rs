@@ -262,6 +262,116 @@ const SCHOOL: Programme = Programme {
     intro: "Open mornings, sports, concerts and clubs — the days that make a school year.",
 };
 
+/// `events-city` in a theme demo (Civic): a district office's public
+/// calendar — the monthly coordination meeting, a public hearing on the
+/// budget, a ward open meeting, a health camp, a land records help desk, a
+/// tree-planting drive and Victory Day. Nothing is loaded when the site
+/// already has events.
+pub async fn seed_city_events(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<usize> {
+    if !repo::events(db, false).await.is_empty() {
+        return Ok(0);
+    }
+    let tz = settings.get_str("timezone").unwrap_or_default();
+    load_programme(db, settings, &tz, &CITY).await
+}
+
+const CITY: Programme = Programme {
+    cals: &[
+        ("Council & committees", "blue", "Meetings of the district council and its committees. Members of the public may attend and listen."),
+        ("Public hearings", "amber", "Hearings where residents can speak on budgets, plans and new rules before they are decided."),
+        ("Health & services", "green", "Health camps, help desks and service fairs where you can get things done in person."),
+        ("Community", "purple", "National days, drives and events for everyone in the district."),
+    ],
+    venues: &[
+        ("District Office Conference Room", "District Office, Court Road", "Riverside", "Bangladesh", 120, "Ground floor, step-free from the Court Road gate. Bring photo ID to sign in at reception."),
+        ("Riverside Town Hall", "Station Road", "Riverside", "Bangladesh", 600, "Step-free main entrance with a hearing loop in the auditorium. Parking behind the hall."),
+        ("Ward 4 Community Centre", "Bazar Road, Ward 4", "Riverside", "Bangladesh", 150, "Ground floor hall beside the ward office."),
+    ],
+    events: &[
+        Ev { title: "Public hearing on the 2027–28 district budget", cal: 1, venue: Some(1), image: "1529107386315-e1a2ed48a620", day: 3, at: (10, 0), minutes: 180, all_day_days: 0, repeat: None,
+            mode: "hybrid", registration: "rsvp", capacity: 500, waitlist: false, approval: false, visibility: "public", status: "published", featured: true, tickets: &[],
+            summary: "Have your say on next year's spending on roads, schools, health and water before the council votes.", organizer: "Finance Section", attendees: &[(48, 1, "confirmed")],
+            body: &[P("The draft budget for 2027–28 is published on the notice board. At this hearing the Finance Section presents it, and any resident may speak for up to three minutes."), H("How to take part"), L(&["Register below to speak, or just come and listen", "Written comments can be sent to the Finance Section until the day of the hearing", "The hearing is streamed live; register to get the link"]), P("A summary of every comment received will be published with the final budget.")] },
+        Ev { title: "Monthly district coordination meeting", cal: 0, venue: Some(0), image: "1517245386807-bb43f82c33c4", day: 7, at: (11, 0), minutes: 120, all_day_days: 0, repeat: Some(("monthly_nth", 2, 0)),
+            mode: "in_person", registration: "none", capacity: 0, waitlist: false, approval: false, visibility: "public", status: "published", featured: false, tickets: &[],
+            summary: "Heads of every office report on development projects, law and order, and services. Open to the public.", organizer: "Office of the Deputy Commissioner", attendees: &[],
+            body: &[P("Chaired by the Deputy Commissioner, the coordination meeting brings together the heads of every government office in the district. The agenda and the minutes of the last meeting are on the notice board."), P("Members of the public may attend and listen. Seats are limited to the first forty visitors.")] },
+        Ev { title: "Ward 4 open meeting: roads, drains and street lights", cal: 0, venue: Some(2), image: "1541888946425-d81bb19240f5", day: 9, at: (16, 0), minutes: 90, all_day_days: 0, repeat: None,
+            mode: "in_person", registration: "none", capacity: 0, waitlist: false, approval: false, visibility: "public", status: "published", featured: false, tickets: &[],
+            summary: "Meet your ward councillor and the engineers about the repairs planned for Ward 4.", organizer: "Ward 4 Councillor's Office", attendees: &[],
+            body: &[P("The Public Works Section will show the plan for repairing roads and drains in Ward 4 this winter, and take questions about street lights and waterlogging."), P("Bring the location of any problem you want fixed; officers will log it at the meeting.")] },
+        Ev { title: "Free health camp: eyes, blood pressure and diabetes", cal: 2, venue: Some(1), image: "1631815588090-d4bfec5b1ccb", day: 12, at: (9, 0), minutes: 420, all_day_days: 0, repeat: None,
+            mode: "in_person", registration: "rsvp", capacity: 400, waitlist: true, approval: false, visibility: "public", status: "published", featured: true, tickets: &[],
+            summary: "Free check-ups, reading glasses and advice from doctors of the District Hospital.", organizer: "Civil Surgeon's Office", attendees: &[(96, 1, "confirmed")],
+            body: &[P("Doctors and nurses from the District Hospital offer free eye tests, blood pressure and blood sugar checks. Reading glasses are given free to anyone who needs them."), H("What to bring"), L(&["Your national ID card or birth certificate", "Any medicines you take now", "Your previous prescriptions, if you have them"])] },
+        Ev { title: "Land records help desk: e-mutation and porcha", cal: 2, venue: Some(0), image: "1560518883-ce09059eeffa", day: 2, at: (10, 0), minutes: 300, all_day_days: 0, repeat: Some(("weekly", 1, 0)),
+            mode: "in_person", registration: "none", capacity: 0, waitlist: false, approval: false, visibility: "public", status: "published", featured: false, tickets: &[],
+            summary: "Bring your papers: staff help you apply for mutation and certified copies of land records online.", organizer: "Revenue Section", attendees: &[],
+            body: &[P("Every week, staff of the Revenue Section help residents apply online for mutation (namjari) and certified copies of land records, and check the status of applications already made."), P("Bring your deed, the previous record of rights and your national ID card.")] },
+        Ev { title: "Victory Day celebration", cal: 3, venue: Some(1), image: "1511632765486-a01980e01a18", day: 5, at: (8, 0), minutes: 600, all_day_days: 0, repeat: None,
+            mode: "in_person", registration: "none", capacity: 0, waitlist: false, approval: false, visibility: "public", status: "published", featured: false, tickets: &[],
+            summary: "Wreath-laying, a parade by schools and the cultural programme in the evening.", organizer: "District Administration", attendees: &[],
+            body: &[P("The day begins with a gun salute and the laying of wreaths at the memorial at 8 am, followed by a parade of schools and scout troops. The cultural programme starts at 5 pm at the Town Hall.")] },
+        Ev { title: "Tree-planting drive along the embankment", cal: 3, venue: None, image: "1523348837708-15d4a09cfac2", day: 19, at: (9, 0), minutes: 180, all_day_days: 0, repeat: None,
+            mode: "in_person", registration: "rsvp", capacity: 200, waitlist: false, approval: false, visibility: "public", status: "published", featured: false, tickets: &[],
+            summary: "Help plant 5,000 saplings along the river embankment. Saplings, tools and lunch provided.", organizer: "Forest and Environment Section", attendees: &[(64, 1, "confirmed")],
+            body: &[P("Volunteers of every age are welcome. Meet at the embankment road gate at 9 am; saplings, gloves, tools and lunch are provided."), P("School groups should register in advance so we can plan the planting plots.")] },
+    ],
+    title: "Public meetings and events",
+    intro: "Council meetings, public hearings, health camps and community events in the district. Most are free and open to everyone.",
+};
+
+
+/// `events-ngo` in a theme demo (Groundswell): a charity's calendar — a
+/// charity run, volunteer days, a donor open day, an online report launch
+/// and a Victory Day relief-packing drive. Nothing is loaded when the site
+/// already has events.
+pub async fn seed_ngo_events(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<usize> {
+    if !repo::events(db, false).await.is_empty() {
+        return Ok(0);
+    }
+    let tz = settings.get_str("timezone").unwrap_or_default();
+    load_programme(db, settings, &tz, &NGO).await
+}
+
+const NGO: Programme = Programme {
+    cals: &[
+        ("Volunteer days", "green", "Packing, planting, teaching and cleaning up. Come for a morning; no experience needed."),
+        ("Fundraisers", "amber", "Runs, dinners and challenges that raise money for our programmes."),
+        ("Talks & reports", "blue", "Launches, briefings and open days where you can question our teams."),
+    ],
+    venues: &[
+        ("Kheya Foundation, Dhaka office", "House 12, Road 7, Dhanmondi", "Dhaka", "Bangladesh", 80, "Second floor, with a lift. The nearest bus stop is Dhanmondi 7."),
+        ("Hatirjheel Amphitheatre", "Hatirjheel lakeside", "Dhaka", "Bangladesh", 1500, "Start and finish by the amphitheatre steps. Water stations every 2 km."),
+        ("Kheya warehouse, Tejgaon", "Plot 44, Tejgaon Industrial Area", "Dhaka", "Bangladesh", 120, "Wear closed shoes. Gloves and tea are provided."),
+    ],
+    events: &[
+        Ev { title: "Run for the River Schools: 5 km and 10 km", cal: 1, venue: Some(1), image: "1488521787991-ed7bbaae773c", day: 16, at: (6, 30), minutes: 180, all_day_days: 0, repeat: None,
+            mode: "in_person", registration: "tickets", capacity: 1200, waitlist: false, approval: false, visibility: "public", status: "published", featured: true,
+            tickets: &[("10 km", 1500, 0, "Includes a T-shirt, medal and breakfast"), ("5 km", 1000, 0, "Includes a T-shirt and medal"), ("Under 16", 500, 0, "5 km, with an adult")],
+            summary: "Every registration keeps a boat school running for a day. Walk, jog or race around Hatirjheel.", organizer: "Kheya Foundation", attendees: &[(212, 1, "confirmed"), (18, 2, "confirmed")],
+            body: &[P("Our biggest fundraiser of the year, around the Hatirjheel lake. Run it, jog it or walk it with your family — every entry fee goes to the river-island schools."), H("On the day"), L(&["Bag drop opens at 5.45 am", "The 10 km starts at 6.30 am, the 5 km at 6.45 am", "Breakfast and medals at the amphitheatre"]), P("Raise more by making a fundraising page: tell friends why you're running.")] },
+        Ev { title: "Relief-packing day for the cyclone appeal", cal: 0, venue: Some(2), image: "1593113598332-cd288d649433", day: 3, at: (9, 0), minutes: 240, all_day_days: 0, repeat: Some(("weekly", 1, 0)),
+            mode: "in_person", registration: "rsvp", capacity: 60, waitlist: true, approval: false, visibility: "public", status: "published", featured: false, tickets: &[],
+            summary: "Pack food and hygiene kits for families on the Satkhira coast. Every Saturday until the appeal closes.", organizer: "Volunteer Office", attendees: &[(41, 1, "confirmed")],
+            body: &[P("Each kit feeds a family of five for two weeks. In a morning, a team of sixty packs around 1,500 of them for the trucks that leave on Sunday."), P("Come alone or bring friends; groups of more than ten, please tell us in advance.")] },
+        Ev { title: "Launch of the annual report 2025–26", cal: 2, venue: None, image: "1531206715517-5c0ba140b2b8", day: 7, at: (18, 0), minutes: 75, all_day_days: 0, repeat: None,
+            mode: "online", registration: "rsvp", capacity: 0, waitlist: false, approval: false, visibility: "public", status: "published", featured: false, tickets: &[],
+            summary: "Our chief executive and programme leads walk through the year — and take your questions live.", organizer: "Communications", attendees: &[(88, 1, "confirmed")],
+            body: &[P("Forty-five minutes on what we did, what it cost and what we got wrong, then half an hour of your questions. The recording will be on this page afterwards.")] },
+        Ev { title: "Donor open day at the Dhaka office", cal: 2, venue: Some(0), image: "1559027615-cd4628902d4a", day: 23, at: (15, 0), minutes: 120, all_day_days: 0, repeat: None,
+            mode: "in_person", registration: "rsvp", capacity: 60, waitlist: true, approval: false, visibility: "public", status: "published", featured: false, tickets: &[],
+            summary: "Meet the teams who spend your gifts, see the dashboards we use and ask anything.", organizer: "Supporter Care", attendees: &[(23, 1, "confirmed")],
+            body: &[P("Monthly givers and anyone thinking of becoming one are welcome. Tea, a short film from the haor schools, and time with the finance team to ask how the money moves.")] },
+        Ev { title: "Mangrove planting in Shyamnagar", cal: 0, venue: None, image: "1523348837708-15d4a09cfac2", day: 30, at: (8, 0), minutes: 0, all_day_days: 2, repeat: None,
+            mode: "in_person", registration: "rsvp", capacity: 40, waitlist: true, approval: true, visibility: "public", status: "published", featured: false, tickets: &[],
+            summary: "Two days planting 10,000 mangrove saplings with the villagers who will look after them.", organizer: "Climate Programme", attendees: &[(31, 1, "confirmed")],
+            body: &[P("Travel from Dhaka on Thursday night by bus; we plant on Friday and Saturday and stay in the village. Travel, food and a bed are covered; you bring sun cream and boots you can get muddy.")] },
+    ],
+    title: "Events",
+    intro: "Volunteer days, fundraisers and briefings. Come along, bring friends, and see where your support goes.",
+};
+
 
 async fn load_programme(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, site_tz: &str, prog: &Programme) -> vuuut_core::Result<usize> {
     let tz: chrono_tz::Tz = site_tz.trim().trim_matches('"').parse().unwrap_or(chrono_tz::UTC);

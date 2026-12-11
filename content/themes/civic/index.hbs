@@ -1,0 +1,8 @@
+{{!< default}}
+{{> "page-head" heading="News and press releases" lede="Announcements, press releases and stories from across our offices."}}
+<main id="main" class="wrap list">
+    {{#if posts}}
+    <ul class="news-list news-list-wide">{{#foreach posts}}{{> "post-row"}}{{/foreach}}</ul>
+    {{pagination}}
+    {{else}}<p class="empty">No news yet.</p>{{/if}}
+</main>

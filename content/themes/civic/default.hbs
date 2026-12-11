@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="{{@site.locale}}" data-palette="{{#match @custom.palette "Republic green"}}green{{else match @custom.palette "Federal navy"}}navy{{else match @custom.palette "Civic maroon"}}maroon{{else match @custom.palette "Desert gold"}}gold{{else}}harbour{{/match}}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{meta_title page=" (Page %)"}}</title>
+    {{!-- Text size and contrast are the reader's choice (the Accessibility
+         menu); apply them before the first paint so nothing jumps. --}}
+    <script>try{var c=JSON.parse(localStorage.getItem('civic-a11y')||'{}');if(c.size)document.documentElement.setAttribute('data-size',c.size);if(c.contrast)document.documentElement.setAttribute('data-contrast','high');}catch(e){}</script>
+    <link rel="preload" as="font" type="font/woff2" href="{{asset "fonts/atkinson-next-regular.woff2"}}" crossorigin>
+    <style>
+        @font-face { font-family: "Atkinson Hyperlegible Next"; font-style: normal; font-weight: 200 800; font-display: swap; src: url("{{asset "fonts/atkinson-next-regular.woff2"}}") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+        @font-face { font-family: "Atkinson Hyperlegible Next"; font-style: normal; font-weight: 200 800; font-display: swap; src: url("{{asset "fonts/atkinson-next-regular-ext.woff2"}}") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+        @font-face { font-family: "Atkinson Hyperlegible Next"; font-style: italic; font-weight: 200 800; font-display: swap; src: url("{{asset "fonts/atkinson-next-italic.woff2"}}") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+        @font-face { font-family: "Atkinson Hyperlegible Next"; font-style: italic; font-weight: 200 800; font-display: swap; src: url("{{asset "fonts/atkinson-next-italic-ext.woff2"}}") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+    </style>
+    <link rel="stylesheet" href="{{asset "css/screen.css"}}">
+    {{ghost_head}}
+</head>
+<body class="{{body_class}}" data-tz="{{@site.timezone}}" data-hours="{{@custom.office_hours}}">
+<a class="skip" href="#main">Skip to main content</a>
+{{> "gov-banner"}}
+{{> "header"}}
+{{> "alert"}}
+{{{body}}}
+{{> "footer"}}
+<script src="{{asset "js/civic.js"}}" defer></script>
+{{ghost_foot}}
+</body>
+</html>

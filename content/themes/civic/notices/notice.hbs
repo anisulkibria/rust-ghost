@@ -1,0 +1,40 @@
+{{!< default}}
+{{!-- One notice: its facts as a register entry, its documents, the text,
+     and more from the same board. --}}
+{{#with notice}}
+<header class="ph ph-notice">
+    <div class="wrap ph-in">
+        <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="{{@site.url}}">Home</a></li><li><a href="{{board.url}}">{{board.name}}</a></li>{{#if category}}<li><a href="{{category.url}}">{{category.name}}</a></li>{{/if}}</ol></nav>
+        <p class="nr-flags">{{#if urgent}}<span class="flag flag-urgent">Urgent</span>{{/if}}{{#if important}}<span class="flag flag-imp">Important</span>{{/if}}{{#if archived}}<span class="flag flag-past">{{#if expires_caption}}{{expires_caption}}{{else}}Archived{{/if}}</span>{{/if}}</p>
+        <h1 class="ph-h">{{title}}</h1>
+        {{#if summary}}<p class="ph-lede">{{summary}}</p>{{/if}}
+    </div>
+</header>
+<main id="main" class="wrap notice">
+    <div class="notice-main">
+        <dl class="register">
+            <div><dt>Published</dt><dd>{{date_label}}</dd></div>
+            {{#if issued_on}}<div><dt>Dated</dt><dd>{{issued_on_label}}</dd></div>{{/if}}
+            {{#if reference}}<div><dt>Reference</dt><dd>{{reference}}</dd></div>{{/if}}
+            {{#if issued_by}}<div><dt>Issued by</dt><dd>{{issued_by}}</dd></div>{{/if}}
+            {{#if audience}}<div><dt>For</dt><dd>{{audience}}</dd></div>{{/if}}
+            {{#if expires_on}}<div class="register-due{{#if archived}} is-over{{/if}}"><dt>{{expires_caption}}</dt><dd><span>{{expires_label}}</span>{{#unless archived}}<small data-deadline="{{expires_on}}" data-left></small>{{/unless}}</dd></div>{{/if}}
+        </dl>
+        {{#if has_files}}
+        <section class="dl" aria-labelledby="dl-h">
+            <h2 class="dl-h" id="dl-h">{{#match file_count 1}}Document{{else}}Documents ({{file_count}}){{/match}}</h2>
+            <ul class="dl-list">
+                {{#foreach files}}<li><a href="{{url}}" download><span class="fx fx-{{type}}">{{ext_label}}</span><span class="dl-n"><b>{{name}}</b><small>{{type_label}}, {{size_label}}{{#if downloads}}, downloaded {{downloads}} times{{/if}}</small></span>{{> "icons/download"}}</a></li>{{/foreach}}
+            </ul>
+        </section>
+        {{/if}}
+        {{#if body_html}}<div class="prose notice-body">{{{body_html}}}</div>{{/if}}
+        <p class="post-acts"><button class="btn btn-line" type="button" data-print>{{> "icons/print"}}Print</button><button class="btn btn-line" type="button" data-copy>{{> "icons/link"}}<span>Copy link</span></button></p>
+    </div>
+    <aside class="notice-side">
+        <h2 class="side-h">{{#if category}}More in {{category.name}}{{else}}More from {{board.name}}{{/if}}</h2>
+{{/with}}
+        {{#if related}}<ul class="nl nl-side">{{#foreach related}}{{> "notice-row"}}{{/foreach}}</ul>{{else}}<p class="muted">{{#if notice.category}}No other notices in this category right now.{{else}}Nothing else on this board right now.{{/if}}</p>{{/if}}
+        {{#with notice_board}}<a class="more" href="{{url}}">Every notice on {{title}}{{> "icons/arrow"}}</a>{{/with}}
+    </aside>
+</main>

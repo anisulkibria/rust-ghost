@@ -1,0 +1,17 @@
+{{!< default}}
+{{!-- Our work (a page with the address our-work): every programme, led by
+     its reach, then the page's own text. --}}
+{{#post}}{{> "page-head" heading=title lede=custom_excerpt}}{{/post}}
+<main id="main" class="wrap list">
+    {{#get "pages" filter="tag:hash-programme" limit="20" order="published_at asc"}}{{#if pages}}
+    <ul class="work-list work-list-all">
+        {{#foreach pages}}
+        <li class="work-item"><a href="{{url}}">
+            {{#if feature_image}}<span class="work-img"><img srcset="{{img_url feature_image size="s"}} 420w, {{img_url feature_image size="m"}} 800w" sizes="(max-width: 700px) 100vw, 400px" src="{{img_url feature_image size="m"}}" alt="" loading="lazy"></span>{{/if}}
+            <span class="work-body"><span class="work-ic">{{> "programme-icon"}}</span><span class="work-t">{{title}}</span>{{#if fields.reach}}<span class="work-reach"><b>{{fields.reach}}</b> {{fields.reach_label}}</span>{{/if}}{{#if custom_excerpt}}<span class="work-ex">{{custom_excerpt}}</span>{{/if}}</span>
+        </a></li>
+        {{/foreach}}
+    </ul>
+    {{/if}}{{/get}}
+    {{#post}}{{#if html}}<div class="wrap-text prose gh-content list-text">{{content}}</div>{{/if}}{{/post}}
+</main>

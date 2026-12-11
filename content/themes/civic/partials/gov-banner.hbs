@@ -1,0 +1,16 @@
+{{!-- The official-website banner (after usa.gov and canada.ca): who runs
+     the site, and how a visitor can tell it is genuine. --}}
+{{#if @custom.official_line}}
+<section class="gov" aria-label="Official website">
+    <div class="wrap gov-in">
+        <p class="gov-line"><span class="gov-flag" aria-hidden="true"></span><span>{{@custom.official_line}}</span>
+            <button class="gov-how-btn" type="button" aria-expanded="false" aria-controls="gov-how" data-toggle="gov-how">Here's how you know{{> "icons/chev"}}</button></p>
+    </div>
+    <div class="gov-how" id="gov-how" hidden>
+        <div class="wrap gov-how-in">
+            <p>{{> "icons/building"}}<span><b>Official websites use our own address.</b> This site is {{@site.url}}. Links in messages that claim to be from us should lead here.</span></p>
+            <p>{{> "icons/lock"}}<span><b>Secure pages use HTTPS.</b> Look for the lock or <i>https://</i> in the address bar before you share personal or payment details.</span></p>
+        </div>
+    </div>
+</section>
+{{/if}}

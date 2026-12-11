@@ -1,0 +1,6 @@
+{{!< default}}
+{{#author}}{{> "page-head" heading=name lede=bio}}{{/author}}
+<main id="main" class="wrap list">
+    <div class="grid-3">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+    {{pagination}}
+</main>

@@ -1,0 +1,11 @@
+{{!-- A cause, large: photo, where, title, progress and its own Give. --}}
+<article class="cause{{#if wide}} cause-wide{{/if}}{{#if fields.urgent}} is-urgent{{/if}}">
+    <a class="cause-img" href="{{url}}" tabindex="-1" aria-hidden="true">{{#if feature_image}}<img srcset="{{img_url feature_image size="m"}} 800w, {{img_url feature_image size="l"}} 1280w" sizes="(max-width: 900px) 100vw, 60vw" src="{{img_url feature_image size="l"}}" alt="" loading="lazy">{{/if}}{{#if fields.urgent}}<span class="tag-urgent">{{> "icons/wave"}}Emergency</span>{{/if}}</a>
+    <div class="cause-body">
+        {{#if fields.place}}<p class="cause-place">{{> "icons/pin"}}{{fields.place}}</p>{{/if}}
+        <h3 class="cause-t"><a href="{{url}}">{{title}}</a></h3>
+        {{#if custom_excerpt}}<p class="cause-ex">{{custom_excerpt}}</p>{{/if}}
+        {{> "progress"}}
+        <a class="btn btn-give" href="{{url}}#give">{{> "icons/heart"}}Give to this</a>
+    </div>
+</article>

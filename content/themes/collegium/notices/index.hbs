@@ -1,0 +1,46 @@
+{{!< default}}
+{{!-- Tools → Notice board, drawn by Collegium: the board as an official
+     register. Each entry carries its date, reference and office, its
+     closing date and every document, so a reader can take the PDF without
+     opening the notice. --}}
+{{#with notice_board}}
+<header class="phead">
+    <div class="wrap phead-in">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="{{@site.url}}">Home</a><span>/</span>{{#if category}}<a href="{{url}}">{{title}}</a><span>/</span><span>{{category.name}}</span>{{else}}<span>{{title}}</span>{{/if}}</nav>
+        <p class="eyebrow eyebrow-brass">{{#if in_archive}}Archive{{else}}Official notices{{/if}}</p>
+        <h1>{{#if category}}{{category.name}}{{else}}{{title}}{{/if}}</h1>
+        {{#if category.description}}<p class="phead-lede">{{category.description}}</p>{{else}}{{#if intro}}<p class="phead-lede">{{intro}}</p>{{/if}}{{/if}}
+    </div>
+</header>
+{{#match boards.length ">" 1}}
+<nav class="cn-boards" aria-label="Notice boards"><div class="wrap">{{#foreach boards}}<a href="{{url}}"{{#if active}} aria-current="page"{{/if}}>{{name}}</a>{{/foreach}}</div></nav>
+{{/match}}
+<main id="main" class="list cn-board">
+    <div class="wrap">
+        <form class="cn-find" method="get" action="{{url}}" role="search">
+            {{#if in_archive}}<input type="hidden" name="archive" value="1">{{/if}}
+            <label class="cn-q"><span class="sr">Search notices</span>{{> "icons/search"}}<input type="search" name="q" value="{{filters.q}}" placeholder="Search by title or reference number"></label>
+            {{#if categories}}<label class="cn-sel"><span class="sr">Category</span><select name="category"><option value="">All categories</option>{{#foreach categories}}<option value="{{slug}}"{{#if active}} selected{{/if}}>{{name}}</option>{{/foreach}}</select></label>{{/if}}
+            {{#if years}}<label class="cn-sel"><span class="sr">Year</span><select name="year"><option value="">Any year</option>{{#foreach years}}<option value="{{this}}"{{#match this ../filters.year}} selected{{/match}}>{{this}}</option>{{/foreach}}</select></label>{{/if}}
+            <label class="cn-sel"><span class="sr">File type</span><select name="type"><option value="">Any document</option>{{#foreach types}}<option value="{{key}}"{{#match key ../filters.type}} selected{{/match}}>{{label}}</option>{{/foreach}}</select></label>
+            <button class="btn btn-brand" type="submit">Search</button>
+        </form>
+        <div class="cn-bar">
+            <p class="cn-count">{{#match total 1}}1 notice{{else}}{{total}} notices{{/match}}{{#if filters.narrowed}} found <a href="{{url}}{{#if in_archive}}?archive=1{{/if}}">Clear the search</a>{{/if}}</p>
+            <p class="cn-links">{{#if archive_url}}{{#if in_archive}}<a href="{{url}}">Current notices</a>{{else}}<a href="{{archive_url}}">Archive</a>{{/if}}{{/if}}<a href="{{rss_url}}">{{> "icons/bell"}}RSS</a></p>
+        </div>
+{{/with}}
+        {{#if notices}}
+        <ol class="cn-ledger">{{#foreach notices}}{{> "notice-entry"}}{{/foreach}}</ol>
+        {{else}}
+        <p class="cn-empty">No notices match. Try fewer words, or another year.</p>
+        {{/if}}
+        {{#with notice_board.pagination}}{{#match pages ">" 1}}
+        <nav class="pager" aria-label="Pages">
+            {{#if prev}}<a class="btn btn-line btn-sm" href="{{prev}}">{{> "icons/left"}} Newer</a>{{else}}<span></span>{{/if}}
+            <span class="pager-n">Page {{page}} of {{pages}}</span>
+            {{#if next}}<a class="btn btn-line btn-sm" href="{{next}}">Older {{> "icons/right"}}</a>{{else}}<span></span>{{/if}}
+        </nav>
+        {{/match}}{{/with}}
+    </div>
+</main>

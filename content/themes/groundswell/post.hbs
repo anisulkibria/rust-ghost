@@ -1,0 +1,109 @@
+{{!< default}}
+{{!-- Three kinds of post, by tag:
+      causes   an appeal: its story beside a panel with the progress bar and
+               the gift translator, filled from the cause's own gifts.
+      stories  a person from the field: their photograph, their words, then
+               the story and a way to help more people like them.
+      anything else is news (the news page and More news list posts tagged
+      news). --}}
+{{#post}}
+{{#has tag="causes"}}
+
+<header class="ph ph-cause{{#if fields.urgent}} is-urgent{{/if}}">
+    <div class="wrap ph-in">
+        <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="{{@site.url}}">Home</a></li><li><a href="{{@site.url}}/tag/causes/">Causes</a></li></ol></nav>
+        {{#if fields.urgent}}<p class="tag-urgent">{{> "icons/wave"}}Emergency appeal</p>{{/if}}
+        <h1 class="ph-h">{{title}}</h1>
+        {{#if custom_excerpt}}<p class="ph-lede">{{custom_excerpt}}</p>{{/if}}
+        {{#if fields.place}}<p class="ph-place">{{> "icons/pin"}}{{fields.place}}</p>{{/if}}
+    </div>
+</header>
+<main id="main" class="wrap cause-page {{post_class}}">
+    <article class="cause-main">
+        {{#if feature_image}}<figure class="cover"><img srcset="{{img_url feature_image size="m"}} 800w, {{img_url feature_image size="l"}} 1280w" sizes="(max-width: 1000px) 100vw, 760px" src="{{img_url feature_image size="l"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}">{{#if feature_image_caption}}<figcaption>{{feature_image_caption}}</figcaption>{{/if}}</figure>{{/if}}
+        <div class="prose gh-content">{{content}}</div>
+        <p class="post-updated">Last updated <time datetime="{{date updated_at format="YYYY-MM-DD"}}">{{date updated_at format="D MMMM YYYY"}}</time></p>
+    </article>
+    <aside class="cause-side" id="give" aria-label="Give to this cause">
+        <div class="cause-panel">
+            {{> "progress"}}
+            {{> "gift" variant="panel" heading="Give to this appeal" cause=slug}}
+        </div>
+    </aside>
+</main>
+{{!-- On a phone the panel is below the story; this keeps the way to it in reach. --}}
+<div class="cause-dock" data-dock>
+    {{> "progress" compact=true}}
+    <a class="btn btn-give" href="#give">{{> "icons/heart"}}Give</a>
+</div>
+{{#get "posts" filter="tag:causes+id:-{{id}}" limit="3" include="tags"}}{{#if posts}}
+<section class="sec sec-tint" aria-labelledby="more-h">
+    <div class="wrap">
+        <header class="sec-h"><h2 id="more-h">Other causes</h2><a class="more" href="{{@site.url}}/tag/causes/">Every cause{{> "icons/arrow"}}</a></header>
+        <ul class="crows crows-3">{{#foreach posts}}{{> "cause-row"}}{{/foreach}}</ul>
+    </div>
+</section>
+{{/if}}{{/get}}
+
+{{else has tag="stories"}}
+
+<article class="story {{post_class}}">
+    <header class="story-hd">
+        {{#if feature_image}}<figure class="story-portrait"><img srcset="{{img_url feature_image size="m"}} 800w, {{img_url feature_image size="l"}} 1280w, {{img_url feature_image size="xl"}} 2000w" sizes="(max-width: 900px) 100vw, 50vw" src="{{img_url feature_image size="xl"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}">{{#if feature_image_caption}}<figcaption>{{feature_image_caption}}</figcaption>{{/if}}</figure>{{/if}}
+        <div class="story-hd-copy">
+            <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="{{@site.url}}">Home</a></li><li><a href="{{@site.url}}/tag/stories/">Stories</a></li></ol></nav>
+            {{#if fields.quote}}<blockquote class="story-q story-q-lg"><p>{{fields.quote}}</p></blockquote>{{/if}}
+            {{#if fields.person}}<p class="story-who"><b>{{fields.person}}</b>{{#if fields.location}}<span>{{fields.location}}</span>{{/if}}</p>{{/if}}
+        </div>
+    </header>
+    <main id="main" class="wrap-text">
+        <h1 class="story-h">{{title}}</h1>
+        <p class="post-meta"><time datetime="{{date format="YYYY-MM-DD"}}">{{date format="D MMMM YYYY"}}</time>{{#primary_author}}<span>Words by {{name}}</span>{{/primary_author}}<span>{{reading_time}}</span></p>
+        <div class="prose prose-story gh-content">{{content}}</div>
+    </main>
+    <aside class="wrap-text">
+        <div class="help-more">
+            <h2>Help more people{{#if fields.person}} like {{fields.person}}{{/if}}</h2>
+            <p>Every story here began with a gift. Yours can start the next one.</p>
+            <p class="help-acts"><a class="btn btn-give" href="{{@site.url}}/donate/">{{> "icons/heart"}}Donate</a><a class="btn btn-line" href="{{@site.url}}/tag/causes/">See the causes</a></p>
+        </div>
+    </aside>
+</article>
+{{#get "posts" filter="tag:stories+id:-{{id}}" limit="3" include="tags"}}{{#if posts}}
+<section class="sec sec-tint" aria-labelledby="more-h">
+    <div class="wrap">
+        <header class="sec-h"><h2 id="more-h">More stories</h2><a class="more" href="{{@site.url}}/tag/stories/">Every story{{> "icons/arrow"}}</a></header>
+        <div class="grid-3">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+    </div>
+</section>
+{{/if}}{{/get}}
+
+{{else}}
+
+<header class="ph ph-post">
+    <div class="wrap-text ph-in">
+        <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="{{@site.url}}">Home</a></li><li><a href="{{@site.url}}/news/">News</a></li>{{#primary_tag}}<li><a href="{{url}}">{{name}}</a></li>{{/primary_tag}}</ol></nav>
+        <h1 class="ph-h">{{title}}</h1>
+        {{#if custom_excerpt}}<p class="ph-lede">{{custom_excerpt}}</p>{{/if}}
+        <p class="post-meta"><time datetime="{{date format="YYYY-MM-DD"}}">{{date format="D MMMM YYYY"}}</time>{{#primary_author}}<span>{{name}}</span>{{/primary_author}}<span>{{reading_time}}</span></p>
+    </div>
+</header>
+<main id="main" class="article {{post_class}}">
+    {{#if feature_image}}<figure class="cover cover-wide wrap"><img srcset="{{img_url feature_image size="m"}} 800w, {{img_url feature_image size="l"}} 1280w, {{img_url feature_image size="xl"}} 2000w" sizes="(max-width: 1240px) 100vw, 1180px" src="{{img_url feature_image size="xl"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}">{{#if feature_image_caption}}<figcaption>{{feature_image_caption}}</figcaption>{{/if}}</figure>{{/if}}
+    <div class="wrap-text">
+        <div class="prose gh-content">{{content}}</div>
+        {{#if tags}}<p class="post-tags">{{#foreach tags}}<a href="{{url}}">{{name}}</a>{{/foreach}}</p>{{/if}}
+        <div class="post-comments">{{comments}}</div>
+    </div>
+</main>
+{{#get "posts" filter="tag:news+id:-{{id}}" limit="3" include="tags"}}{{#if posts}}
+<section class="sec sec-tint" aria-labelledby="more-h">
+    <div class="wrap">
+        <header class="sec-h"><h2 id="more-h">More news</h2><a class="more" href="{{@site.url}}/news/">All news{{> "icons/arrow"}}</a></header>
+        <div class="grid-3">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+    </div>
+</section>
+{{/if}}{{/get}}
+
+{{/has}}
+{{/post}}

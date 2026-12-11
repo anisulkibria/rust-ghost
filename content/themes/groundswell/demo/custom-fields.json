@@ -1,0 +1,45 @@
+{
+  "groups": [
+    {
+      "name": "Cause",
+      "description": "Groundswell draws a cause's progress bar, its days left and its gift translator from these.",
+      "location": "post",
+      "tag": "causes",
+      "themes": ["groundswell"],
+      "fields": [
+        { "key": "goal", "label": "Goal", "type": "number", "required": true, "help": "The amount you are raising, in your currency, without the sign." },
+        { "key": "raised", "label": "Raised so far", "type": "number", "help": "Update it as gifts come in." },
+        { "key": "donors", "label": "Donors", "type": "number", "unit": "people" },
+        { "key": "ends", "label": "Appeal ends", "type": "date", "help": "Shows the days left. Empty for a cause that runs all year." },
+        { "key": "place", "label": "Where", "type": "text", "placeholder": "Kurigram and Gaibandha" },
+        { "key": "urgent", "label": "Emergency appeal", "type": "toggle", "help": "Marks it urgent and puts it first on the homepage." },
+        { "key": "gifts", "label": "What a gift does", "type": "list", "help": "One per line as amount | what it does, e.g. “2000 | a dry-food pack for a family for a week”. Empty uses the site's gifts." }
+      ]
+    },
+    {
+      "name": "Programme",
+      "description": "Groundswell leads a programme with the people it reaches.",
+      "location": "page",
+      "tag": "hash-programme",
+      "themes": ["groundswell"],
+      "fields": [
+        { "key": "reach", "label": "Reach", "type": "text", "placeholder": "41,200", "help": "One figure, written as you want it shown." },
+        { "key": "reach_label", "label": "Reach means", "type": "text", "placeholder": "children in our schools this year" },
+        { "key": "icon", "label": "Icon", "type": "select", "options": ["Education", "Health", "Water", "Livelihoods", "Climate", "Emergency", "Women", "Children"] },
+        { "key": "since", "label": "Running since", "type": "text", "placeholder": "2009" }
+      ]
+    },
+    {
+      "name": "Story",
+      "description": "Groundswell's stories lead with a person and their words.",
+      "location": "post",
+      "tag": "stories",
+      "themes": ["groundswell"],
+      "fields": [
+        { "key": "quote", "label": "In their words", "type": "textarea", "help": "A line from the person the story is about." },
+        { "key": "person", "label": "Who", "type": "text", "placeholder": "Rokeya Begum, 34" },
+        { "key": "location", "label": "Where", "type": "text", "placeholder": "Char Ashabaria, Kurigram" }
+      ]
+    }
+  ]
+}

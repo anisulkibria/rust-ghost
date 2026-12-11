@@ -1,0 +1,31 @@
+{
+    "name": "civic",
+    "description": "A government theme for Vuuut: a public counter, not a brochure. Live service search, a Today panel with office hours, meetings and closing tenders, services by topic, notices with every document, and an official seal drawn from your site's name.",
+    "version": "1.0.0",
+    "engines": { "ghost": ">=5.0.0" },
+    "license": "MIT",
+    "author": { "name": "Vuuut", "email": "hello@vuuut.com", "url": "https://vuuut.com" },
+    "gpm": { "type": "theme", "categories": ["Government", "Non-profit"] },
+    "keywords": ["ghost-theme", "vuuut-theme", "government", "city", "council", "municipality", "ministry", "public services", "notices", "tenders", "ngo"],
+    "config": {
+        "posts_per_page": 12,
+        "image_sizes": { "xs": { "width": 160 }, "s": { "width": 420 }, "m": { "width": 800 }, "l": { "width": 1280 }, "xl": { "width": 2000 } },
+        "card_assets": true,
+        "custom": {
+            "palette": { "type": "select", "options": ["Harbour", "Republic green", "Federal navy", "Civic maroon", "Desert gold"], "default": "Harbour", "description": "The colour of the seal, the menu bar and the buttons." },
+            "official_line": { "type": "text", "default": "An official website of Riverside District Administration", "description": "The line at the very top of every page. Empty hides the banner." },
+            "hero_title": { "type": "text", "default": "Services and information for everyone in Riverside District", "description": "The homepage headline above the search." },
+            "top_tasks": { "type": "text", "description": "Most requested, as label | address; separated by semicolons. Empty lists your service pages." },
+            "office_hours": { "type": "text", "default": "Sun-Thu 09:00-17:00", "description": "Opening hours, e.g. Sun-Thu 09:00-17:00; Sat 10:00-13:00. Drives the Open now line." },
+            "emergency": { "type": "text", "default": "999", "description": "The emergency number in the header and the Today panel. Empty hides it." },
+            "helpline": { "type": "text", "default": "333", "description": "A helpline or call centre number. Empty hides it." },
+            "address": { "type": "text", "default": "District Office, Court Road, Riverside", "description": "Your main office's address, in the contact band and the footer." },
+            "phone": { "type": "text", "default": "+880 2 5501 2200", "description": "The main office phone number." },
+            "email": { "type": "text", "default": "info@riverside.example.gov", "description": "The public enquiries email address." },
+            "stats": { "type": "text", "description": "Up to four figures as number | label; separated by semicolons. Empty hides the band." },
+            "show_leader": { "type": "boolean", "default": true, "description": "The message from your head of office (a page tagged #leader).", "group": "homepage" },
+            "show_meetings": { "type": "boolean", "default": true, "description": "Public meetings and events from the Events tool.", "group": "homepage" },
+            "show_departments": { "type": "boolean", "default": true, "description": "Departments and offices A to Z (pages tagged #department).", "group": "homepage" }
+        }
+    }
+}

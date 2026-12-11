@@ -1,0 +1,204 @@
+{{!< default}}
+{{!-- The homepage, in the order a donor's questions come:
+      1. Who you are and who you serve (the hero, with a captioned photo)
+      2. What my gift would do (the gift translator)
+      3. Does it work? (the year in figures)
+      4. Where is it needed now? (causes, with progress)
+      5. What do you do? (programmes, led by their reach)
+      6. Where does the money go? (the spending split and the reports)
+      7. Who is it for? (stories from the field)
+      8. What else can I do? (volunteering and events) --}}
+
+{{!-- 1 · the hero ----------------------------------------------------------- --}}
+<section class="hero" aria-labelledby="hero-h">
+    <div class="hero-copy">
+        <div class="hero-text">
+            {{!-- Each sentence of the title starts its own line. --}}
+            <h1 class="hero-h" id="hero-h">{{#foreach (split @custom.hero_title separator=". " trim=true)}}<span>{{this}}{{#unless @last}}.{{/unless}}</span> {{/foreach}}</h1>
+            {{#if @site.description}}<p class="hero-lede">{{@site.description}}</p>{{/if}}
+            <p class="hero-acts">
+                <a class="btn btn-give btn-lg" href="{{@site.url}}/donate/">{{> "icons/heart"}}Donate</a>
+                <a class="btn btn-ghost btn-lg" href="#work">See our work</a>
+            </p>
+            {{#if @custom.spending}}{{#foreach (split @custom.spending separator=";" trim=true) limit="1"}}<p class="hero-trust">{{> "icons/check"}}<span><b>{{@custom.currency}}{{#foreach (split this separator="|" trim=true) from="2" limit="1"}}{{this}}{{/foreach}} of every {{@custom.currency}}100</b> goes to <span class="lc">{{#foreach (split this separator="|" trim=true) limit="1"}}{{this}}{{/foreach}}</span>{{#if @custom.registration}}. {{@custom.registration}}{{/if}}.</span></p>{{/foreach}}{{/if}}
+        </div>
+    </div>
+    <figure class="hero-photo">
+        {{#if @custom.hero_image}}
+        <img srcset="{{img_url @custom.hero_image size="m"}} 800w, {{img_url @custom.hero_image size="l"}} 1280w, {{img_url @custom.hero_image size="xl"}} 2000w" sizes="(max-width: 900px) 100vw, 55vw" src="{{img_url @custom.hero_image size="xl"}}" alt="{{@custom.hero_caption}}" fetchpriority="high">
+        {{else if @site.cover_image}}
+        <img srcset="{{img_url @site.cover_image size="m"}} 800w, {{img_url @site.cover_image size="l"}} 1280w, {{img_url @site.cover_image size="xl"}} 2000w" sizes="(max-width: 900px) 100vw, 55vw" src="{{img_url @site.cover_image size="xl"}}" alt="{{@custom.hero_caption}}" fetchpriority="high">
+        {{/if}}
+        {{#if @custom.hero_caption}}<figcaption>{{> "icons/pin"}}{{@custom.hero_caption}}</figcaption>{{/if}}
+        {{!-- The current emergency, live on the photo (a post tagged #appeal). --}}
+        {{#get "posts" filter="tag:hash-appeal" limit="1"}}{{#foreach posts}}
+        <a class="hero-appeal" href="{{url}}">
+            <span class="hero-appeal-k">{{> "icons/wave"}}Emergency appeal</span>
+            <b class="hero-appeal-t">{{title}}</b>
+            {{> "progress" compact=true}}
+            <span class="hero-appeal-go">Give to the appeal{{> "icons/arrow"}}</span>
+        </a>
+        {{/foreach}}{{/get}}
+    </figure>
+</section>
+
+{{!-- 2 · the gift translator --------------------------------------------- --}}
+<section class="strip" aria-label="Give">
+    <div class="wrap">{{> "gift" variant="strip" heading="What your gift does"}}</div>
+</section>
+
+{{!-- 3 · the year in figures ----------------------------------------------- --}}
+{{#if @custom.impact}}
+<section class="impact" aria-labelledby="impact-h">
+    <div class="wrap impact-in">
+        <h2 class="impact-h" id="impact-h">Last year, because of you</h2>
+        <dl class="impact-list">
+            {{#foreach (split @custom.impact separator=";" trim=true) limit="4"}}
+            <div>{{#foreach (split this separator="|" trim=true) limit="2"}}{{#if @first}}<dt>{{this}}</dt>{{else}}<dd>{{this}}</dd>{{/if}}{{/foreach}}</div>
+            {{/foreach}}
+        </dl>
+        {{#if @custom.impact_note}}{{#get "notice_boards" filter="slug:reports" limit="1" as |rb|}}{{#if rb}}{{#foreach rb}}<p class="impact-note"><a href="{{url}}">{{> "icons/doc"}}{{@custom.impact_note}}</a></p>{{/foreach}}{{else}}<p class="impact-note">{{@custom.impact_note}}</p>{{/if}}{{/get}}{{/if}}
+    </div>
+</section>
+{{/if}}
+
+{{!-- 4 · causes: the most urgent large, the rest as a list -------------------- --}}
+{{#get "posts" filter="tag:causes" limit="4" include="tags" order="featured desc, published_at desc"}}{{#if posts}}
+<section class="sec causes" id="causes" aria-labelledby="causes-h">
+    <div class="wrap">
+        <header class="sec-h">
+            <h2 id="causes-h">Where your gift is needed now</h2>
+            <div class="sec-side">
+                <p class="sec-lede">Appeals open now. Each one shows how far it has got, and what is still needed.</p>
+                <a class="more" href="{{@site.url}}/tag/causes/">Every cause{{> "icons/arrow"}}</a>
+            </div>
+        </header>
+        {{#foreach posts limit="1"}}{{> "cause-card" wide=true}}{{/foreach}}
+        <div class="grid-3 causes-more">{{#foreach posts from="2"}}{{> "cause-card"}}{{/foreach}}</div>
+    </div>
+</section>
+{{/if}}{{/get}}
+
+{{!-- 5 · programmes, each led by the people it reaches ------------------------ --}}
+{{#if @custom.show_programmes}}
+{{#get "pages" filter="tag:hash-programme" limit="6" order="published_at asc"}}{{#if pages}}
+<section class="sec work" id="work" aria-labelledby="work-h">
+    <div class="wrap">
+        <header class="sec-h">
+            <h2 id="work-h">What we do</h2>
+            <p class="sec-lede">Long-term programmes in the places that need them most, run with the people who live there.</p>
+        </header>
+        <ol class="prows">
+            {{#foreach pages}}
+            <li><a class="prow" href="{{url}}">
+                {{#if feature_image}}<span class="prow-img"><img srcset="{{img_url feature_image size="s"}} 420w" sizes="12rem" src="{{img_url feature_image size="s"}}" alt="" loading="lazy"></span>{{/if}}
+                <span class="prow-main">
+                    <span class="prow-t"><span class="work-ic">{{> "programme-icon"}}</span>{{title}}</span>
+                    {{#if custom_excerpt}}<span class="prow-ex">{{custom_excerpt}}</span>{{/if}}
+                </span>
+                {{#if fields.reach}}<span class="prow-reach"><b>{{fields.reach}}</b>{{#if fields.reach_label}}<span>{{fields.reach_label}}</span>{{/if}}</span>{{/if}}
+                <span class="prow-go" aria-hidden="true">{{> "icons/arrow"}}</span>
+            </a></li>
+            {{/foreach}}
+        </ol>
+    </div>
+</section>
+{{/if}}{{/get}}
+{{/if}}
+
+{{!-- 6 · where the money goes, and the reports that prove it ----------------- --}}
+{{#if @custom.spending}}
+<section class="ledger" aria-labelledby="ledger-h">
+    <div class="wrap ledger-in">
+        <div class="ledger-split">
+            <h2 id="ledger-h">Where every {{@custom.currency}}100 goes</h2>
+            <p class="ledger-lede">Our accounts are checked every year by independent auditors and published in full, so you can see what happens to your gift.</p>
+            <div class="split" aria-hidden="true">
+                {{#foreach (split @custom.spending separator=";" trim=true) limit="4"}}<span class="split-seg split-{{@number}}" style="flex-grow: {{#foreach (split this separator="|" trim=true) from="2" limit="1"}}{{this}}{{/foreach}}"><small>{{@custom.currency}}</small>{{#foreach (split this separator="|" trim=true) from="2" limit="1"}}{{this}}{{/foreach}}</span>{{/foreach}}
+            </div>
+            <ul class="split-key">
+                {{#foreach (split @custom.spending separator=";" trim=true) limit="4"}}<li class="split-{{@number}}"><span class="split-name">{{#foreach (split this separator="|" trim=true) limit="1"}}{{this}}{{/foreach}}</span><b>{{@custom.currency}}{{#foreach (split this separator="|" trim=true) from="2" limit="1"}}{{this}}{{/foreach}}</b></li>{{/foreach}}
+            </ul>
+            {{#if @custom.registration}}<p class="ledger-reg">{{> "icons/check"}}{{@custom.registration}}</p>{{/if}}
+        </div>
+        {{#if @custom.show_reports}}
+        {{#get "notices" filter="board.slug:reports" limit="3" as |reports|}}{{#if reports}}
+        <div class="ledger-docs">
+            <h3 class="ledger-h3">Our reports, in full</h3>
+            <ul class="docs">
+                {{#foreach reports}}
+                <li>
+                    <a class="docs-t" href="{{url}}">{{title}}</a>
+                    <small>{{date_label}}</small>
+                    {{#if has_files}}<span class="docs-files">{{#foreach files limit="2"}}<a href="{{url}}" download title="Download {{name}} ({{size_label}})"><i class="fx fx-{{type}}">{{ext_label}}</i>{{name}}</a>{{/foreach}}</span>{{/if}}
+                </li>
+                {{/foreach}}
+            </ul>
+            {{#get "notice_boards" filter="slug:reports" limit="1" as |rb|}}{{#foreach rb}}<a class="more more-light" href="{{url}}">Every report and audit{{> "icons/arrow"}}</a>{{/foreach}}{{/get}}
+        </div>
+        {{/if}}{{/get}}
+        {{/if}}
+    </div>
+</section>
+{{/if}}
+
+{{!-- 7 · stories: one person first, in their own words ----------------------- --}}
+{{#if @custom.show_stories}}
+{{#get "posts" filter="tag:stories" limit="4" include="tags"}}{{#if posts}}
+<section class="sec stories" aria-labelledby="stories-h">
+    <div class="wrap">
+        <header class="sec-h">
+            <h2 id="stories-h">Stories from the field</h2>
+            <a class="more" href="{{@site.url}}/tag/stories/">Every story{{> "icons/arrow"}}</a>
+        </header>
+        {{#foreach posts limit="1"}}
+        <article class="story-lead">
+            {{#if feature_image}}<a class="story-img" href="{{url}}" tabindex="-1" aria-hidden="true"><img srcset="{{img_url feature_image size="m"}} 800w, {{img_url feature_image size="l"}} 1280w" sizes="(max-width: 900px) 100vw, 50vw" src="{{img_url feature_image size="l"}}" alt="" loading="lazy"></a>{{/if}}
+            <div class="story-copy">
+                {{#if fields.quote}}<blockquote class="story-q"><p>{{fields.quote}}</p></blockquote>{{/if}}
+                {{#if fields.person}}<p class="story-who"><b>{{fields.person}}</b>{{#if fields.location}}<span>{{fields.location}}</span>{{/if}}</p>{{/if}}
+                <h3 class="story-t"><a href="{{url}}">{{title}}</a></h3>
+                {{#if custom_excerpt}}<p class="story-ex">{{custom_excerpt}}</p>{{/if}}
+            </div>
+        </article>
+        {{/foreach}}
+        <div class="grid-3 story-more">{{#foreach posts from="2"}}{{> "post-card"}}{{/foreach}}</div>
+    </div>
+</section>
+{{/if}}{{/get}}
+{{/if}}
+
+{{!-- 8 · get involved: three ways in, and what's coming up ------------------- --}}
+<section class="sec join" id="get-involved" aria-labelledby="join-h">
+    <div class="wrap join-in">
+        <div class="join-ways">
+            <h2 id="join-h">Give your time, too</h2>
+            <ul class="ways">
+                <li><a href="{{@site.url}}/volunteer/"><span class="ways-ic">{{> "icons/users"}}</span><b>Volunteer</b><span>Teach a class, run a health camp, pack relief after a flood. Most roles ask for a weekend a month.</span></a></li>
+                <li><a href="{{@site.url}}/fundraise/"><span class="ways-ic">{{> "icons/give"}}</span><b>Fundraise</b><span>Run, cycle or ask for gifts instead of presents. We send you everything you need.</span></a></li>
+                <li><a href="{{@site.url}}/partners/"><span class="ways-ic">{{> "icons/sprout"}}</span><b>Partner with us</b><span>Companies, schools and foundations working with us on a programme or an appeal.</span></a></li>
+            </ul>
+            {{#if @custom.volunteer_form}}
+            {{#get "forms" filter="name:'{{@custom.volunteer_form}}'" limit="1" as |vf|}}{{#foreach vf}}
+            <div class="join-form"><h3>Sign up to volunteer</h3>{{{embed}}}</div>
+            {{/foreach}}{{/get}}
+            {{/if}}
+        </div>
+        {{#if @custom.show_events}}
+        {{#get "events" limit="4"}}{{#if events}}
+        <div class="join-events">
+            <h3 class="join-h3">Coming up</h3>
+            <ol class="agenda">
+                {{#foreach events}}
+                <li><a class="ag" href="{{url}}">
+                    <span class="ag-date"><b>{{day}}</b><span>{{month}}</span></span>
+                    <span class="ag-main"><b>{{title}}</b><small>{{weekday_short}}{{#unless all_day}}, {{time}}{{/unless}}{{#if online}}<span>Online</span>{{else}}{{#if location}}<span>{{location}}</span>{{/if}}{{/if}}</small></span>
+                </a></li>
+                {{/foreach}}
+            </ol>
+            <a class="more" href="{{@site.url}}/events/">Every event{{> "icons/arrow"}}</a>
+        </div>
+        {{/if}}{{/get}}
+        {{/if}}
+    </div>
+</section>

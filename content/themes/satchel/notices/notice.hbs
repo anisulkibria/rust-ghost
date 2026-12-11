@@ -1,0 +1,49 @@
+{{!< default}}
+{{!-- One notice, pinned up as a sheet of paper: the details families look
+     for first (date, last date, who it's for), the text, then the forms
+     and circulars to download. More from the same category beside it. --}}
+{{#with notice}}
+<header class="phead phead-blush">
+    {{> "doodle" kind="star"}}{{> "doodle" kind="dots"}}
+    <div class="wrap phead-in">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="{{@site.url}}">Home</a><span>›</span><a href="{{board.url}}">{{board.name}}</a>{{#if category}}<span>›</span><a href="{{category.url}}">{{category.name}}</a>{{/if}}</nav>
+        <p class="eyebrow">{{#if urgent}}Urgent{{else}}{{#if category}}{{category.name}}{{else}}Notice{{/if}}{{/if}}</p>
+        <h1 class="sn-h">{{title}}</h1>
+        {{#if summary}}<p class="phead-lede">{{summary}}</p>{{/if}}
+    </div>
+    {{> "cloud"}}
+</header>
+<main id="main" class="wrap list sn-notice">
+    <article class="notice-paper sn-paper tint-{{#if category}}{{category.tint}}{{else}}slate{{/if}}">
+        <i class="pin" aria-hidden="true"></i>
+        <dl class="sn-facts">
+            <div><dt>Pinned up</dt><dd>{{date_label}}</dd></div>
+            {{#if issued_on}}<div><dt>Dated</dt><dd>{{issued_on_label}}</dd></div>{{/if}}
+            {{#if expires_on}}<div class="sn-fact-due{{#if archived}} is-over{{/if}}"><dt>{{expires_caption}}</dt><dd>{{expires_label}}</dd></div>{{/if}}
+            {{#if audience}}<div><dt>For</dt><dd>{{audience}}</dd></div>{{/if}}
+            {{#if issued_by}}<div><dt>From</dt><dd>{{issued_by}}</dd></div>{{/if}}
+            {{#if reference}}<div><dt>Reference</dt><dd>{{reference}}</dd></div>{{/if}}
+        </dl>
+        {{#if body_html}}<div class="prose">{{{body_html}}}</div>{{/if}}
+        {{#if has_files}}
+        <section class="sn-docs" aria-labelledby="sn-docs-h">
+            <h2 class="hand" id="sn-docs-h">{{#match file_count 1}}Download it here{{else}}Download them here{{/match}}</h2>
+            <ul>
+                {{#foreach files}}<li><a href="{{url}}" download><i class="ft-{{type}}">{{ext_label}}</i><span><b>{{name}}</b><small>{{type_label}} · {{size_label}}</small></span>{{> "icons/download"}}</a></li>{{/foreach}}
+            </ul>
+        </section>
+        {{/if}}
+    </article>
+    <aside class="sn-side">
+        <h2>{{#if category}}More in {{category.name}}{{else}}More notices{{/if}}</h2>
+{{/with}}
+        {{#if related}}
+        <ul class="sn-more">
+            {{#foreach related}}<li class="tint-{{#if category}}{{category.tint}}{{else}}slate{{/if}}"><a href="{{url}}"><small>{{date_label}}</small><b>{{title}}</b></a></li>{{/foreach}}
+        </ul>
+        {{else}}
+        <p class="hand sn-none">That's the only one for now.</p>
+        {{/if}}
+        {{#with notice_board}}<a class="btn btn-line btn-sm" href="{{url}}">{{> "icons/left"}} Every notice</a>{{/with}}
+    </aside>
+</main>

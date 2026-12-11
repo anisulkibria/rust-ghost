@@ -1,0 +1,7 @@
+{{!< default}}
+<main id="main" class="wrap err">
+    <p class="err-code">Error {{statusCode}}</p>
+    <h1>{{#match statusCode 404}}This page isn't here{{else}}Something went wrong on our side{{/match}}</h1>
+    <p class="err-p">{{#match statusCode 404}}It may have moved, or the address may be mistyped. Search for it, or start from our work.{{else}}{{message}}. Please try again in a few minutes.{{/match}}</p>
+    <p class="err-acts"><button class="btn btn-line" type="button" data-ghost-search>{{> "icons/search"}}Search the site</button><a class="btn btn-line" href="{{@site.url}}/our-work/">Our work</a><a class="btn btn-give" href="{{@site.url}}/donate/">{{> "icons/heart"}}Donate</a></p>
+</main>

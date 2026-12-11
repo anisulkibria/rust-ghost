@@ -1,0 +1,53 @@
+{{!< default}}
+{{!-- Tools → Notice board, drawn by Satchel: the board as a cork board of
+     pinned notes, coloured by category, each with its downloads pinned on.
+     Families find a notice with the search or the category chips. --}}
+{{#with notice_board}}
+<header class="phead phead-blush">
+    {{> "doodle" kind="star"}}{{> "doodle" kind="dots"}}
+    <div class="wrap phead-in">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="{{@site.url}}">Home</a><span>›</span>{{#if category}}<a href="{{url}}">{{title}}</a><span>›</span><span>{{category.name}}</span>{{else}}<span>{{title}}</span>{{/if}}</nav>
+        <p class="eyebrow">{{#if in_archive}}From the archive{{else}}What's happening{{/if}}</p>
+        <h1>{{#if category}}{{category.name}}{{else}}{{title}}{{/if}}</h1>
+        {{#if category.description}}<p class="phead-lede">{{category.description}}</p>{{else}}{{#if intro}}<p class="phead-lede">{{intro}}</p>{{/if}}{{/if}}
+        {{#match boards.length ">" 1}}
+        <nav class="sn-boards" aria-label="Notice boards">{{#foreach boards}}<a href="{{url}}"{{#if active}} aria-current="page"{{/if}}>{{name}}</a>{{/foreach}}</nav>
+        {{/match}}
+    </div>
+    {{> "cloud"}}
+</header>
+<main id="main" class="wrap list sn-board">
+    <form class="sn-find" method="get" action="{{url}}" role="search">
+        {{#if in_archive}}<input type="hidden" name="archive" value="1">{{/if}}
+        {{#if filters.category}}<input type="hidden" name="category" value="{{filters.category}}">{{/if}}
+        <label class="sn-q"><span class="sr">Search notices</span>{{> "icons/search"}}<input type="search" name="q" value="{{filters.q}}" placeholder="Search notices, e.g. admission, exam routine"></label>
+        {{#if years}}<label class="sn-sel"><span class="sr">Year</span><select name="year"><option value="">Any year</option>{{#foreach years}}<option value="{{this}}"{{#match this ../filters.year}} selected{{/match}}>{{this}}</option>{{/foreach}}</select></label>{{/if}}
+        <label class="sn-sel"><span class="sr">File type</span><select name="type"><option value="">Any file</option>{{#foreach types}}<option value="{{key}}"{{#match key ../filters.type}} selected{{/match}}>{{label}}</option>{{/foreach}}</select></label>
+        <button class="btn btn-brand btn-sm" type="submit">Search</button>
+    </form>
+    {{#if categories}}
+    <nav class="sn-chips" aria-label="Categories">
+        <a href="{{url}}{{#if in_archive}}?archive=1{{/if}}"{{#unless category}} aria-current="page"{{/unless}}>Everything</a>
+        {{#foreach categories}}<a class="tint-{{tint}}" href="{{url}}"{{#if active}} aria-current="page"{{/if}}><i aria-hidden="true"></i>{{name}}{{#if count}}<small>{{count}}</small>{{/if}}</a>{{/foreach}}
+    </nav>
+    {{/if}}
+    <div class="sn-bar">
+        <p class="hand sn-count">{{#match total 1}}1 notice{{else}}{{total}} notices{{/match}}{{#if filters.narrowed}} found · <a href="{{url}}{{#if in_archive}}?archive=1{{/if}}">clear the search</a>{{/if}}</p>
+        <p class="sn-links">{{#if archive_url}}{{#if in_archive}}<a href="{{url}}">Current notices</a>{{else}}<a href="{{archive_url}}">Old notices</a>{{/if}}{{/if}}<a href="{{rss_url}}">{{> "icons/bell"}}Follow by RSS</a></p>
+    </div>
+{{/with}}
+    {{#if notices}}
+    <ul class="notice-list sn-notes">
+        {{#foreach notices}}{{> "notice-note"}}{{/foreach}}
+    </ul>
+    {{else}}
+    <p class="empty"><span class="hand empty-note">Nothing pinned up here.</span><br>Try fewer words, or another year.</p>
+    {{/if}}
+    {{#with notice_board.pagination}}{{#match pages ">" 1}}
+    <nav class="pager" aria-label="Pages">
+        {{#if prev}}<a class="btn btn-line btn-sm" href="{{prev}}">{{> "icons/left"}} Newer</a>{{else}}<span></span>{{/if}}
+        <span class="pager-n">Page {{page}} of {{pages}}</span>
+        {{#if next}}<a class="btn btn-line btn-sm" href="{{next}}">Older {{> "icons/right"}}</a>{{else}}<span></span>{{/if}}
+    </nav>
+    {{/match}}{{/with}}
+</main>

@@ -1,0 +1,8 @@
+{{!< default}}
+{{#author}}
+{{> "page-head" heading=name lede=bio crumb="News" crumb_url="/news/"}}
+{{/author}}
+<main id="main" class="wrap list">
+    <ul class="news-list news-list-wide">{{#foreach posts}}{{> "post-row"}}{{/foreach}}</ul>
+    {{pagination}}
+</main>
