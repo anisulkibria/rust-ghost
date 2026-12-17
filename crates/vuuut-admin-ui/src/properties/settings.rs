@@ -47,7 +47,7 @@ pub(crate) async fn property_settings_page(State(state): State<AppState>, header
         Some(&actor.user),
         &format!(
             r#"{head}{tabs}{banner}
-<form method="post" action="{SETTINGS}" id="pr-settings">
+{app_sidebar}<form method="post" action="{SETTINGS}" id="pr-settings">
 <div class="section">The catalogue</div>
 <div class="card rows rise" style="--i:2">
 {enabled}
@@ -76,6 +76,7 @@ pub(crate) async fn property_settings_page(State(state): State<AppState>, header
 {rates}
 </div>
 </form>"#,
+            app_sidebar = crate::tools::sidebar_card("properties"),
             head = crate::tools::tool_head_back("properties", BASE, Some("pr-settings"), ""),
             tabs = tabs_for(&state, "settings", &actor).await,
             banner = flash_banner(&q),

@@ -307,7 +307,7 @@ pub(crate) async fn members_page(State(state): State<AppState>, headers: HeaderM
     page_for_role(
         actor_role,
         "Members",
-        "memberships",
+        "members",
         Some(&user),
         &format!(
             r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/memberships/" title="Back to Memberships">{up}</a>
@@ -714,7 +714,7 @@ pub(crate) async fn members_import(State(state): State<AppState>, headers: Heade
     };
     page_for_role(actor_role,
         "Import members",
-        "memberships",
+        "members",
         Some(&user),
         &format!(
             r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/members/" title="Back to members">{back}</a>
@@ -1514,7 +1514,7 @@ pub(crate) async fn member_new_page(
     page_for_role(
         actor_role,
         "New member",
-        "memberships",
+        "members",
         Some(&user),
         &format!(
             r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/members/" title="Back to members">{back}</a>
@@ -1590,7 +1590,7 @@ pub(crate) async fn member_edit_page(
     let initial = name.as_deref().unwrap_or(&email).chars().next().unwrap_or('?').to_uppercase().to_string();
     page_for_role(actor_role,
         "Member",
-        "memberships",
+        "members",
         Some(&user),
         &format!(
             r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/members/" title="Back to members">{back}</a>

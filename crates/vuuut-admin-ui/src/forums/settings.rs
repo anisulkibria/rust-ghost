@@ -44,7 +44,7 @@ pub(crate) async fn forums_settings_page(State(state): State<AppState>, headers:
         Some(&actor.user),
         &format!(
             r#"{head}{tabs}{banner}
-<form method="post" action="{SETTINGS}" id="fo-settings">
+{app_sidebar}<form method="post" action="{SETTINGS}" id="fo-settings">
 <div class="section">The board</div>
 <div class="card rows rise" style="--i:2">
 {enabled}
@@ -70,6 +70,7 @@ pub(crate) async fn forums_settings_page(State(state): State<AppState>, headers:
 <div class="section">Guidelines</div>
 <div class="card padded rise" style="--i:4"><label class="field"><textarea name="{g_key}" rows="6" maxlength="4000" placeholder=" ">{guidelines}</textarea><span>Shown beside the board and before someone starts a topic</span></label></div>
 </form>"#,
+            app_sidebar = crate::tools::sidebar_card("forums"),
             head = crate::tools::tool_head_back("forums", BASE, Some("fo-settings"), ""),
             tabs = tabs_for(&state, "settings", &actor).await,
             banner = flash_banner(&q),

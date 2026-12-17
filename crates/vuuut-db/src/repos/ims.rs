@@ -470,6 +470,7 @@ pub async fn save_staff(pool: &Db, id: Option<&str>, s: &Staff) -> Result<String
             sqlx::query("UPDATE ims_staff SET name = ?, slug = ?, designation = ?, department_id = ?, kind = ?, email = ?, phone = ?, photo = ?, bio = ?, qualifications = ?, specialisation = ?, joined_on = ?, status = ?, public = ?, sort_order = ?, updated_at = ? WHERE id = ?")
                 .bind(&s.name).bind(&s.slug).bind(&s.designation).bind(&s.department_id).bind(&s.kind).bind(&s.email).bind(&s.phone).bind(&s.photo).bind(&s.bio).bind(&s.qualifications).bind(&s.specialisation).bind(&s.joined_on).bind(&s.status).bind(s.public).bind(s.sort_order).bind(&now).bind(id)
                 .execute(pool).await.map_err(dberr)?;
+            super::people::after_app_save(pool, "ims", id).await;
             Ok(id.into())
         }
         None => {
@@ -477,6 +478,7 @@ pub async fn save_staff(pool: &Db, id: Option<&str>, s: &Staff) -> Result<String
             sqlx::query("INSERT INTO ims_staff (id, name, slug, designation, department_id, kind, email, phone, photo, bio, qualifications, specialisation, joined_on, status, public, sort_order, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
                 .bind(&id).bind(&s.name).bind(&s.slug).bind(&s.designation).bind(&s.department_id).bind(&s.kind).bind(&s.email).bind(&s.phone).bind(&s.photo).bind(&s.bio).bind(&s.qualifications).bind(&s.specialisation).bind(&s.joined_on).bind(&s.status).bind(s.public).bind(s.sort_order).bind(&now).bind(&now)
                 .execute(pool).await.map_err(dberr)?;
+            super::people::after_app_save(pool, "ims", &id).await;
             Ok(id)
         }
     }

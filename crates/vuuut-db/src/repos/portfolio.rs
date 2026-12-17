@@ -632,6 +632,7 @@ pub async fn save_member(pool: &Db, id: Option<&str>, i: &MemberInput) -> Result
     sqlx::query("UPDATE portfolio_team SET slug = ?, name = ?, role = ?, bio = ?, photo = ?, email = ?, links = ?, status = ?, sort_order = ?, updated_at = ? WHERE id = ?")
         .bind(&slug).bind(&i.name).bind(&i.role).bind(&i.bio).bind(&i.photo).bind(&i.email).bind(i.links.join("\n")).bind(&i.status).bind(i.sort_order).bind(&now).bind(&id)
         .execute(pool).await.map_err(dberr)?;
+    super::people::after_app_save(pool, "portfolio", &id).await;
     Ok(id)
 }
 

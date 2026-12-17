@@ -350,7 +350,7 @@ pub(crate) async fn events_settings_page(State(state): State<AppState>, headers:
         Some(&actor.user),
         &format!(
             r#"{head}{tabs}{banner}
-<form method="post" action="{SETTINGS}" id="ev-settings">
+{app_sidebar}<form method="post" action="{SETTINGS}" id="ev-settings">
 <div class="section">The events page</div>
 <div class="card rows rise" style="--i:2">
 {enabled}
@@ -374,6 +374,7 @@ pub(crate) async fn events_settings_page(State(state): State<AppState>, headers:
 <div class="row"><div class="body"><label class="field" style="margin:0"><input name="{n_key}" value="{notify}" type="email" maxlength="191" placeholder=" "><span>Email every new sign-up to (besides the event's organiser)</span></label></div></div>
 <div class="row"><div class="body"><label class="field" style="margin:0"><textarea name="{terms_key}" rows="3" maxlength="2000" placeholder=" ">{terms}</textarea><span>Terms, shown above the register button</span></label></div></div>
 </div></form>"#,
+            app_sidebar = crate::tools::sidebar_card("events"),
             head = crate::tools::tool_head_back("events", BASE, Some("ev-settings"), ""),
             tabs = tabs_for(&state, "settings", &actor).await,
             banner = flash_banner(&q),

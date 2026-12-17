@@ -12,7 +12,7 @@
 //! * **Members** — community profiles: suspend, restore, remove.
 //! * **Groups** (`communities/groups.rs`) — create, edit, feature, archive,
 //!   delete.
-//! * **Reports** (`communities/reports.rs`) — what members flagged, with the
+//! * **Reports** — Tools → Moderation & Reports since 0081: what members flagged, with the
 //!   action to take beside each.
 //! * **Settings** (`communities/settings.rs`, Administrator) — on/off,
 //!   address, who can read and join, moderation, groups, messaging, blocked
@@ -28,11 +28,9 @@ use vuuut_core::community::{self as rules, Settings};
 use vuuut_db::repos::community as repo;
 
 mod groups;
-mod reports;
 mod sample;
 mod settings;
 pub(crate) use groups::*;
-pub(crate) use reports::*;
 pub(crate) use sample::community_sample_load;
 pub use sample::{load_sample, seed_sample_community};
 pub(crate) use settings::*;
@@ -79,7 +77,7 @@ async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
     out.push_str(&tab("activity", "Activity", ACTIVITY, pending));
     out.push_str(&tab("members", "Members", MEMBERS, 0));
     out.push_str(&tab("groups", "Groups", "/vuuut/networks/groups/", 0));
-    out.push_str(&tab("reports", "Reports", "/vuuut/networks/reports/", reports));
+    out.push_str(&tab("reports", "Reports", "/vuuut/moderation/?source=networks", reports));
     if actor.role.is_admin() {
         out.push_str(&tab("settings", "Settings", "/vuuut/networks/settings/", 0));
     }
@@ -216,7 +214,7 @@ pub(crate) async fn communities_page(State(state): State<AppState>, headers: Hea
             v.push(format!(r#"<a class="row dr-listing" href="{ACTIVITY}?status=pending"><span class="ic tint-amber">{}</span><div class="body"><span class="title">{} awaiting approval</span><span class="detail">Held by your moderation setting</span></div></a>"#, svg("check"), countable(st.pending, "post")));
         }
         if st.open_reports > 0 {
-            v.push(format!(r#"<a class="row dr-listing" href="/vuuut/networks/reports/"><span class="ic tint-red">{}</span><div class="body"><span class="title">{} to review</span><span class="detail">Flagged by members</span></div></a>"#, svg("flag"), countable(st.open_reports, "report")));
+            v.push(format!(r#"<a class="row dr-listing" href="/vuuut/moderation/?source=networks"><span class="ic tint-red">{}</span><div class="body"><span class="title">{} to review</span><span class="detail">Flagged by members</span></div></a>"#, svg("flag"), countable(st.open_reports, "report")));
         }
         if v.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">Nothing needs you right now.</p></div>"#.to_string() } else { format!(r#"<div class="card rows">{}</div>"#, v.join("")) }
     };
@@ -337,7 +335,7 @@ pub(crate) struct ActionForm {
 
 /// Where an action returns: one of this tool's pages, else Activity.
 pub(crate) fn safe_back(back: &str) -> String {
-    if back.starts_with("/vuuut/networks/") && !back.contains("//") && !back.contains('\\') && !back.contains('"') && !back.contains('<') { back.to_string() } else { ACTIVITY.to_string() }
+    if (back.starts_with("/vuuut/networks/") || back.starts_with("/vuuut/moderation/")) && !back.contains("//") && !back.contains('\\') && !back.contains('"') && !back.contains('<') { back.to_string() } else { ACTIVITY.to_string() }
 }
 
 pub(crate) async fn post_action(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<ActionForm>) -> Response {

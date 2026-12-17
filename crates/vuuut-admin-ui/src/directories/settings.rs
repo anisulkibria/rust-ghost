@@ -55,7 +55,7 @@ pub(crate) async fn dir_settings_page(State(state): State<AppState>, headers: He
         Some(&actor.user),
         &format!(
             r#"{head}{tabs}{banner}
-<form method="post" action="{SETTINGS}" id="dr-settings">
+{app_sidebar}<form method="post" action="{SETTINGS}" id="dr-settings">
 <div class="section">The public directory</div>
 <div class="card rows rise" style="--i:2">
 {enabled}
@@ -80,6 +80,7 @@ pub(crate) async fn dir_settings_page(State(state): State<AppState>, headers: He
 </div>
 <p class="muted rise" style="--i:4;margin:12px 4px 0">The form has a hidden decoy field, a minimum fill time and a per-visitor limit, and allows five listings per email address a day.</p>
 </form>"#,
+            app_sidebar = crate::tools::sidebar_card("directories"),
             head = crate::tools::tool_head_back("directories", BASE, Some("dr-settings"), ""),
             tabs = tabs("settings", true),
             banner = flash_banner(&q),

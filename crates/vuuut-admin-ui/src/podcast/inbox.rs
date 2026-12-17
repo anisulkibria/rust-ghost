@@ -5,75 +5,9 @@
 //! Requests hold a visitor's name and email address. They are shown to
 //! staff only and can be deleted outright.
 
-use super::episodes::{select, textarea};
 use super::*;
 
 const REQUESTS: &str = "/vuuut/podcast/requests/";
-
-pub(crate) async fn requests_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
-    let actor = match guard(&state, &headers, Role::Editor, false).await {
-        Ok(a) => a,
-        Err(r) => return r,
-    };
-    let tz = zone(&state);
-    let status = q.get("status").map(|v| rules::RequestStatus::from_key(v).key()).filter(|_| q.get("status").is_some_and(|v| !v.is_empty()));
-    let kind = q.get("kind").map(|v| rules::RequestKind::from_key(v).key()).filter(|_| q.get("kind").is_some_and(|v| !v.is_empty()));
-    let list = repo::requests(&state.db, status, kind, 300).await;
-    let shows = repo::shows(&state.db, false).await;
-    let statuses = rules::RequestStatus::options();
-    let rows: String = list.iter().map(|r| {
-        let when = vuuut_core::dates::from_db_string(&r.created_at).map(|d| d.with_timezone(&tz).format("%-d %b %Y, %H:%M").to_string()).unwrap_or_default();
-        let opts: String = statuses.iter().map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, v = esc(v), l = esc(l), s = if *v == r.status { " selected" } else { "" })).collect();
-        format!(
-            r#"<details class="dr-cat pc-request" id="r-{id}"{open}><summary><span class="ic tint-{tint}">{ic}</span><b>{n}</b><span class="muted">{k}{topic}</span><span class="chip {chip}">{st}</span>{chev}</summary>
-<div class="pc-request-body"><p class="muted">{email}{show} · {when}</p><blockquote>{msg}</blockquote>{link}
-<form method="post" action="{REQUESTS}{id}/" class="dr-cat-form"><div class="ec-grid2"><label class="field fixed"><select name="status">{opts}</select><span>Status</span>{caret}</label>{reply}</div>
-{note}<div class="dr-cat-actions"><button class="btn tonal small danger" type="submit" form="del-{id}">Delete</button><button class="btn small" type="submit">Save</button></div></form>
-<form method="post" action="{REQUESTS}{id}/delete/" id="del-{id}" data-confirm="Delete this message?|It cannot be brought back."></form></div></details>"#,
-            id = esc(&r.id),
-            open = if r.status == "new" { " open" } else { "" },
-            tint = match r.kind.as_str() { "guest" => "purple", "sponsor" => "green", "feedback" => "amber", _ => "blue" },
-            ic = svg(match r.kind.as_str() { "guest" => "mic", "sponsor" => "campaign", _ => "comment" }),
-            n = esc(&r.name),
-            k = esc(rules::RequestKind::from_key(&r.kind).label()),
-            topic = if r.topic.is_empty() { String::new() } else { format!(" · {}", esc(&r.topic)) },
-            chip = match r.status.as_str() { "new" => "scheduled", "accepted" | "answered" => "published", "declined" => "error", _ => "draft" },
-            st = esc(rules::RequestStatus::from_key(&r.status).label()),
-            chev = svg("chevron"),
-            email = if vuuut_core::directory::is_email(&r.email) { format!(r#"<a href="mailto:{0}">{0}</a>"#, esc(&r.email)) } else { esc(&r.email) },
-            show = r.show_id.as_deref().and_then(|id| shows.iter().find(|s| s.id == id)).map(|s| format!(" · {}", esc(&s.title))).unwrap_or_default(),
-            when = esc(&when),
-            msg = esc(&r.message),
-            link = if r.link.is_empty() { String::new() } else { format!(r#"<p><a href="{0}" target="_blank" rel="noopener nofollow">{0}</a></p>"#, esc(&r.link)) },
-            caret = SELECT_CARET,
-            reply = if vuuut_core::directory::is_email(&r.email) { format!(r#"<a class="btn tonal small" style="align-self:center" href="mailto:{}?subject={}">{} Reply</a>"#, esc(&r.email), esc(&vuuut_core::social_media::encode(&format!("Re: {}", if r.topic.is_empty() { "your message" } else { &r.topic }))), svg("mail")) } else { String::new() },
-            note = textarea("note", "Private note", &r.note, 2, r#" maxlength="4000""#),
-        )
-    }).collect();
-    let kind_opts: Vec<(String, String)> = std::iter::once((String::new(), "Everything".to_string())).chain(rules::RequestKind::options()).collect();
-    let status_opts: Vec<(String, String)> = std::iter::once((String::new(), "Any status".to_string())).chain(rules::RequestStatus::options()).collect();
-    let s = podcast_settings(&state);
-    page_for_role(
-        actor.role,
-        "Podcast inbox",
-        "tools",
-        Some(&actor.user),
-        &format!(
-            r#"{head}{tabs}{banner}
-<form class="pc-filters rise" style="--i:2" method="get">{k}{st}<button class="btn tonal" type="submit">Filter</button></form>
-<p class="muted dr-lead">{lead}</p><div class="card padded rise" style="--i:3">{rows}</div>"#,
-            head = crate::tools::tool_head_back("podcast", BASE, None, ""),
-            tabs = tabs_for(&state, "requests", &actor).await,
-            banner = flash_banner(&q),
-            k = select("kind", "Kind", &kind_opts, kind.unwrap_or("")),
-            st = select("status", "Status", &status_opts, status.unwrap_or("")),
-            lead = if s.requests { "Sent from the “Be on the show” form on each show's page." } else { "The public form is switched off in Settings." },
-            rows = if rows.is_empty() { r#"<p class="muted" style="margin:0">Nothing here.</p>"#.to_string() } else { rows },
-        ),
-        true,
-    )
-    .into_response()
-}
 
 #[derive(serde::Deserialize, Default)]
 #[serde(default)]

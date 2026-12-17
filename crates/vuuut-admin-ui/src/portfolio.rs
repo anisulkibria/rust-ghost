@@ -95,7 +95,7 @@ fn tabs(active: &str, admin: bool, studio: bool, new_enquiries: i64) -> String {
         out.push_str(&tab("resume", "Résumé", "/vuuut/portfolio/resume/", 0));
         out.push_str(&tab("team", "Collaborators", "/vuuut/portfolio/team/", 0));
     }
-    out.push_str(&tab("enquiries", "Enquiries", "/vuuut/portfolio/enquiries/", new_enquiries));
+    out.push_str(&tab("enquiries", "Enquiries", "/vuuut/enquiries/?source=portfolio", new_enquiries));
     if admin {
         out.push_str(&tab("settings", "Settings", "/vuuut/portfolio/settings/", 0));
     }
@@ -248,8 +248,8 @@ pub(crate) async fn portfolio_page(State(state): State<AppState>, headers: Heade
             banner = flash_banner(&q),
             a = tile("Projects", &(counts.get("published").copied().unwrap_or(0) + counts.get("protected").copied().unwrap_or(0)).to_string(), &format!("{} drafts", counts.get("draft").copied().unwrap_or(0)), Some(PROJECTS), "work", "blue"),
             b = tile("Views", &views.to_string(), "Case study page views", None, "eye", "teal"),
-            c = tile("New enquiries", &new_enq.to_string(), "Waiting for a reply", Some("/vuuut/portfolio/enquiries/?status=new"), "mail", if new_enq > 0 { "amber" } else { "slate" }),
-            d = tile("Won", &won.to_string(), "Enquiries that became work", Some("/vuuut/portfolio/enquiries/?status=won"), "check", "green"),
+            c = tile("New enquiries", &new_enq.to_string(), "Waiting for a reply", Some("/vuuut/enquiries/?source=portfolio"), "mail", if new_enq > 0 { "amber" } else { "slate" }),
+            d = tile("Won", &won.to_string(), "Enquiries that became work", Some("/vuuut/enquiries/?stage=closed&source=portfolio"), "check", "green"),
             e = tile("Testimonials", &f.testimonials.to_string(), "Kind words on the site", Some("/vuuut/reviews/"), "star", "pink"),
         ),
         true,

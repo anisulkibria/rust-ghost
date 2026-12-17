@@ -31,7 +31,7 @@ pub(crate) async fn podcast_settings_page(State(state): State<AppState>, headers
         Some(&actor.user),
         &format!(
             r#"{head}{tabs}{banner}
-<form method="post" action="{SETTINGS}" id="pc-settings">
+{app_sidebar}<form method="post" action="{SETTINGS}" id="pc-settings">
 <div class="section">Public pages and feeds</div>
 <div class="card rows rise" style="--i:2">
 {enabled}
@@ -54,6 +54,7 @@ pub(crate) async fn podcast_settings_page(State(state): State<AppState>, headers
 <form class="card padded rise" style="--i:5" method="post" action="{SETTINGS}rotate/" data-confirm="Reset every private feed?|Every member's private feed address changes. Members must add the new one to their app.">
 <p class="muted" style="margin-top:0">Each signed-in member gets their own feed with every episode their membership opens, on each show's “Members' feed” page. If addresses have been shared around, reset them all.</p>
 <button class="btn tonal danger" type="submit">{rot} Reset all private feed addresses</button></form>"#,
+            app_sidebar = crate::tools::sidebar_card("podcast"),
             head = crate::tools::tool_head_back("podcast", BASE, Some("pc-settings"), ""),
             tabs = tabs_for(&state, "settings", &actor).await,
             banner = flash_banner(&q),

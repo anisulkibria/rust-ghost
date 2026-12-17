@@ -240,7 +240,7 @@ async fn open_catalogue(f: &Fixture) -> String {
 async fn staff_screens_are_closed_and_idx_is_for_administrators() {
     let f = fixture().await;
     let author = f.author_session().await;
-    let screens = ["/properties/", "/properties/listings/", "/properties/listings/new/", "/properties/enquiries/", "/properties/agents/", "/properties/types/", "/properties/settings/", "/properties/idx/", "/properties/idx/new/"];
+    let screens = ["/properties/", "/properties/listings/", "/properties/listings/new/", "/enquiries/?source=properties", "/properties/agents/", "/properties/types/", "/properties/settings/", "/properties/idx/", "/properties/idx/new/"];
     for uri in screens {
         let anon = admin(&f.state, "GET", uri, None, None, None).await;
         assert!(anon.status.is_redirection() || anon.status == StatusCode::FORBIDDEN, "{uri}: {}", anon.status);

@@ -257,6 +257,8 @@ pub const TOOL_GROUPS: &[(&str, &str, &str, &[&str])] = &[
     ("properties", "Properties", "Listings, agents, types, enquiries and saved searches", &["properties", "property_"]),
     ("podcast", "Podcast", "Shows, episodes, people and sponsors", &["podcast_"]),
     ("portfolio", "Portfolio", "Projects, services, clients and team", &["portfolio_"]),
+    ("moderation", "Moderation decisions", "What staff decided about reported comments (forum and network reports travel with their apps)", &["moderation_marks"]),
+    ("people", "Team & People", "Every profile the apps share — staff, agents, hosts and guests, the team, teachers", &["people"]),
     ("reviews", "Reviews, calendars & maps", "Every review and testimonial, calendars and their dates, maps and their places", &["reviews", "calendars", "calendar_entries", "maps", "map_places"]),
     ("crm", "CRM", "Contacts, companies, deals, activities, segments and journeys", &["crm_"]),
     ("support", "Live chat & support", "Conversations, help articles and canned replies", &["support_"]),

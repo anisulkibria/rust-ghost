@@ -260,7 +260,7 @@ async fn build_board(f: &Fixture, cookie: &str) -> (String, String, String) {
 async fn the_tool_is_closed_to_anyone_who_is_not_signed_in_staff_and_the_board_starts_closed() {
     let f = fixture().await;
     let author = f.author_session().await;
-    let screens = ["/forums/", "/forums/boards/", "/forums/boards/new/", "/forums/topics/", "/forums/queue/", "/forums/reports/", "/forums/members/", "/forums/settings/"];
+    let screens = ["/forums/", "/forums/boards/", "/forums/boards/new/", "/forums/topics/", "/forums/queue/", "/moderation/", "/forums/members/", "/forums/settings/"];
     for uri in screens {
         let anon = admin(&f.state, "GET", uri, None, None, None).await;
         assert!(anon.status.is_redirection() || anon.status == StatusCode::FORBIDDEN, "{uri}: {}", anon.status);
@@ -393,10 +393,14 @@ async fn moderation_holds_posts_reports_resolve_and_moderators_close_topics() {
     assert_eq!(reply_id.len(), 24, "{} {}", r.location, r.flash());
     let r = form(&f, &format!("/forums/p/{reply_id}/report/"), &ada, &[("reason", "Spam")]).await;
     assert!(r.flash().contains("Thanks"), "{}", r.flash());
-    let reports = get(&f.state, "/forums/reports/", &staff).await;
-    assert!(reports.body.contains("Spam") && reports.body.contains("Buy cheap pens"));
-    let r = post(&f.state, &format!("/forums/posts/{reply_id}/"), &staff, &[("action", "hide"), ("back", "/forums/reports/")]).await;
+    // Reports land in Tools → Moderation & Reports (0081); the old screen
+    // points there.
+    assert!(get(&f.state, "/forums/reports/", &staff).await.location.ends_with("/vuuut/moderation/?source=forums"));
+    let reports = get(&f.state, "/moderation/?source=forums", &staff).await;
+    assert!(reports.body.contains("Spam") && reports.body.contains("Buy cheap pens"), "{}", reports.body);
+    let r = post(&f.state, &format!("/forums/posts/{reply_id}/"), &staff, &[("action", "hide"), ("back", "/vuuut/moderation/?source=forums")]).await;
     assert!(r.flash().contains("Hidden"), "{}", r.location);
+    assert!(r.location.starts_with("/vuuut/moderation/"), "the action comes back to the queue: {}", r.location);
     assert!(repo::reports(&f.state.db, "open", 10).await.is_empty(), "hiding the post closes its reports");
     assert!(!page(&f, "/forums/t/a-question-for-later/", Some(&ada)).await.body.contains("Buy cheap pens"));
 

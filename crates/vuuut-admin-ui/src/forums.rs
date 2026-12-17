@@ -13,7 +13,7 @@
 //! * **Topics** — every topic: approve, pin, announce, close, hide, delete.
 //! * **Queue** — posts awaiting approval (and hidden ones): approve, hide,
 //!   restore, delete.
-//! * **Reports** (`forums/reports.rs`) — posts members flagged, with the
+//! * **Reports** — Tools → Moderation & Reports since 0081: posts members flagged, with the
 //!   action beside each.
 //! * **Members** — forum profiles: make moderator, give a title, suspend.
 //! * **Settings** (`forums/settings.rs`, Administrator) — on/off, address,
@@ -31,11 +31,9 @@ use vuuut_core::forums::{self as rules, Settings};
 use vuuut_db::repos::forums as repo;
 
 mod boards;
-mod reports;
 mod sample;
 mod settings;
 pub(crate) use boards::*;
-pub(crate) use reports::*;
 pub(crate) use sample::forums_sample_load;
 pub use sample::{load_sample, seed_sample_forums};
 pub(crate) use settings::*;
@@ -83,7 +81,7 @@ async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
     out.push_str(&tab("boards", "Structure", "/vuuut/forums/boards/", 0));
     out.push_str(&tab("topics", "Topics", TOPICS, 0));
     out.push_str(&tab("queue", "Queue", QUEUE, pending));
-    out.push_str(&tab("reports", "Reports", "/vuuut/forums/reports/", reports));
+    out.push_str(&tab("reports", "Reports", "/vuuut/moderation/?source=forums", reports));
     out.push_str(&tab("members", "Members", MEMBERS, 0));
     if actor.role.is_admin() {
         out.push_str(&tab("settings", "Settings", "/vuuut/forums/settings/", 0));
@@ -125,7 +123,7 @@ fn small_form(action: &str, fields: &[(&str, &str)], label: &str, style: &str, c
 
 /// Where an action returns: one of this tool's pages, else `fallback`.
 pub(crate) fn safe_back(back: &str, fallback: &str) -> String {
-    if back.starts_with("/vuuut/forums/") && !back.contains("//") && !back.contains('\\') && !back.contains('"') && !back.contains('<') { back.to_string() } else { fallback.to_string() }
+    if (back.starts_with("/vuuut/forums/") || back.starts_with("/vuuut/moderation/")) && !back.contains("//") && !back.contains('\\') && !back.contains('"') && !back.contains('<') { back.to_string() } else { fallback.to_string() }
 }
 
 /// One post in a staff list, with its actions.
@@ -227,7 +225,7 @@ pub(crate) async fn forums_page(State(state): State<AppState>, headers: HeaderMa
             v.push(format!(r#"<a class="row dr-listing" href="{QUEUE}"><span class="ic tint-amber">{}</span><div class="body"><span class="title">{} awaiting approval</span><span class="detail">Held by your moderation settings</span></div></a>"#, svg("check"), countable(st.pending, "post")));
         }
         if st.open_reports > 0 {
-            v.push(format!(r#"<a class="row dr-listing" href="/vuuut/forums/reports/"><span class="ic tint-red">{}</span><div class="body"><span class="title">{} to review</span><span class="detail">Flagged by members</span></div></a>"#, svg("flag"), countable(st.open_reports, "report")));
+            v.push(format!(r#"<a class="row dr-listing" href="/vuuut/moderation/?source=forums"><span class="ic tint-red">{}</span><div class="body"><span class="title">{} to review</span><span class="detail">Flagged by members</span></div></a>"#, svg("flag"), countable(st.open_reports, "report")));
         }
         if st.unanswered > 0 {
             v.push(format!(r#"<a class="row dr-listing" href="{}" target="_blank" rel="noopener"><span class="ic tint-blue">{}</span><div class="body"><span class="title">{} without a reply</span><span class="detail">A friendly first answer keeps people coming back</span></div></a>"#, public_href(&s, "/forums/latest/?view=unanswered"), svg("comment"), countable(st.unanswered, "topic")));

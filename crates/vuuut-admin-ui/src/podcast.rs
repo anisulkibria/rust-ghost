@@ -89,7 +89,7 @@ fn tabs(active: &str, admin: bool, new_requests: i64) -> String {
     out.push_str(&tab("shows", "Shows", SHOWS, 0));
     out.push_str(&tab("people", "Hosts & guests", "/vuuut/podcast/people/", 0));
     out.push_str(&tab("sponsors", "Sponsors", "/vuuut/podcast/sponsors/", 0));
-    out.push_str(&tab("requests", "Inbox", "/vuuut/podcast/requests/", new_requests));
+    out.push_str(&tab("requests", "Inbox", "/vuuut/enquiries/?source=podcast", new_requests));
     // Listener reviews are in Tools → Reviews since 0079.
     out.push_str(&tab("reviews", "Reviews", "/vuuut/reviews/?about=show", 0));
     out.push_str(&tab("analytics", "Analytics", "/vuuut/podcast/analytics/", 0));
@@ -307,7 +307,7 @@ pub(crate) async fn podcast_page(State(state): State<AppState>, headers: HeaderM
             b = tile("Episodes", &live.to_string(), &format!("{} scheduled", scheduled), Some(EPISODES), "mic", "pink"),
             c = tile("Shows", &shows.len().to_string(), "On this site", Some(SHOWS), "library", "blue"),
             d = tile("Average", &compact(if live > 0 { downloads_30 / live.max(1) } else { 0 }), "Downloads per episode, 30 days", None, "chart", "teal"),
-            e = tile("Inbox", &repo::new_requests(&state.db).await.to_string(), "Guest pitches and questions", Some("/vuuut/podcast/requests/"), "mail", "amber"),
+            e = tile("Inbox", &repo::new_requests(&state.db).await.to_string(), "Guest pitches and questions", Some("/vuuut/enquiries/?source=podcast"), "mail", "amber"),
             chart = bars(&per, 30, "downloads"),
             recent = if recent.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">No episodes yet.</p></div>"#.to_string() } else { format!(r#"<div class="card rows">{}</div>"#, recent.iter().map(|e| episode_line(e, &shows, tz)).collect::<String>()) },
             upcoming = if upcoming.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">Nothing scheduled. Set a future publish time on an episode to release it automatically.</p></div>"#.to_string() } else { format!(r#"<div class="card rows">{}</div>"#, upcoming.iter().map(|e| episode_line(e, &shows, tz)).collect::<String>()) },

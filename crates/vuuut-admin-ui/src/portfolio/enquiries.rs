@@ -37,41 +37,6 @@ pub(super) fn row(e: &repo::Enquiry, tz: chrono_tz::Tz) -> String {
     )
 }
 
-pub(crate) async fn enquiries_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
-    let actor = match guard(&state, &headers, Role::Editor, false).await {
-        Ok(a) => a,
-        Err(r) => return r,
-    };
-    let tz = state.settings.get_str("timezone").unwrap_or_default().trim_matches('"').parse::<chrono_tz::Tz>().unwrap_or(chrono_tz::UTC);
-    let status = q.get("status").map(String::as_str).filter(|v| rules::EnquiryStatus::ALL.iter().any(|x| x.key() == *v));
-    let list = repo::enquiries(&state.db, status, 500).await;
-    let counts = repo::enquiry_counts(&state.db).await;
-    let seg = |key: Option<&str>, label: &str| {
-        let n = match key { Some(k) => counts.get(k).copied().unwrap_or(0), None => counts.iter().filter(|(k, _)| k.as_str() != "spam").map(|(_, v)| v).sum() };
-        format!(r#"<a class="seg{on}" href="{ENQUIRIES}{qs}">{label} <span class="muted">{n}</span></a>"#, on = if status == key { " on" } else { "" }, qs = key.map(|k| format!("?status={k}")).unwrap_or_default(), label = esc(label))
-    };
-    let s = portfolio_settings(&state);
-    page_for_role(
-        actor.role,
-        "Enquiries",
-        "tools",
-        Some(&actor.user),
-        &format!(
-            r#"{head}{tabs}{banner}<div class="seg-bar rise" style="--i:2;margin-top:12px">{all}{new}{replied}{proposal}{won}{lost}{archived}{spam}</div>
-<p class="muted dr-lead">{lead}</p><div class="rise" style="--i:3">{body}</div>"#,
-            head = crate::tools::tool_head_back("portfolio", BASE, None, &format!(r#"<a class="btn text" href="{ENQUIRIES}export.csv">{} Export CSV</a>"#, svg("import"))),
-            tabs = tabs_for(&state, "enquiries", &actor).await,
-            banner = flash_banner(&q),
-            all = seg(None, "All"), new = seg(Some("new"), "New"), replied = seg(Some("replied"), "Replied"), proposal = seg(Some("proposal"), "Proposal"),
-            won = seg(Some("won"), "Won"), lost = seg(Some("lost"), "Lost"), archived = seg(Some("archived"), "Archived"), spam = seg(Some("spam"), "Spam"),
-            lead = if s.enquiries { format!("From the contact form at {}. New ones are emailed to {}.", esc(&s.paths.public_path("/portfolio/contact/")), esc(if !s.notify_email.is_empty() { &s.notify_email } else if !s.email.is_empty() { &s.email } else { "nobody yet — set an address in Settings" })) } else { "The contact form is switched off in Settings.".to_string() },
-            body = if list.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">Nothing here.</p></div>"#.to_string() } else { format!(r#"<div class="card rows">{}</div>"#, list.iter().map(|e| row(e, tz)).collect::<String>()) },
-        ),
-        true,
-    )
-    .into_response()
-}
-
 pub(crate) async fn enquiry_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,

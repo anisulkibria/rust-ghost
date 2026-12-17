@@ -134,7 +134,7 @@ pub(super) fn queues(q: &ToolQueues, out_of_stock: i64) -> Vec<Queue> {
         false,
         vec![(q.property_enquiries, counted(q.property_enquiries, "new property enquiry", "new property enquiries"))],
         "Somebody asked about a listing.",
-        "/vuuut/properties/enquiries/?status=new",
+        "/vuuut/enquiries/?source=properties",
     );
     push(
         "portfolio",
@@ -148,7 +148,7 @@ pub(super) fn queues(q: &ToolQueues, out_of_stock: i64) -> Vec<Queue> {
         false,
         vec![(q.podcast_requests, counted(q.podcast_requests, "new listener request", "new listener requests"))],
         "Questions, topic ideas and guest pitches from listeners.",
-        "/vuuut/podcast/requests/?status=new",
+        "/vuuut/enquiries/?source=podcast",
     );
     push(
         "directories",
@@ -175,7 +175,7 @@ pub(super) fn queues(q: &ToolQueues, out_of_stock: i64) -> Vec<Queue> {
             (q.community_pending, counted(q.community_pending, "post to moderate", "posts to moderate")),
         ],
         "Members flagged something, or posted into a group that holds posts for review.",
-        if q.community_reports > 0 { "/vuuut/networks/reports/" } else { "/vuuut/networks/activity/?status=pending" },
+        if q.community_reports > 0 { "/vuuut/moderation/?source=networks" } else { "/vuuut/networks/activity/?status=pending" },
     );
     push(
         "forums",
@@ -185,7 +185,7 @@ pub(super) fn queues(q: &ToolQueues, out_of_stock: i64) -> Vec<Queue> {
             (q.forum_pending, counted(q.forum_pending, "forum post to moderate", "forum posts to moderate")),
         ],
         "Flagged or held posts are not seen by anyone until they are dealt with.",
-        if q.forum_reports > 0 { "/vuuut/forums/reports/" } else { "/vuuut/forums/queue/" },
+        if q.forum_reports > 0 { "/vuuut/moderation/?source=forums" } else { "/vuuut/forums/queue/" },
     );
 
     // Stable: equal counts keep the order above, which is roughly how much

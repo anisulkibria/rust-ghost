@@ -54,21 +54,18 @@ pub(crate) async fn ims_staff_page(State(state): State<AppState>, headers: Heade
     screen(&actor, t.staff_plural, body)
 }
 
-fn staff_form(s: &Settings, p: &repo::Staff, departments: &[repo::Department], action: &str) -> String {
+/// The Institute's names for the profile fields ([`crate::people::prepare`]).
+const PROFILE: [&str; 9] = ["name", "designation", "email", "phone", "bio", "photo", "", "", ""];
+
+fn staff_form(s: &Settings, p: &repo::Staff, departments: &[repo::Department], action: &str, profile: &str) -> String {
     let t = s.terms();
     format!(
         r#"<form id="ims-staff" method="post" action="{action}" class="dr-split">
-<div><div class="section">Profile</div><div class="card padded"><div class="wf-two">{name}{desig}</div><div class="wf-two">{email}{phone}</div>{photo}{quals}{spec}{bio}</div></div>
+<div><div class="section">Profile</div>{profile}<div class="card padded" style="margin-top:12px">{quals}{spec}</div></div>
 <div><div class="section">Role</div><div class="card padded">{dept}{kind}{joined}{status}{sort}
 <div class="ims-switch-row"><span><b>Show on the website</b><small class="muted">In the {staff_l} directory, with photo, role, qualifications and bio. Email and phone stay private.</small></span>{public}</div></div></div></form>"#,
-        name = input("name", "Full name", &p.name, r#" required maxlength="120""#),
-        desig = input("designation", "Designation (Head of Science, Lecturer…)", &p.designation, r#" maxlength="120""#),
-        email = input("email", "Email", &p.email, r#" type="email" maxlength="191""#),
-        phone = input("phone", "Phone", &p.phone, r#" maxlength="40""#),
-        photo = input("photo", "Photo address", &p.photo, r#" maxlength="500""#),
         quals = input("qualifications", "Qualifications (MSc Physics, PhD…)", &p.qualifications, r#" maxlength="300""#),
         spec = input("specialisation", "Specialisation / research interests", &p.specialisation, r#" maxlength="300""#),
-        bio = textarea("bio", "Biography", &p.bio, 6, 8000),
         dept = select("department", t.department, &departments.iter().map(|d| (d.id.clone(), d.name.clone())).collect::<Vec<_>>(), p.department_id.as_deref().unwrap_or(""), Some("—"), false),
         kind = select("kind", "Kind", &list_options(rules::STAFF_KINDS), if p.kind.is_empty() { "teaching" } else { &p.kind }, None, true),
         joined = input("joined_on", "Joined on", &p.joined_on, r#" type="date""#),
@@ -86,7 +83,9 @@ pub(crate) async fn staff_new(State(state): State<AppState>, headers: HeaderMap,
     };
     let s = ims_settings(&state);
     let p = repo::Staff { kind: "teaching".into(), status: "active".into(), public: 1, joined_on: today(), ..Default::default() };
-    let body = format!("{}{}{}", crate::tools::tool_head_back("ims", STAFF, Some("ims-staff"), ""), flash_banner(&q), staff_form(&s, &p, &repo::departments(&state.db).await, &format!("{STAFF}new/")));
+    let here = format!("{STAFF}new/");
+    let profile = crate::people::profile_card(&state, "ims", None, &here, q.get("person").map(String::as_str)).await;
+    let body = format!("{}{}{}", crate::tools::tool_head_back("ims", STAFF, Some("ims-staff"), ""), flash_banner(&q), staff_form(&s, &p, &repo::departments(&state.db).await, &here, &profile));
     screen(&actor, &format!("Add {}", s.terms().staff.to_lowercase()), body)
 }
 
@@ -132,11 +131,13 @@ pub(crate) async fn staff_page_one(State(state): State<AppState>, headers: Heade
         name = esc(&p.name),
         del = svg("delete"),
     );
+    let here = format!("{STAFF}{}/", p.id);
+    let profile = crate::people::profile_card(&state, "ims", Some(&p.id), &here, None).await;
     let body = format!(
         r#"{}{}{}<div style="margin-top:18px">{side}</div>"#,
         crate::tools::tool_head_back("ims", STAFF, Some("ims-staff"), ""),
         flash_banner(&q),
-        staff_form(&s, &p, &repo::departments(&state.db).await, &format!("{STAFF}{}/", esc(&p.id))),
+        staff_form(&s, &p, &repo::departments(&state.db).await, &format!("{STAFF}{}/", esc(&p.id)), &profile),
     );
     screen(&actor, &p.name, body)
 }
@@ -175,14 +176,29 @@ pub(crate) async fn staff_create(State(state): State<AppState>, headers: HeaderM
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
+    let pairs: Vec<(String, String)> = f.into_iter().collect();
+    let prep = match crate::people::prepare(&state, "ims", None, &pairs, PROFILE).await {
+        Ok(p) => p,
+        Err(m) => return flash_to(&format!("{STAFF}new/"), "error", &m),
+    };
+    let f: HashMap<String, String> = prep.form.iter().cloned().collect();
     let mut p = match read_staff(&f) {
         Ok(p) => p,
-        Err(m) => return flash_to(&format!("{STAFF}new/"), "error", m),
+        Err(m) => {
+            crate::people::finish(&state, "ims", &prep, None).await;
+            return flash_to(&format!("{STAFF}new/"), "error", m);
+        }
     };
     p.slug = repo::unique_slug(&state.db, "ims_staff", &p.name, None).await;
     match repo::save_staff(&state.db, None, &p).await {
-        Ok(id) => flash_to(&format!("{STAFF}{id}/"), "ok", &format!("{} was added.", p.name)),
-        Err(_) => flash_to(&format!("{STAFF}new/"), "error", "That could not be saved."),
+        Ok(id) => {
+            crate::people::finish(&state, "ims", &prep, Some(&id)).await;
+            flash_to(&format!("{STAFF}{id}/"), "ok", &format!("{} was added.", p.name))
+        }
+        Err(_) => {
+            crate::people::finish(&state, "ims", &prep, None).await;
+            flash_to(&format!("{STAFF}new/"), "error", "That could not be saved.")
+        }
     }
 }
 
@@ -194,6 +210,12 @@ pub(crate) async fn staff_save(State(state): State<AppState>, headers: HeaderMap
     let Some(existing) = (if is_id(&id) { repo::find_staff(&state.db, &id).await } else { None }) else {
         return flash_to(STAFF, "error", "That person could not be found.");
     };
+    let pairs: Vec<(String, String)> = f.into_iter().collect();
+    let prep = match crate::people::prepare(&state, "ims", Some(&id), &pairs, PROFILE).await {
+        Ok(p) => p,
+        Err(m) => return flash_to(&back, "error", &m),
+    };
+    let f: HashMap<String, String> = prep.form.iter().cloned().collect();
     let mut p = match read_staff(&f) {
         Ok(p) => p,
         Err(m) => return flash_to(&back, "error", m),

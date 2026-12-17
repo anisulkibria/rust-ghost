@@ -36,7 +36,7 @@ pub(crate) async fn lms_settings_page(State(state): State<AppState>, headers: He
         Some(&actor.user),
         &format!(
             r#"{head}{tabs}{banner}
-<form method="post" action="{SETTINGS}" id="lm-settings">
+{app_sidebar}<form method="post" action="{SETTINGS}" id="lm-settings">
 <div class="section">The catalogue</div>
 <div class="card rows rise" style="--i:2">
 {enabled}
@@ -60,6 +60,7 @@ pub(crate) async fn lms_settings_page(State(state): State<AppState>, headers: He
 <div class="row"><div class="body"><label class="field" style="margin:0"><input name="{s_key}" value="{signer}" maxlength="80" placeholder=" "><span>Name signed on certificates (blank: the site's title)</span></label></div></div>
 </div>
 </form>"#,
+            app_sidebar = crate::tools::sidebar_card("lms"),
             head = crate::tools::tool_head_back("lms", BASE, Some("lm-settings"), ""),
             tabs = tabs_for(&state, "settings", &actor).await,
             banner = flash_banner(&q),

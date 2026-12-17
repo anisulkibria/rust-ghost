@@ -60,6 +60,9 @@ pub(crate) const CONTENT: &[(&str, &[&str])] = &[
     ("routes", &["Redirects", "Rules", "Test an address", "301 Permanent", "302 Temporary", "redirects.yaml", "redirects.json", "Upload", "Download", "Old address", "New address", "Collections", "Custom routes", "Taxonomies", "Tag archive", "Author archive", "Posts per page", "Template", "routes.yaml", "Permalink", "Test an address"]),
     ("tables", &["Table", "Tables", "TablePress", "Data table", "Pricing table", "Comparison table", "Spreadsheet", "Import CSV", "Excel", "Google Sheets", "Sort", "Search", "Pagination", "Responsive table", "Stack rows", "Merge cells", "Sticky header", "{{table}}"]),
     ("polls", &["Poll", "Polls", "Survey", "Vote", "Voting", "Quiz", "Rating", "Star rating", "NPS", "Net Promoter Score", "Ranking", "Reactions", "Emoji poll", "Image poll", "Yes/No", "Open question", "Results", "Percentages", "Schedule", "{{poll}}"]),
+    ("enquiries", &["Enquiries", "Inquiries", "Inbox", "Leads", "Contact requests", "Property enquiries", "Viewing requests", "Project briefs", "Guest pitches", "Listener questions", "Sponsorship requests", "Reply to an enquiry"]),
+    ("moderation", &["Moderation", "Reports", "Reported posts", "Flagged", "Abuse", "Spam reports", "Report queue", "Reported comments", "Forum reports", "Community reports", "Suspend a member", "Trust and safety"]),
+    ("people", &["Team", "People", "Staff", "Team members", "Our team", "Staff profiles", "Bios", "Agents", "Hosts", "Guests", "Teachers", "Profile photo", "Who we are"]),
     ("reviews", &["Reviews", "Testimonials", "Star rating", "Ratings", "Customer reviews", "Google reviews", "Trustpilot", "Review form", "Approve reviews", "Reply to a review", "Featured reviews", "Course reviews", "Podcast reviews", "Client quotes", "Social proof", "Review badge"]),
     ("calendars", &["Calendar", "Calendars", "Holidays", "Term dates", "Academic calendar", "Opening hours", "Closures", "Exam dates", "Deadlines", "Month view", "Agenda", "Subscribe", "iCal", ".ics feed", "Google Calendar", "Outlook", "Recurring dates"]),
     ("maps", &["Map", "Maps", "Google Maps", "Store locator", "Find us", "Locations", "Pins", "Markers", "Directions", "Address look-up", "OpenStreetMap", "Leaflet", "Satellite", "Dark map", "Venue map", "Listing map"]),
@@ -336,6 +339,9 @@ pub(crate) async fn former_module_states(state: &AppState) -> Vec<(&'static str,
     out.push(("reviews", crate::reviews::hub_state(state).await));
     out.push(("calendars", crate::calendars::hub_state(state).await));
     out.push(("maps", crate::maps::hub_state(state).await));
+    out.push(("people", crate::people::hub_state(state).await));
+    out.push(("moderation", crate::moderation::hub_state(state).await));
+    out.push(("enquiries", crate::enquiries::hub_state(state).await));
 
     let sliders = count("SELECT COUNT(*) FROM sliders WHERE status = 'active'").await;
     out.push(("sliders", (sliders > 0, if sliders == 0 { "None live".into() } else { format!("{sliders} live") })));

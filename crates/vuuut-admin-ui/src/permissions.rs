@@ -89,11 +89,11 @@ const EXTRA_TOOL_PATHS: &[(&str, &[&str])] = &[
 /// How the Tools grants are grouped on the Roles screen. A tool missing here
 /// lands in "Other tools", so a new tool is never left off the screen.
 pub(crate) const TOOL_CATEGORIES: &[(&str, &str, &[&str])] = &[
-    ("content", "Content & publishing", &["builder", "fields", "media", "sliders", "tables", "polls", "notices", "reviews", "calendars", "maps", "podcast", "portfolio", "workflows", "dummies"]),
-    ("marketing", "Marketing & growth", &["crm", "popups", "forms", "announcement", "ads", "affiliates"]),
+    ("content", "Content & publishing", &["builder", "fields", "media", "sliders", "tables", "polls", "notices", "reviews", "calendars", "maps", "people", "podcast", "portfolio", "workflows", "dummies"]),
+    ("marketing", "Marketing & growth", &["crm", "enquiries", "popups", "forms", "announcement", "ads", "affiliates"]),
     ("commerce", "Selling & bookings", &["ecom", "booking", "events", "lms"]),
     ("education", "Education", &["ims"]),
-    ("community", "Community & support", &["comments", "communities", "forums", "support"]),
+    ("community", "Community & support", &["comments", "moderation", "communities", "forums", "support"]),
     ("listings", "Listings", &["directories", "jobs", "properties"]),
     ("site", "Site & administration", &["navigations", "routes", "maintenance", "backups"]),
 ];
@@ -327,6 +327,12 @@ pub(crate) fn request_is_granted() -> bool {
 /// Outside a request — a unit test calling `rail()` directly — this falls
 /// back to the role's defaults, which reproduce the admin as it behaved
 /// before this module existed.
+/// The viewer's grants as the middleware worked them out, or `None` outside
+/// a request — for markup with no role to fall back on.
+pub(crate) fn viewer_grants() -> Option<Grants> {
+    DECISION.try_with(|d| d.grants.clone()).ok().flatten()
+}
+
 pub(crate) fn current_grants(role: Role) -> Grants {
     DECISION
         .try_with(|d| d.grants.clone())

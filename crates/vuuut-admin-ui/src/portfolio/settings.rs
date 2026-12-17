@@ -36,7 +36,7 @@ pub(crate) async fn portfolio_settings_page(State(state): State<AppState>, heade
         Some(&actor.user),
         &format!(
             r#"{head}{tabs}{banner}
-<form method="post" action="{SETTINGS}" id="pf-settings">
+{app_sidebar}<form method="post" action="{SETTINGS}" id="pf-settings">
 <div class="section">The portfolio</div>
 <div class="card rows rise" style="--i:2">
 {enabled}
@@ -65,6 +65,7 @@ pub(crate) async fn portfolio_settings_page(State(state): State<AppState>, heade
 </div>
 </form>
 <script src="{ASSETS}/ecom-editor.js" defer></script>"#,
+            app_sidebar = crate::tools::sidebar_card("portfolio"),
             head = crate::tools::tool_head_back("portfolio", BASE, Some("pf-settings"), ""),
             tabs = tabs_for(&state, "settings", &actor).await,
             banner = flash_banner(&q),

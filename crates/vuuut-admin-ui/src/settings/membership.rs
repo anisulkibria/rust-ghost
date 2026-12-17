@@ -842,7 +842,7 @@ addresses like <code>hello@spam.xyz</code>. Members who already signed up are no
         String::new()
     };
 
-    let group = SETTINGS_GROUPS.iter().find(|g| g.slug == "memberships").unwrap();
+    let members_n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM members").fetch_one(&state.db).await.unwrap_or(0);
     page_for_role(actor_role, 
         "Members",
         "settings",
@@ -850,6 +850,13 @@ addresses like <code>hello@spam.xyz</code>. Members who already signed up are no
         &format!(
             r#"{head}{banner}
 <form method="post" action="/vuuut/memberships/settings/" id="membership-form"></form>
+<div class="section">Members</div>
+<div class="card rows rise" style="--i:0"><a class="row" href="/vuuut/members/"><span class="ic tint-teal">{group_ic}</span>
+<div class="body"><span class="title">Members</span><span class="detail">{member_count} — search, labels, import and export</span></div>
+<div class="trailing">{chev}</div></a>
+<div class="row"><span class="ic tint-teal">{group_ic}</span>
+<div class="body"><span class="title">Show Members in the sidebar</span><span class="detail">Adds Members to the admin's left-hand menu, for everyone allowed to see members</span></div>
+<div class="trailing"><label class="switch"><input type="checkbox" form="membership-form" name="members_in_sidebar" value="1" {sidebar_ck}><span class="track"><span class="thumb"></span></span></label></div></div></div>
 <div class="section">Checkout</div>
 <div class="card rows rise" style="--i:0"><a class="row" href="/vuuut/memberships/settings/checkout/"><span class="ic tint-pink">{palette}</span>
 <div class="body"><span class="title">Checkout design</span><span class="detail">Colours, typography and button corners for paid signups</span></div>
@@ -914,7 +921,10 @@ engines and asks every visitor for one shared access code.</p>
 <p class="muted" style="margin:4px 0 0 16px">The design of each newsletter — colours, typography, header and footer — is set in <a href="/vuuut/newsletters/settings/">Settings → Newsletters</a>.</p>
 {portal_links}
 "#,
-            head = group_head(group, Some("membership-form")),
+            head = crate::settings::settings_head("memberships", Some("membership-form"), &format!(r#"<a class="btn tonal" href="/vuuut/members/">{} Members</a>"#, svg("group"))),
+            group_ic = svg("group"),
+            member_count = esc(&match members_n { 0 => "No members yet".to_string(), 1 => "1 member".to_string(), n => format!("{n} members") }),
+            sidebar_ck = if state.settings.get_bool("members_in_sidebar") { "checked" } else { "" },
             banner = flash_banner(&q),
             spam_card = spam_card,
             gift_card = gift_card,
@@ -1072,6 +1082,7 @@ pub(crate) async fn membership_save(State(state): State<AppState>, headers: Head
     }
     for key in [
         "portal_button",
+        "members_in_sidebar",
         "portal_name",
         "portal_signup_checkbox_required",
         "portal_signup_gift_promotion",

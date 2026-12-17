@@ -304,6 +304,7 @@ pub async fn save_staff(pool: &Db, id: Option<&str>, i: &StaffInput) -> Result<S
     for s in &i.service_ids {
         sqlx::query("INSERT INTO booking_service_staff (service_id, staff_id) VALUES (?, ?)").bind(s).bind(&id).execute(pool).await.map_err(dberr)?;
     }
+    super::people::after_app_save(pool, "booking", &id).await;
     Ok(id)
 }
 

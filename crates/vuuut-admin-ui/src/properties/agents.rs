@@ -4,6 +4,9 @@
 
 use super::*;
 
+/// Real Estate's names for the profile fields ([`crate::people::prepare`]).
+const PROFILE: [&str; 9] = ["name", "title", "email", "phone", "bio", "photo", "website", "", "slug"];
+
 pub(crate) async fn agents_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
@@ -85,7 +88,8 @@ async fn agent_editor(state: &AppState, actor: &Actor, a: Option<repo::Agent>, q
         Some(a) => format!("{AGENTS}{}/", esc(&a.id)),
         None => format!("{AGENTS}new/"),
     };
-    let photo = get(|a| &a.photo);
+    let here = match &a { Some(a) => format!("{AGENTS}{}/", a.id), None => format!("{AGENTS}new/") };
+    let profile = crate::people::profile_card(state, "properties", a.as_ref().map(|a| a.id.as_str()), &here, q.get("person").map(String::as_str)).await;
     let properties = match &a {
         Some(agent) => {
             let (list, total) = repo::browse(&state.db, &repo::Browse { agent_id: Some(&agent.id), sort: "updated", limit: 8, ..Default::default() }).await.unwrap_or_default();
@@ -107,14 +111,10 @@ async fn agent_editor(state: &AppState, actor: &Actor, a: Option<repo::Agent>, q
         r#"{head}{banner}
 <div class="dr-split">
 <form class="card padded rise pr-agent-form" style="--i:2" method="post" action="{action}" id="pr-agent">
-<div class="pr-agent-photo"><div class="pr-agent-photo-pic" id="pr-photo-preview">{preview}</div>
-<div style="flex:1">{photo_field}<label class="btn tonal small pr-upload" data-target="pr-photo">{up} Upload a photo<input type="file" accept="image/*" hidden></label></div></div>
-<div class="ec-grid2">{name}{slug}</div>
-<div class="ec-grid2">{title}{agency}</div>
-<div class="ec-grid2">{email}{phone}</div>
-<div class="ec-grid2">{mobile}{license}</div>
-<div class="ec-grid2">{website}{languages}</div>
-<label class="field"><textarea name="bio" rows="5" maxlength="4000" placeholder=" ">{bio}</textarea><span>About them, on their page</span></label>
+{profile}
+<div class="ec-grid2">{agency}{license}</div>
+<div class="ec-grid2">{mobile}{languages}</div>
+<p class="muted ec-hint">Enquiries about their properties go to the email on their profile.</p>
 <label class="ec-check"><input type="checkbox" name="status" value="hidden"{hidden}> Hidden — keep them here, but not on the site or on their properties</label>
 <div class="pr-form-actions">{delete}<button class="btn" type="submit">{check} {save}</button></div>
 </form>
@@ -123,20 +123,10 @@ async fn agent_editor(state: &AppState, actor: &Actor, a: Option<repo::Agent>, q
 <script src="{ASSETS}/properties-editor.js?v={hash}" defer></script>"#,
         head = crate::tools::tool_head_back("properties", AGENTS, None, ""),
         banner = flash_banner(q),
-        preview = if photo.is_empty() { String::new() } else { format!(r#"<img src="{}" alt="">"#, esc(&photo)) },
-        photo_field = field("photo", "Photo address", &photo, "text", r#" maxlength="500" id="pr-photo""#),
-        up = svg("upload"),
-        name = field("name", "Name", &get(|a| &a.name), "text", r#" required maxlength="120""#),
-        slug = field("slug", "Page address (blank: from the name)", &get(|a| &a.slug), "text", r#" maxlength="80""#),
-        title = field("title", "Job title", &get(|a| &a.title), "text", r#" maxlength="120" placeholder="Sales negotiator""#),
         agency = field("agency", "Agency / branch", &get(|a| &a.agency), "text", r#" maxlength="120""#),
-        email = field("email", "Email — enquiries go here", &get(|a| &a.email), "email", r#" maxlength="191""#),
-        phone = field("phone", "Phone", &get(|a| &a.phone), "tel", r#" maxlength="40""#),
         mobile = field("mobile", "Mobile", &get(|a| &a.mobile), "tel", r#" maxlength="40""#),
         license = field("license", "Licence number", &get(|a| &a.license), "text", r#" maxlength="60""#),
-        website = field("website", "Website", &get(|a| &a.website), "url", r#" maxlength="500" placeholder="https://""#),
         languages = field("languages", "Languages spoken", &get(|a| &a.languages), "text", r#" maxlength="120""#),
-        bio = esc(&get(|a| &a.bio)),
         hidden = if a.as_ref().is_some_and(|a| !a.is_active()) { " checked" } else { "" },
         delete = if a.is_some() { format!(r#"<button class="btn text danger" type="submit" form="pr-agent-delete">{} Delete</button>"#, svg("delete")) } else { String::new() },
         check = svg("check"),
@@ -156,13 +146,24 @@ pub(crate) async fn agent_create(State(state): State<AppState>, headers: HeaderM
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let input = match rules::AgentInput::from_form(&form) {
-        Ok(i) => i,
+    let prep = match crate::people::prepare(&state, "properties", None, &form, PROFILE).await {
+        Ok(p) => p,
         Err(m) => return flash_to(&format!("{AGENTS}new/"), "error", &m),
     };
+    let input = match rules::AgentInput::from_form(&prep.form) {
+        Ok(i) => i,
+        Err(m) => {
+            crate::people::finish(&state, "properties", &prep, None).await;
+            return flash_to(&format!("{AGENTS}new/"), "error", &m);
+        }
+    };
     match repo::save_agent(&state.db, None, &input).await {
-        Ok(id) => flash_to(&format!("{AGENTS}{id}/"), "ok", "Agent added."),
+        Ok(id) => {
+            crate::people::finish(&state, "properties", &prep, Some(&id)).await;
+            flash_to(&format!("{AGENTS}{id}/"), "ok", "Agent added.")
+        }
         Err(e) => {
+            crate::people::finish(&state, "properties", &prep, None).await;
             tracing::error!("properties: adding an agent failed: {}", e.message());
             flash_to(&format!("{AGENTS}new/"), "error", "The agent could not be saved.")
         }
@@ -177,7 +178,11 @@ pub(crate) async fn agent_save(State(state): State<AppState>, headers: HeaderMap
         return flash_to(AGENTS, "error", "That agent could not be found.");
     }
     let back = format!("{AGENTS}{id}/");
-    let input = match rules::AgentInput::from_form(&form) {
+    let prep = match crate::people::prepare(&state, "properties", Some(&id), &form, PROFILE).await {
+        Ok(p) => p,
+        Err(m) => return flash_to(&back, "error", &m),
+    };
+    let input = match rules::AgentInput::from_form(&prep.form) {
         Ok(i) => i,
         Err(m) => return flash_to(&back, "error", &m),
     };

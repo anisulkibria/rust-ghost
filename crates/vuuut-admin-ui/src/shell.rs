@@ -380,6 +380,13 @@ pub(crate) const JS: &str = r#"
   });
 })();
 (function () {
+  // A control carrying data-submit-on-change saves its form as soon as it
+  // changes — the Apps' "Show in sidebar" switch.
+  document.addEventListener('change', function (e) {
+    var el = e.target;
+    if (!el.matches || !el.matches('[data-submit-on-change]') || !el.form) return;
+    if (el.form.requestSubmit) { el.form.requestSubmit(); } else { el.form.submit(); }
+  });
   // M3 confirm dialog for forms carrying data-confirm.
   //
   // `pending` has to live outside the handler: the dialog's close listener is
@@ -1099,7 +1106,7 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
         // their pages pass "settings" themselves.
         "modules" | "forms" | "media"
         | "popups" | "sliders"
-        | "maintenance" | "tables" | "polls" | "notices" | "reviews" | "calendars" | "maps" => "tools",
+        | "maintenance" | "tables" | "polls" | "notices" | "reviews" | "calendars" | "maps" | "people" | "moderation" | "enquiries" => "tools",
         // Moved to Tools on 2026-11-20: none of the four owns a settings
         // group, which is what separates a module from a tool here. The
         // social screens pass `"tools"` themselves, but the key is mapped as
@@ -1112,6 +1119,8 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
         | "memberships" | "newsletters" => "settings",
         other => other,
     };
+    let members_in_rail = crate::ADMIN_SETTINGS.try_with(|s| s.get_bool("members_in_sidebar")).unwrap_or(false);
+    let active = if active == "members" && !members_in_rail { "settings" } else { active };
     // Apps' screens mostly pass "tools" (they were Tools until 2026-12-10);
     // the address decides which of the two lights.
     let active = if active == "apps" || crate::tools::is_app(active) || (active == "tools" && crate::on_app_page()) {
@@ -1119,6 +1128,22 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
     } else {
         active
     };
+    // An App pinned to the sidebar lights its own item on all its screens,
+    // rather than Apps.
+    let grants = crate::permissions::current_grants(role);
+    let pins: Vec<&(&str, &str, &str)> = crate::tools::APP_PINS
+        .iter()
+        .filter(|(k, _, _)| crate::tools::in_sidebar(k) && grants.tools.access(k).may_read())
+        .collect();
+    let here_app = crate::REQUEST_PATH
+        .try_with(|path| match crate::permissions::resource_for_path(path) {
+            Some(crate::permissions::Resource::One(crate::permissions::Family::Tool, key)) if crate::tools::is_app(&key) => Some(key),
+            _ => None,
+        })
+        .ok()
+        .flatten();
+    let lit_pin = here_app.filter(|k| active == "apps" && pins.iter().any(|p| p.0 == k));
+    let active = if lit_pin.is_some() { "" } else { active };
     // Showing a link that only leads to "Not allowed" is worse than not
     // showing it, so the rail is filtered by the same capabilities the
     // handlers enforce.
@@ -1132,10 +1157,11 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
         ("pages", "/vuuut/pages/", "Pages", "pages", "green"),
         ("tags", "/vuuut/tags/", "Tags", "tags", "amber"),
         ("themes", "/vuuut/themes/", "Themes", "themes", "slate"),
-        // Members was a rail item of its own until the Memberships module
-        // adopted it. It is now that module's Members tab, reached through
-        // Tools → Memberships, and its URL is unchanged — see
-        // `crate::memberships` on why the URL stayed where it was.
+        // Members: only when Settings → Membership → "Show Members in the
+        // sidebar" is on (off by default). Otherwise the list is reached
+        // from Membership settings and Team & People, and its screens light
+        // Settings.
+        ("members", "/vuuut/members/", "Members", "group", "teal"),
         // The site-building screens: customizations, menus, code injection,
         // announcement, redirects, routes and staff. See `crate::tools`.
         // Whole applications — shop, courses, bookings, events… See
@@ -1152,7 +1178,6 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
     //
     // Themes is not in the matrix — it is not a module, a tool or a settings
     // group — so it keeps the role check it had.
-    let grants = crate::permissions::current_grants(role);
     let mut links: String = items
         .iter()
         .filter(|(key, _, _, _, _)| match *key {
@@ -1166,17 +1191,39 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
             "tags" => grants.tags.may_read(),
             "posts" => grants.posts.may_read(),
             "pages" => grants.pages.may_read(),
+            // The same grant the middleware checks for /members/.
+            "members" => members_in_rail && grants.settings.access("memberships").may_read(),
             _ => true,
         })
         .map(|(key, href, label, ic, tint)| {
-            format!(
+            let item = format!(
                 r#"<a class="nav-item{cls}" href="{href}"><span class="ic tint-{tint}">{svg}</span><span class="nav-label">{label}</span></a>"#,
                 cls = if *key == active { " active" } else { "" },
                 href = href,
                 tint = tint,
                 svg = svg(ic),
                 label = esc(label),
-            )
+            );
+            if *key != "apps" {
+                return item;
+            }
+            // The Apps pinned from their homepages sit right under Apps.
+            let pinned: String = pins
+                .iter()
+                .map(|(app, label, href)| {
+                    let t = crate::tools::tool(app);
+                    format!(
+                        r#"<a class="nav-item{cls}" href="{href}" title="{title}"><span class="ic tint-{tint}">{svg}</span><span class="nav-label">{label}</span></a>"#,
+                        cls = if lit_pin.as_deref() == Some(*app) { " active" } else { "" },
+                        href = href,
+                        title = esc(&format!("{label} — {}", t.title)),
+                        tint = t.tint,
+                        svg = svg(t.icon),
+                        label = esc(label),
+                    )
+                })
+                .collect();
+            format!("{item}{pinned}")
         })
         .collect();
     links.push_str(&format!(

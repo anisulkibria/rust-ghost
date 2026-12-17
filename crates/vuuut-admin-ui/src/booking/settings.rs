@@ -61,7 +61,7 @@ pub(crate) async fn booking_settings_page(State(state): State<AppState>, headers
         Some(&actor.user),
         &format!(
             r#"{head}{tabs}{banner}
-<form method="post" action="{SETTINGS}" id="bk-settings" class="bk-settings">
+{app_sidebar}<form method="post" action="{SETTINGS}" id="bk-settings" class="bk-settings">
 <div class="section">Online booking</div>
 <div class="card rows rise" style="--i:2">
 {enabled}
@@ -91,6 +91,7 @@ pub(crate) async fn booking_settings_page(State(state): State<AppState>, headers
 <form class="card padded rise" style="--i:5" method="post" action="/vuuut/booking/categories/"><div class="ec-grid2"><label class="field"><input name="name" required maxlength="80" placeholder=" "><span>New category</span></label>{new_tint}</div>
 <label class="field"><input name="description" maxlength="300" placeholder=" "><span>Description</span></label><div style="display:flex;justify-content:flex-end"><button class="btn" type="submit">{add} Add category</button></div></form></div>
 <script src="{ASSETS}/booking-editor.js" defer></script>"#,
+            app_sidebar = crate::tools::sidebar_card("booking"),
             head = crate::tools::tool_head_back("booking", BASE, Some("bk-settings"), ""),
             tabs = tabs_for(&state, "settings", &actor).await,
             banner = flash_banner(&q),

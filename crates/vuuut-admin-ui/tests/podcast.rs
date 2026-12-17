@@ -165,7 +165,7 @@ fn id_from(location: &str, prefix: &str) -> String {
 async fn the_tool_is_closed_to_anyone_who_is_not_signed_in_staff_and_writes_need_the_admin_origin() {
     let f = fixture().await;
     let author = f.author_session().await;
-    for uri in ["/podcast/", "/podcast/episodes/", "/podcast/shows/", "/podcast/people/", "/podcast/requests/", "/podcast/analytics/", "/podcast/settings/"] {
+    for uri in ["/podcast/", "/podcast/episodes/", "/podcast/shows/", "/podcast/people/", "/enquiries/?source=podcast", "/podcast/analytics/", "/podcast/settings/"] {
         let anon = admin(&f.state, "GET", uri, None, None, None).await;
         assert!(anon.status.is_redirection() || anon.status == StatusCode::FORBIDDEN, "{uri}: {}", anon.status);
         assert_ne!(get(&f.state, uri, &author).await.status, StatusCode::OK, "{uri} opened for an Author");
@@ -184,7 +184,7 @@ async fn a_show_is_built_published_listened_to_and_reported() {
     let cookie = f.session().await;
 
     // Every screen renders on an empty tool.
-    for uri in ["/podcast/", "/podcast/episodes/", "/podcast/shows/", "/podcast/shows/new/", "/podcast/people/", "/podcast/people/new/", "/podcast/sponsors/", "/podcast/requests/", "/podcast/analytics/", "/podcast/settings/"] {
+    for uri in ["/podcast/", "/podcast/episodes/", "/podcast/shows/", "/podcast/shows/new/", "/podcast/people/", "/podcast/people/new/", "/podcast/sponsors/", "/enquiries/?source=podcast", "/podcast/analytics/", "/podcast/settings/"] {
         assert_eq!(get(&f.state, uri, &cookie).await.status, StatusCode::OK, "{uri}");
     }
     // A new episode with no show sends you to make the show first.
@@ -331,7 +331,7 @@ async fn a_show_is_built_published_listened_to_and_reported() {
     let overview = get(&f.state, "/podcast/", &cookie).await;
     assert!(overview.body.contains("River Talk") && overview.body.contains("Feed check"));
     assert!(get(&f.state, "/podcast/analytics/", &cookie).await.body.contains("Overcast"));
-    let inbox = get(&f.state, "/podcast/requests/", &cookie).await;
+    let inbox = get(&f.state, "/enquiries/?source=podcast", &cookie).await;
     assert!(inbox.body.contains("Rosa Rivers") && inbox.body.contains("Dams"));
     for uri in [format!("/podcast/episodes/{ep_id}/"), format!("/podcast/shows/{show_id}/"), format!("/podcast/people/{guest_id}/"), "/podcast/episodes/".to_string()] {
         assert_eq!(get(&f.state, &uri, &cookie).await.status, StatusCode::OK, "{uri}");
@@ -359,7 +359,7 @@ async fn the_sample_show_loads_once_and_every_page_renders() {
     assert!(vuuut_db::repos::podcast::downloads_since(&f.state.db, None, "2000-01-01").await > 100);
     let again = post(&f.state, "/podcast/sample/", &cookie, &[]).await;
     assert!(again.flash().contains("already"));
-    for uri in ["/podcast/", "/podcast/episodes/", "/podcast/analytics/", "/podcast/requests/", "/podcast/sponsors/"] {
+    for uri in ["/podcast/", "/podcast/episodes/", "/podcast/analytics/", "/enquiries/?source=podcast", "/podcast/sponsors/"] {
         assert_eq!(get(&f.state, uri, &cookie).await.status, StatusCode::OK, "{uri}");
     }
     let public = site(&f.state, "GET", "/podcast/", &[], None).await;

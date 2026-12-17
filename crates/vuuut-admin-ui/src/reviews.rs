@@ -98,11 +98,17 @@ pub(crate) fn seg_tabs(aria: &str, tabs: &[(&str, &str, String)], active: &str) 
 
 /// The "use it anywhere" card every one of the three tools ends with.
 pub(crate) fn usage_card(items: &[(&str, &str, String)]) -> String {
+    usage_card_titled("Show it on the site", items)
+}
+
+/// [`usage_card`] under another heading, for tools with nothing to show on
+/// the site.
+pub(crate) fn usage_card_titled(heading: &str, items: &[(&str, &str, String)]) -> String {
     let inner: String = items
         .iter()
         .map(|(title, detail, code)| format!(r#"<div class="tl-use"><b>{}</b><span class="muted">{}</span>{}</div>"#, esc(title), esc(detail), if code.is_empty() { String::new() } else { format!("<code>{}</code>", esc(code)) }))
         .collect();
-    format!(r#"<div class="section">Show it on the site</div><div class="card padded tl-uses">{inner}</div>"#)
+    format!(r#"<div class="section">{}</div><div class="card padded tl-uses">{inner}</div>"#, esc(heading))
 }
 
 fn screen(actor: &Actor, title: &str, body: String) -> Response {

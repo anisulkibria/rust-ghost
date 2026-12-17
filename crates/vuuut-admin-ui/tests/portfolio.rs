@@ -165,7 +165,7 @@ fn id_from(location: &str, prefix: &str) -> String {
 async fn the_tool_is_closed_to_anyone_who_is_not_signed_in_staff_and_writes_need_the_admin_origin() {
     let f = fixture().await;
     let author = f.author_session().await;
-    for uri in ["/portfolio/", "/portfolio/projects/", "/portfolio/services/", "/portfolio/clients/", "/portfolio/enquiries/", "/portfolio/resume/", "/portfolio/settings/"] {
+    for uri in ["/portfolio/", "/portfolio/projects/", "/portfolio/services/", "/portfolio/clients/", "/enquiries/?source=portfolio", "/portfolio/resume/", "/portfolio/settings/"] {
         let anon = admin(&f.state, "GET", uri, None, None, None).await;
         assert!(anon.status.is_redirection() || anon.status == StatusCode::FORBIDDEN, "{uri}: {}", anon.status);
         assert_ne!(get(&f.state, uri, &author).await.status, StatusCode::OK, "{uri} opened for an Author");
@@ -180,7 +180,7 @@ async fn the_tool_is_closed_to_anyone_who_is_not_signed_in_staff_and_writes_need
 async fn a_studio_portfolio_is_built_browsed_unlocked_and_enquired_about() {
     let f = fixture().await;
     let cookie = f.session().await;
-    for uri in ["/portfolio/", "/portfolio/projects/", "/portfolio/projects/new/", "/portfolio/services/", "/portfolio/services/new/", "/portfolio/disciplines/", "/portfolio/clients/", "/portfolio/team/", "/portfolio/team/new/", "/portfolio/resume/", "/portfolio/enquiries/", "/portfolio/settings/"] {
+    for uri in ["/portfolio/", "/portfolio/projects/", "/portfolio/projects/new/", "/portfolio/services/", "/portfolio/services/new/", "/portfolio/disciplines/", "/portfolio/clients/", "/portfolio/team/", "/portfolio/team/new/", "/portfolio/resume/", "/enquiries/?source=portfolio", "/portfolio/settings/"] {
         assert_eq!(get(&f.state, uri, &cookie).await.status, StatusCode::OK, "{uri}");
     }
 
@@ -277,7 +277,7 @@ async fn a_studio_portfolio_is_built_browsed_unlocked_and_enquired_about() {
 
     // The admin: overview, inbox, detail, CSV with the formula defused.
     assert!(get(&f.state, "/portfolio/", &cookie).await.body.contains("Getting it right"));
-    let inbox = get(&f.state, "/portfolio/enquiries/", &cookie).await;
+    let inbox = get(&f.state, "/enquiries/?source=portfolio", &cookie).await;
     assert!(inbox.body.contains("Ellen Brooks"));
     let detail = get(&f.state, &format!("/portfolio/enquiries/{}/", enquiries[0].id), &cookie).await;
     assert!(detail.body.contains("second shop"));
@@ -310,7 +310,7 @@ async fn both_samples_load_and_every_page_renders() {
         let loaded = post(&f.state, "/portfolio/sample/", &cookie, &[("kind", kind)]).await;
         assert!(loaded.status.is_redirection(), "{kind}");
         assert!(post(&f.state, "/portfolio/sample/", &cookie, &[("kind", kind)]).await.flash().contains("already"));
-        for uri in ["/portfolio/", "/portfolio/projects/", "/portfolio/resume/", "/portfolio/team/", "/portfolio/enquiries/", "/portfolio/clients/"] {
+        for uri in ["/portfolio/", "/portfolio/projects/", "/portfolio/resume/", "/portfolio/team/", "/enquiries/?source=portfolio", "/portfolio/clients/"] {
             assert_eq!(get(&f.state, uri, &cookie).await.status, StatusCode::OK, "{kind} {uri}");
         }
         let home = site(&f.state, "GET", "/portfolio/", &[], None).await;

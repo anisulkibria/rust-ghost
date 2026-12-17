@@ -46,7 +46,7 @@ pub(crate) async fn job_settings_page(State(state): State<AppState>, headers: He
         Some(&actor.user),
         &format!(
             r#"{head}{tabs}{banner}
-<form method="post" action="{SETTINGS}" id="jb-settings">
+{app_sidebar}<form method="post" action="{SETTINGS}" id="jb-settings">
 <div class="section">The board</div>
 <div class="card rows rise" style="--i:2">
 {enabled}
@@ -80,6 +80,7 @@ pub(crate) async fn job_settings_page(State(state): State<AppState>, headers: He
 {alerts}
 </div>
 </form>"#,
+            app_sidebar = crate::tools::sidebar_card("jobs"),
             head = crate::tools::tool_head_back("jobs", BASE, Some("jb-settings"), ""),
             tabs = tabs_for(&state, "settings", &actor).await,
             banner = flash_banner(&q),

@@ -278,8 +278,9 @@ async fn staff_screens_are_closed_and_categories_and_settings_are_for_administra
     assert_eq!(forged.status, StatusCode::FORBIDDEN);
     assert!(repo::find(&f.state.db, &one.id).await.unwrap().is_published());
     // The hub card shows the state.
-    let hub = get(&f.state, "/tools/", &cookie).await;
-    assert!(hub.body.contains("/vuuut/jobs/") && hub.body.contains("Job Boards &amp; Recruitment"), "the Tools hub lists the board");
+    // Jobs is an app since 2026-12-10: the Apps hub lists it.
+    let hub = get(&f.state, "/apps/", &cookie).await;
+    assert!(hub.body.contains("/vuuut/jobs/") && hub.body.contains("Job Boards &amp; Recruitment"), "the Apps hub lists the board");
 }
 
 #[tokio::test]

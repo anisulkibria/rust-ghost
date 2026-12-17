@@ -64,6 +64,8 @@ pub(crate) const TOOLS: &[Tool] = &[
         description: "A public directory and classifieds in your theme: categories, visitor submissions, review and expiry." },
     Tool { key: "ecom", title: "E-commerce & Online Stores", href: "/vuuut/ecom/", icon: "store", tint: "green",
         description: "Sell from your site: products and variants, collections, orders, customers, discounts, shipping and taxes." },
+    Tool { key: "enquiries", title: "Enquiries", href: "/vuuut/enquiries/", icon: "mail", tint: "amber",
+        description: "One inbox for what visitors send through the apps — property enquiries and viewings, project briefs, podcast guest pitches and questions." },
     Tool { key: "events", title: "Event Management", href: "/vuuut/events/", icon: "event", tint: "red",
         description: "Publish one-off and repeating events with RSVPs, tickets, waitlists, check-in and calendar feeds people subscribe to." },
     Tool { key: "forms", title: "Forms", href: "/vuuut/forms/", icon: "form", tint: "amber",
@@ -102,6 +104,8 @@ pub(crate) const TOOLS: &[Tool] = &[
     Tool { key: "media", title: "Media", href: "/vuuut/media/", icon: "library", tint: "pink",
         description: "Upload and manage every image, video and file on your site." },
     // Memberships became the Membership settings group on 2026-12-10; its screens keep /vuuut/memberships/ and /vuuut/members/.
+    Tool { key: "moderation", title: "Moderation & Reports", href: "/vuuut/moderation/", icon: "flag", tint: "red",
+        description: "One queue for everything readers report — forum posts, network posts and members, and comments — with the post beside each report and the action to take." },
     Tool { key: "navigations", title: "Navigations & Menus", href: "/vuuut/navigations/", icon: "menu", tint: "red",
         description: "Menus with dropdowns and per-item classes, plus mega menus — from templates — that take on your theme's look." },
     // Newsletters became a Settings group on 2026-12-10; its screens keep /vuuut/newsletters/.
@@ -143,6 +147,8 @@ pub(crate) const TOOLS: &[Tool] = &[
     Tool { key: "tables", title: "Tables", href: "/vuuut/tables/", icon: "table", tint: "green",
         description: "Build any table — price lists, comparisons, specs, schedules, rankings — sortable, searchable, responsive, and placed in posts, pages, themes or the page builder." },
     // Owner only, and never grantable — see `crate::permissions::UNGRANTABLE`.
+    Tool { key: "people", title: "Team & People", href: "/vuuut/people/", icon: "group", tint: "blue",
+        description: "One profile for everyone your site shows — staff, agents, hosts and guests, the team, teachers — shared by every app they're in." },
     Tool { key: "workflows", title: "Workflow Management", href: "/vuuut/workflows/", icon: "flow", tint: "teal",
         description: "An editorial board for drafts: stages, assignments, due dates, notes and approval before publishing." },
 ];
@@ -319,6 +325,87 @@ pub(crate) const APPS: &[&str] = &[
 
 pub(crate) fn is_app(key: &str) -> bool {
     APPS.contains(&key)
+}
+
+/// What each App can put in the admin's sidebar: its main list (or, for the
+/// apps whose list *is* the homepage, the homepage), under the label people
+/// call those things. Off by default — the switch is on each app's settings page
+/// and saves `{app}_in_sidebar` (migration 0083). Three apps call their
+/// things Listings, so the rail item carries the app's own icon and name in
+/// its tooltip. Order is the Apps hub's, A–Z by title.
+pub(crate) const APP_PINS: &[(&str, &str, &str)] = &[
+    ("booking", "Bookings", "/vuuut/booking/bookings/"),
+    ("directories", "Listings", "/vuuut/directories/listings/"),
+    ("ecom", "Products", "/vuuut/ecom/products/"),
+    ("events", "Events", "/vuuut/events/all/"),
+    ("forums", "Forums", "/vuuut/forums/"),
+    ("ims", "Institute", "/vuuut/ims/"),
+    ("jobs", "Listings", "/vuuut/jobs/listings/"),
+    ("lms", "Courses", "/vuuut/lms/courses/"),
+    ("podcast", "Episodes", "/vuuut/podcast/episodes/"),
+    ("portfolio", "Projects", "/vuuut/portfolio/projects/"),
+    ("properties", "Listings", "/vuuut/properties/listings/"),
+    ("communities", "Social Networking", "/vuuut/networks/"),
+];
+
+/// The setting behind an app's "Show in sidebar" switch.
+pub(crate) fn sidebar_setting(app: &str) -> String {
+    format!("{app}_in_sidebar")
+}
+
+/// Whether an app is pinned to the sidebar, read from this request's settings.
+pub(crate) fn in_sidebar(app: &str) -> bool {
+    crate::ADMIN_SETTINGS.try_with(|s| s.get_bool(&sidebar_setting(app))).unwrap_or(false)
+}
+
+/// The "Sidebar" card at the top of an app's settings page: one switch that
+/// puts the app's main list in the admin's sidebar. Its own small form, saved
+/// the moment it changes, so it never mixes with the app's settings form.
+pub(crate) fn sidebar_card(key: &str) -> String {
+    let Some((_, label, _)) = APP_PINS.iter().find(|p| p.0 == key) else { return String::new() };
+    let may = crate::permissions::viewer_grants().map(|g| g.tools.access(key).may_write()).unwrap_or(true);
+    if !may {
+        return String::new();
+    }
+    let t = tool(key);
+    format!(
+        r#"<div class="section">Sidebar</div>
+<form method="post" action="{home}sidebar/" class="card rows rise sb-pin" style="--i:1" data-no-boost>
+<div class="row"><span class="ic tint-{tint}">{icon}</span>
+<div class="body"><span class="title">Show {label} in the sidebar</span><span class="detail">Adds {label} to the admin's left-hand menu, for everyone allowed to open {title}</span></div>
+<div class="trailing"><label class="switch"><input type="checkbox" name="on" value="1" data-submit-on-change aria-label="Show {label} in the sidebar"{ck}><span class="track"><span class="thumb"></span></span></label><noscript><button class="btn text" type="submit">Save</button></noscript></div></div>
+</form>
+"#,
+        home = esc(t.href),
+        tint = t.tint,
+        icon = svg(t.icon),
+        label = esc(label),
+        title = esc(t.title),
+        ck = if in_sidebar(key) { " checked" } else { "" },
+    )
+}
+
+/// POST `{app home}sidebar/` — the settings page's Sidebar switch. Mounted under each app's
+/// own address so the permissions middleware judges it as a write to that
+/// app.
+pub(crate) async fn app_sidebar_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    uri: axum::http::Uri,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
+    let Some((key, _, _)) = APP_PINS.iter().find(|(k, _, _)| {
+        let home = tool(k).href.strip_prefix("/vuuut").unwrap_or("");
+        uri.path() == format!("{home}sidebar/")
+    }) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    if let Err(r) = crate::reviews::guard(&state, &headers, Role::Administrator, true).await {
+        return r;
+    }
+    let on = form.get("on").map(|v| v == "1").unwrap_or(false);
+    let _ = state.settings.set(&state.db, &sidebar_setting(key), &serde_json::json!(on)).await;
+    Redirect::to(&format!("{}settings/", tool(key).href)).into_response()
 }
 
 pub(crate) async fn apps_page(State(state): State<AppState>, headers: HeaderMap) -> Response {

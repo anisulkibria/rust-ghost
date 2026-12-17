@@ -247,22 +247,27 @@ async fn the_settings_hub_carries_a_memberships_card() {
 }
 
 #[tokio::test]
-async fn members_left_the_rail_and_every_screen_of_the_module_lights_modules() {
-    // The transfer, asserted at the only place it is visible: the rail.
+async fn members_is_in_the_sidebar_only_when_membership_settings_say_so() {
+    // The list is reached from Settings → Membership and Team & People; the
+    // sidebar item is opt-in (Membership → "Show Members in the sidebar").
     let (_db, state, owner) = fixture().await;
     let cookie = owner_cookie(&state, &owner).await;
+    let settings = admin(&state, "/memberships/settings/", Some(&cookie)).await;
+    assert!(settings.body.contains(r#"name="members_in_sidebar""#) && !settings.body.contains(r#"name="members_in_sidebar" value="1" checked"#), "the switch is there, off");
+    assert!(settings.body.contains(r#"href="/vuuut/members/""#), "Membership settings link to the list");
+    assert!(admin(&state, "/people/", Some(&cookie)).await.body.contains(r#"href="/vuuut/members/""#), "Team & People links to the list");
     for uri in SCREENS.iter().chain(["/members/"].iter()) {
         let r = admin(&state, uri, Some(&cookie)).await;
         assert_eq!(r.status, StatusCode::OK, "{uri}");
-        assert!(
-            r.body.contains(r#"class="nav-item active" href="/vuuut/settings/""#),
-            "{uri} does not light Settings in the rail"
-        );
-        assert!(
-            !r.body.contains(r#"class="nav-item" href="/vuuut/members/""#),
-            "{uri} still shows a Members rail item"
-        );
+        assert!(r.body.contains(r#"class="nav-item active" href="/vuuut/settings/""#), "{uri} does not light Settings in the rail");
+        assert!(!r.body.contains(r#"class="nav-item" href="/vuuut/members/""#) && !r.body.contains(r#"class="nav-item active" href="/vuuut/members/""#), "{uri} shows a Members rail item while it is off");
     }
+    // Switched on: the item appears, and the list lights it.
+    state.settings.set(&state.db, "members_in_sidebar", &serde_json::Value::Bool(true)).await.unwrap();
+    let r = admin(&state, "/members/", Some(&cookie)).await;
+    assert!(r.body.contains(r#"class="nav-item active" href="/vuuut/members/""#), "the list lights Members");
+    let r = admin(&state, "/memberships/settings/", Some(&cookie)).await;
+    assert!(r.body.contains(r#"class="nav-item" href="/vuuut/members/""#) && r.body.contains(r#"name="members_in_sidebar" value="1" checked"#));
 }
 
 #[tokio::test]

@@ -7315,3 +7315,75 @@ html.dark .ims-period { background: hsl(var(--h, 330) 30% 20%); }
 .vtc-field select, .vtc-field input { font: inherit; font-size: 14px; font-weight: 400; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--outline-variant, rgba(0,0,0,.15)); background: var(--surface, #fff); color: var(--on-surface, inherit); }
 .vtc-check { display: flex; gap: 8px; align-items: center; font-size: 13.5px; }
 .rows .row.tl-row .title, .rows .row.tl-row .detail { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* ---------------------------------------------------------------------------
+   Tools → Team & People (pp-): the list, the editor's "In the apps", and the
+   profile card the five apps show in place of their old profile fields.
+   ------------------------------------------------------------------------- */
+.pp-search { display: flex; gap: 10px; align-items: center; margin: 14px 0 16px; max-width: 560px; }
+.pp-search .field { flex: 1; margin: 0; }
+.pp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.pp-grid .pp-empty { grid-column: 1 / -1; }
+.pp-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 22px 14px 16px; color: inherit; text-decoration: none; transition: transform .15s ease, box-shadow .15s ease; }
+.pp-card:hover { transform: translateY(-2px); }
+.pp-card.pp-hidden { opacity: .62; }
+.pp-face { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; font-weight: 600; font-size: 15px; flex: none; }
+.pp-face-lg { width: 72px; height: 72px; font-size: 24px; margin-bottom: 6px; }
+.pp-name { font-weight: 600; font-size: 15px; }
+.pp-title { color: var(--muted, #6b7280); font-size: 13px; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.pp-apps { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 8px; }
+.pp-apps .chip { font-size: 11px; }
+.pp-ins { display: flex; flex-direction: column; gap: 6px; }
+.pp-in { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 10px; padding: 10px 12px; border-radius: 12px; border: 1px dashed color-mix(in srgb, currentColor 22%, transparent); color: inherit; text-decoration: none; }
+.pp-in b { font-weight: 600; font-size: 14px; }
+.pp-in small { grid-column: 1; color: var(--muted, #6b7280); font-size: 12px; }
+.pp-in svg { grid-column: 2; grid-row: 1 / span 2; width: 18px; height: 18px; opacity: .6; }
+.pp-in.on { border-style: solid; background: color-mix(in srgb, var(--primary, #4f46e5) 7%, transparent); }
+.pp-in:hover { border-color: var(--primary, #4f46e5); }
+.pp-profile .pp-who { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
+.pp-profile .pp-who .pp-face-lg { margin: 0; }
+.pp-profile .pp-who b { display: block; font-size: 17px; }
+.pp-profile .pp-who small { display: block; margin-top: 2px; }
+.pp-profile .ec-hint { margin: 4px 0 12px; }
+.pp-profile [data-pp-new][hidden] { display: none; }
+/* Inside a form that is itself a card (Real Estate's agent form), the
+   profile sits as an inset panel rather than a card in a card. */
+.card .pp-profile { box-shadow: none; background: color-mix(in srgb, currentColor 4%, transparent); border-radius: 14px; margin-bottom: 14px; }
+
+/* Tools → Moderation & Reports (md-) and Enquiries (eq-). */
+.md-status { margin-top: 8px; }
+.md-item .cm-report-head .md-src { font-size: 11px; margin-right: 4px; vertical-align: 1px; }
+.md-forums .md-src { background: color-mix(in srgb, #2563eb 14%, transparent); }
+.md-networks .md-src { background: color-mix(in srgb, #7c3aed 14%, transparent); }
+.md-comments .md-src { background: color-mix(in srgb, #0d9488 14%, transparent); }
+.eq-list { display: flex; flex-direction: column; gap: 12px; }
+.eq-item { padding: 0; overflow: hidden; }
+.eq-item > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: auto 1fr auto; gap: 4px 14px; align-items: center; padding: 14px 18px; }
+.eq-item > summary::-webkit-details-marker { display: none; }
+.eq-item[open] > summary { border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
+.eq-item .eq-who b { font-size: 15px; }
+.eq-item .eq-who small { display: block; color: var(--muted, #6b7280); font-size: 12.5px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eq-item .eq-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.eq-item .eq-meta time { color: var(--muted, #6b7280); font-size: 12px; white-space: nowrap; }
+.eq-item.eq-new .eq-who b::after { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--primary, #4f46e5); margin-left: 8px; vertical-align: 2px; }
+.eq-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; padding: 16px 18px 18px; }
+.eq-msg { white-space: pre-wrap; line-height: 1.55; margin: 0 0 12px; }
+.eq-details { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0 0 12px; font-size: 13.5px; }
+.eq-details dt { color: var(--muted, #6b7280); }
+.eq-details dd { margin: 0; overflow-wrap: anywhere; }
+.eq-contact { display: flex; gap: 8px; flex-wrap: wrap; }
+.eq-side .field { margin-bottom: 10px; }
+.eq-side .eq-acts { display: flex; gap: 8px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.eq-search { display: flex; gap: 10px; align-items: center; margin: 10px 0 16px; max-width: 560px; }
+.eq-search .field { flex: 1; margin: 0; }
+@media (max-width: 860px) { .eq-body { grid-template-columns: 1fr; } .eq-item > summary { grid-template-columns: auto 1fr; } .eq-item .eq-meta { grid-column: 1 / -1; justify-content: flex-start; } }
+
+/* On wide screens a long subtitle wraps rather than pushing the head's
+   buttons onto two lines (Team & People: Members + Add a person). Narrow
+   screens keep the wrapping rule above. */
+@media (min-width: 920px) {
+  .page-head .actions { flex-shrink: 0; flex-wrap: nowrap; }
+}
+
+/* an App's Sidebar card (settings page): its own form, styled as rows */
+form.sb-pin { margin: 0; }

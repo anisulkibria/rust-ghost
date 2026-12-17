@@ -235,7 +235,7 @@ async fn open_community(f: &Fixture, extra: &[(&str, &str)]) {
 async fn the_tool_is_closed_to_anyone_who_is_not_signed_in_staff_and_the_community_starts_closed() {
     let f = fixture().await;
     let author = f.author_session().await;
-    for uri in ["/networks/", "/networks/activity/", "/networks/members/", "/networks/groups/", "/networks/groups/new/", "/networks/reports/", "/networks/settings/"] {
+    for uri in ["/networks/", "/networks/activity/", "/networks/members/", "/networks/groups/", "/networks/groups/new/", "/moderation/", "/networks/settings/"] {
         let anon = admin(&f.state, "GET", uri, None, None, None).await;
         assert!(anon.status.is_redirection() || anon.status == StatusCode::FORBIDDEN, "{uri}: {}", anon.status);
         assert_ne!(get(&f.state, uri, &author).await.status, StatusCode::OK, "{uri} opened for an Author");
@@ -251,7 +251,7 @@ async fn the_tool_is_closed_to_anyone_who_is_not_signed_in_staff_and_the_communi
     let gate = page(&f, "/community/", None).await;
     assert!(gate.body.contains("This community is for members") && !gate.body.contains("vc-feed"));
     // Every admin screen renders.
-    for uri in ["/networks/", "/networks/activity/", "/networks/members/", "/networks/groups/", "/networks/groups/new/", "/networks/reports/", "/networks/settings/"] {
+    for uri in ["/networks/", "/networks/activity/", "/networks/members/", "/networks/groups/", "/networks/groups/new/", "/moderation/", "/networks/settings/"] {
         assert_eq!(get(&f.state, uri, &cookie).await.status, StatusCode::OK, "{uri}");
     }
 }
@@ -368,7 +368,7 @@ async fn private_groups_moderation_reports_and_suspension() {
 
     // A report reaches staff; suspending closes it and stops posting.
     form(&f, &format!("/community/p/{}/report/", held.id), &ada, &[("reason", "Spammy")]).await;
-    let reports = get(&f.state, "/networks/reports/", &cookie).await;
+    let reports = get(&f.state, "/moderation/?source=networks", &cookie).await;
     assert!(reports.body.contains("Spammy") && reports.body.contains("Please approve me"));
     post(&f.state, &format!("/networks/members/{}/", b.member_id), &cookie, &[("action", "suspend")]).await;
     assert!(multi(&f, "/community/", &ben, &[("body", "still here?")], None).await.location.contains("error="));

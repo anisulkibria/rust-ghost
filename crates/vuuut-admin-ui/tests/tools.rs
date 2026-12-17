@@ -1019,3 +1019,53 @@ async fn history_settings_keep_only_offered_values_and_prune_old_entries() {
     assert!(csv.body.starts_with("when_utc,when_local,actor,event,resource_type,resource_id"));
     assert!(csv.body.contains("\"System\",\"edited\",\"post\""), "{}", csv.body);
 }
+
+#[tokio::test]
+async fn every_app_settings_page_can_pin_its_main_list_to_the_sidebar() {
+    // (app home, rail item's address, its label)
+    const PINS: &[(&str, &str, &str)] = &[
+        ("/booking/", "/vuuut/booking/bookings/", "Bookings"),
+        ("/directories/", "/vuuut/directories/listings/", "Listings"),
+        ("/ecom/", "/vuuut/ecom/products/", "Products"),
+        ("/events/", "/vuuut/events/all/", "Events"),
+        ("/forums/", "/vuuut/forums/", "Forums"),
+        ("/ims/", "/vuuut/ims/", "Institute"),
+        ("/jobs/", "/vuuut/jobs/listings/", "Listings"),
+        ("/lms/", "/vuuut/lms/courses/", "Courses"),
+        ("/podcast/", "/vuuut/podcast/episodes/", "Episodes"),
+        ("/portfolio/", "/vuuut/portfolio/projects/", "Projects"),
+        ("/properties/", "/vuuut/properties/listings/", "Listings"),
+        ("/networks/", "/vuuut/networks/", "Social Networking"),
+    ];
+    let f = fixture().await;
+    let cookie = f.session().await;
+    let item = |href: &str, active: bool| format!(r#"class="nav-item{}" href="{href}" title="#, if active { " active" } else { "" });
+    for (home, href, label) in PINS {
+        let settings = format!("{home}settings/");
+        let page = get(&f.state, &settings, &cookie).await;
+        assert_eq!(page.status, StatusCode::OK, "{settings}");
+        assert!(page.body.contains(&format!(r#"action="/vuuut{home}sidebar/""#)), "{settings} has no sidebar switch");
+        assert!(page.body.contains(&format!(r#"aria-label="Show {label} in the sidebar"><span"#)), "{home} starts pinned");
+        assert!(!page.body.contains(&item(href, false)) && !page.body.contains(&item(href, true)), "{home} is in the rail while off");
+
+        let r = post(&f.state, &format!("{home}sidebar/"), &cookie, &[("on", "1")]).await;
+        assert_eq!(r.status, StatusCode::SEE_OTHER, "{home}");
+        assert_eq!(r.location, format!("/vuuut{settings}"));
+        let page = get(&f.state, &settings, &cookie).await;
+        assert!(page.body.contains(&item(href, true)), "{home} does not light its pinned item");
+        assert!(page.body.contains(&format!(r#"<span class="nav-label">{label}</span>"#)));
+        assert!(page.body.contains(&format!(r#"aria-label="Show {label} in the sidebar" checked>"#)), "{home} switch not on");
+        assert!(!page.body.contains(r#"class="nav-item active" href="/vuuut/apps/""#), "{home} lights Apps as well");
+        let hub = get(&f.state, "/apps/", &cookie).await;
+        assert!(hub.body.contains(&item(href, false)) && hub.body.contains(r#"class="nav-item active" href="/vuuut/apps/""#), "{home} on the Apps hub");
+
+        let r = post(&f.state, &format!("{home}sidebar/"), &cookie, &[]).await;
+        assert_eq!(r.status, StatusCode::SEE_OTHER);
+        let page = get(&f.state, home, &cookie).await;
+        assert!(!page.body.contains(&item(href, true)), "{home} stays pinned after switching off");
+        assert!(page.body.contains(r#"class="nav-item active" href="/vuuut/apps/""#), "{home} lights Apps again");
+    }
+    // Only on the settings page.
+    let home = get(&f.state, "/ecom/", &cookie).await;
+    assert!(!home.body.contains(r#"action="/vuuut/ecom/sidebar/""#), "the switch is on the homepage too");
+}

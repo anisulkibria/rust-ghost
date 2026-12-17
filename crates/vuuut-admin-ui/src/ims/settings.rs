@@ -68,7 +68,7 @@ pub(crate) async fn ims_settings_page(State(state): State<AppState>, headers: He
     }
     let text = |k: &str| esc(state.settings.get_str(k).unwrap_or_default().trim_matches('"'));
     let body = format!(
-        r#"{head}{banner}<form method="post" action="{SETTINGS}" id="ims-settings">
+        r#"{head}{banner}{app_sidebar}<form method="post" action="{SETTINGS}" id="ims-settings">
 <div class="section">The institute</div><div class="card padded rise" style="--i:2">
 <div class="wf-two">{kind}<label class="field"><input name="{n_key}" value="{name}" maxlength="120" placeholder="{site_title}"><span>Name (blank: the site's title)</span></label></div>
 {tagline}{about}<div class="wf-two">{est}{accr}</div>{addr}<div class="wf-two">{phone}{email}</div><div class="wf-two">{logo}{cover}</div></div>
@@ -86,6 +86,7 @@ pub(crate) async fn ims_settings_page(State(state): State<AppState>, headers: He
 </form>
 <div class="section">Works with</div><div class="card rows">{integrations}</div>
 <p class="muted" style="margin-top:12px">Themes show the institute with <code>{{{{#get "ims_programs"}}}}</code>, <code>ims_departments</code>, <code>ims_staff</code> and <code>ims_calendar</code>, and templates in an <code>ims/</code> folder. Notices come from Tools → Notice board: <code>{{{{#get "notices"}}}}</code>.</p>"#,
+            app_sidebar = crate::tools::sidebar_card("ims"),
         head = head(&state, &actor, "settings", Some("ims-settings"), "").await,
         banner = flash_banner(&q),
         kind = select(rules::SETTING_TYPE, "Kind of institute", &kinds, s.kind.key(), None, true),

@@ -38,7 +38,7 @@ pub(crate) async fn community_settings_page(State(state): State<AppState>, heade
         Some(&actor.user),
         &format!(
             r#"{head}{tabs}{banner}
-<form method="post" action="{SETTINGS}" id="cm-settings">
+{app_sidebar}<form method="post" action="{SETTINGS}" id="cm-settings">
 <div class="section">The community</div>
 <div class="card rows rise" style="--i:2">
 {enabled}
@@ -64,6 +64,7 @@ pub(crate) async fn community_settings_page(State(state): State<AppState>, heade
 <div class="section">Guidelines</div>
 <div class="card padded rise" style="--i:4"><label class="field"><textarea name="{g_key}" rows="6" maxlength="4000" placeholder=" ">{guidelines}</textarea><span>Shown when someone joins, and beside the feed</span></label></div>
 </form>"#,
+            app_sidebar = crate::tools::sidebar_card("communities"),
             head = crate::tools::tool_head_back("communities", BASE, Some("cm-settings"), ""),
             tabs = tabs_for(&state, "settings", &actor).await,
             banner = flash_banner(&q),

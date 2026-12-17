@@ -30,7 +30,7 @@ impl GetHelper {
 ///
 /// And the directory's `listings`, `listing_categories` and `listing_places`
 /// (see [`browse_directory`]).
-const RESOURCES: &[&str] = &["posts", "pages", "tags", "authors", "tiers", "newsletters", "products", "collections", "listings", "listing_categories", "listing_places", "courses", "course_categories", "services", "service_categories", "booking_staff", "podcasts", "episodes", "podcast_people", "projects", "project_categories", "portfolio_services", "clients", "testimonials", "team_members", "resume", "skills", "events", "event_calendars", "jobs", "job_categories", "companies", "properties", "property_types", "agents", "property_cities", "community_posts", "community_members", "community_groups", "community_tags", "forum_topics", "forum_boards", "forum_categories", "forum_members", "forum_tags", "forms", "ims_programs", "ims_departments", "ims_staff", "ims_calendar", "ims_institute", "notices", "notice_categories", "notice_boards", "reviews", "review_summary", "calendars", "calendar_entries", "maps", "map_places"];
+const RESOURCES: &[&str] = &["posts", "pages", "tags", "authors", "tiers", "newsletters", "products", "collections", "listings", "listing_categories", "listing_places", "courses", "course_categories", "services", "service_categories", "booking_staff", "podcasts", "episodes", "podcast_people", "projects", "project_categories", "portfolio_services", "clients", "testimonials", "team_members", "resume", "skills", "events", "event_calendars", "jobs", "job_categories", "companies", "properties", "property_types", "agents", "property_cities", "community_posts", "community_members", "community_groups", "community_tags", "forum_topics", "forum_boards", "forum_categories", "forum_members", "forum_tags", "forms", "ims_programs", "ims_departments", "ims_staff", "ims_calendar", "ims_institute", "notices", "notice_categories", "notice_boards", "reviews", "review_summary", "calendars", "calendar_entries", "maps", "map_places", "people"];
 
 /// Ghost's `optimization:maxLimit`. Since 6.x `limit="all"` is capped here too
 /// rather than fetching the whole table.
@@ -529,7 +529,7 @@ async fn run_get(
         "notices" | "notice_categories" | "notice_boards" => browse_notices(deps, resource, filter_expr.as_ref(), limit, page).await,
         "forum_topics" | "forum_boards" | "forum_categories" | "forum_members" | "forum_tags" => browse_forums(deps, resource, filter_expr.as_ref(), order, limit, page, member_status).await,
         "podcasts" | "episodes" | "podcast_people" => browse_podcast(deps, resource, filter_expr.as_ref(), order, limit, page, member_status).await,
-        "reviews" | "review_summary" | "testimonials" | "calendars" | "calendar_entries" | "ims_calendar" | "maps" | "map_places" => browse_tools(deps, resource, filter_expr.as_ref(), limit, page).await,
+        "reviews" | "review_summary" | "testimonials" | "calendars" | "calendar_entries" | "ims_calendar" | "maps" | "map_places" | "people" => browse_tools(deps, resource, filter_expr.as_ref(), limit, page).await,
         "projects" | "project_categories" | "portfolio_services" | "clients" | "team_members" | "resume" | "skills" => browse_portfolio(deps, resource, filter_expr.as_ref(), order, limit, page).await,
         _ => Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, limit.max(1), 0))),
     }
@@ -1379,6 +1379,10 @@ async fn browse_institute(deps: &HelperDeps, resource: &str, filter: Option<&vuu
 /// * `maps` — the live maps: `name`, `slug`, `places`, `address`,
 ///   `directions_url` (to the first place) and `embed` (`{{{embed}}}` draws it).
 /// * `map_places` — every place on the live maps, with `map.slug`.
+/// * `people` — Team & People: everyone shown, in their order, as
+///   `vuuut_core::people::person_json`: `name`, `title`, `photo`,
+///   `initials`, `bio_html`, `website`, `links` (`url`, `label`), `apps`.
+///   Filter with `filter="apps:booking"`.
 async fn browse_tools(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, limit: i64, page: i64) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::{calendars as cal_repo, maps as map_repo, reviews as rev_repo};
     let items: Vec<Value> = match resource {
@@ -1487,6 +1491,7 @@ async fn browse_tools(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_n
             }
             out
         }
+        "people" => vuuut_db::repos::people::views(&deps.pool).await.iter().map(vuuut_core::people::person_json).collect(),
         _ => Vec::new(),
     };
     Ok(page_of(items, filter, limit, page))

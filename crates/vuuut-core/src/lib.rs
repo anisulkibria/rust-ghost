@@ -28,6 +28,7 @@ pub mod site_search;
 pub mod sliders;
 pub mod notices;
 pub mod polls;
+pub mod people;
 pub mod reviews;
 pub mod calendars;
 pub mod maps;

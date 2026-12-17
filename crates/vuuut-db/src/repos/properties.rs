@@ -164,6 +164,7 @@ pub async fn save_agent(pool: &Db, id: Option<&str>, a: &AgentInput) -> Result<S
             sqlx::query("UPDATE property_agents SET name = ?, slug = ?, title = ?, agency = ?, email = ?, phone = ?, mobile = ?, photo = ?, bio = ?, website = ?, license = ?, languages = ?, status = ?, updated_at = ? WHERE id = ?")
                 .bind(&a.name).bind(&slug).bind(&a.title).bind(&a.agency).bind(&a.email).bind(&a.phone).bind(&a.mobile).bind(&a.photo).bind(&a.bio).bind(&a.website).bind(&a.license).bind(&a.languages).bind(&a.status).bind(&now).bind(id)
                 .execute(pool).await.map_err(dberr)?;
+            super::people::after_app_save(pool, "properties", id).await;
             Ok(id.into())
         }
         None => {
@@ -172,6 +173,7 @@ pub async fn save_agent(pool: &Db, id: Option<&str>, a: &AgentInput) -> Result<S
             sqlx::query("INSERT INTO property_agents (id, name, slug, title, agency, email, phone, mobile, photo, bio, website, license, languages, status, sort_order, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
                 .bind(&id).bind(&a.name).bind(&slug).bind(&a.title).bind(&a.agency).bind(&a.email).bind(&a.phone).bind(&a.mobile).bind(&a.photo).bind(&a.bio).bind(&a.website).bind(&a.license).bind(&a.languages).bind(&a.status).bind(sort).bind(&now).bind(&now)
                 .execute(pool).await.map_err(dberr)?;
+            super::people::after_app_save(pool, "properties", &id).await;
             Ok(id)
         }
     }

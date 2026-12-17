@@ -121,6 +121,9 @@ pub mod permissions;
 pub mod notices;
 pub mod polls;
 pub mod reviews;
+pub mod people;
+pub mod moderation;
+pub mod enquiries;
 pub mod calendars;
 pub mod maps;
 pub mod popups;
@@ -447,7 +450,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/portfolio/resume/entries/{id}/delete/", post(portfolio::entry_delete))
         .route("/portfolio/resume/skills/", post(portfolio::skill_create))
         .route("/portfolio/resume/skills/{id}/delete/", post(portfolio::skill_delete))
-        .route("/portfolio/enquiries/", get(portfolio::enquiries_page))
+        .route("/portfolio/enquiries/", get(enquiries::from_portfolio))
         .route("/portfolio/enquiries/export.csv", get(portfolio::enquiries_csv))
         .route("/portfolio/enquiries/{id}/", get(portfolio::enquiry_page).post(portfolio::enquiry_save))
         .route("/portfolio/enquiries/{id}/delete/", post(portfolio::enquiry_delete))
@@ -474,7 +477,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/podcast/sponsors/", get(podcast::sponsors_page).post(podcast::sponsor_create))
         .route("/podcast/sponsors/{id}/", post(podcast::sponsor_save))
         .route("/podcast/sponsors/{id}/delete/", post(podcast::sponsor_delete))
-        .route("/podcast/requests/", get(podcast::requests_page))
+        .route("/podcast/requests/", get(enquiries::from_podcast))
         .route("/podcast/requests/{id}/", post(podcast::request_save))
         .route("/podcast/requests/{id}/delete/", post(podcast::request_delete))
         // Listener reviews moved to Tools → Reviews (0079).
@@ -547,7 +550,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/properties/listings/{id}/", get(properties::listing_edit).post(properties::listing_save))
         .route("/properties/listings/{id}/delete/", post(properties::listing_delete))
         .route("/properties/listings/{id}/duplicate/", post(properties::listing_duplicate))
-        .route("/properties/enquiries/", get(properties::enquiries_page))
+        .route("/properties/enquiries/", get(enquiries::from_properties))
         .route("/properties/enquiries/export.csv", get(properties::enquiries_csv))
         .route("/properties/enquiries/{id}/", get(properties::enquiry_page).post(properties::enquiry_save))
         .route("/properties/enquiries/{id}/delete/", post(properties::enquiry_delete))
@@ -729,8 +732,8 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/forums/topics/{id}/", post(forums::topic_action))
         .route("/forums/queue/", get(forums::queue_page))
         .route("/forums/posts/{id}/", post(forums::post_action))
-        .route("/forums/reports/", get(forums::reports_page))
-        .route("/forums/reports/{id}/", post(forums::report_action))
+        // Reports moved to Tools → Moderation & Reports (0081).
+        .route("/forums/reports/", get(|| async { axum::response::Redirect::permanent("/vuuut/moderation/?source=forums") }))
         .route("/forums/members/", get(forums::members_page))
         .route("/forums/members/{id}/", post(forums::member_action))
         .route("/forums/settings/", get(forums::forums_settings_page).post(forums::forums_settings_save))
@@ -756,8 +759,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/networks/groups/new/", get(communities::group_new).post(communities::group_create))
         .route("/networks/groups/{id}/", get(communities::group_edit).post(communities::group_save))
         .route("/networks/groups/{id}/delete/", post(communities::group_delete))
-        .route("/networks/reports/", get(communities::reports_page))
-        .route("/networks/reports/{id}/", post(communities::report_action))
+        .route("/networks/reports/", get(|| async { axum::response::Redirect::permanent("/vuuut/moderation/?source=networks") }))
         .route("/networks/settings/", get(communities::community_settings_page).post(communities::community_settings_save))
         // Tools → Event Management. Static segments before {id}.
         .route("/events/", get(events::events_page))
@@ -1080,6 +1082,20 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         // old homes (mostly under Settings) redirect, so bookmarks still land.
         .route("/tools/", get(tools_page))
         .route("/apps/", get(tools::apps_page))
+        // Each App's homepage "Show in sidebar" switch, under the app's own
+        // address so the middleware judges it as a write to that app.
+        .route("/booking/sidebar/", post(tools::app_sidebar_save))
+        .route("/directories/sidebar/", post(tools::app_sidebar_save))
+        .route("/ecom/sidebar/", post(tools::app_sidebar_save))
+        .route("/events/sidebar/", post(tools::app_sidebar_save))
+        .route("/forums/sidebar/", post(tools::app_sidebar_save))
+        .route("/ims/sidebar/", post(tools::app_sidebar_save))
+        .route("/jobs/sidebar/", post(tools::app_sidebar_save))
+        .route("/lms/sidebar/", post(tools::app_sidebar_save))
+        .route("/podcast/sidebar/", post(tools::app_sidebar_save))
+        .route("/portfolio/sidebar/", post(tools::app_sidebar_save))
+        .route("/properties/sidebar/", post(tools::app_sidebar_save))
+        .route("/networks/sidebar/", post(tools::app_sidebar_save))
         // Popups & lead generation. Static segments before `{id}`, so
         // `/popups/new/` and `/popups/leads/` are never read as an id.
         .route("/popups/settings/", get(popups::popups_settings_page).post(popups::popups_settings_save))
@@ -1106,6 +1122,20 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         // Tools → Reviews, Calendars, Maps (0079). The apps' own copies —
         // LMS course reviews, podcast reviews, portfolio testimonials, the
         // IMS calendar, the map embeds — moved into these.
+        // Team & People (0080): one profile per person for Booking staff,
+        // agents, podcast hosts and guests, the portfolio team and IMS staff.
+        // Moderation & Reports (0081): forum, network and comment reports.
+        // Enquiries: Real Estate, Portfolio and Podcast inboxes in one.
+        .route("/enquiries/", get(enquiries::enquiries_page))
+        .route("/enquiries/{source}/{id}/", post(enquiries::enquiry_save))
+        .route("/enquiries/{source}/{id}/delete/", post(enquiries::enquiry_delete))
+        .route("/moderation/", get(moderation::moderation_page))
+        .route("/moderation/comments/{id}/{verb}/", post(moderation::comment_visibility))
+        .route("/moderation/{source}/{id}/", post(moderation::mark))
+        .route("/people/", get(people::people_page))
+        .route("/people/new/", get(people::person_new).post(people::person_create))
+        .route("/people/{id}/", get(people::person_edit).post(people::person_save))
+        .route("/people/{id}/delete/", post(people::person_delete))
         .route("/reviews/", get(reviews::reviews_page))
         .route("/reviews/new/", get(reviews::review_new).post(reviews::review_create))
         .route("/reviews/bulk/", post(reviews::reviews_bulk))

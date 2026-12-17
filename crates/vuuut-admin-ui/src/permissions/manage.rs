@@ -42,13 +42,13 @@ fn access_chip(a: Access) -> &'static str {
 /// adjusted on the Roles screen like any other.
 pub(crate) const PRESETS: &[(&str, &str, &str, &str, &str, &[(&str, Access)])] = &[
     ("shop-manager", "Shop manager", "Editor", "green", "Runs the store, its orders and customer questions; no site settings.",
-        &[("ecom", Access::Edit), ("support", Access::Edit), ("crm", Access::View), ("memberships", Access::View), ("analytics", Access::View)]),
+        &[("ecom", Access::Edit), ("support", Access::Edit), ("enquiries", Access::Edit), ("crm", Access::View), ("memberships", Access::View), ("analytics", Access::View)]),
     ("marketing-manager", "Marketing manager", "Editor", "pink", "Campaigns, contacts, journeys, social sharing, popups and forms.",
-        &[("crm", Access::Edit), ("social", Access::Edit), ("newsletters", Access::Edit), ("popups", Access::Edit), ("forms", Access::Edit), ("announcement", Access::Edit), ("ads", Access::Edit), ("affiliates", Access::Edit), ("seo", Access::Edit), ("analytics", Access::View)]),
+        &[("crm", Access::Edit), ("enquiries", Access::Edit), ("social", Access::Edit), ("newsletters", Access::Edit), ("popups", Access::Edit), ("forms", Access::Edit), ("announcement", Access::Edit), ("ads", Access::Edit), ("affiliates", Access::Edit), ("seo", Access::Edit), ("analytics", Access::View)]),
     ("seo-editor", "SEO editor", "Editor", "blue", "Edits every post, plus SEO, routes and redirects, and site search.",
         &[("seo", Access::Edit), ("routes", Access::Edit), ("search", Access::Edit), ("analytics", Access::View)]),
     ("moderator", "Community moderator", "Author", "purple", "Comments, forums, social networking and the help desk — not the store.",
-        &[("comments", Access::Edit), ("forums", Access::Edit), ("communities", Access::Edit), ("support", Access::View)]),
+        &[("comments", Access::Edit), ("moderation", Access::Edit), ("forums", Access::Edit), ("communities", Access::Edit), ("support", Access::View)]),
     ("support-agent", "Support agent", "Contributor", "teal", "Answers tickets; reads contacts, orders and members to help customers.",
         &[("support", Access::Edit), ("crm", Access::View), ("ecom", Access::View), ("memberships", Access::View)]),
     ("bookings-coordinator", "Bookings & events coordinator", "Editor", "amber", "Appointments, classes and events, and the contacts who book them.",

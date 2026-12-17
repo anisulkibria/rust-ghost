@@ -526,6 +526,7 @@ pub async fn save_person(pool: &Db, id: Option<&str>, i: &PersonInput) -> Result
     sqlx::query("UPDATE podcast_people SET slug = ?, name = ?, title = ?, bio = ?, photo = ?, website = ?, links = ?, updated_at = ? WHERE id = ?")
         .bind(&slug).bind(&i.name).bind(&i.title).bind(&i.bio).bind(&i.photo).bind(&i.website).bind(i.links.join("\n")).bind(&now).bind(&id)
         .execute(pool).await.map_err(dberr)?;
+    super::people::after_app_save(pool, "podcast", &id).await;
     Ok(id)
 }
 

@@ -82,7 +82,7 @@ pub(crate) async fn ecom_settings_page(State(state): State<AppState>, headers: H
         })
         .collect();
     let body = format!(
-        r#"<form id="ec-settings" method="post" action="{SETTINGS}">
+        r#"{app_sidebar}<form id="ec-settings" method="post" action="{SETTINGS}">
 <div class="section">Store</div>
 <div class="card padded ec-set rise" style="--i:2">
 {open}
@@ -138,6 +138,7 @@ pub(crate) async fn ecom_settings_page(State(state): State<AppState>, headers: H
 <input class="ec-in" name="countries" aria-label="Countries" placeholder="All countries" maxlength="1000">
 <button class="btn small ec-rate-add" type="submit">{add} Add rate</button></form>
 </div>"#,
+            app_sidebar = crate::tools::sidebar_card("ecom"),
         open = row("store", if s.enabled { "green" } else { "slate" }, "Open the store", &if s.enabled { format!(r#"Live at <a href="{0}" target="_blank" rel="noopener">{1}</a>, inside your theme."#, vuuut_core::url::base(&vuuut_api::ecom::paths(&state).public_path("/shop/")), esc(&vuuut_api::ecom::paths(&state).public_path("/shop/"))) } else { format!("Off: {} is a 404.", esc(&vuuut_api::ecom::paths(&state).public_path("/shop/"))) }, &switch("ecom_enabled", s.enabled)),
         pol_ship = esc(&vuuut_api::ecom::paths(&state).public_path("/shop/policies/shipping/")),
         pol_refund = esc(&vuuut_api::ecom::paths(&state).public_path("/shop/policies/refund/")),

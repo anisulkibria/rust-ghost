@@ -1,7 +1,7 @@
 //! Hosts & guests — one list of people, each with a public page listing the
 //! episodes they are on — and sponsors, read on episodes.
 
-use super::episodes::{card, field, media_box, textarea};
+use super::episodes::{card, field};
 use super::*;
 
 const PEOPLE: &str = "/vuuut/podcast/people/";
@@ -55,7 +55,7 @@ pub(crate) async fn person_new(State(state): State<AppState>, headers: HeaderMap
         Ok(a) => a,
         Err(r) => return r,
     };
-    person_editor(&actor, None, &q)
+    person_editor(&state, &actor, None, &q).await
 }
 
 pub(crate) async fn person_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
@@ -64,34 +64,43 @@ pub(crate) async fn person_edit(State(state): State<AppState>, headers: HeaderMa
         Err(r) => return r,
     };
     let Some(p) = repo::find_person(&state.db, &id).await else { return not_found_page_for(actor.role, &actor.user, "That person could not be found.") };
-    person_editor(&actor, Some(p), &q)
+    person_editor(&state, &actor, Some(p), &q).await
 }
 
-fn person_editor(actor: &Actor, p: Option<repo::Person>, q: &HashMap<String, String>) -> Response {
-    let get = |f: fn(&repo::Person) -> &str| p.as_ref().map(f).unwrap_or("").to_string();
+/// Podcast's names for the profile fields ([`crate::people::prepare`]); the
+/// photo arrives as `image`, as from the media box.
+const PROFILE: [&str; 9] = ["name", "title", "", "", "bio", "image", "website", "links", "slug"];
+
+/// A host or guest is their profile in Team & People; what is the podcast's
+/// own is which shows and episodes credit them, set on those.
+async fn person_editor(state: &AppState, actor: &Actor, p: Option<repo::Person>, q: &HashMap<String, String>) -> Response {
     let action = match &p { Some(x) => format!("{PEOPLE}{}/", esc(&x.id)), None => format!("{PEOPLE}new/") };
     let heading = p.as_ref().map(|x| x.name.clone()).unwrap_or_else(|| "Add a person".into());
+    let here = match &p { Some(x) => format!("{PEOPLE}{}/", x.id), None => format!("{PEOPLE}new/") };
+    let profile = crate::people::profile_card(state, "podcast", p.as_ref().map(|x| x.id.as_str()), &here, q.get("person").map(String::as_str)).await;
+    let credits = match &p {
+        Some(x) => {
+            let eps = repo::all_credits(&state.db, "episode").await;
+            let shows = repo::all_credits(&state.db, "show").await;
+            let n_eps = eps.values().filter(|v| v.iter().any(|(id, _)| id == &x.id)).count();
+            let hosting = shows.values().filter(|v| v.iter().any(|(id, _)| id == &x.id)).count();
+            format!("Hosts {} · on {}.", countable(hosting as i64, "show"), countable(n_eps as i64, "episode"))
+        }
+        None => "Not on anything yet.".to_string(),
+    };
     let body = format!(
         r#"<style>html {{ font-size: 62.5%; }}</style>
 <header class="page-head rise ec-edit-head"><a class="icon-btn" style="transform:rotate(180deg)" href="{PEOPLE}" title="Back">{back}</a><div><h1>{h}</h1><p class="sub">A host, co-host, guest or producer.</p></div>
-<div class="actions"><span class="save-state" id="ec-save-state" aria-live="polite"></span><button class="btn" type="submit" form="pc-person">{check} Save</button></div></header>{banner}{del}
-<form id="pc-person" class="ec-edit" method="post" action="{action}"><div class="ec-edit-main"><section class="card padded ec-card ec-titlecard">{name}{title}{bio}</section>
-{links}</div><aside class="ec-edit-side">{photo}{delbtn}</aside></form>
-<script src="{ASSETS}/ecom-editor.js" defer></script>"#,
+<div class="actions"><span class="save-state" id="ec-save-state" aria-live="polite"></span><button class="btn" type="submit" form="pc-person">{check} {save}</button></div></header>{banner}{del}
+<form id="pc-person" class="ec-edit" method="post" action="{action}"><div class="ec-edit-main">{profile}</div><aside class="ec-edit-side">{on}{delbtn}</aside></form>"#,
         back = svg("chevron"),
         h = esc(&heading),
         check = svg("check"),
+        save = if p.is_some() { "Save" } else { "Add" },
         banner = flash_banner(q),
-        del = p.as_ref().map(|x| format!(r#"<form method="post" action="{PEOPLE}{}/delete/" id="pc-delete" data-confirm="Remove {}?|They come off every show and episode they're credited on.">"#, esc(&x.id), esc(&x.name)) + "</form>").unwrap_or_default(),
-        name = field("name", "Name", &get(|x| &x.name), "text", r#" required maxlength="120" id="ec-title""#),
-        title = field("title", "What they do (e.g. Author of “Rivers”, Founder at Acme)", &get(|x| &x.title), "text", r#" maxlength="160""#),
-        bio = textarea("bio", "Bio", &get(|x| &x.bio), 6, r#" maxlength="3000""#),
-        links = card("Links", "link", "blue", &format!("{}{}{}",
-            field("website", "Website", &get(|x| &x.website), "url", r#" maxlength="500""#),
-            textarea("links", "Other links — one per line (X, LinkedIn, Instagram, a book…)", &get(|x| &x.links), 4, r#" maxlength="6000""#),
-            field("slug", "Address on the site", &get(|x| &x.slug), "text", r#" maxlength="100" pattern="[A-Za-z0-9\-]*""#)), "pc-links"),
-        photo = card("Photo", "image", "pink", &media_box(&get(|x| &x.photo), "Photo"), "pc-photo"),
-        delbtn = if p.is_some() { format!(r#"<section class="card padded ec-card"><div class="ec-side-actions"><button class="btn text danger" type="submit" form="pc-delete">{} Remove</button></div></section>"#, svg("delete")) } else { String::new() },
+        del = p.as_ref().map(|x| format!(r#"<form method="post" action="{PEOPLE}{}/delete/" id="pc-delete" data-confirm="Remove {}?|They come off every show and episode they're credited on. Their profile stays in Team & People.">"#, esc(&x.id), esc(&x.name)) + "</form>").unwrap_or_default(),
+        on = card("On the podcast", "mic", "pink", &format!(r#"<p class="muted" style="margin:0">{} Credit them from a show's or an episode's editor.</p>"#, esc(&credits)), "pc-on"),
+        delbtn = if p.is_some() { format!(r#"<section class="card padded ec-card"><div class="ec-side-actions"><button class="btn text danger" type="submit" form="pc-delete">{} Remove from the podcast</button></div></section>"#, svg("delete")) } else { String::new() },
     );
     page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true).into_response()
 }
@@ -106,13 +115,26 @@ pub(crate) async fn person_create(State(state): State<AppState>, headers: Header
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let input = match read_person(&form) {
-        Ok(i) => i,
+    let prep = match crate::people::prepare(&state, "podcast", None, &form, PROFILE).await {
+        Ok(p) => p,
         Err(m) => return flash_to(&format!("{PEOPLE}new/"), "error", &m),
     };
+    let input = match read_person(&prep.form) {
+        Ok(i) => i,
+        Err(m) => {
+            crate::people::finish(&state, "podcast", &prep, None).await;
+            return flash_to(&format!("{PEOPLE}new/"), "error", &m);
+        }
+    };
     match repo::save_person(&state.db, None, &input).await {
-        Ok(_) => flash_to(PEOPLE, "ok", &format!("{} added.", input.name)),
-        Err(_) => flash_to(&format!("{PEOPLE}new/"), "error", "That could not be saved."),
+        Ok(id) => {
+            crate::people::finish(&state, "podcast", &prep, Some(&id)).await;
+            flash_to(PEOPLE, "ok", &format!("{} added.", input.name))
+        }
+        Err(_) => {
+            crate::people::finish(&state, "podcast", &prep, None).await;
+            flash_to(&format!("{PEOPLE}new/"), "error", "That could not be saved.")
+        }
     }
 }
 
@@ -124,7 +146,11 @@ pub(crate) async fn person_save(State(state): State<AppState>, headers: HeaderMa
     if repo::find_person(&state.db, &id).await.is_none() {
         return flash_to(PEOPLE, "error", "That person could not be found.");
     }
-    let input = match read_person(&form) {
+    let prep = match crate::people::prepare(&state, "podcast", Some(&id), &form, PROFILE).await {
+        Ok(p) => p,
+        Err(m) => return flash_to(&back, "error", &m),
+    };
+    let input = match read_person(&prep.form) {
         Ok(i) => i,
         Err(m) => return flash_to(&back, "error", &m),
     };

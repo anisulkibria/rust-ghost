@@ -9,6 +9,9 @@ use vuuut_core::directory::{Day, DAYS_OF_WEEK};
 
 const STAFF: &str = "/vuuut/booking/staff/";
 const OFF: &str = "/vuuut/booking/time-off/";
+/// Booking's names for the profile fields ([`crate::people::prepare`]); the
+/// photo arrives as `image`, as from the media box.
+const PROFILE: [&str; 9] = ["name", "title", "email", "phone", "bio", "image", "", "", "slug"];
 
 fn field(name: &str, label: &str, value: &str, kind: &str, extra: &str) -> String {
     format!(r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
@@ -114,27 +117,16 @@ pub(crate) async fn team_edit(State(state): State<AppState>, headers: HeaderMap,
 }
 
 async fn staff_editor(state: &AppState, actor: &Actor, p: Option<repo::Staff>, q: &HashMap<String, String>) -> Response {
-    let get = |f: fn(&repo::Staff) -> &str| p.as_ref().map(f).unwrap_or("").to_string();
     let action = match &p { Some(p) => format!("{STAFF}{}/", esc(&p.id)), None => format!("{STAFF}new/") };
     let services = repo::services(&state.db, false).await;
     let linked: Vec<String> = match &p { Some(p) => repo::links(&state.db).await.into_iter().filter(|(_, s)| s == &p.id).map(|(sv, _)| sv).collect(), None => Vec::new() };
-    let photo = get(|p| &p.photo);
     let tints: Vec<(String, String)> = TINTS.iter().map(|t| (t.to_string(), t[..1].to_uppercase() + &t[1..])).collect();
     let hours = p.as_ref().map(|p| p.hours()).unwrap_or_default();
     let tz = zone(state);
+    let here = match &p { Some(p) => format!("{STAFF}{}/", p.id), None => format!("{STAFF}new/") };
+    let profile = crate::people::profile_card(state, "booking", p.as_ref().map(|p| p.id.as_str()), &here, q.get("person").map(String::as_str)).await;
     let main = format!(
-        r#"<section class="card padded ec-card ec-titlecard"><div class="ec-grid2">{name}{title}</div>{bio}</section>
-{photo_card}{hours_card}"#,
-        name = field("name", "Name", &get(|p| &p.name), "text", r#" required maxlength="120" id="ec-title""#),
-        title = field("title", "Role — e.g. Senior therapist, Room 2", &get(|p| &p.title), "text", r#" maxlength="120""#),
-        bio = format!(r#"<label class="field"><textarea name="bio" rows="5" placeholder=" " maxlength="4000">{}</textarea><span>About — shown on the booking page</span></label>"#, esc(&get(|p| &p.bio))),
-        photo_card = card("Photo", "image", "pink", &format!(
-            r#"<div class="ec-media lm-cover" id="ec-media">{items}<label class="ec-media-add" title="Upload a photo"><input type="file" accept="image/*" id="ec-upload">{plus}<span>Photo</span></label></div>
-<details class="ec-more"><summary>Add from URL</summary><div class="ec-row"><input class="ec-in" id="ec-media-url" placeholder="https://… or /content/images/…" maxlength="500"><button class="btn tonal small" type="button" id="ec-media-url-add">Add</button></div></details>
-<div id="koenig-mount" hidden data-config="{{}}"></div>"#,
-            items = if photo.is_empty() { String::new() } else { crate::ecom::media_item(&photo) },
-            plus = svg("add"),
-        ), "bk-photo"),
+        r#"{profile}{hours_card}"#,
         hours_card = card("Working hours", "history", "purple", &format!(
             r#"{week}<p class="muted ec-hint">In {tz}. Days left as “Business hours” follow the hours in Settings. Bookable times are cut from these hours, minus bookings and time off.</p>"#,
             week = week_editor(&hours, "Business hours"),
@@ -143,19 +135,13 @@ async fn staff_editor(state: &AppState, actor: &Actor, p: Option<repo::Staff>, q
     );
     let svc_boxes: String = services.iter().map(|x| check("service", &x.id, &x.name, linked.contains(&x.id))).collect();
     let side = format!(
-        "{contact}{gives}{org}{del}",
-        contact = card("Contact", "mail", "blue", &format!(
-            r#"{e}{ph}<p class="muted ec-hint">New bookings are emailed here. Not shown on the site.</p>"#,
-            e = field("email", "Email", &get(|p| &p.email), "email", r#" maxlength="191""#),
-            ph = field("phone", "Phone", &get(|p| &p.phone), "tel", r#" maxlength="40""#),
-        ), "bk-contact"),
+        "{gives}{org}{del}",
         gives = card("Services", "calendar", "teal", &if services.is_empty() { r#"<p class="muted" style="margin:0">No services yet.</p>"#.to_string() } else { format!(r#"<div class="dr-checks bk-checks">{svc_boxes}</div>"#) }, "bk-gives"),
         org = card("Display", "tune", "amber", &format!(
-            "{status}{tint}{order}{slug}",
+            "{status}{tint}{order}<p class=\"muted ec-hint\">New bookings are emailed to the address on their profile.</p>",
             status = select("status", "Bookable", &[("active".into(), "Yes — takes bookings".into()), ("inactive".into(), "No — hidden for now".into())], p.as_ref().map(|p| p.status.as_str()).unwrap_or("active")),
             tint = select("tint", "Colour", &tints, p.as_ref().map(|p| p.tint.as_str()).unwrap_or("blue")),
             order = field("sort_order", "Order", &p.as_ref().map(|p| p.sort_order).unwrap_or(0).to_string(), "number", r#" min="0" max="999""#),
-            slug = field("slug", "Address", &get(|p| &p.slug), "text", r#" maxlength="100""#),
         ), "bk-display"),
         del = if p.is_some() { format!(r#"<section class="card padded ec-card"><div class="ec-side-actions"><a class="btn text" href="{OFF}">{} Time off</a><button class="btn text danger" type="submit" form="bk-delete">{} Remove</button></div></section>"#, svg("history"), svg("delete")) } else { String::new() },
     );
@@ -167,7 +153,7 @@ async fn staff_editor(state: &AppState, actor: &Actor, p: Option<repo::Staff>, q
 <div class="actions"><span class="save-state" id="ec-save-state" aria-live="polite"></span><button class="btn" type="submit" form="bk-staff">{check} {save}</button></div></header>
 {banner}{del}
 <form id="bk-staff" class="ec-edit" method="post" action="{action}"><div class="ec-edit-main">{main}</div><aside class="ec-edit-side">{side}</aside></form>
-<script src="{ASSETS}/ecom-editor.js" defer></script><script src="{ASSETS}/booking-editor.js" defer></script>"#,
+<script src="{ASSETS}/booking-editor.js" defer></script>"#,
         back = svg("chevron"),
         h = esc(&heading),
         sub = esc(&p.as_ref().map(|p| if p.title.is_empty() { "Staff".to_string() } else { p.title.clone() }).unwrap_or_else(|| "A person, or a room, chair or court.".into())),
@@ -191,13 +177,26 @@ pub(crate) async fn team_create(State(state): State<AppState>, headers: HeaderMa
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let input = match read_staff(&state, &form).await {
-        Ok(i) => i,
+    let prep = match crate::people::prepare(&state, "booking", None, &form, PROFILE).await {
+        Ok(p) => p,
         Err(m) => return flash_to(&format!("{STAFF}new/"), "error", &m),
     };
+    let input = match read_staff(&state, &prep.form).await {
+        Ok(i) => i,
+        Err(m) => {
+            crate::people::finish(&state, "booking", &prep, None).await;
+            return flash_to(&format!("{STAFF}new/"), "error", &m);
+        }
+    };
     match repo::save_staff(&state.db, None, &input).await {
-        Ok(id) => flash_to(&format!("{STAFF}{id}/"), "ok", "Added."),
-        Err(_) => flash_to(&format!("{STAFF}new/"), "error", "That could not be saved."),
+        Ok(id) => {
+            crate::people::finish(&state, "booking", &prep, Some(&id)).await;
+            flash_to(&format!("{STAFF}{id}/"), "ok", "Added.")
+        }
+        Err(_) => {
+            crate::people::finish(&state, "booking", &prep, None).await;
+            flash_to(&format!("{STAFF}new/"), "error", "That could not be saved.")
+        }
     }
 }
 
@@ -206,7 +205,11 @@ pub(crate) async fn team_save(State(state): State<AppState>, headers: HeaderMap,
         return r;
     }
     let back = format!("{STAFF}{id}/");
-    let input = match read_staff(&state, &form).await {
+    let prep = match crate::people::prepare(&state, "booking", Some(&id), &form, PROFILE).await {
+        Ok(p) => p,
+        Err(m) => return flash_to(&back, "error", &m),
+    };
+    let input = match read_staff(&state, &prep.form).await {
         Ok(i) => i,
         Err(m) => return flash_to(&back, "error", &m),
     };
