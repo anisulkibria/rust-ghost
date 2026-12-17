@@ -42,7 +42,7 @@
                 </div>
                 <input class="tp-sr" type="range" min="60" max="84" value="72" data-tp-range aria-label="Set your ideal temperature">
             </div>
-            <div class="tp-chip tp-chip-1"><span class="tp-chip-ic">{{> "icon" name="star" size="16"}}</span><span><b>{{@custom.rating}}</b> · {{@custom.review_count}} reviews</span></div>
+            <div class="tp-chip tp-chip-1"><span class="tp-chip-ic">{{> "icon" name="star" size="16"}}</span><span><b>{{> "review-rating"}}</b> · {{> "review-count"}} reviews</span></div>
             <div class="tp-chip tp-chip-2"><span class="tp-chip-ic tp-chip-ok">{{> "icon" name="check" size="16"}}</span><span><b>Certified techs</b> · background-checked</span></div>
             
         </div>
@@ -50,8 +50,8 @@
     <div class="tp-wrap">
         <dl class="tp-figures">
             <div><dt>Years keeping homes comfortable</dt><dd>{{@custom.years_in_business}}</dd></div>
-            <div><dt>Average rating</dt><dd>{{@custom.rating}}<small>/5</small></dd></div>
-            <div><dt>Reviews from neighbors</dt><dd>{{@custom.review_count}}</dd></div>
+            <div><dt>Average rating</dt><dd>{{> "review-rating"}}<small>/5</small></dd></div>
+            <div><dt>Reviews from neighbors</dt><dd>{{> "review-count"}}</dd></div>
             <div><dt>Licensed &amp; insured</dt><dd class="tp-fig-lic">{{@custom.license_number}}</dd></div>
         </dl>
     </div>
@@ -154,10 +154,10 @@
 </section>
 
 <section class="tp-sec tp-wrap">
-    <header class="tp-sec-head tp-sec-head-c"><p class="tp-kicker">{{> "icon" name="star" size="15"}} Reviews</p><h2 class="tp-h2">{{@custom.rating}} stars from {{@custom.review_count}} neighbors.</h2></header>
+    <header class="tp-sec-head tp-sec-head-c"><p class="tp-kicker">{{> "icon" name="star" size="15"}} Reviews</p><h2 class="tp-h2">{{> "review-rating"}} stars from {{> "review-count"}} neighbors.</h2></header>
     <div class="tp-reviews">
-        {{#get "pages" filter="tag:hash-review" limit="6"}}{{#foreach pages}}
-        <figure class="tp-review"><div class="tp-review-top">{{> "stars" size="16"}}<span class="tp-review-src">Verified</span></div><blockquote>{{#if custom_excerpt}}{{custom_excerpt}}{{else}}{{excerpt words="40"}}{{/if}}</blockquote><figcaption><span class="tp-review-av">{{title}}</span><span><b>{{title}}</b><small>{{date format="MMMM YYYY"}}</small></span></figcaption></figure>
+        {{#get "reviews" filter="subject:site" limit="6"}}{{#foreach reviews}}
+        <figure class="tp-review"><div class="tp-review-top"><span class="tp-stars tp-stars-t" aria-label="{{rating}} out of 5">{{stars}}</span><span class="tp-review-src">{{#if verified}}Verified{{else}}{{source_label}}{{/if}}</span></div><blockquote>{{body}}</blockquote><figcaption><span class="tp-review-av">{{initials}}</span><span><b>{{name}}</b><small>{{#if byline}}{{byline}} · {{/if}}{{month_label}}</small></span></figcaption></figure>
         {{/foreach}}{{/get}}
     </div>
 </section>

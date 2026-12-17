@@ -14,7 +14,7 @@ use super::*;
 /// editor (and a word count that never counts) until its cache expired.
 macro_rules! koenig_version {
     () => {
-        "1.8.50"
+        "1.8.51"
     };
 }
 pub(crate) const KOENIG_VERSION: &str = koenig_version!();
@@ -75,6 +75,7 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
         // The Table card (Tools → Tables).
         "koenig-tables.js" => include_str!("../assets/koenig-tables.js"),
         "koenig-polls.js" => include_str!("../assets/koenig-polls.js"),
+        "koenig-vuuut-tools.js" => include_str!("../assets/koenig-vuuut-tools.js"),
         // The signed-out screens' password reveal. Served like the rest, and
         // reachable without a session on purpose — the sign-in page that
         // loads it has no session either.

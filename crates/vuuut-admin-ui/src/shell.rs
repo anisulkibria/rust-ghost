@@ -161,6 +161,10 @@ pub(crate) fn icon(name: &str) -> &'static str {
         // Material Symbols "view_carousel": one card in front with the
         // edges of its neighbours either side — Slider & Carousel.
         "carousel" => r#"<path d="M2 6h4v11H2V6zm5 13h10V4H7v15zM18 6h4v11h-4V6z"/>"#,
+        // Material Symbols "map": a folded map — Tools → Maps.
+        "map" => r#"<path d="m15 21-6-2.1-4.65 1.8q-.5.2-.925-.112Q3 20.275 3 19.75v-14q0-.325.188-.575.187-.25.512-.375L9 3l6 2.1 4.65-1.8q.5-.2.925.112Q21 3.725 21 4.25v14q0 .325-.188.575-.187.25-.512.375Zm-1-2.45V6.85l-4-1.4v11.7Z"/>"#,
+        // a circled "i"
+        "info" => r#"<path d="M11 17h2v-6h-2v6zm1-8a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm0 13C6.5 22 2 17.5 2 12S6.5 2 12 2s10 4.5 10 10-4.5 10-10 10z"/>"#,
         // a grid with a header row
         "table" => r#"<path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v3h14V5H5zm0 5v4h6v-4H5zm8 0v4h6v-4h-6zm-8 6v3h6v-3H5zm8 0v3h6v-3h-6z"/>"#,
         // a panel open on the right, and the same panel closed
@@ -1095,7 +1099,7 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
         // their pages pass "settings" themselves.
         "modules" | "forms" | "media"
         | "popups" | "sliders"
-        | "maintenance" | "tables" | "polls" | "notices" => "tools",
+        | "maintenance" | "tables" | "polls" | "notices" | "reviews" | "calendars" | "maps" => "tools",
         // Moved to Tools on 2026-11-20: none of the four owns a settings
         // group, which is what separates a module from a tool here. The
         // social screens pass `"tools"` themselves, but the key is mapped as

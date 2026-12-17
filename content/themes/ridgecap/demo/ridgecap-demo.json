@@ -20,7 +20,57 @@
    "storm_alert": "Hail reported across Travis & Williamson counties — free storm inspections this week.",
    "hero_image": "https://images.unsplash.com/photo-1449844908441-8829872d2607?w=1800&q=80",
    "after_image": "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=1800&q=80"
-  }
+  },
+  "reviews": [
+   {
+    "author": "Danielle M.",
+    "role": "Homeowner",
+    "rating": 5,
+    "body": "They found hail damage two other companies missed, met our adjuster and handled everything. New roof in one day, and the yard was cleaner than before they came.",
+    "source": "google",
+    "featured": true
+   },
+   {
+    "author": "Marcus T.",
+    "role": "Homeowner",
+    "rating": 5,
+    "body": "Honest from the first call. They told us we only needed a repair, not a new roof — and it's been dry through two storm seasons since.",
+    "source": "google",
+    "featured": true
+   },
+   {
+    "author": "Priya & Sam K.",
+    "role": "Homeowner",
+    "rating": 5,
+    "body": "The photo report was incredible. We could see every layer they installed. Our project manager texted us updates all day.",
+    "source": "google",
+    "featured": true
+   },
+   {
+    "author": "Robert H.",
+    "role": "Homeowner",
+    "rating": 5,
+    "body": "Fixed price, no surprises, and the crew treated our home like their own. The standing-seam metal roof looks stunning.",
+    "source": "google",
+    "featured": false
+   },
+   {
+    "author": "Alicia G.",
+    "role": "Homeowner",
+    "rating": 5,
+    "body": "Emergency tarp at 10pm during a storm, permanent repair two days later. I've recommended them to my whole street.",
+    "source": "google",
+    "featured": false
+   },
+   {
+    "author": "James W.",
+    "role": "Homeowner",
+    "rating": 5,
+    "body": "Professional from estimate to walkthrough. The financing made a full replacement possible this year instead of 'someday'.",
+    "source": "google",
+    "featured": false
+   }
+  ]
  },
  "db": [
   {
@@ -45,17 +95,6 @@
       "id": "20076d7483257f90fa01b0fb",
       "name": "#area",
       "slug": "hash-area",
-      "description": null,
-      "feature_image": null,
-      "visibility": "internal",
-      "accent_color": null,
-      "created_at": "2026-11-01 09:00:00",
-      "updated_at": "2026-11-01 09:00:00"
-     },
-     {
-      "id": "c868507cfee37a8df31d16fa",
-      "name": "#review",
-      "slug": "hash-review",
       "description": null,
       "feature_image": null,
       "visibility": "internal",
@@ -363,120 +402,6 @@
       "created_at": "2026-11-01 23:00:00",
       "updated_at": "2026-11-01 23:00:00",
       "published_at": "2026-11-01 23:00:00"
-     },
-     {
-      "id": "255800c95bc50f6f0c04efdb",
-      "uuid": "df26763917f10519ea97b063971dba67",
-      "title": "Danielle M.",
-      "slug": "review-danielle-m",
-      "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"They found hail damage two other companies missed, met our adjuster and handled everything. New roof in one day, and the yard was cleaner than before they came.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "html": "<p>They found hail damage two other companies missed, met our adjuster and handled everything. New roof in one day, and the yard was cleaner than before they came.</p>",
-      "plaintext": "They found hail damage two other companies missed, met our adjuster and handled everything. New roof in one day, and the yard was cleaner than before they came.",
-      "feature_image": null,
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "They found hail damage two other companies missed, met our adjuster and handled everything. New roof in one day, and the yard was cleaner than before they came.",
-      "reading_time": 1,
-      "created_at": "2026-11-02 00:00:00",
-      "updated_at": "2026-11-02 00:00:00",
-      "published_at": "2026-11-02 00:00:00"
-     },
-     {
-      "id": "6f886a20d3befe39d95437d0",
-      "uuid": "ae232859fe7e539112886fd13d8eb597",
-      "title": "Marcus T.",
-      "slug": "review-marcus-t",
-      "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Honest from the first call. They told us we only needed a repair, not a new roof \\u2014 and it's been dry through two storm seasons since.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "html": "<p>Honest from the first call. They told us we only needed a repair, not a new roof — and it&#x27;s been dry through two storm seasons since.</p>",
-      "plaintext": "Honest from the first call. They told us we only needed a repair, not a new roof — and it's been dry through two storm seasons since.",
-      "feature_image": null,
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "Honest from the first call. They told us we only needed a repair, not a new roof — and it's been dry through two storm seasons since.",
-      "reading_time": 1,
-      "created_at": "2026-11-02 01:00:00",
-      "updated_at": "2026-11-02 01:00:00",
-      "published_at": "2026-11-02 01:00:00"
-     },
-     {
-      "id": "55ac038c8e136e843d537a9f",
-      "uuid": "67e36d512423494b48c7075b3c66e8d2",
-      "title": "Priya & Sam K.",
-      "slug": "review-priya-&-sam-k",
-      "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The photo report was incredible. We could see every layer they installed. Our project manager texted us updates all day.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "html": "<p>The photo report was incredible. We could see every layer they installed. Our project manager texted us updates all day.</p>",
-      "plaintext": "The photo report was incredible. We could see every layer they installed. Our project manager texted us updates all day.",
-      "feature_image": null,
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "The photo report was incredible. We could see every layer they installed. Our project manager texted us updates all day.",
-      "reading_time": 1,
-      "created_at": "2026-11-02 02:00:00",
-      "updated_at": "2026-11-02 02:00:00",
-      "published_at": "2026-11-02 02:00:00"
-     },
-     {
-      "id": "a2fb522b1a45bfbadf246276",
-      "uuid": "a1fb3efba9b748b411bd5ab2c8279487",
-      "title": "Robert H.",
-      "slug": "review-robert-h",
-      "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Fixed price, no surprises, and the crew treated our home like their own. The standing-seam metal roof looks stunning.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "html": "<p>Fixed price, no surprises, and the crew treated our home like their own. The standing-seam metal roof looks stunning.</p>",
-      "plaintext": "Fixed price, no surprises, and the crew treated our home like their own. The standing-seam metal roof looks stunning.",
-      "feature_image": null,
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "Fixed price, no surprises, and the crew treated our home like their own. The standing-seam metal roof looks stunning.",
-      "reading_time": 1,
-      "created_at": "2026-11-02 03:00:00",
-      "updated_at": "2026-11-02 03:00:00",
-      "published_at": "2026-11-02 03:00:00"
-     },
-     {
-      "id": "09cab64c35cca91cb180af26",
-      "uuid": "9cf392fb8794d44a160ef668cc7aab35",
-      "title": "Alicia G.",
-      "slug": "review-alicia-g",
-      "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Emergency tarp at 10pm during a storm, permanent repair two days later. I've recommended them to my whole street.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "html": "<p>Emergency tarp at 10pm during a storm, permanent repair two days later. I&#x27;ve recommended them to my whole street.</p>",
-      "plaintext": "Emergency tarp at 10pm during a storm, permanent repair two days later. I've recommended them to my whole street.",
-      "feature_image": null,
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "Emergency tarp at 10pm during a storm, permanent repair two days later. I've recommended them to my whole street.",
-      "reading_time": 1,
-      "created_at": "2026-11-02 04:00:00",
-      "updated_at": "2026-11-02 04:00:00",
-      "published_at": "2026-11-02 04:00:00"
-     },
-     {
-      "id": "d11b1f0fbe02b6cca6ea78eb",
-      "uuid": "57519bca14dadd59222c92c3ff98a3cf",
-      "title": "James W.",
-      "slug": "review-james-w",
-      "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Professional from estimate to walkthrough. The financing made a full replacement possible this year instead of 'someday'.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "html": "<p>Professional from estimate to walkthrough. The financing made a full replacement possible this year instead of &#x27;someday&#x27;.</p>",
-      "plaintext": "Professional from estimate to walkthrough. The financing made a full replacement possible this year instead of 'someday'.",
-      "feature_image": null,
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "Professional from estimate to walkthrough. The financing made a full replacement possible this year instead of 'someday'.",
-      "reading_time": 1,
-      "created_at": "2026-11-02 05:00:00",
-      "updated_at": "2026-11-02 05:00:00",
-      "published_at": "2026-11-02 05:00:00"
      },
      {
       "id": "7e411603cbdf26fc0a70ca7e",
@@ -866,42 +791,6 @@
       "id": "0e250cbbeffd26d554eb9e0d",
       "post_id": "a3460515591ad7d6b10f072d",
       "tag_id": "20076d7483257f90fa01b0fb",
-      "sort_order": 0
-     },
-     {
-      "id": "ece73e7c00f8c85099e25330",
-      "post_id": "255800c95bc50f6f0c04efdb",
-      "tag_id": "c868507cfee37a8df31d16fa",
-      "sort_order": 0
-     },
-     {
-      "id": "f733ed9bdd103b1ffb4214d2",
-      "post_id": "6f886a20d3befe39d95437d0",
-      "tag_id": "c868507cfee37a8df31d16fa",
-      "sort_order": 0
-     },
-     {
-      "id": "b54a693df238917a4d1a43c8",
-      "post_id": "55ac038c8e136e843d537a9f",
-      "tag_id": "c868507cfee37a8df31d16fa",
-      "sort_order": 0
-     },
-     {
-      "id": "02178c711d49191bd335b1e5",
-      "post_id": "a2fb522b1a45bfbadf246276",
-      "tag_id": "c868507cfee37a8df31d16fa",
-      "sort_order": 0
-     },
-     {
-      "id": "157a27a59a4711f578107f28",
-      "post_id": "09cab64c35cca91cb180af26",
-      "tag_id": "c868507cfee37a8df31d16fa",
-      "sort_order": 0
-     },
-     {
-      "id": "f6d21a17b80a44c18427afa8",
-      "post_id": "d11b1f0fbe02b6cca6ea78eb",
-      "tag_id": "c868507cfee37a8df31d16fa",
       "sort_order": 0
      },
      {

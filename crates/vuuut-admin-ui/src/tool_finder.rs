@@ -60,6 +60,9 @@ pub(crate) const CONTENT: &[(&str, &[&str])] = &[
     ("routes", &["Redirects", "Rules", "Test an address", "301 Permanent", "302 Temporary", "redirects.yaml", "redirects.json", "Upload", "Download", "Old address", "New address", "Collections", "Custom routes", "Taxonomies", "Tag archive", "Author archive", "Posts per page", "Template", "routes.yaml", "Permalink", "Test an address"]),
     ("tables", &["Table", "Tables", "TablePress", "Data table", "Pricing table", "Comparison table", "Spreadsheet", "Import CSV", "Excel", "Google Sheets", "Sort", "Search", "Pagination", "Responsive table", "Stack rows", "Merge cells", "Sticky header", "{{table}}"]),
     ("polls", &["Poll", "Polls", "Survey", "Vote", "Voting", "Quiz", "Rating", "Star rating", "NPS", "Net Promoter Score", "Ranking", "Reactions", "Emoji poll", "Image poll", "Yes/No", "Open question", "Results", "Percentages", "Schedule", "{{poll}}"]),
+    ("reviews", &["Reviews", "Testimonials", "Star rating", "Ratings", "Customer reviews", "Google reviews", "Trustpilot", "Review form", "Approve reviews", "Reply to a review", "Featured reviews", "Course reviews", "Podcast reviews", "Client quotes", "Social proof", "Review badge"]),
+    ("calendars", &["Calendar", "Calendars", "Holidays", "Term dates", "Academic calendar", "Opening hours", "Closures", "Exam dates", "Deadlines", "Month view", "Agenda", "Subscribe", "iCal", ".ics feed", "Google Calendar", "Outlook", "Recurring dates"]),
+    ("maps", &["Map", "Maps", "Google Maps", "Store locator", "Find us", "Locations", "Pins", "Markers", "Directions", "Address look-up", "OpenStreetMap", "Leaflet", "Satellite", "Dark map", "Venue map", "Listing map"]),
     ("sliders", &["Slider", "Carousel", "Hero slider", "Slideshow", "Banner", "Testimonials", "Logo ticker", "Marquee", "Gallery", "Thumbnails", "Coverflow", "Card stack", "Ken Burns", "Fade", "Autoplay", "Arrows", "Dots", "Slides", "Latest posts slider", "{{slider}}"]),
 ];
 
@@ -100,6 +103,12 @@ pub(crate) async fn things_inside(state: &AppState) -> HashMap<&'static str, Vec
     }
     for n in vuuut_db::repos::notices::all(&state.db).await.into_iter().take(200) {
         put("notices", "Notice", &n.title);
+    }
+    for c in vuuut_db::repos::calendars::list(&state.db).await.unwrap_or_default() {
+        put("calendars", "Calendar", &c.name);
+    }
+    for m in vuuut_db::repos::maps::list(&state.db).await.unwrap_or_default() {
+        put("maps", "Map", &m.name);
     }
     for sl in vuuut_db::repos::sliders::list(&state.db).await.unwrap_or_default() {
         put("sliders", "Slider", &sl.name);
@@ -323,6 +332,10 @@ pub(crate) async fn former_module_states(state: &AppState) -> Vec<(&'static str,
     out.push(("polls", crate::polls::hub_state(state).await));
 
     out.push(("notices", crate::notices::hub_state(state).await));
+
+    out.push(("reviews", crate::reviews::hub_state(state).await));
+    out.push(("calendars", crate::calendars::hub_state(state).await));
+    out.push(("maps", crate::maps::hub_state(state).await));
 
     let sliders = count("SELECT COUNT(*) FROM sliders WHERE status = 'active'").await;
     out.push(("sliders", (sliders > 0, if sliders == 0 { "None live".into() } else { format!("{sliders} live") })));

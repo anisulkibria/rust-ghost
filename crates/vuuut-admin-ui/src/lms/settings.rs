@@ -78,8 +78,8 @@ pub(crate) async fn lms_settings_page(State(state): State<AppState>, headers: He
             b_key = l::SETTING_BASE_PATH,
             base = esc(&s.paths.base),
             site = esc(site.trim_end_matches('/')),
-            reviews = row("star", "amber", "Course reviews", "Enrolled students can rate a course and write a review.", &switch(l::SETTING_REVIEWS, s.reviews)),
-            moderate = row("check", "green", "Approve reviews first", "New reviews wait in Reviews until an editor approves them.", &switch(l::SETTING_MODERATE_REVIEWS, s.moderate_reviews)),
+            reviews = row("star", "amber", "Course reviews", "Enrolled students can rate a course and write a review. They arrive in Tools → Reviews.", &switch(l::SETTING_REVIEWS, s.reviews)),
+            moderate = row("check", "green", "Approving reviews", if s.moderate_reviews { "New course reviews wait for an editor." } else { "Students' reviews publish at once." }, r#"<a class="btn text" href="/vuuut/reviews/settings/">Reviews settings</a>"#),
             certs = row("flag", "teal", "Certificates", "Finishing a course issues a certificate with a public verification address.", &switch(l::SETTING_CERTIFICATES, s.certificates)),
             s_key = l::SETTING_SIGNER,
             signer = esc(&s.signer),
@@ -113,7 +113,6 @@ pub(crate) async fn lms_settings_save(State(state): State<AppState>, headers: He
         (l::SETTING_SHOW_STUDENTS, serde_json::json!(flag(l::SETTING_SHOW_STUDENTS))),
         (l::SETTING_BASE_PATH, serde_json::json!(paths.base)),
         (l::SETTING_REVIEWS, serde_json::json!(flag(l::SETTING_REVIEWS))),
-        (l::SETTING_MODERATE_REVIEWS, serde_json::json!(flag(l::SETTING_MODERATE_REVIEWS))),
         (l::SETTING_CERTIFICATES, serde_json::json!(flag(l::SETTING_CERTIFICATES))),
         (l::SETTING_SIGNER, serde_json::json!(vuuut_core::directory::clean(form.get(l::SETTING_SIGNER).map(String::as_str).unwrap_or(""), 80))),
     ];

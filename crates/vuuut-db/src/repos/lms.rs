@@ -263,7 +263,7 @@ pub async fn delete_course(pool: &Db, id: &str) -> Result<()> {
         "DELETE FROM lms_lessons WHERE course_id = ?".to_string(),
         "DELETE FROM lms_sections WHERE course_id = ?".to_string(),
         "DELETE FROM lms_enrollments WHERE course_id = ?".to_string(),
-        "DELETE FROM lms_reviews WHERE course_id = ?".to_string(),
+        "DELETE FROM reviews WHERE subject = 'course' AND subject_id = ?".to_string(),
         "DELETE FROM lms_courses WHERE id = ?".to_string(),
     ] {
         sqlx::query(&sql).bind(id).execute(pool).await.map_err(dberr)?;
@@ -1067,69 +1067,48 @@ pub struct Review {
     pub name: String,
     pub email: String,
     pub course_title: String,
+    /// The business's answer, written in Tools → Reviews.
+    pub reply: String,
 }
 
-const REVIEW_SELECT: &str = "SELECT r.id, r.course_id, r.member_id, r.rating, r.title, r.body, r.status, r.created_at, COALESCE(m.name, '') AS name, m.email, \
-c.title AS course_title FROM lms_reviews r JOIN members m ON m.id = r.member_id JOIN lms_courses c ON c.id = r.course_id";
+// Course reviews live in the shared `reviews` table (Tools → Reviews) since
+// migration 0079, as `subject = 'course'`. These keep the LMS's own shape.
+const REVIEW_SELECT: &str = "SELECT r.id, r.subject_id AS course_id, r.member_id, r.rating, r.title, r.body, r.status, r.created_at, \
+COALESCE(NULLIF(r.author, ''), m.name, '') AS name, COALESCE(m.email, r.email) AS email, c.title AS course_title, r.reply \
+FROM reviews r LEFT JOIN members m ON m.id = r.member_id JOIN lms_courses c ON c.id = r.subject_id WHERE r.subject = 'course'";
 
 pub async fn reviews_for_course(pool: &Db, course_id: &str, limit: i64) -> Vec<Review> {
-    sqlx::query_as::<_, Review>(&format!("{REVIEW_SELECT} WHERE r.course_id = ? AND r.status = 'published' ORDER BY r.created_at DESC LIMIT ?"))
+    sqlx::query_as::<_, Review>(&format!("{REVIEW_SELECT} AND r.subject_id = ? AND r.status = 'published' ORDER BY r.featured DESC, r.created_at DESC LIMIT ?"))
         .bind(course_id).bind(limit).fetch_all(pool).await.unwrap_or_default()
 }
 
 pub async fn review_by(pool: &Db, course_id: &str, member_id: &str) -> Option<Review> {
-    sqlx::query_as::<_, Review>(&format!("{REVIEW_SELECT} WHERE r.course_id = ? AND r.member_id = ?")).bind(course_id).bind(member_id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Review>(&format!("{REVIEW_SELECT} AND r.subject_id = ? AND r.member_id = ?")).bind(course_id).bind(member_id).fetch_optional(pool).await.ok().flatten()
 }
 
-pub async fn all_reviews(pool: &Db, status: Option<&str>, limit: i64) -> Vec<Review> {
-    let filter = if status.is_some() { " WHERE r.status = ?" } else { "" };
-    let sql = format!("{REVIEW_SELECT}{filter} ORDER BY r.created_at DESC LIMIT ?");
-    let mut q = sqlx::query_as::<_, Review>(&sql);
-    if let Some(s) = status {
-        q = q.bind(s);
-    }
-    q.bind(limit).fetch_all(pool).await.unwrap_or_default()
-}
-
+/// A student's review of a course: one per student, a second replaces the
+/// first. Their name and address come from their member record.
 pub async fn save_review(pool: &Db, course_id: &str, member_id: &str, rating: i64, title: &str, body: &str, status: &str) -> Result<()> {
+    let (name, email): (String, String) = sqlx::query_as::<_, (String, String)>("SELECT COALESCE(name, ''), email FROM members WHERE id = ?")
+        .bind(member_id)
+        .fetch_optional(pool)
+        .await
+        .map_err(dberr)?
+        .unwrap_or_default();
+    let author = if name.trim().is_empty() { email.split('@').next().unwrap_or("Student").to_string() } else { name };
+    let v = vuuut_core::reviews::VisitorReview { rating, author, email, title: title.to_string(), body: body.to_string() };
+    crate::repos::reviews::upsert_by_member(pool, "course", course_id, member_id, &v, status).await?;
     touch();
-    let now = dates::now_db();
-    let n = sqlx::query("UPDATE lms_reviews SET rating = ?, title = ?, body = ?, status = ?, updated_at = ? WHERE course_id = ? AND member_id = ?")
-        .bind(rating).bind(title).bind(body).bind(status).bind(&now).bind(course_id).bind(member_id)
-        .execute(pool).await.map_err(dberr)?.rows_affected();
-    if n == 0 {
-        sqlx::query("INSERT INTO lms_reviews (id, course_id, member_id, rating, title, body, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)")
-            .bind(ids::new_id()).bind(course_id).bind(member_id).bind(rating).bind(title).bind(body).bind(status).bind(&now).bind(&now)
-            .execute(pool).await.map_err(dberr)?;
-    }
-    Ok(())
-}
-
-pub async fn set_review_status(pool: &Db, id: &str, status: &str) -> Result<()> {
-    touch();
-    sqlx::query("UPDATE lms_reviews SET status = ?, updated_at = ? WHERE id = ?").bind(status).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
-    Ok(())
-}
-
-pub async fn delete_review(pool: &Db, id: &str) -> Result<()> {
-    touch();
-    sqlx::query("DELETE FROM lms_reviews WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 
 /// `(course_id, (average × 10, count))` over published reviews.
 pub async fn ratings(pool: &Db) -> HashMap<String, (i64, i64)> {
-    sqlx::query_as::<_, (String, i64, i64)>("SELECT course_id, SUM(rating), COUNT(*) FROM lms_reviews WHERE status = 'published' GROUP BY course_id")
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .map(|(c, sum, n)| (c, ((sum * 10 + n / 2) / n.max(1), n)))
-        .collect()
+    crate::repos::reviews::summaries(pool, "course").await.into_iter().map(|(c, s)| (c, (s.average10(), s.count))).collect()
 }
 
 pub async fn pending_reviews(pool: &Db) -> i64 {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM lms_reviews WHERE status = 'pending'").fetch_one(pool).await.unwrap_or(0)
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM reviews WHERE subject = 'course' AND status = 'pending'").fetch_one(pool).await.unwrap_or(0)
 }
 
 // ---------------------------------------------------------------------------

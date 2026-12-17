@@ -26,7 +26,7 @@
             </form>
 
             <ul class="rc-proof">
-                <li>{{> "stars" size="15"}}<span><b>{{@custom.rating}}</b> · {{@custom.review_count}} reviews</span></li>
+                <li>{{> "stars" size="15"}}<span><b>{{> "review-rating"}}</b> · {{> "review-count"}} reviews</span></li>
                 <li>{{> "icon" name="shield" size="16"}}<span>Licensed &amp; insured</span></li>
                 <li>{{> "icon" name="award" size="16"}}<span>{{@custom.warranty}}</span></li>
             </ul>
@@ -40,7 +40,7 @@
         <dl class="rc-stats">
             <div><dt>Years on Texas roofs</dt><dd data-rc-count>{{@custom.years_in_business}}</dd></div>
             <div><dt>Roofs installed</dt><dd data-rc-count>{{@custom.roofs_installed}}</dd></div>
-            <div><dt>Average review</dt><dd><span data-rc-count>{{@custom.rating}}</span><small>/5</small></dd></div>
+            <div><dt>Average review</dt><dd><span data-rc-count>{{> "review-rating"}}</span><small>/5</small></dd></div>
             <div><dt>License</dt><dd class="rc-stats-lic">{{@custom.license_number}}</dd></div>
         </dl>
     </div>
@@ -158,15 +158,15 @@
     <div class="rc-wrap rc-reviews-in">
         <aside class="rc-score">
             <p class="rc-kicker">Reviews</p>
-            <p class="rc-score-n">{{@custom.rating}}</p>
+            <p class="rc-score-n">{{> "review-rating"}}</p>
             {{> "stars" size="24"}}
-            <p class="rc-score-sub">Average from <b>{{@custom.review_count}}</b> verified homeowner reviews</p>
+            <p class="rc-score-sub">Average from <b>{{> "review-count"}}</b> verified homeowner reviews</p>
             <ul class="rc-score-bars">
                 <li><span>5</span><i style="--v:.91"></i></li><li><span>4</span><i style="--v:.06"></i></li><li><span>3</span><i style="--v:.02"></i></li><li><span>2</span><i style="--v:.005"></i></li><li><span>1</span><i style="--v:.005"></i></li>
             </ul>
         </aside>
         <div class="rc-reviews" data-rc-scroller>
-            {{#get "pages" filter="tag:hash-review" limit="8"}}{{#foreach pages}}{{> "review-card"}}{{/foreach}}{{/get}}
+            {{#get "reviews" filter="subject:site" limit="8"}}{{#foreach reviews}}{{> "review-card"}}{{/foreach}}{{/get}}
         </div>
     </div>
 </section>

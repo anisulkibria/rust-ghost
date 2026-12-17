@@ -71,7 +71,7 @@ for (const scheme of ['light', 'dark']) {
     // so a shot taken too early catches the later sections at opacity 0 —
     // which looks like a page that failed to render rather than one mid
     // animation. Wait past the longest delay.
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(+(process.env.WAIT||1200));
     const file = `${outDir}/${name}-${scheme}.png`;
     // Viewport-only by default: a full-page shot of a layout with sticky
     // chrome and backdrop filters paints the sticky pieces twice and blurs

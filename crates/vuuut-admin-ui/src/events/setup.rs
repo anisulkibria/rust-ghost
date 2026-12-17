@@ -181,7 +181,9 @@ pub(crate) async fn venues_page(State(state): State<AppState>, headers: HeaderMa
 <label class="field"><input name="address" value="{address}" maxlength="300" placeholder=" "><span>Street address</span></label>
 <div class="ec-grid2"><label class="field"><input name="city" value="{city}" maxlength="120" placeholder=" "><span>Town or city</span></label><label class="field"><input name="country" value="{country}" maxlength="120" placeholder=" "><span>Country</span></label></div>
 <div class="ec-grid2"><label class="field"><input name="capacity" type="number" min="0" value="{cap}" placeholder=" "><span>Holds (people, optional)</span></label><label class="field"><input name="website" type="url" value="{website}" maxlength="500" placeholder=" "><span>Website</span></label></div>
-<label class="field"><input name="map_url" type="url" value="{map}" maxlength="500" placeholder=" "><span>Map link (blank: built from the address)</span></label>
+<div class="ec-grid2"><label class="field"><input name="latitude" value="{lat}" inputmode="decimal" maxlength="24" placeholder=" "><span>Latitude (for the map)</span></label><label class="field"><input name="longitude" value="{lng}" inputmode="decimal" maxlength="24" placeholder=" "><span>Longitude</span></label></div>
+<p class="muted ec-hint" style="margin-top:-4px">With both, the venue's page shows a map from Tools → Maps. Find them by right-clicking the place on openstreetmap.org.</p>
+<label class="field"><input name="map_url" type="url" value="{map}" maxlength="500" placeholder=" "><span>Map link (blank: directions from the pin or the address)</span></label>
 <label class="field"><textarea name="notes" rows="3" maxlength="4000" placeholder=" ">{notes}</textarea><span>Getting there — parking, entrance, accessibility</span></label>
 <div style="display:flex;justify-content:space-between">{del}<span>{cancel}<button class="btn" type="submit">{check_ic} {save}</button></span></div></form>{del_form}"#,
         action = editing.map(|v| format!("{VENUES}{}/", esc(&v.id))).unwrap_or_else(|| VENUES.to_string()),
@@ -194,6 +196,8 @@ pub(crate) async fn venues_page(State(state): State<AppState>, headers: HeaderMa
         cap = editing.filter(|v| v.capacity > 0).map(|v| v.capacity.to_string()).unwrap_or_default(),
         website = val(|v| &v.website),
         map = val(|v| &v.map_url),
+        lat = val(|v| &v.latitude),
+        lng = val(|v| &v.longitude),
         notes = val(|v| &v.notes),
         del = if editing.is_some() { format!(r#"<button class="btn text danger small" type="submit" form="ev-venue-del">{} Delete</button>"#, svg("delete")) } else { "<span></span>".into() },
         cancel = if editing.is_some() { format!(r#"<a class="btn text" href="{VENUES}">Cancel</a>"#) } else { String::new() },
@@ -230,6 +234,8 @@ pub(crate) struct VenueForm {
     website: String,
     capacity: String,
     notes: String,
+    latitude: String,
+    longitude: String,
 }
 
 fn venue_input(f: &VenueForm) -> Result<repo::VenueInput, String> {
@@ -240,7 +246,16 @@ fn venue_input(f: &VenueForm) -> Result<repo::VenueInput, String> {
     }
     let map_url = vuuut_core::directory::safe_url(&f.map_url).ok_or("The map link must be an http(s) address.")?;
     let website = vuuut_core::directory::safe_url(&f.website).ok_or("The website must be an http(s) address.")?;
+    let (latitude, longitude) = match (f.latitude.trim(), f.longitude.trim()) {
+        ("", "") => (String::new(), String::new()),
+        (a, b) => match vuuut_core::maps::coords(a, b) {
+            Some((la, ln)) => (vuuut_core::maps::fmt_coord(la), vuuut_core::maps::fmt_coord(ln)),
+            None => return Err("The map position needs a latitude (-90 to 90) and a longitude (-180 to 180).".into()),
+        },
+    };
     Ok(repo::VenueInput {
+        latitude,
+        longitude,
         slug: vuuut_core::directory::slugify(&name),
         name,
         address: c(&f.address, 300),

@@ -24,6 +24,27 @@ const VENUES: &[(&str, &str, &str, &str, i64, &str)] = &[
     ("Riverside Park", "Riverside Walk", "Bath", "United Kingdom", 0, "Meet by the bandstand. In heavy rain we'll post any change on this page."),
 ];
 
+/// Where each sample venue sits, so its page can show a map (Tools → Maps).
+/// Fictional places get coordinates in a believable spot nearby.
+fn venue_coords(name: &str) -> (&'static str, &'static str) {
+    match name {
+        "The Glasshouse" => ("51.3837", "-2.3597"),
+        "Northside Community Hall" => ("51.4693", "-2.5904"),
+        "Riverside Park" => ("51.3799", "-2.3567"),
+        "The Great Hall" => ("52.2053", "0.1218"),
+        "Harlow Lecture Theatre" => ("52.2033", "0.1240"),
+        "University Library" => ("52.2047", "0.1167"),
+        "The Main Hall" | "The Sports Field" | "The Library" => ("23.7925", "90.4078"),
+        "District Office Conference Room" => ("23.6238", "90.5000"),
+        "Riverside Town Hall" => ("23.6215", "90.4985"),
+        "Ward 4 Community Centre" => ("23.6189", "90.5032"),
+        "Kheya Foundation, Dhaka office" => ("23.7465", "90.3760"),
+        "Hatirjheel Amphitheatre" => ("23.7550", "90.4010"),
+        "Kheya warehouse, Tejgaon" => ("23.7639", "90.3925"),
+        _ => ("", ""),
+    }
+}
+
 struct Ev {
     title: &'static str,
     cal: usize,
@@ -389,7 +410,7 @@ async fn load_programme(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, s
         let slug = vuuut_core::directory::slugify(name);
         let id = match repo::venue_by_slug(db, &slug).await {
             Some(v) => v.id,
-            None => repo::save_venue(db, None, &repo::VenueInput { name: name.to_string(), slug, address: address.to_string(), city: city.to_string(), country: country.to_string(), capacity: *cap, notes: notes.to_string(), ..Default::default() }).await?,
+            None => repo::save_venue(db, None, &repo::VenueInput { name: name.to_string(), slug, address: address.to_string(), city: city.to_string(), country: country.to_string(), capacity: *cap, notes: notes.to_string(), latitude: venue_coords(name).0.to_string(), longitude: venue_coords(name).1.to_string(), ..Default::default() }).await?,
         };
         venue_ids.push(id);
     }

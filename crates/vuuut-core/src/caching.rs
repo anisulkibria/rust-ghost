@@ -215,11 +215,13 @@ fn tracking(param: &str) -> bool {
 /// Paths that are never pages: the admin, APIs, previews, members, feeds of
 /// per-request data.
 fn system(path: &str) -> bool {
-    const PREFIXES: [&str; 31] = [
+    const PREFIXES: [&str; 32] = [
         "/vuuut", "/members/", "/p/", "/.ghost/", "/.well-known/", "/webmentions/",
         "/cookies/api/", "/search/api/", "/ads/api/", "/popups/api/", "/support/api/", "/forms/", "/unsubscribe",
         // A poll's per-visitor state and its votes.
         "/polls/api/",
+        // A visitor's review on its way in.
+        "/reviews/api/",
         // The store's personal pages: a cart, a checkout, one buyer's order.
         "/shop/cart/", "/shop/checkout/", "/shop/orders/", "/shop/account/", "/shop/downloads/", "/shop/dashboard/",
         // A member's private podcast feed, and the download counter.

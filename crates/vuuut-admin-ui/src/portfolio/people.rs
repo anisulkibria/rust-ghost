@@ -1,11 +1,10 @@
 //! The team (a studio's people, or a person's collaborators) and
-//! testimonials.
+//! testimonials (now reviews in Tools → Reviews, 0079).
 
 use super::*;
-use crate::podcast::{card, check, field, media_box, select, textarea};
+use crate::podcast::{card, field, media_box, select, textarea};
 
 const TEAM: &str = "/vuuut/portfolio/team/";
-const TESTIMONIALS: &str = "/vuuut/portfolio/testimonials/";
 
 fn photo_from(pairs: &[(String, String)], name: &str) -> Vec<(String, String)> {
     let mut all: Vec<(String, String)> = pairs.iter().filter(|(k, _)| k != "image" && k != name).cloned().collect();
@@ -137,139 +136,5 @@ pub(crate) async fn team_member_delete(State(state): State<AppState>, headers: H
     match repo::delete_member(&state.db, &id).await {
         Ok(()) => flash_to(TEAM, "ok", "Removed."),
         Err(_) => flash_to(TEAM, "error", "That could not be removed."),
-    }
-}
-
-// ---------------------------------------------------------------------------
-// testimonials
-// ---------------------------------------------------------------------------
-
-pub(crate) async fn testimonials_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
-    let actor = match guard(&state, &headers, Role::Editor, false).await {
-        Ok(a) => a,
-        Err(r) => return r,
-    };
-    let list = repo::testimonials(&state.db).await;
-    let rows: String = list.iter().map(|t| format!(
-        r#"<div class="row dr-listing">{img}<div class="body"><span class="title"><a href="{TESTIMONIALS}{id}/">{a}</a>{feat}</span><span class="detail">{by}“{q}”</span></div><div class="trailing"><a class="icon-btn" href="{TESTIMONIALS}{id}/" title="Edit">{edit}</a></div></div>"#,
-        img = if t.photo.is_empty() { format!(r#"<span class="ic tint-amber">{}</span>"#, svg("comment")) } else { format!(r#"<img class="dr-thumb pc-round" src="{}" alt="" loading="lazy">"#, esc(&t.photo)) },
-        id = esc(&t.id), a = esc(&t.author),
-        feat = if t.featured != 0 { r#" <span class="chip published">On the home page</span>"# } else { "" },
-        by = { let b = [t.role.as_str(), t.company.as_str()].iter().filter(|x| !x.is_empty()).cloned().collect::<Vec<_>>().join(", "); if b.is_empty() { b } else { format!("{} · ", esc(&b)) } },
-        q = esc(&t.quote.chars().take(140).collect::<String>()),
-        edit = svg("edit"),
-    )).collect();
-    page_for_role(
-        actor.role,
-        "Testimonials",
-        "tools",
-        Some(&actor.user),
-        &format!(
-            r#"{head}{tabs}{banner}<p class="muted dr-lead">Featured testimonials appear on the portfolio home; every one is on the About page; one can sit under its project.</p><div class="rise" style="--i:3">{body}</div>"#,
-            head = crate::tools::tool_head_back("portfolio", BASE, None, &format!(r#"<a class="btn" href="{TESTIMONIALS}new/">{} New testimonial</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "testimonials", &actor).await,
-            banner = flash_banner(&q),
-            body = if rows.is_empty() { format!(r#"<div class="card padded"><p class="muted" style="margin:0 0 12px">No testimonials yet.</p><a class="btn" href="{TESTIMONIALS}new/">{} New testimonial</a></div>"#, svg("add")) } else { format!(r#"<div class="card rows">{rows}</div>"#) },
-        ),
-        true,
-    )
-    .into_response()
-}
-
-pub(crate) async fn testimonial_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
-    let actor = match guard(&state, &headers, Role::Editor, false).await {
-        Ok(a) => a,
-        Err(r) => return r,
-    };
-    testimonial_editor(&state, &actor, None, &q).await
-}
-
-pub(crate) async fn testimonial_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
-    let actor = match guard(&state, &headers, Role::Editor, false).await {
-        Ok(a) => a,
-        Err(r) => return r,
-    };
-    let Some(t) = repo::find_testimonial(&state.db, &id).await else { return not_found_page_for(actor.role, &actor.user, "That testimonial could not be found.") };
-    testimonial_editor(&state, &actor, Some(t), &q).await
-}
-
-async fn testimonial_editor(state: &AppState, actor: &Actor, t: Option<repo::Testimonial>, q: &HashMap<String, String>) -> Response {
-    let get = |f: fn(&repo::Testimonial) -> &str| t.as_ref().map(f).unwrap_or("").to_string();
-    let action = match &t { Some(x) => format!("{TESTIMONIALS}{}/", esc(&x.id)), None => format!("{TESTIMONIALS}new/") };
-    let (projects, _) = repo::projects(&state.db, &repo::ProjectQuery { limit: 1000, order: "title", ..Default::default() }).await;
-    let mut p_opts = vec![(String::new(), "None".to_string())];
-    p_opts.extend(projects.iter().map(|p| (p.id.clone(), p.title.clone())));
-    let stars: Vec<(String, String)> = [("0", "No rating"), ("5", "★★★★★"), ("4", "★★★★"), ("3", "★★★")].iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
-    let heading = t.as_ref().map(|x| x.author.clone()).unwrap_or_else(|| "New testimonial".into());
-    let body = format!(
-        r#"<style>html {{ font-size: 62.5%; }}</style>
-<header class="page-head rise ec-edit-head"><a class="icon-btn" style="transform:rotate(180deg)" href="{TESTIMONIALS}" title="Back">{back}</a><div><h1>{h}</h1><p class="sub">In their words. Ask before you publish.</p></div>
-<div class="actions"><span class="save-state" id="ec-save-state" aria-live="polite"></span><button class="btn" type="submit" form="pf-testimonial">{check} Save</button></div></header>{banner}{del}
-<form id="pf-testimonial" class="ec-edit" method="post" action="{action}"><div class="ec-edit-main"><section class="card padded ec-card ec-titlecard">{quote}<div class="ec-grid3">{author}{role}{company}</div></section></div>
-<aside class="ec-edit-side">{photo}{opts}{delbtn}</aside></form><script src="{ASSETS}/ecom-editor.js" defer></script>"#,
-        back = svg("chevron"),
-        h = esc(&heading),
-        check = svg("check"),
-        banner = flash_banner(q),
-        del = t.as_ref().map(|x| format!(r#"<form method="post" action="{TESTIMONIALS}{}/delete/" id="pf-delete" data-confirm="Delete this testimonial?|It comes off the site.">"#, esc(&x.id)) + "</form>").unwrap_or_default(),
-        quote = textarea("quote", "What they said", &get(|x| &x.quote), 6, r#" required maxlength="2000""#),
-        author = field("author", "Name", &get(|x| &x.author), "text", r#" required maxlength="120" id="ec-title""#),
-        role = field("role", "Role", &get(|x| &x.role), "text", r#" maxlength="120""#),
-        company = field("company", "Company", &get(|x| &x.company), "text", r#" maxlength="120""#),
-        photo = card("Photo", "image", "pink", &media_box(&get(|x| &x.photo), "Photo"), "pf-photo"),
-        opts = card("Where it shows", "eye", "green", &format!("{}{}{}{}",
-            select("project_id", "Project", &p_opts, t.as_ref().and_then(|x| x.project_id.as_deref()).unwrap_or("")),
-            select("rating", "Rating", &stars, &t.as_ref().map(|x| x.rating).unwrap_or(0).to_string()),
-            check("featured", "1", "Feature on the portfolio home", t.as_ref().is_some_and(|x| x.featured != 0)),
-            field("sort_order", "Order", &t.as_ref().map(|x| x.sort_order).unwrap_or(0).to_string(), "number", r#" min="0" max="9999""#)), "pf-opts"),
-        delbtn = if t.is_some() { format!(r#"<section class="card padded ec-card"><div class="ec-side-actions"><button class="btn text danger" type="submit" form="pf-delete">{} Delete</button></div></section>"#, svg("delete")) } else { String::new() },
-    );
-    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true).into_response()
-}
-
-async fn read_testimonial(state: &AppState, pairs: &[(String, String)]) -> Result<rules::TestimonialInput, String> {
-    let (projects, _) = repo::projects(&state.db, &repo::ProjectQuery { limit: 1000, ..Default::default() }).await;
-    rules::TestimonialInput::from_form(&photo_from(pairs, "photo"), |id| projects.iter().any(|p| p.id == id))
-}
-
-pub(crate) async fn testimonial_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
-    if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
-        return r;
-    }
-    let input = match read_testimonial(&state, &form).await {
-        Ok(i) => i,
-        Err(m) => return flash_to(&format!("{TESTIMONIALS}new/"), "error", &m),
-    };
-    match repo::save_testimonial(&state.db, None, &input).await {
-        Ok(_) => flash_to(TESTIMONIALS, "ok", "Testimonial added."),
-        Err(_) => flash_to(&format!("{TESTIMONIALS}new/"), "error", "That could not be saved."),
-    }
-}
-
-pub(crate) async fn testimonial_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
-    if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
-        return r;
-    }
-    let back = format!("{TESTIMONIALS}{id}/");
-    if repo::find_testimonial(&state.db, &id).await.is_none() {
-        return flash_to(TESTIMONIALS, "error", "That testimonial could not be found.");
-    }
-    let input = match read_testimonial(&state, &form).await {
-        Ok(i) => i,
-        Err(m) => return flash_to(&back, "error", &m),
-    };
-    match repo::save_testimonial(&state.db, Some(&id), &input).await {
-        Ok(_) => flash_to(&back, "ok", "Saved."),
-        Err(_) => flash_to(&back, "error", "That could not be saved."),
-    }
-}
-
-pub(crate) async fn testimonial_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
-    if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
-        return r;
-    }
-    match repo::delete_testimonial(&state.db, &id).await {
-        Ok(()) => flash_to(TESTIMONIALS, "ok", "Deleted."),
-        Err(_) => flash_to(TESTIMONIALS, "error", "That could not be deleted."),
     }
 }

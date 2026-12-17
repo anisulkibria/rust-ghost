@@ -25,7 +25,7 @@
             </form>
 
             <ul class="rc-proof">
-                <li>{{> "stars" size="14"}}<span><b>{{@custom.rating}}</b> from {{@custom.review_count}} reviews</span></li>
+                <li>{{> "stars" size="14"}}<span><b>{{> "review-rating"}}</b> from {{> "review-count"}} reviews</span></li>
                 <li><span>{{@custom.warranty}}</span></li>
             </ul>
         </div>
@@ -45,7 +45,7 @@
         <dl class="rc-tblock rc-tblock-hero">
             <div><dt>Years on the job</dt><dd data-rc-count>{{@custom.years_in_business}}</dd></div>
             <div><dt>Roofs installed</dt><dd data-rc-count>{{@custom.roofs_installed}}</dd></div>
-            <div><dt>Average review</dt><dd><span data-rc-count>{{@custom.rating}}</span><small> / 5</small></dd></div>
+            <div><dt>Average review</dt><dd><span data-rc-count>{{> "review-rating"}}</span><small> / 5</small></dd></div>
             <div><dt>License</dt><dd class="rc-tblock-lic">{{@custom.license_number}}</dd></div>
         </dl>
     </div>
@@ -173,11 +173,11 @@
     <div class="rc-wrap">
         <header class="rc-score">
             <p class="rc-k"><span>06</span>Reviews</p>
-            <p class="rc-score-n">{{@custom.rating}}</p>
-            <div class="rc-score-meta">{{> "stars" size="18"}}<p>Average from <b>{{@custom.review_count}}</b> verified homeowner reviews</p></div>
+            <p class="rc-score-n">{{> "review-rating"}}</p>
+            <div class="rc-score-meta">{{> "stars" size="18"}}<p>Average from <b>{{> "review-count"}}</b> verified homeowner reviews</p></div>
         </header>
         <div class="rc-reviews">
-            {{#get "pages" filter="tag:hash-review" limit="6"}}{{#foreach pages}}{{> "review-card"}}{{/foreach}}{{/get}}
+            {{#get "reviews" filter="subject:site" limit="6"}}{{#foreach reviews}}{{> "review-card"}}{{/foreach}}{{/get}}
         </div>
     </div>
 </section>

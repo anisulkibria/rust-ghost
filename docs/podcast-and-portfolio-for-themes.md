@@ -106,6 +106,11 @@ filter e.g. `featured:true`), `project_categories`, `portfolio_services`,
 `clients`, `testimonials`, `team_members`, `resume` (filter `kind:work`,
 `kind:education`, `kind:award`…), `skills`.
 
+Testimonials and show reviews live in Tools → Reviews & Testimonials since
+0079: a project's testimonial is a review about that project, the rest are
+reviews of the business. `{{#get "reviews" filter="subject:site"}}` and
+`{{review_list}}` reach the same rows.
+
 `portfolio.js` adds in-place filtering to `.vf-chip[data-filter]` links over
 `.vf-card[data-cats]` inside `[data-vf-grid]`, a lightbox to
 `[data-vf-gallery] a[data-vf-zoom]`, and `[data-vf-print]`.

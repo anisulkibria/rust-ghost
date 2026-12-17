@@ -48,6 +48,8 @@ pub(crate) const TOOLS: &[Tool] = &[
     Tool { key: "booking", title: "Booking & Appointment", href: "/vuuut/booking/", icon: "calendar", tint: "teal",
         description: "Take appointments and class bookings online: services, staff hours, time off, payments, reminders and a calendar." },
     // Caching became a Settings group on 2026-12-10; its screens keep /vuuut/caching/.
+    Tool { key: "calendars", title: "Calendars", href: "/vuuut/calendars/", icon: "calendar", tint: "blue",
+        description: "Holidays, term dates, opening hours and closures as calendars with their own page, month, list and coming-up views, and a feed phones subscribe to." },
     Tool { key: "comments", title: "Comments", href: "/vuuut/comments/", icon: "comment", tint: "purple",
         description: "Moderate discussions, switch comments on or off, and choose who can comment and who can read them." },
     // Cookie Consent & Privacy became a Settings group on 2026-12-10; its screens keep /vuuut/cookies/.
@@ -95,6 +97,8 @@ pub(crate) const TOOLS: &[Tool] = &[
     // as a stored exception, never offered again.
     Tool { key: "maintenance", title: "Maintenance & Coming soon", href: "/vuuut/maintenance/", icon: "lock", tint: "amber",
         description: "Close the site behind a beautiful coming-soon or maintenance page, designed in the page builder, with a countdown and a preview link." },
+    Tool { key: "maps", title: "Maps", href: "/vuuut/maps/", icon: "map", tint: "teal",
+        description: "Maps with your places — or every listing, property or venue — pinned, a list and search beside them, directions, and no API key." },
     Tool { key: "media", title: "Media", href: "/vuuut/media/", icon: "library", tint: "pink",
         description: "Upload and manage every image, video and file on your site." },
     // Memberships became the Membership settings group on 2026-12-10; its screens keep /vuuut/memberships/ and /vuuut/members/.
@@ -117,6 +121,8 @@ pub(crate) const TOOLS: &[Tool] = &[
         description: "Homes for sale and to rent with photos, maps and enquiries — plus IDX: MLS feeds, saved searches and listing alerts." },
     // Routes and Redirects were two tools until 2026-12; redirects are the
     // second tab, at /vuuut/routes/redirects/.
+    Tool { key: "reviews", title: "Reviews & Testimonials", href: "/vuuut/reviews/", icon: "star", tint: "amber",
+        description: "Every review on the site in one inbox — of the business, courses, shows, projects, products and more — with star summaries, approval, replies and a form for visitors." },
     Tool { key: "routes", title: "Routes & Redirects", href: "/vuuut/routes/", icon: "layout", tint: "green",
         description: "How every address on the site is answered: the URLs posts, tags and authors live at, and the old addresses sent somewhere new." },
     // Search and Filtering became a Settings group on 2026-12-10; its three
@@ -173,6 +179,27 @@ pub(crate) fn tool_head_back(key: &str, back_href: &str, form_id: Option<&str>, 
         back = svg("chevron"),
         title = esc(t.title),
         sub = esc(t.description),
+    )
+}
+
+/// The header of one item inside a tool — a review, a calendar, a map: its
+/// own name and a short line about it, with the back arrow to the tool's list.
+/// The tool's long description belongs on the list, not above every item,
+/// where it pushed the status chip and Save onto two lines.
+pub(crate) fn item_head(key: &str, back_href: &str, title: &str, sub: &str, form_id: Option<&str>, extra: &str) -> String {
+    let t = tool(key);
+    let save = form_id
+        .map(|id| format!(r#"<button class="btn" type="submit" form="{id}">{check} Save</button>"#, id = esc(id), check = svg("check")))
+        .unwrap_or_default();
+    format!(
+        r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="{back_href}" title="Back to {tool}">{back}</a>
+<div><h1>{title}</h1><p class="sub">{sub}</p></div>
+<div class="actions">{extra}{save}</div></header>"#,
+        back_href = esc(back_href),
+        tool = esc(t.title),
+        back = svg("chevron"),
+        title = esc(title),
+        sub = sub,
     )
 }
 

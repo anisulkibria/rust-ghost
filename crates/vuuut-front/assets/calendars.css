@@ -1,0 +1,92 @@
+/* Tools → Calendars on the site. Inherits the theme's type and colours;
+   tune with the custom properties (`.vcl.vcl { --vcl-accent: … }`). */
+.vcl {
+  --vcl-accent: var(--ghost-accent-color, #3e63dd);
+  --vcl-line: color-mix(in srgb, currentColor 12%, transparent);
+  --vcl-soft: color-mix(in srgb, currentColor 4%, transparent);
+  --vcl-muted: color-mix(in srgb, currentColor 60%, transparent);
+  --vcl-radius: 16px;
+  margin: 2em 0;
+  color: inherit;
+  font: inherit;
+}
+.vcl *, .vcl *::before, .vcl *::after { box-sizing: border-box; }
+.vcl.is-loading { opacity: .55; transition: opacity .15s; }
+
+.vcl .tint-blue { --t: #3e63dd; } .vcl .tint-teal { --t: #12a594; } .vcl .tint-green { --t: #30a46c; }
+.vcl .tint-amber { --t: #f5a524; } .vcl .tint-purple { --t: #8e4ec6; } .vcl .tint-pink { --t: #d6409f; }
+.vcl .tint-red { --t: #e5484d; } .vcl .tint-slate { --t: #6b7280; }
+
+/* the bar */
+.vcl-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 16px; }
+.vcl-name { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 1.3em; }
+.vcl-name .vcl-dot { width: 12px; height: 12px; }
+.vcl-nav { display: flex; align-items: center; gap: 6px; }
+.vcl-label { margin: 0 6px; font-size: 1.25em; font-weight: 700; min-width: 9em; text-align: center; letter-spacing: -.01em; }
+.vcl-arrow, .vcl-today {
+  display: inline-grid; place-items: center; min-width: 38px; height: 38px; padding: 0 12px;
+  border: 1px solid var(--vcl-line); border-radius: 999px; color: inherit; text-decoration: none; font-size: 1.15em; line-height: 1;
+}
+.vcl-today { font-size: .85em; font-weight: 600; }
+.vcl-arrow:hover, .vcl-today:hover { background: var(--vcl-soft); }
+.vcl-tools { display: flex; align-items: center; gap: 10px; }
+.vcl-tabs { display: inline-flex; padding: 3px; border: 1px solid var(--vcl-line); border-radius: 999px; }
+.vcl-tab { padding: 6px 14px; border-radius: 999px; font-size: .85em; font-weight: 600; color: inherit; text-decoration: none; }
+.vcl-tab.on { background: var(--vcl-accent); color: #fff; }
+.vcl-sub { position: relative; }
+.vcl-sub > summary {
+  list-style: none; cursor: pointer; padding: 8px 14px; border: 1px solid var(--vcl-line); border-radius: 999px; font-size: .85em; font-weight: 600;
+}
+.vcl-sub > summary::-webkit-details-marker { display: none; }
+.vcl-sub-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 200px; display: grid; padding: 6px;
+  border: 1px solid var(--vcl-line); border-radius: 12px; background: Canvas; color: CanvasText; box-shadow: 0 12px 32px rgba(0, 0, 0, .14);
+}
+.vcl-sub-menu a { padding: 8px 10px; border-radius: 8px; color: inherit; text-decoration: none; font-size: .9em; }
+.vcl-sub-menu a:hover { background: var(--vcl-soft); }
+
+/* month grid */
+.vcl-grid { border: 1px solid var(--vcl-line); border-radius: var(--vcl-radius); overflow: hidden; }
+.vcl-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.vcl-week + .vcl-week { border-top: 1px solid var(--vcl-line); }
+.vcl-head span { padding: 10px 8px; font-size: .72em; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--vcl-muted); background: var(--vcl-soft); }
+.vcl-day { min-height: 112px; padding: 6px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.vcl-day + .vcl-day { border-left: 1px solid var(--vcl-line); }
+.vcl-day.is-out { background: var(--vcl-soft); }
+.vcl-day.is-out .vcl-n { opacity: .45; }
+.vcl-n { align-self: flex-end; display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 999px; font-size: .82em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.vcl-day.is-today .vcl-n { background: var(--vcl-accent); color: #fff; }
+.vcl-chip {
+  display: flex; align-items: center; gap: 5px; padding: 3px 6px; border-radius: 6px; min-width: 0;
+  font-size: .74em; line-height: 1.3; color: inherit; text-decoration: none;
+  background: color-mix(in srgb, var(--t, var(--vcl-accent)) 14%, transparent);
+}
+a.vcl-chip:hover { background: color-mix(in srgb, var(--t, var(--vcl-accent)) 24%, transparent); }
+.vcl-chip .vcl-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vcl-chip small { font-weight: 700; opacity: .8; }
+.vcl-dot { flex: none; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--t, var(--vcl-accent)); }
+.vcl-more { font-size: .72em; color: var(--vcl-muted); padding-left: 6px; }
+
+/* lists */
+.vcl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.vcl-row { display: grid; grid-template-columns: 58px 1fr; gap: 16px; align-items: start; margin: 0; padding: 14px; border: 1px solid var(--vcl-line); border-radius: 14px; }
+.vcl-date { display: grid; place-items: center; padding: 8px 0; border-radius: 12px; background: color-mix(in srgb, var(--t, var(--vcl-accent)) 13%, transparent); line-height: 1.1; }
+.vcl-date b { font-size: 1.45em; }
+.vcl-date span { font-size: .72em; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.vcl-row h4 { margin: 2px 0 2px; font-size: 1.02em; line-height: 1.35; }
+.vcl-row h4 a { color: inherit; }
+.vcl-kind { font-size: .7em; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--t, var(--vcl-accent)); }
+.vcl-meta, .vcl-sum { margin: 2px 0 0; font-size: .86em; color: var(--vcl-muted); }
+.vcl-group + .vcl-group { margin-top: 26px; }
+.vcl-group h3 { margin: 0 0 10px; font-size: .8em; text-transform: uppercase; letter-spacing: .1em; color: var(--vcl-muted); }
+.vcl-empty { margin: 0; padding: 26px; text-align: center; color: var(--vcl-muted); border: 1px dashed var(--vcl-line); border-radius: 14px; }
+.vcl-month-list { display: none; margin-top: 16px; }
+.vcl-agenda .vcl-row { padding: 10px 12px; }
+
+@media (max-width: 680px) {
+  .vcl-month .vcl-grid { display: none; }
+  .vcl-month .vcl-month-list { display: grid; }
+  .vcl-month p.vcl-month-list { display: block; }
+  .vcl-label { min-width: 0; }
+  .vcl-bar { justify-content: center; }
+}

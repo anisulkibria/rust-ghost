@@ -1,5 +1,6 @@
+{{!-- One review from Tools → Reviews (inside {{#get "reviews"}}). --}}
 <figure class="rc-review">
-    {{> "stars" size="16"}}
-    <blockquote>“{{#if custom_excerpt}}{{custom_excerpt}}{{else}}{{excerpt words="40"}}{{/if}}”</blockquote>
-    <figcaption><span class="rc-review-av">{{title}}</span><span><b>{{title}}</b>{{#if primary_tag}}{{#match primary_tag.slug "!=" "hash-review"}}<small>{{primary_tag.name}}</small>{{/match}}{{/if}}<small>Verified customer · {{date format="MMM YYYY"}}</small></span></figcaption>
+    <span class="rc-stars rc-stars-t" aria-label="{{rating}} out of 5">{{stars}}</span>
+    <blockquote>“{{body}}”</blockquote>
+    <figcaption><span class="rc-review-av">{{initials}}</span><span><b>{{name}}</b>{{#if byline}}<small>{{byline}}</small>{{/if}}<small>{{#if verified}}Verified customer{{else}}{{source_label}}{{/if}} · {{month_short}}</small></span></figcaption>
 </figure>

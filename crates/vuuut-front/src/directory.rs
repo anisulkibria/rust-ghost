@@ -486,7 +486,8 @@ async fn listing(State(state): State<AppState>, headers: HeaderMap, Path(slug): 
         format!(r#"<section class="vd-box"><h2>{title}</h2><ul class="vd-tags">{}</ul></section>"#, list.iter().map(|v| format!("<li>{}</li>", esc(v["label"].as_str().unwrap_or("")))).collect::<String>())
     };
     let socials: String = l.social_list().iter().map(|(k, u)| format!(r#"<a href="{}" rel="nofollow noopener" target="_blank">{}</a>"#, esc(u), esc(rules::SOCIALS.iter().find(|x| x.0 == k).map(|x| x.1).unwrap_or(k)))).collect();
-    let map = j.get("map_embed_url").and_then(Value::as_str).map(|u| format!(r#"<iframe class="vd-map" title="Map" loading="lazy" src="{}"></iframe>"#, esc(u))).unwrap_or_default();
+    // The placeholder Tools → Maps swaps for the map.
+    let map = j.get("map").and_then(Value::as_str).map(|m| format!(r#"<div class="vd-map">{m}</div>"#)).unwrap_or_default();
     let price_line = [j.get("price_signs").and_then(Value::as_str).map(str::to_string), j.get("price").and_then(Value::as_str).map(str::to_string)].into_iter().flatten().collect::<Vec<_>>().join(" · ");
     let facts = [
         ("Category", cat.map(|c| c.name.clone()).unwrap_or_default()),

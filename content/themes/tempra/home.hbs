@@ -54,8 +54,8 @@
     <div class="tp-wrap">
         <dl class="tp-figures">
             <div><dt>Years in the Valley</dt><dd>{{@custom.years_in_business}}</dd></div>
-            <div><dt>Average rating</dt><dd>{{@custom.rating}}<small>/5</small></dd></div>
-            <div><dt>Reviews</dt><dd>{{@custom.review_count}}</dd></div>
+            <div><dt>Average rating</dt><dd>{{> "review-rating"}}<small>/5</small></dd></div>
+            <div><dt>Reviews</dt><dd>{{> "review-count"}}</dd></div>
             <div><dt>Licence</dt><dd class="tp-fig-lic">{{@custom.license_number}}</dd></div>
         </dl>
     </div>
@@ -168,11 +168,11 @@
     <div class="tp-wrap">
         <header class="tp-sec-head">
             <p class="tp-idx"><span>05</span>Reviews</p>
-            <h2 class="tp-h2">{{@custom.rating}} stars from <span class="tp-soft">{{@custom.review_count}} neighbors.</span></h2>
+            <h2 class="tp-h2">{{> "review-rating"}} stars from <span class="tp-soft">{{> "review-count"}} neighbors.</span></h2>
         </header>
         <div class="tp-reviews">
-            {{#get "pages" filter="tag:hash-review" limit="6"}}{{#foreach pages}}
-            <figure class="tp-review"><div class="tp-review-top">{{> "stars" size="14"}}<span class="tp-mono">Verified</span></div><blockquote>{{#if custom_excerpt}}{{custom_excerpt}}{{else}}{{excerpt words="40"}}{{/if}}</blockquote><figcaption><b>{{title}}</b><span class="tp-mono">{{date format="MMM YYYY"}}</span></figcaption></figure>
+            {{#get "reviews" filter="subject:site" limit="6"}}{{#foreach reviews}}
+            <figure class="tp-review"><div class="tp-review-top"><span class="tp-stars tp-stars-t" aria-label="{{rating}} out of 5">{{stars}}</span><span class="tp-mono">{{#if verified}}Verified{{else}}{{source_label}}{{/if}}</span></div><blockquote>{{body}}</blockquote><figcaption><b>{{name}}</b><span class="tp-mono">{{month_short}}</span></figcaption></figure>
             {{/foreach}}{{/get}}
         </div>
     </div>

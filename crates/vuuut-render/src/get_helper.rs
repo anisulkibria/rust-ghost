@@ -30,7 +30,7 @@ impl GetHelper {
 ///
 /// And the directory's `listings`, `listing_categories` and `listing_places`
 /// (see [`browse_directory`]).
-const RESOURCES: &[&str] = &["posts", "pages", "tags", "authors", "tiers", "newsletters", "products", "collections", "listings", "listing_categories", "listing_places", "courses", "course_categories", "services", "service_categories", "booking_staff", "podcasts", "episodes", "podcast_people", "projects", "project_categories", "portfolio_services", "clients", "testimonials", "team_members", "resume", "skills", "events", "event_calendars", "jobs", "job_categories", "companies", "properties", "property_types", "agents", "property_cities", "community_posts", "community_members", "community_groups", "community_tags", "forum_topics", "forum_boards", "forum_categories", "forum_members", "forum_tags", "forms", "ims_programs", "ims_departments", "ims_staff", "ims_calendar", "ims_institute", "notices", "notice_categories", "notice_boards"];
+const RESOURCES: &[&str] = &["posts", "pages", "tags", "authors", "tiers", "newsletters", "products", "collections", "listings", "listing_categories", "listing_places", "courses", "course_categories", "services", "service_categories", "booking_staff", "podcasts", "episodes", "podcast_people", "projects", "project_categories", "portfolio_services", "clients", "testimonials", "team_members", "resume", "skills", "events", "event_calendars", "jobs", "job_categories", "companies", "properties", "property_types", "agents", "property_cities", "community_posts", "community_members", "community_groups", "community_tags", "forum_topics", "forum_boards", "forum_categories", "forum_members", "forum_tags", "forms", "ims_programs", "ims_departments", "ims_staff", "ims_calendar", "ims_institute", "notices", "notice_categories", "notice_boards", "reviews", "review_summary", "calendars", "calendar_entries", "maps", "map_places"];
 
 /// Ghost's `optimization:maxLimit`. Since 6.x `limit="all"` is capped here too
 /// rather than fetching the whole table.
@@ -525,11 +525,12 @@ async fn run_get(
         "properties" | "property_types" | "agents" | "property_cities" => browse_properties(deps, resource, filter_expr.as_ref(), order, limit, page).await,
         "community_posts" | "community_members" | "community_groups" | "community_tags" => browse_community(deps, resource, filter_expr.as_ref(), order, limit, page).await,
         "forms" => browse_forms(deps, filter_expr.as_ref(), limit, page).await,
-        "ims_programs" | "ims_departments" | "ims_staff" | "ims_calendar" | "ims_institute" => browse_institute(deps, resource, filter_expr.as_ref(), limit, page).await,
+        "ims_programs" | "ims_departments" | "ims_staff" | "ims_institute" => browse_institute(deps, resource, filter_expr.as_ref(), limit, page).await,
         "notices" | "notice_categories" | "notice_boards" => browse_notices(deps, resource, filter_expr.as_ref(), limit, page).await,
         "forum_topics" | "forum_boards" | "forum_categories" | "forum_members" | "forum_tags" => browse_forums(deps, resource, filter_expr.as_ref(), order, limit, page, member_status).await,
         "podcasts" | "episodes" | "podcast_people" => browse_podcast(deps, resource, filter_expr.as_ref(), order, limit, page, member_status).await,
-        "projects" | "project_categories" | "portfolio_services" | "clients" | "testimonials" | "team_members" | "resume" | "skills" => browse_portfolio(deps, resource, filter_expr.as_ref(), order, limit, page).await,
+        "reviews" | "review_summary" | "testimonials" | "calendars" | "calendar_entries" | "ims_calendar" | "maps" | "map_places" => browse_tools(deps, resource, filter_expr.as_ref(), limit, page).await,
+        "projects" | "project_categories" | "portfolio_services" | "clients" | "team_members" | "resume" | "skills" => browse_portfolio(deps, resource, filter_expr.as_ref(), order, limit, page).await,
         _ => Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, limit.max(1), 0))),
     }
 }
@@ -1312,7 +1313,8 @@ async fn browse_jobs(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nq
 /// * `ims_departments` — with `head`, `programs` and `staff` counts.
 /// * `ims_staff` — the listed staff, with `department.slug`.
 /// * Notices moved to the Notice board tool: `{{#get "notices"}}` (below).
-/// * `ims_calendar` — entries from today on, soonest first.
+/// * `ims_calendar` — the academic calendar, which lives in Tools →
+///   Calendars now (see [`browse_tools`]).
 /// * `ims_institute` — one item: the institute itself
 ///   (`vuuut_db::repos::ims::institute_json`: `name`, `tagline`, `head`,
 ///   `established`, the `*_url`s…) plus headline `counts`, so a homepage can
@@ -1349,8 +1351,143 @@ async fn browse_institute(deps: &HelperDeps, resource: &str, filter: Option<&vuu
             inst["counts"] = serde_json::json!(repo::headline_counts(&deps.pool).await);
             vec![inst]
         }
-        "ims_calendar" => repo::calendar(&deps.pool, &chrono::Utc::now().format("%Y-%m-%d").to_string(), 200).await.iter().map(repo::entry_json).collect(),
         _ => repo::programs(&deps.pool).await.iter().filter(|p| p.is_public()).map(|p| repo::program_json(&s, p, dept(p.department_id.as_deref()), 0)).collect(),
+    };
+    Ok(page_of(items, filter, limit, page))
+}
+
+/// Tools → Reviews, Calendars and Maps for themes.
+///
+/// * `reviews` — published reviews, featured first, as
+///   `vuuut_core::reviews::review_json` (`author`, `initials`, `byline`,
+///   `photo`, `rating`, `stars`, `stars_percent`, `title`, `body`,
+///   `paragraphs`, `excerpt`, `source_label`, `verified`, `reply`,
+///   `date_label`, `subject`, `subject_id`) plus `quote` (the body). Filter
+///   with NQL: `filter="subject:site"`, `filter="rating:>=4+featured:true"`.
+/// * `testimonials` — what Portfolio themes always read: reviews of the
+///   business and of projects, the same fields plus `quote`.
+/// * `review_summary` — scores: the business first (`subject:site`), then
+///   each kind (`subject:course`, no `subject_id`), then each reviewed thing.
+///   `average` ("4.8"), `count`, `count_label`, `percent`, `bars`.
+/// * `calendars` — the public calendars, with `url`, `feed_url`, `count`.
+/// * `calendar_entries` — what's coming up on the public calendars, soonest
+///   first (repeats expanded), as `vuuut_core::calendars::item_json`:
+///   `title`, `when`, `day`, `month`, `weekday`, `time`, `kind_label`,
+///   `tint`, `location`, `url`, `calendar.slug`… Filter with
+///   `filter="calendar.slug:term-dates"`.
+/// * `ims_calendar` — the same, for the Institute app's academic calendar.
+/// * `maps` — the live maps: `name`, `slug`, `places`, `address`,
+///   `directions_url` (to the first place) and `embed` (`{{{embed}}}` draws it).
+/// * `map_places` — every place on the live maps, with `map.slug`.
+async fn browse_tools(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, limit: i64, page: i64) -> vuuut_core::Result<(Value, Value)> {
+    use vuuut_db::repos::{calendars as cal_repo, maps as map_repo, reviews as rev_repo};
+    let items: Vec<Value> = match resource {
+        "reviews" | "testimonials" => {
+            let rows = rev_repo::published(&deps.pool, None, None, false, 500).await;
+            rows.iter()
+                .filter(|r| resource == "reviews" || r.subject == "site" || r.subject == "project")
+                .map(|r| {
+                    let mut v = vuuut_core::reviews::review_json(&r.view());
+                    v["quote"] = Value::String(r.body.clone());
+                    v
+                })
+                .collect()
+        }
+        "review_summary" => {
+            let rows = rev_repo::all_ratings(&deps.pool).await;
+            let mut by_kind: std::collections::BTreeMap<String, Vec<i64>> = std::collections::BTreeMap::new();
+            let mut by_one: std::collections::BTreeMap<(String, String), Vec<i64>> = std::collections::BTreeMap::new();
+            for (subject, id, r) in rows {
+                by_kind.entry(subject.clone()).or_default().push(r);
+                if subject != "site" {
+                    by_one.entry((subject, id)).or_default().push(r);
+                }
+            }
+            let item = |subject: &str, id: &str, ratings: Vec<i64>| {
+                let mut v = vuuut_core::reviews::Summary::of(ratings).json();
+                v["subject"] = Value::String(subject.to_string());
+                v["subject_id"] = Value::String(id.to_string());
+                v
+            };
+            let mut out = vec![item("site", "", by_kind.remove("site").unwrap_or_default())];
+            out.extend(by_kind.into_iter().map(|(k, r)| item(&k, "", r)));
+            out.extend(by_one.into_iter().map(|((k, id), r)| item(&k, &id, r)));
+            out
+        }
+        "calendars" => {
+            let counts = cal_repo::entry_counts(&deps.pool).await;
+            cal_repo::list(&deps.pool)
+                .await?
+                .iter()
+                .filter(|c| c.is_public())
+                .map(|c| {
+                    serde_json::json!({
+                        "id": c.id, "name": c.name, "slug": c.slug, "description": c.description, "tint": c.tint,
+                        "url": vuuut_core::url::base(&format!("/calendars/{}/", c.slug)),
+                        "feed_url": format!("{}{}", deps.site_origin.trim_end_matches('/'), vuuut_core::url::base(&format!("/calendars/{}.ics", c.slug))),
+                        "count": counts.get(&c.id).copied().unwrap_or(0),
+                    })
+                })
+                .collect()
+        }
+        "calendar_entries" | "ims_calendar" => {
+            let tz: chrono_tz::Tz = vuuut_db::repos::settings::all(&deps.pool)
+                .await?
+                .into_iter()
+                .find(|s| s.key == "timezone")
+                .map(|s| s.value)
+                .unwrap_or_default()
+                .parse()
+                .unwrap_or(chrono_tz::UTC);
+            let today = chrono::Utc::now().with_timezone(&tz).date_naive();
+            let cals: Vec<cal_repo::Calendar> = if resource == "ims_calendar" {
+                cal_repo::of_app(&deps.pool, "ims").await.into_iter().collect()
+            } else {
+                cal_repo::list(&deps.pool).await?.into_iter().filter(|c| c.is_public()).collect()
+            };
+            let mut all: Vec<(vuuut_core::calendars::Item, String)> = Vec::new();
+            for c in &cals {
+                let url = vuuut_core::url::base(&format!("/calendars/{}/", c.slug));
+                for i in cal_repo::items(&deps.pool, c, today, today + chrono::Duration::days(366)).await {
+                    all.push((i, url.clone()));
+                }
+            }
+            all.sort_by(|a, b| (a.0.start, &a.0.time).cmp(&(b.0.start, &b.0.time)));
+            all.truncate(500);
+            all.iter().map(|(i, url)| vuuut_core::calendars::item_json(i, url)).collect()
+        }
+        "maps" => {
+            let counts = map_repo::place_counts(&deps.pool).await;
+            let mut out = Vec::new();
+            for m in map_repo::list(&deps.pool).await?.into_iter().filter(|m| m.is_active()) {
+                let first = if m.source == "places" { map_repo::places(&deps.pool, &m.id).await.into_iter().next() } else { None };
+                out.push(serde_json::json!({
+                    "id": m.id, "name": m.name, "slug": m.slug, "source": m.source,
+                    "places": counts.get(&m.id).copied().unwrap_or(0),
+                    "address": first.as_ref().map(|p| p.address.clone()).unwrap_or_default(),
+                    "phone": first.as_ref().map(|p| p.phone.clone()).unwrap_or_default(),
+                    "directions_url": first.as_ref().and_then(|p| p.pin()).map(|p| vuuut_core::maps::directions_url(p.lat, p.lng)),
+                    "embed": vuuut_core::maps::placeholder(&m.slug).unwrap_or_default(),
+                }));
+            }
+            out
+        }
+        "map_places" => {
+            let mut out = Vec::new();
+            for m in map_repo::list(&deps.pool).await?.into_iter().filter(|m| m.is_active() && m.source == "places") {
+                for p in map_repo::places(&deps.pool, &m.id).await {
+                    let Some(pin) = p.pin() else { continue };
+                    out.push(serde_json::json!({
+                        "id": p.id, "title": p.title, "address": p.address, "description": p.description, "url": p.url, "phone": p.phone,
+                        "image": if p.image.is_empty() { Value::Null } else { Value::String(p.image.clone()) }, "category": p.category,
+                        "latitude": pin.lat, "longitude": pin.lng, "directions_url": vuuut_core::maps::directions_url(pin.lat, pin.lng),
+                        "map": { "name": m.name, "slug": m.slug },
+                    }));
+                }
+            }
+            out
+        }
+        _ => Vec::new(),
     };
     Ok(page_of(items, filter, limit, page))
 }
@@ -1526,7 +1663,6 @@ async fn browse_portfolio(deps: &HelperDeps, resource: &str, filter: Option<&vuu
         }
         "portfolio_services" => repo::services(&deps.pool, true).await.iter().map(|v| repo::service_json(&s, v)).collect(),
         "clients" => repo::clients(&deps.pool).await.iter().map(repo::client_json).collect(),
-        "testimonials" => repo::testimonials(&deps.pool).await.iter().map(repo::testimonial_json).collect(),
         "team_members" => repo::team(&deps.pool, true).await.iter().map(|m| repo::member_json(&s, m)).collect(),
         "resume" => repo::entries(&deps.pool).await.iter().map(repo::entry_json).collect(),
         "skills" => repo::skills(&deps.pool).await.iter().map(repo::skill_json).collect(),

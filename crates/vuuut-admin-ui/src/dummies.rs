@@ -357,6 +357,11 @@ fn sample_label(key: &str) -> String {
         "events-ngo" => "Events (charity calendar)".to_string(),
         "interior-studio" => "Interior studio (portfolio, booking, brief form, popup)".to_string(),
         "photo-studio" => "Photographer (portfolio and booking)".to_string(),
+        "reviews" => "Reviews".to_string(),
+        "reviews-dental" => "Reviews (dental practice)".to_string(),
+        "reviews-law" => "Reviews (law firm)".to_string(),
+        "reviews-trades" => "Reviews (trade business)".to_string(),
+        "reviews-studio" => "Reviews (design studio)".to_string(),
         key => TOOL_CARDS.iter().find(|c| c.key == key).map(|c| c.tool.to_string()).unwrap_or_default(),
     }
 }
@@ -509,6 +514,12 @@ async fn run_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, files
         "properties" => (crate::properties::seed_sample_properties(db, settings).await.map(|l| l.properties), "Harbor & Pine Realty", "listings", "the sample properties"),
         "forums" => (crate::forums::seed_sample_forums(db, settings).await, "the Fieldnotes forums", "topics", "forums"),
         "community" => (crate::communities::seed_sample_community(db, settings).await, "the makers community", "member profiles", "community members"),
+        "reviews" | "reviews-dental" | "reviews-law" | "reviews-trades" | "reviews-studio" => (
+            vuuut_db::repos::reviews::seed_sample(db, key.strip_prefix("reviews-").unwrap_or("")).await,
+            "the sample reviews",
+            "reviews",
+            "reviews of the business",
+        ),
         "portfolio" | "portfolio-studio" => {
             let studio = key == "portfolio-studio";
             (

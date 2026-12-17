@@ -107,10 +107,14 @@
     var mapBox = document.querySelector('[data-map]');
     var map = null;
     function money(s) { return s; }
+    // Leaflet comes from the Tools → Maps runtime, in the site's map style.
     function loadMap() {
-      if (map || !mapBox || !window.L) { return; }
-      map = window.L.map(mapBox, { scrollWheelZoom: false });
-      window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+      if (map || !mapBox || !window.VuuutMaps) { return; }
+      window.VuuutMaps.load().then(function (L) { if (!map) { drawMap(L); } });
+    }
+    function drawMap(L) {
+      map = L.map(mapBox, { scrollWheelZoom: false });
+      L.tileLayer(mapBox.getAttribute('data-tiles') || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, maxNativeZoom: +mapBox.getAttribute('data-max') || 19, subdomains: 'abcd', attribution: mapBox.getAttribute('data-attribution') || '&copy; OpenStreetMap contributors' }).addTo(map);
       fetch(results.getAttribute('data-map-src'), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
         .then(function (r) { return r.json(); })
         .then(function (d) {
@@ -119,14 +123,14 @@
           var bounds = [];
           pins.forEach(function (p) {
             var label = el('span', 'vh-pin vh-pin-' + p.market, money(p.short));
-            var icon = window.L.divIcon({ className: 'vh-pin-wrap', html: label.outerHTML, iconSize: null });
+            var icon = L.divIcon({ className: 'vh-pin-wrap', html: label.outerHTML, iconSize: null });
             var pop = el('a', 'vh-pop-card'); pop.href = p.url;
             if (p.image) { var im = el('img'); im.src = p.image; im.alt = ''; pop.appendChild(im); }
             pop.appendChild(el('b', null, p.price));
             pop.appendChild(el('span', null, p.title));
             var specs = [p.beds ? p.beds + ' bd' : '', p.baths ? p.baths + ' ba' : ''].filter(Boolean).join(' · ');
             if (specs) { pop.appendChild(el('small', null, specs)); }
-            window.L.marker([p.lat, p.lng], { icon: icon, title: p.title }).addTo(map).bindPopup(pop, { maxWidth: 240 });
+            L.marker([p.lat, p.lng], { icon: icon, title: p.title }).addTo(map).bindPopup(pop, { maxWidth: 240 });
             bounds.push([p.lat, p.lng]);
           });
           map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });

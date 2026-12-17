@@ -58,6 +58,12 @@ pub(crate) struct Editor<'a> {
     tables: serde_json::Value,
     /// The polls the Poll card can embed.
     polls: serde_json::Value,
+    /// What the Reviews card can show: the business, every kind, each item.
+    review_targets: serde_json::Value,
+    /// The calendars the Calendar card can embed.
+    calendars: serde_json::Value,
+    /// The saved maps the Map card can embed.
+    maps: serde_json::Value,
     site_url: String,
     site_title: String,
     site_description: String,
@@ -507,6 +513,10 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
         "tables": ed.tables,
         // What the Poll card's picker lists: question, kind, answers, phase.
         "polls": ed.polls,
+        // The Reviews, Calendar and Map cards' pickers.
+        "reviewTargets": ed.review_targets,
+        "calendars": ed.calendars,
+        "maps": ed.maps,
     });
 
     let content = format!(
@@ -986,6 +996,7 @@ html {{ font-size: 62.5%; }}
 <script src="{assets}/koenig-sliders.js" defer></script>
 <script src="{assets}/koenig-tables.js" defer></script>
 <script src="{assets}/koenig-polls.js" defer></script>
+<script src="{assets}/koenig-vuuut-tools.js" defer></script>
 <script src="{assets}/koenig-bridge.js" defer></script>
 {fields_script}
 <script>
@@ -1119,6 +1130,9 @@ pub(crate) async fn editor_context<'a>(
         sliders: crate::sliders::editor_choices(state).await,
         tables: crate::tables::editor_choices(state).await,
         polls: crate::polls::editor_choices(state).await,
+        review_targets: crate::reviews::editor_choices(state).await,
+        calendars: crate::calendars::editor_choices(state).await,
+        maps: crate::maps::editor_choices(state).await,
         can_manage_forms: false,
         site_url: state.site_url(),
         site_title: state.settings.get_str("title").unwrap_or_default(),

@@ -1012,7 +1012,8 @@ body:not(:has(.lcard)) .guides { display: none; }
 .listing-gallery img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius, 1rem); }
 .listing-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0 0 var(--s-6); padding: 0; list-style: none; }
 .listing-chips li { padding: 0.35em 0.9em 0.2em; border-radius: 999px; background: var(--park-tint, var(--sunk)); color: var(--ink); font-size: var(--step--1); font-weight: 700; }
-.listing-map { display: block; width: 100%; height: 20rem; border: 0; border-radius: var(--radius, 1rem); margin-bottom: var(--s-6); }
+.listing-map { margin-bottom: var(--s-6); }
+.listing-map .vmp { margin: 0; border-radius: var(--radius, 1rem); }
 .facts-note { margin: var(--s-3) var(--s-2) 0; color: var(--muted); font-size: var(--step--1); }
 .facts-extra { margin: var(--s-4) var(--s-2) 0; font-size: var(--step--1); }
 .facts-extra p { margin: 0; }

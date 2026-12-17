@@ -207,6 +207,45 @@ impl Catalog {
     }
 }
 
+/// The listed sessions that touch `from..=to` (local dates), as items a
+/// calendar in Tools → Calendars draws beside its own entries. Empty while
+/// the Events app is off.
+pub async fn calendar_items(state: &AppState, from: NaiveDate, to: NaiveDate) -> Vec<vuuut_core::calendars::Item> {
+    let s = settings(state);
+    if !s.enabled {
+        return Vec::new();
+    }
+    let zone = site_tz(state, &s);
+    let c = Catalog::load(state).await;
+    let listed = c.listed();
+    let a = rules::local_to_utc(zone, from.and_hms_opt(0, 0, 0).unwrap_or_default());
+    let b = rules::local_to_utc(zone, (to + Duration::days(1)).and_hms_opt(0, 0, 0).unwrap_or_default());
+    vuuut_api::events::sessions(&listed, zone, a, b)
+        .iter()
+        .take(1000)
+        .map(|(e, o)| {
+            let v = c.json(&s, zone, e, o);
+            let start = o.start.with_timezone(&zone).date_naive();
+            let last = (o.end - Duration::seconds(1)).max(o.start).with_timezone(&zone).date_naive();
+            vuuut_core::calendars::Item {
+                id: format!("{}-{}", e.id, o.start.timestamp()),
+                title: e.title.clone(),
+                kind: "event".into(),
+                tint: c.cal(e).map(|x| x.tint.clone()).unwrap_or_else(|| "blue".into()),
+                start,
+                end: last.max(start),
+                time: if e.all_day != 0 { String::new() } else { v["time"].as_str().unwrap_or("").to_string() },
+                location: c.venue(e).map(|x| x.name.clone()).unwrap_or_else(|| e.location.clone()),
+                url: v["url"].as_str().unwrap_or("").to_string(),
+                summary: e.summary.clone(),
+                calendar: c.cal(e).map(|x| x.name.clone()).unwrap_or_else(|| s.title.clone()),
+                calendar_slug: c.cal(e).map(|x| x.slug.clone()).unwrap_or_default(),
+                session: true,
+            }
+        })
+        .collect()
+}
+
 // ---------------------------------------------------------------------------
 // what's on
 // ---------------------------------------------------------------------------
@@ -339,7 +378,7 @@ fn toolbar(f: &Filter, cals: &[repo::Calendar], base: &str, show_views: bool) ->
 }
 
 fn month_grid(s: &Settings, f: &Filter, items: &[Value], today: NaiveDate) -> String {
-    let days = rules::month_grid(f.month.year(), f.month.month(), s.week_start);
+    let days = vuuut_core::calendars::month_grid(f.month.year(), f.month.month(), s.week_start);
     let heads: String = (0..7).map(|i| { let wd = if s.week_start == 0 { (i + 6) % 7 } else { i }; format!("<span>{}</span>", rules::WEEKDAYS[wd]) }).collect();
     let prev = f.month.checked_sub_months(chrono::Months::new(1)).unwrap_or(f.month);
     let next = f.month.checked_add_months(chrono::Months::new(1)).unwrap_or(f.month);
@@ -423,7 +462,7 @@ async fn listing(state: &AppState, headers: HeaderMap, q: HashMap<String, String
     let (from, to) = if past_view {
         (now - Duration::days(366 * 2), now)
     } else if f.view == "month" {
-        let days = rules::month_grid(f.month.year(), f.month.month(), s.week_start);
+        let days = vuuut_core::calendars::month_grid(f.month.year(), f.month.month(), s.week_start);
         let a = days.first().copied().unwrap_or(f.month);
         let b = days.last().copied().unwrap_or(f.month) + Duration::days(1);
         (rules::local_to_utc(zone, a.and_hms_opt(0, 0, 0).unwrap_or_default()), rules::local_to_utc(zone, b.and_hms_opt(0, 0, 0).unwrap_or_default()))
@@ -526,7 +565,7 @@ fn host(state: &AppState) -> String {
     state.site_url().split("://").nth(1).unwrap_or("vuuut").split('/').next().unwrap_or("vuuut").to_string()
 }
 
-fn ics_events(state: &AppState, s: &Settings, c: &Catalog, events: &[repo::Event]) -> Vec<rules::IcsEvent> {
+fn ics_events(state: &AppState, s: &Settings, c: &Catalog, events: &[repo::Event]) -> Vec<vuuut_core::calendars::IcsEvent> {
     let zone = site_tz(state, s);
     let now = Utc::now();
     let site = vuuut_core::url::absolute(&state.site_url(), "");
@@ -538,7 +577,7 @@ fn ics_events(state: &AppState, s: &Settings, c: &Catalog, events: &[repo::Event
             let venue = c.venue(e);
             let place = venue.map(|v| format!("{}, {}", v.name, v.full_address())).unwrap_or_else(|| if e.mode == "online" { "Online".into() } else { e.location.clone() });
             let url = format!("{}{}", site.trim_end_matches('/'), link(&format!("/events/{}/", e.slug)));
-            rules::IcsEvent {
+            vuuut_core::calendars::IcsEvent {
                 uid: format!("{}-{}@{h}", e.id, o.start.timestamp()),
                 start: Some(o.start),
                 end: Some(o.end),
@@ -550,6 +589,7 @@ fn ics_events(state: &AppState, s: &Settings, c: &Catalog, events: &[repo::Event
                 url,
                 cancelled: e.status == "cancelled",
                 updated: repo::parse_time(&e.updated_at),
+                alarm_minutes: None,
             }
         })
         .collect()
@@ -577,7 +617,7 @@ async fn feed_all(State(state): State<AppState>, headers: HeaderMap) -> Response
     let c = Catalog::load(&state).await;
     let listed = c.listed();
     let site = state.settings.get_str("title").unwrap_or_default();
-    ics_response(rules::ics_calendar(&format!("{site} — {}", s.title), &ics_events(&state, &s, &c, &listed)), "events", false)
+    ics_response(vuuut_core::calendars::ics_calendar(&format!("{site} — {}", s.title), &ics_events(&state, &s, &c, &listed)), "events", false)
 }
 
 async fn feed_calendar(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>) -> Response {
@@ -590,7 +630,7 @@ async fn feed_calendar(State(state): State<AppState>, headers: HeaderMap, Path(s
     let c = Catalog::load(&state).await;
     let listed: Vec<repo::Event> = c.listed().into_iter().filter(|e| e.calendar_id.as_deref() == Some(cal.id.as_str())).collect();
     let site = state.settings.get_str("title").unwrap_or_default();
-    ics_response(rules::ics_calendar(&format!("{site} — {}", cal.name), &ics_events(&state, &s, &c, &listed)), &cal.slug, false)
+    ics_response(vuuut_core::calendars::ics_calendar(&format!("{site} — {}", cal.name), &ics_events(&state, &s, &c, &listed)), &cal.slug, false)
 }
 
 // ---------------------------------------------------------------------------
@@ -619,7 +659,7 @@ async fn venue_page(State(state): State<AppState>, headers: HeaderMap, Path(slug
     }
     let body = format!(
         r#"{assets}<div class="ve"><nav class="ve-crumbs"><a href="{home}">← {t}</a></nav><header class="ve-hero"><h1>{name}</h1><p class="ve-lede">{addr}</p>
-<p class="ve-venue-links">{map}{site}</p></header>{notes}<h2 class="ve-month-label">Coming up here</h2><div class="ve-list">{cards}</div></div>"#,
+<p class="ve-venue-links">{map}{site}</p></header>{pin}{notes}<h2 class="ve-month-label">Coming up here</h2><div class="ve-list">{cards}</div></div>"#,
         assets = assets(),
         home = link(BASE),
         t = esc(&s.title),
@@ -628,6 +668,8 @@ async fn venue_page(State(state): State<AppState>, headers: HeaderMap, Path(slug
         map = if v.map().is_empty() { String::new() } else { format!(r#"<a class="ve-btn ve-btn-ghost" href="{}" target="_blank" rel="noopener">Map ↗</a>"#, esc(&v.map())) },
         site = if v.website.is_empty() { String::new() } else { format!(r#"<a class="ve-btn ve-btn-ghost" href="{}" target="_blank" rel="noopener">Website ↗</a>"#, esc(&v.website)) },
         notes = if v.notes.trim().is_empty() { String::new() } else { format!(r#"<div class="ve-prose">{}</div>"#, vuuut_core::directory::paragraphs(&v.notes)) },
+        // Tools → Maps draws the venue when it has been placed.
+        pin = v.coords().map(|(lat, lng)| vuuut_core::maps::point_placeholder(lat, lng, 16, &v.name)).unwrap_or_default(),
         cards = if items.is_empty() { r#"<div class="ve-empty"><b>Nothing scheduled here right now.</b></div>"#.to_string() } else { items.iter().map(|x| session_card(x, false)).collect() },
     );
     render_virtual_page_as(&state, &headers, &public(&path), &v.name, &v.full_address(), body, None, false, &[], serde_json::Map::new(), &["events"]).await
@@ -809,8 +851,8 @@ async fn render_event(state: &AppState, headers: HeaderMap, s: &Settings, e: &re
         .collect();
     let abs = vuuut_core::url::absolute(&state.site_url(), &format!("{base_url}{}", if e.is_series() { format!("?at={}", o.start.timestamp()) } else { String::new() }));
     let place = venue.map(|v| format!("{}, {}", v.name, v.full_address())).unwrap_or_else(|| e.location.clone());
-    let gcal = rules::google_calendar_url(o.start, o.end, e.all_day != 0, tz, &e.title, &format!("{}\n\n{abs}", e.summary), &place);
-    let outlook = rules::outlook_calendar_url(o.start, o.end, e.all_day != 0, &e.title, &abs, &place);
+    let gcal = vuuut_core::calendars::google_calendar_url(o.start, o.end, e.all_day != 0, tz, &e.title, &format!("{}\n\n{abs}", e.summary), &place);
+    let outlook = vuuut_core::calendars::outlook_calendar_url(o.start, o.end, e.all_day != 0, &e.title, &abs, &place);
     let form_html = register_form(state, &headers, s, e, &o, &tickets, &taken, form).await;
     ej["description_html"] = json!(e.description_markup());
     ej["sessions"] = json!(session_links);
@@ -851,7 +893,7 @@ async fn render_event(state: &AppState, headers: HeaderMap, s: &Settings, e: &re
                     map = if v.map().is_empty() { String::new() } else { format!(r#"<a class="ve-small-link" href="{}" target="_blank" rel="noopener">Open map ↗</a>"#, esc(&v.map())) },
                 ));
             } else if !e.location.is_empty() {
-                parts.push(format!(r#"<div class="ve-fact"><span class="ve-fact-ic">⌖</span><div><b>{}</b><a class="ve-small-link" href="{}" target="_blank" rel="noopener">Open map ↗</a></div></div>"#, esc(&e.location), esc(&rules::map_link(&e.location))));
+                parts.push(format!(r#"<div class="ve-fact"><span class="ve-fact-ic">⌖</span><div><b>{}</b><a class="ve-small-link" href="{}" target="_blank" rel="noopener">Open map ↗</a></div></div>"#, esc(&e.location), esc(&vuuut_core::maps::search_url(&e.location))));
             }
         }
         if e.mode != "in_person" {
@@ -978,9 +1020,9 @@ async fn event_ics(State(state): State<AppState>, headers: HeaderMap, Path(slug)
     ev.retain(|x| x.start == Some(o.start));
     if ev.is_empty() {
         let venue = c.venue(&e);
-        ev.push(rules::IcsEvent { uid: format!("{}-{}@{}", e.id, o.start.timestamp(), host(&state)), start: Some(o.start), end: Some(o.end), all_day: e.all_day != 0, tz: Some(e.tz(zone)), summary: e.title.clone(), description: e.summary.clone(), location: venue.map(|v| v.full_address()).unwrap_or_else(|| e.location.clone()), ..Default::default() });
+        ev.push(vuuut_core::calendars::IcsEvent { uid: format!("{}-{}@{}", e.id, o.start.timestamp(), host(&state)), start: Some(o.start), end: Some(o.end), all_day: e.all_day != 0, tz: Some(e.tz(zone)), summary: e.title.clone(), description: e.summary.clone(), location: venue.map(|v| v.full_address()).unwrap_or_else(|| e.location.clone()), ..Default::default() });
     }
-    ics_response(rules::ics_calendar(&e.title, &ev), &e.slug, true)
+    ics_response(vuuut_core::calendars::ics_calendar(&e.title, &ev), &e.slug, true)
 }
 
 // ---------------------------------------------------------------------------
@@ -1011,7 +1053,7 @@ async fn registration_page(State(state): State<AppState>, headers: HeaderMap, Pa
     let venue = match &e.venue_id { Some(v) => repo::find_venue(&state.db, v).await, None => None };
     let place = venue.as_ref().map(|v| format!("{}, {}", v.name, v.full_address())).unwrap_or_else(|| e.location.clone());
     let page_abs = vuuut_api::events::attendee_url(&state, &s, &r);
-    let gcal = rules::google_calendar_url(start, end, e.all_day != 0, tz, &e.title, &format!("Reference {}\n{page_abs}", r.r#ref), &place);
+    let gcal = vuuut_core::calendars::google_calendar_url(start, end, e.all_day != 0, tz, &e.title, &format!("Reference {}\n{page_abs}", r.r#ref), &place);
     let fresh = q.contains_key("new") || q.contains_key("paid");
     let (head, lede) = match (r.status.as_str(), e.status.as_str()) {
         (_, "cancelled") if r.status != "cancelled" => ("Event cancelled", "Sorry — this event has been cancelled."),
@@ -1129,7 +1171,7 @@ async fn registration_ics(State(state): State<AppState>, headers: HeaderMap, Pat
     let venue = match &e.venue_id { Some(v) => repo::find_venue(&state.db, v).await, None => None };
     let page = vuuut_api::events::attendee_url(&state, &s, &r);
     let online = if e.mode != "in_person" && r.status == "confirmed" && !e.online_url.is_empty() { format!("\nJoin: {}", e.online_url) } else { String::new() };
-    let ev = rules::IcsEvent {
+    let ev = vuuut_core::calendars::IcsEvent {
         uid: format!("{}@{}", r.r#ref, host(&state)),
         start: Some(r.at()),
         end: Some(r.at() + e.length()),
@@ -1141,8 +1183,9 @@ async fn registration_ics(State(state): State<AppState>, headers: HeaderMap, Pat
         url: page,
         cancelled: r.status == "cancelled" || e.status == "cancelled",
         updated: None,
+        alarm_minutes: Some(60),
     };
-    ics_response(rules::ics_calendar(&e.title, &[ev]), &r.r#ref, true)
+    ics_response(vuuut_core::calendars::ics_calendar(&e.title, &[ev]), &r.r#ref, true)
 }
 
 async fn paid(State(state): State<AppState>, headers: HeaderMap, Path(token): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {

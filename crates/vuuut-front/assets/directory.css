@@ -97,6 +97,6 @@ html.dark-mode .vd, body.dark-mode .vd { --vd-line: rgba(255, 255, 255, .14); --
 .vd-tags li { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--vd-accent) 10%, transparent); }
 .vd-socials { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; font-size: 14px; }
 .vd-socials a { color: var(--vd-accent); font-weight: 600; text-decoration: none; }
-.vd-map { width: 100%; height: 220px; border: 0; border-radius: 16px; margin: 0 0 14px; }
+.vd-map { margin: 0 0 14px; } .vd-map .vmp { margin: 0; }
 .vd-nearby { margin-top: 2.4em; }
 .vd-nearby h2 { font-size: 1.3em; }

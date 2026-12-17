@@ -127,19 +127,25 @@ pub struct Venue {
     pub capacity: i64,
     #[sqlx(try_from = "Text")]
     pub notes: String,
+    /// Where to pin it on a map (0079); empty when not placed.
+    pub latitude: String,
+    pub longitude: String,
 }
 
 impl Venue {
+    pub fn coords(&self) -> Option<(f64, f64)> {
+        vuuut_core::maps::coords(&self.latitude, &self.longitude)
+    }
     /// "Hall 2, 14 Willow Lane, Bath, UK".
     pub fn full_address(&self) -> String {
         [self.address.as_str(), self.city.as_str(), self.country.as_str()].iter().filter(|x| !x.trim().is_empty()).copied().collect::<Vec<_>>().join(", ")
     }
     pub fn map(&self) -> String {
-        if !self.map_url.is_empty() { self.map_url.clone() } else { rules::map_link(&self.full_address()) }
+        if !self.map_url.is_empty() { self.map_url.clone() } else { vuuut_core::maps::search_url(&self.full_address()) }
     }
 }
 
-const VENUE_COLS: &str = "id, name, slug, address, city, country, map_url, website, capacity, COALESCE(notes, '') AS notes";
+const VENUE_COLS: &str = "id, name, slug, address, city, country, map_url, website, capacity, COALESCE(notes, '') AS notes, latitude, longitude";
 
 pub async fn venues(pool: &Db) -> Vec<Venue> {
     sqlx::query_as::<_, Venue>(&format!("SELECT {VENUE_COLS} FROM event_venues ORDER BY name")).fetch_all(pool).await.unwrap_or_default()
@@ -165,6 +171,8 @@ pub struct VenueInput {
     pub website: String,
     pub capacity: i64,
     pub notes: String,
+    pub latitude: String,
+    pub longitude: String,
 }
 
 pub async fn save_venue(pool: &Db, id: Option<&str>, v: &VenueInput) -> Result<String> {
@@ -180,8 +188,8 @@ pub async fn save_venue(pool: &Db, id: Option<&str>, v: &VenueInput) -> Result<S
         }
     };
     let slug = unique_slug(pool, "event_venues", &v.slug, &v.name, &id).await;
-    sqlx::query("UPDATE event_venues SET name = ?, slug = ?, address = ?, city = ?, country = ?, map_url = ?, website = ?, capacity = ?, notes = ?, updated_at = ? WHERE id = ?")
-        .bind(&v.name).bind(&slug).bind(&v.address).bind(&v.city).bind(&v.country).bind(&v.map_url).bind(&v.website).bind(v.capacity).bind(&v.notes).bind(&now).bind(&id)
+    sqlx::query("UPDATE event_venues SET name = ?, slug = ?, address = ?, city = ?, country = ?, map_url = ?, website = ?, capacity = ?, notes = ?, latitude = ?, longitude = ?, updated_at = ? WHERE id = ?")
+        .bind(&v.name).bind(&slug).bind(&v.address).bind(&v.city).bind(&v.country).bind(&v.map_url).bind(&v.website).bind(v.capacity).bind(&v.notes).bind(&v.latitude).bind(&v.longitude).bind(&now).bind(&id)
         .execute(pool).await.map_err(dberr)?;
     Ok(id)
 }
@@ -867,7 +875,11 @@ pub fn calendar_json(s: &Settings, c: &Calendar, count: usize) -> Value {
 
 pub fn venue_json(v: &Venue) -> Value {
     json!({ "name": v.name, "slug": v.slug, "address": v.full_address(), "street": v.address, "city": v.city, "country": v.country,
-        "map_url": v.map(), "website": if v.website.is_empty() { Value::Null } else { json!(v.website) } })
+        "map_url": v.map(), "website": if v.website.is_empty() { Value::Null } else { json!(v.website) },
+        // Drawn by Tools → Maps when the venue is placed: `{{{venue.map}}}`.
+        "map": v.coords().map(|(lat, lng)| vuuut_core::maps::point_placeholder(lat, lng, 16, &v.name)),
+        "directions_url": match v.coords() { Some((lat, lng)) => vuuut_core::maps::directions_url(lat, lng), None => vuuut_core::maps::directions_to(&v.full_address()) },
+        "latitude": v.latitude, "longitude": v.longitude })
 }
 
 /// One session of an event, as themes and the public pages see it.

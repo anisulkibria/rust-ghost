@@ -120,6 +120,9 @@ pub mod permissions;
 // `vuuut_api::popups`; the rules are `vuuut_core::popups`.
 pub mod notices;
 pub mod polls;
+pub mod reviews;
+pub mod calendars;
+pub mod maps;
 pub mod popups;
 // Tools → Slider & Carousel. The rules and renderer are `vuuut_core::sliders`;
 // the runtime and the placeholder swap are `vuuut_front::sliders`.
@@ -432,10 +435,8 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/portfolio/clients/", get(portfolio::clients_page).post(portfolio::client_create))
         .route("/portfolio/clients/{id}/", post(portfolio::client_save))
         .route("/portfolio/clients/{id}/delete/", post(portfolio::client_delete))
-        .route("/portfolio/testimonials/", get(portfolio::testimonials_page))
-        .route("/portfolio/testimonials/new/", get(portfolio::testimonial_new).post(portfolio::testimonial_create))
-        .route("/portfolio/testimonials/{id}/", get(portfolio::testimonial_edit).post(portfolio::testimonial_save))
-        .route("/portfolio/testimonials/{id}/delete/", post(portfolio::testimonial_delete))
+        // Testimonials moved to Tools → Reviews (0079).
+        .route("/portfolio/testimonials/", get(|| async { axum::response::Redirect::permanent("/vuuut/reviews/") }))
         .route("/portfolio/team/", get(portfolio::team_page))
         .route("/portfolio/team/new/", get(portfolio::team_member_new).post(portfolio::team_member_create))
         .route("/portfolio/team/{id}/", get(portfolio::team_member_edit).post(portfolio::team_member_save))
@@ -476,8 +477,8 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/podcast/requests/", get(podcast::requests_page))
         .route("/podcast/requests/{id}/", post(podcast::request_save))
         .route("/podcast/requests/{id}/delete/", post(podcast::request_delete))
-        .route("/podcast/reviews/", get(podcast::reviews_page).post(podcast::review_create))
-        .route("/podcast/reviews/{id}/delete/", post(podcast::review_delete))
+        // Listener reviews moved to Tools → Reviews (0079).
+        .route("/podcast/reviews/", get(|| async { axum::response::Redirect::permanent("/vuuut/reviews/?about=show") }))
         .route("/podcast/settings/", get(podcast::podcast_settings_page).post(podcast::podcast_settings_save))
         .route("/podcast/settings/rotate/", post(podcast::rotate_secret))
         // Tools → CRM & Automations (static segments before {id})
@@ -710,8 +711,8 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/ims/fees/invoices/{id}/void/", post(ims::invoice_void))
         .route("/ims/fees/invoices/{id}/delete/", post(ims::invoice_delete))
         .route("/ims/fees/invoices/{id}/print/", get(ims::invoice_print))
-        .route("/ims/calendar/", get(ims::calendar_page).post(ims::entry_save))
-        .route("/ims/calendar/{id}/delete/", post(ims::entry_delete))
+        // The academic calendar is in Tools → Calendars (0079); this opens it.
+        .route("/ims/calendar/", get(ims::calendar_page))
         // IMS notices moved to Tools → Notice board (migration 0078)
         .route("/ims/notices/", get(|| async { axum::response::Redirect::permanent("/vuuut/notices/") }))
         .route("/ims/settings/", get(ims::ims_settings_page).post(ims::ims_settings_save))
@@ -835,8 +836,8 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/lms/students/{id}/", get(lms::student_page))
         .route("/lms/grading/", get(lms::grading_page))
         .route("/lms/grading/{id}/", post(lms::grade_save))
-        .route("/lms/reviews/", get(lms::reviews_page))
-        .route("/lms/reviews/{id}/", post(lms::review_action))
+        // Course reviews moved to Tools → Reviews (0079).
+        .route("/lms/reviews/", get(|| async { axum::response::Redirect::permanent("/vuuut/reviews/?about=course") }))
         .route("/lms/categories/", get(lms::categories_page).post(lms::category_create))
         .route("/lms/categories/{id}/", post(lms::category_save))
         .route("/lms/categories/{id}/delete/", post(lms::category_delete))
@@ -1102,6 +1103,36 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/notices/{id}/", get(notices::notice_edit).post(notices::notice_save).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::notices::MAX_FORM_BYTES)))
         .route("/notices/{id}/duplicate/", post(notices::notice_duplicate))
         .route("/notices/{id}/delete/", post(notices::notice_delete))
+        // Tools → Reviews, Calendars, Maps (0079). The apps' own copies —
+        // LMS course reviews, podcast reviews, portfolio testimonials, the
+        // IMS calendar, the map embeds — moved into these.
+        .route("/reviews/", get(reviews::reviews_page))
+        .route("/reviews/new/", get(reviews::review_new).post(reviews::review_create))
+        .route("/reviews/bulk/", post(reviews::reviews_bulk))
+        .route("/reviews/sample/", post(reviews::reviews_sample))
+        .route("/reviews/settings/", get(reviews::settings_page).post(reviews::settings_save))
+        .route("/reviews/{id}/", get(reviews::review_edit).post(reviews::review_save))
+        .route("/reviews/{id}/feature/", post(reviews::review_feature))
+        .route("/reviews/{id}/delete/", post(reviews::review_delete))
+        .route("/calendars/", get(calendars::calendars_page))
+        .route("/calendars/new/", post(calendars::calendar_create))
+        .route("/calendars/{id}/", get(calendars::calendar_page))
+        .route("/calendars/{id}/preview/", get(calendars::calendar_preview))
+        .route("/calendars/{id}/settings/", get(calendars::calendar_settings).post(calendars::calendar_settings_save))
+        .route("/calendars/{id}/delete/", post(calendars::calendar_delete))
+        .route("/calendars/{id}/entries/", post(calendars::entry_save))
+        .route("/calendars/{id}/entries/{entry}/delete/", post(calendars::entry_delete))
+        .route("/maps/", get(maps::maps_page))
+        .route("/maps/new/", post(maps::map_create))
+        .route("/maps/settings/", get(maps::defaults_page).post(maps::defaults_save))
+        .route("/maps/{id}/", get(maps::map_page))
+        .route("/maps/{id}/preview/", get(maps::map_preview))
+        .route("/maps/{id}/settings/", get(maps::map_settings).post(maps::map_settings_save))
+        .route("/maps/{id}/duplicate/", post(maps::map_duplicate))
+        .route("/maps/{id}/delete/", post(maps::map_delete))
+        .route("/maps/{id}/places/", post(maps::place_save))
+        .route("/maps/{id}/places/{place}/delete/", post(maps::place_delete))
+        .route("/maps/{id}/places/{place}/move/", post(maps::place_move))
         .route("/polls/", get(polls::polls_page))
         .route("/polls/new/", get(polls::poll_new_page).post(polls::poll_create))
         .route("/polls/{id}/", get(polls::poll_edit_page).post(polls::poll_save))

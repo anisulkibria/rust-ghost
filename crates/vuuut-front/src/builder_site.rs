@@ -547,6 +547,9 @@ pub async fn expand(state: &AppState, html: &str, post: Option<&Value>, original
     out = crate::sliders::expand_html(state, out).await;
     out = crate::tables::expand_html(state, out).await;
     out = crate::polls::expand_html(state, out).await;
+    out = crate::reviews::expand_html(state, out).await;
+    out = crate::calendars::expand_html(state, out).await;
+    out = crate::maps::expand_html(state, out).await;
     out = crate::megamenu::expand_html(state, out, path).await;
     let title = state.settings.get_str("title").unwrap_or_default();
     let desc = state.settings.get_str("description").unwrap_or_default();

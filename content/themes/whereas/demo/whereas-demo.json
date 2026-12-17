@@ -15,7 +15,76 @@
    "languages": "English, Spanish",
    "urgent_service": "criminal-defense-consultation",
    "hero_stats": "20+ | years in practice; 4,800+ | clients represented; 5 | lawyers, one team; 24/7 | line for arrests"
-  }
+  },
+  "reviews": [
+   {
+    "author": "R. T.",
+    "role": "family law",
+    "rating": 5,
+    "body": "Margaret got me through the worst year of my life with patience and a sense of humour. I always knew what was happening and what it would cost.",
+    "source": "google",
+    "featured": true
+   },
+   {
+    "author": "D. M.",
+    "role": "criminal defense",
+    "rating": 5,
+    "body": "My son was arrested on a Friday night. James called back within twenty minutes and was at the station by eleven.",
+    "source": "google",
+    "featured": true
+   },
+   {
+    "author": "A. G.",
+    "role": "immigration",
+    "rating": 5,
+    "body": "Elena explained every form in Spanish and never once made me feel rushed. Our green card arrived in nine months.",
+    "source": "google",
+    "featured": true
+   },
+   {
+    "author": "S. K.",
+    "role": "business",
+    "rating": 5,
+    "body": "Daniel read our partnership agreement and found three problems that would have cost us dearly. Worth every cent.",
+    "source": "google",
+    "featured": true
+   },
+   {
+    "author": "P. L.",
+    "role": "estates",
+    "rating": 5,
+    "body": "Robert came to my mother's care home to sign her will. Kind, precise and a fixed fee.",
+    "source": "google",
+    "featured": true
+   },
+   {
+    "author": "M. O.",
+    "role": "personal injury",
+    "rating": 5,
+    "body": "The free review told me honestly I had a good case. They didn't charge a thing until it settled.",
+    "source": "google",
+    "featured": true
+   }
+  ],
+  "maps": [
+   {
+    "name": "Visit us",
+    "slug": "visit",
+    "zoom": 16,
+    "height": 360,
+    "show_list": false,
+    "places": [
+     {
+      "title": "Whereas law office",
+      "latitude": "37.7893",
+      "longitude": "-122.4185",
+      "address": "1200 Larkin Street, Suite 400, San Francisco, CA 94109",
+      "phone": ""
+     }
+    ],
+    "style": "light"
+   }
+  ]
  },
  "db": [
   {
@@ -173,7 +242,7 @@
       "title": "Reviews",
       "slug": "reviews",
       "type": "page",
-      "html": "\n<p>From clients, shared with their permission.</p>\n<blockquote><p>Margaret got me through the worst year of my life with patience and a sense of humour. I always knew what was happening and what it would cost. <strong>— R. T., family law</strong></p></blockquote>\n<blockquote><p>My son was arrested on a Friday night. James called back within twenty minutes and was at the station by eleven. <strong>— D. M., criminal defense</strong></p></blockquote>\n<blockquote><p>Elena explained every form in Spanish and never once made me feel rushed. Our green card arrived in nine months. <strong>— A. G., immigration</strong></p></blockquote>\n<blockquote><p>Daniel read our partnership agreement and found three problems that would have cost us dearly. Worth every cent. <strong>— S. K., business</strong></p></blockquote>\n<blockquote><p>Robert came to my mother's care home to sign her will. Kind, precise and a fixed fee. <strong>— P. L., estates</strong></p></blockquote>\n<blockquote><p>The free review told me honestly I had a good case. They didn't charge a thing until it settled. <strong>— M. O., personal injury</strong></p></blockquote>\n",
+      "html": "<p>From clients, shared with their permission.</p>",
       "feature_image": null,
       "featured": 0,
       "status": "published",

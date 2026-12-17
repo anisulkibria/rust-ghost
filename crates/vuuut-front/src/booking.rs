@@ -666,7 +666,7 @@ async fn manage(State(state): State<AppState>, headers: HeaderMap, Path(token): 
     let summary = format!("{} — {}", svc.name, site);
     let place = if svc.location_type == "video" && !svc.location.is_empty() && b.status == "confirmed" { svc.location.clone() } else { svc.where_label(&s) };
     let manage_abs = vuuut_api::booking::manage_url(&state, &s, &b);
-    let gcal = rules::google_calendar_url(b.start(), b.end(), &summary, &format!("Reference {}\n{}", b.r#ref, manage_abs), &place);
+    let gcal = vuuut_core::calendars::google_calendar_url(b.start(), b.end(), false, chrono_tz::UTC, &summary, &format!("Reference {}\n{}", b.r#ref, manage_abs), &place);
     let changeable = can_change(&s, &b);
     let (head, lede) = match b.status.as_str() {
         "confirmed" if q.contains_key("new") || q.contains_key("paid") => ("You're booked!", "A confirmation is on its way to your inbox."),
@@ -841,7 +841,20 @@ async fn ics(State(state): State<AppState>, headers: HeaderMap, Path(token): Pat
     let place = if svc.location_type == "video" && !svc.location.is_empty() { svc.location.clone() } else { svc.where_label(&s) };
     let manage = vuuut_api::booking::manage_url(&state, &s, &b);
     let host = state.site_url().split("://").nth(1).unwrap_or("vuuut").split('/').next().unwrap_or("vuuut").to_string();
-    let body = rules::ics(&format!("{}@{host}", b.r#ref), b.start(), b.end(), &format!("{} — {site}", svc.name), &format!("Reference {}. Manage: {manage}", b.r#ref), &place, &manage);
+    let body = vuuut_core::calendars::ics_calendar(
+        &format!("{} — {site}", svc.name),
+        &[vuuut_core::calendars::IcsEvent {
+            uid: format!("{}@{host}", b.r#ref),
+            start: Some(b.start()),
+            end: Some(b.end()),
+            summary: format!("{} — {site}", svc.name),
+            description: format!("Reference {}. Manage: {manage}", b.r#ref),
+            location: place,
+            url: manage,
+            alarm_minutes: Some(60),
+            ..Default::default()
+        }],
+    );
     ([(header::CONTENT_TYPE, "text/calendar; charset=utf-8".to_string()), (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{}.ics\"", b.r#ref))], body).into_response()
 }
 

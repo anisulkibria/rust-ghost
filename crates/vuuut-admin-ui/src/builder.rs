@@ -490,7 +490,7 @@ fn block_source(resource: &str) -> Option<(&'static str, &'static str)> {
         "project_categories" => ("Portfolio → Disciplines", "/vuuut/portfolio/disciplines/"),
         "portfolio_services" => ("Portfolio → Services", "/vuuut/portfolio/services/"),
         "team_members" => ("Portfolio → Team", "/vuuut/portfolio/team/"),
-        "testimonials" => ("Portfolio → Testimonials", "/vuuut/portfolio/testimonials/"),
+        "testimonials" => ("Reviews & Testimonials", "/vuuut/reviews/"),
         "clients" => ("Portfolio → Clients", "/vuuut/portfolio/clients/"),
         "resume" | "skills" => ("Portfolio → Résumé", "/vuuut/portfolio/resume/"),
         "services" | "service_categories" => ("Booking → Services", "/vuuut/booking/services/"),
@@ -1322,6 +1322,8 @@ async fn boot_common(state: &AppState, canvas_uuid: Option<String>) -> serde_jso
     let forms: Vec<serde_json::Value> = vuuut_db::repos::forms::list(&state.db).await.unwrap_or_default().into_iter().map(|f| serde_json::json!([f.id, f.name])).collect();
     let tables: Vec<serde_json::Value> = vuuut_db::repos::tables::names(&state.db).await.unwrap_or_default().into_iter().map(|(id, _, name, active, _, _)| serde_json::json!([id, if active { name } else { format!("{name} (draft)") }])).collect();
     let polls: Vec<serde_json::Value> = vuuut_db::repos::polls::list(&state.db).await.unwrap_or_default().into_iter().map(|p| serde_json::json!([p.id, if p.status == "draft" { format!("{} (draft)", p.name) } else { p.name }])).collect();
+    let calendars: Vec<serde_json::Value> = vuuut_db::repos::calendars::list(&state.db).await.unwrap_or_default().into_iter().map(|c| serde_json::json!([c.id, c.name])).collect();
+    let maps: Vec<serde_json::Value> = vuuut_db::repos::maps::list(&state.db).await.unwrap_or_default().into_iter().map(|m| serde_json::json!([m.id, if m.is_active() { m.name } else { format!("{} (draft)", m.name) }])).collect();
     let sliders: Vec<serde_json::Value> = vuuut_db::repos::sliders::list(&state.db).await.unwrap_or_default().into_iter().map(|s| serde_json::json!([s.id, if s.is_active() { s.name } else { format!("{} (draft)", s.name) }])).collect();
     serde_json::json!({
         "canvasUrl": canvas_uuid.map(|u| vuuut_core::url::base(&format!("/p/{u}/?vb=canvas"))).unwrap_or_default(),
@@ -1341,6 +1343,8 @@ async fn boot_common(state: &AppState, canvas_uuid: Option<String>) -> serde_jso
         "sliders": sliders,
         "tables": tables,
         "polls": polls,
+        "calendars": calendars,
+        "maps": maps,
         "unsplash": crate::editor::unsplash_headers(state),
         "toolUrl": BASE,
         "layoutLimits": {"bytes": rules::spec::MAX_BYTES, "uploadBytes": vbuilder::MAX_UPLOAD_BYTES, "sections": rules::spec::MAX_SECTIONS, "companionBytes": vbuilder::MAX_COMPANION_BYTES, "kitSettingsBytes": vbuilder::MAX_KIT_SETTINGS_BYTES, "linkedBytes": vbuilder::MAX_LINKED_BYTES, "linkedFiles": vbuilder::MAX_LINKED_FILES},

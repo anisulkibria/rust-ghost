@@ -90,7 +90,8 @@ fn tabs(active: &str, admin: bool, new_requests: i64) -> String {
     out.push_str(&tab("people", "Hosts & guests", "/vuuut/podcast/people/", 0));
     out.push_str(&tab("sponsors", "Sponsors", "/vuuut/podcast/sponsors/", 0));
     out.push_str(&tab("requests", "Inbox", "/vuuut/podcast/requests/", new_requests));
-    out.push_str(&tab("reviews", "Reviews", "/vuuut/podcast/reviews/", 0));
+    // Listener reviews are in Tools → Reviews since 0079.
+    out.push_str(&tab("reviews", "Reviews", "/vuuut/reviews/?about=show", 0));
     out.push_str(&tab("analytics", "Analytics", "/vuuut/podcast/analytics/", 0));
     if admin {
         out.push_str(&tab("settings", "Settings", "/vuuut/podcast/settings/", 0));

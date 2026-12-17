@@ -86,7 +86,8 @@ fn tabs(active: &str, admin: bool, studio: bool, new_enquiries: i64) -> String {
     out.push_str(&tab("services", "Services", "/vuuut/portfolio/services/", 0));
     out.push_str(&tab("disciplines", "Disciplines", "/vuuut/portfolio/disciplines/", 0));
     out.push_str(&tab("clients", "Clients", "/vuuut/portfolio/clients/", 0));
-    out.push_str(&tab("testimonials", "Testimonials", "/vuuut/portfolio/testimonials/", 0));
+    // Testimonials are reviews in Tools → Reviews since 0079.
+    out.push_str(&tab("testimonials", "Testimonials", "/vuuut/reviews/", 0));
     if studio {
         out.push_str(&tab("team", "Team", "/vuuut/portfolio/team/", 0));
         out.push_str(&tab("resume", "Awards & press", "/vuuut/portfolio/resume/", 0));
@@ -178,7 +179,7 @@ pub(crate) async fn portfolio_page(State(state): State<AppState>, headers: Heade
         n = list.len(),
         pct = done * 100 / list.len().max(1),
         items = list.iter().map(|(ok, label, place)| {
-            let href = match *place { "settings" => "/vuuut/portfolio/settings/", "projects" => PROJECTS, "services" => "/vuuut/portfolio/services/", "clients" => "/vuuut/portfolio/clients/", "team" => "/vuuut/portfolio/team/", "testimonials" => "/vuuut/portfolio/testimonials/", _ => "/vuuut/portfolio/resume/" };
+            let href = match *place { "settings" => "/vuuut/portfolio/settings/", "projects" => PROJECTS, "services" => "/vuuut/portfolio/services/", "clients" => "/vuuut/portfolio/clients/", "team" => "/vuuut/portfolio/team/", "testimonials" => "/vuuut/reviews/", _ => "/vuuut/portfolio/resume/" };
             format!(r#"<li class="{cls}"><span class="pf-tick">{ic}</span><a href="{href}">{l}</a></li>"#, cls = if *ok { "done" } else { "" }, ic = if *ok { svg("check") } else { String::new() }, l = esc(label))
         }).collect::<String>(),
     );
@@ -249,7 +250,7 @@ pub(crate) async fn portfolio_page(State(state): State<AppState>, headers: Heade
             b = tile("Views", &views.to_string(), "Case study page views", None, "eye", "teal"),
             c = tile("New enquiries", &new_enq.to_string(), "Waiting for a reply", Some("/vuuut/portfolio/enquiries/?status=new"), "mail", if new_enq > 0 { "amber" } else { "slate" }),
             d = tile("Won", &won.to_string(), "Enquiries that became work", Some("/vuuut/portfolio/enquiries/?status=won"), "check", "green"),
-            e = tile("Testimonials", &f.testimonials.to_string(), "Kind words on the site", Some("/vuuut/portfolio/testimonials/"), "star", "pink"),
+            e = tile("Testimonials", &f.testimonials.to_string(), "Kind words on the site", Some("/vuuut/reviews/"), "star", "pink"),
         ),
         true,
     )

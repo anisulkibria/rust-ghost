@@ -201,7 +201,7 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Project>, q: &H
         "{st}{org}{testimonial}{look}{actions}",
         st = card("Status", "eye", "green", &status_card, "pf-status"),
         org = card("Organisation", "folder", "purple", &org, "pf-org"),
-        testimonial = card("Testimonial", "comment", "amber", &format!(r#"{}<p class="muted ec-hint"><a href="/vuuut/portfolio/testimonials/new/">Add a testimonial</a></p>"#, select("testimonial_id", "Quote shown with this project", &t_opts, p.as_ref().and_then(|v| v.testimonial_id.as_deref()).unwrap_or(""))), "pf-testimonial"),
+        testimonial = card("Testimonial", "comment", "amber", &format!(r#"{}<p class="muted ec-hint"><a href="/vuuut/reviews/new/">Add a testimonial in Reviews</a></p>"#, select("testimonial_id", "Quote shown with this project", &t_opts, p.as_ref().and_then(|v| v.testimonial_id.as_deref()).unwrap_or(""))), "pf-testimonial"),
         look = card("Look", "themes", "pink", &look, "pf-look"),
         actions = if p.is_some() { format!(r#"<section class="card padded ec-card"><div class="ec-side-actions"><button class="btn text" type="submit" form="pf-duplicate">{} Duplicate</button><button class="btn text danger" type="submit" form="pf-delete">{} Delete project</button></div></section>"#, svg("copy"), svg("delete")) } else { String::new() },
     );

@@ -666,6 +666,7 @@ async fn course_page(State(state): State<AppState>, headers: HeaderMap, Path(slu
         "name": if r.name.is_empty() { r.email.split('@').next().unwrap_or("Student").to_string() } else { r.name.clone() },
         "initial": r.name.chars().next().or_else(|| r.email.chars().next()).map(|c| c.to_uppercase().to_string()),
         "stars": "★".repeat(r.rating.clamp(0, 5) as usize),
+        "reply": r.reply,
     })).collect();
     let forms = json!({
         "cta": cta_html(&cta, &c, &s, e.as_ref(), first),
@@ -724,7 +725,7 @@ async fn course_page(State(state): State<AppState>, headers: HeaderMap, Path(slu
                 bars = cj["breakdown"].as_array().map(|a| a.iter().map(|b| format!(r#"<span><i>{}★</i><em style="--w:{}%"></em><i>{}</i></span>"#, b["stars"], b["percent"], b["count"])).collect::<String>()).unwrap_or_default(),
             )).unwrap_or_else(|| r#"<p class="vl-note">No reviews yet.</p>"#.into()),
             form = forms["review"].as_str().map(|f| format!(r#"<details class="vl-write"{}><summary>{}</summary>{f}</details>"#, if mine.is_none() { "" } else { "" }, if mine.is_some() { "Edit your review" } else { "Write a review" })).unwrap_or_default(),
-            list = reviews_json.iter().map(|r| format!(r#"<article class="vl-review"><header><span class="vl-ava">{i}</span><b>{n}</b><span class="vl-stars-t">{s}</span><time>{d}</time></header>{t}<p>{b}</p></article>"#, i = esc(r["initial"].as_str().unwrap_or("")), n = esc(r["name"].as_str().unwrap_or("")), s = r["stars"].as_str().unwrap_or(""), d = esc(r["date"].as_str().unwrap_or("")), t = r["title"].as_str().filter(|t| !t.is_empty()).map(|t| format!("<h3>{}</h3>", esc(t))).unwrap_or_default(), b = esc(r["body"].as_str().unwrap_or("")))).collect::<String>(),
+            list = reviews_json.iter().map(|r| format!(r#"<article class="vl-review"><header><span class="vl-ava">{i}</span><b>{n}</b><span class="vl-stars-t">{s}</span><time>{d}</time></header>{t}<p>{b}</p>{rp}</article>"#, rp = r["reply"].as_str().filter(|t| !t.is_empty()).map(|t| format!(r#"<blockquote class="vl-reply"><b>Reply</b> {}</blockquote>"#, esc(t))).unwrap_or_default(), i = esc(r["initial"].as_str().unwrap_or("")), n = esc(r["name"].as_str().unwrap_or("")), s = r["stars"].as_str().unwrap_or(""), d = esc(r["date"].as_str().unwrap_or("")), t = r["title"].as_str().filter(|t| !t.is_empty()).map(|t| format!("<h3>{}</h3>", esc(t))).unwrap_or_default(), b = esc(r["body"].as_str().unwrap_or("")))).collect::<String>(),
         )
     };
     let body = format!(

@@ -335,7 +335,7 @@ pub(crate) async fn calendar_page(State(state): State<AppState>, headers: Header
     let month = q.get("month").and_then(|m| NaiveDate::parse_from_str(&format!("{m}-01"), "%Y-%m-%d").ok()).filter(|d| (d.year() - today.year()).abs() <= 10).unwrap_or_else(|| today.with_day(1).unwrap_or(today));
     let n = Names::load(&state).await;
     let cal_filter = q.get("calendar").filter(|c| n.cals.iter().any(|x| &x.id == *c)).cloned();
-    let days = rules::month_grid(month.year(), month.month(), s.week_start);
+    let days = vuuut_core::calendars::month_grid(month.year(), month.month(), s.week_start);
     let from = rules::local_to_utc(tz, days.first().copied().unwrap_or(month).and_hms_opt(0, 0, 0).unwrap_or_default());
     let to = rules::local_to_utc(tz, (days.last().copied().unwrap_or(month) + Duration::days(1)).and_hms_opt(0, 0, 0).unwrap_or_default());
     let shown: Vec<repo::Event> = n.events.iter().filter(|e| cal_filter.as_ref().is_none_or(|c| e.calendar_id.as_deref() == Some(c.as_str()))).cloned().collect();

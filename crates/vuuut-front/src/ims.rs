@@ -12,7 +12,7 @@
 //! * `/institute/faculty/` and `/institute/faculty/{slug}/` — listed staff.
 //! * `/institute/notices/` and `/institute/notices/{slug}/` — redirects: the
 //!   institute's notices live in Tools → Notice board (see [`notice_boards`]).
-//! * `/institute/calendar/` — the academic calendar.
+//! * `/institute/calendar/` — the academic calendar (Tools → Calendars, `app = 'ims'`).
 //! * `/institute/admissions/` — apply online; `/institute/admissions/status/`
 //!   — an applicant checks their application with its reference and email.
 //! * `/institute/results/` — published results, by admission number and
@@ -682,19 +682,13 @@ async fn calendar_page(State(state): State<AppState>, headers: HeaderMap, Query(
         data.insert("calendar".into(), json!(entries.iter().map(repo::entry_json).collect::<Vec<_>>()));
         return theme_page(&state, &headers, &c, &path, "Academic calendar", "", None, &templates, data).await;
     }
-    let mut months: Vec<(String, String)> = Vec::new();
-    for e in &entries {
-        let key = e.starts_on.get(..7).unwrap_or("").to_string();
-        let label = chrono::NaiveDate::parse_from_str(&format!("{key}-01"), "%Y-%m-%d").map(|d| d.format("%B %Y").to_string()).unwrap_or_default();
-        if !months.iter().any(|(k, _)| *k == key) {
-            months.push((key, label));
-        }
-    }
-    let body: String = months
-        .iter()
-        .map(|(k, l)| format!(r#"<section class="vi-section"><h2>{}</h2><div class="vi-list">{}</div></section>"#, esc(l), entries.iter().filter(|e| e.starts_on.starts_with(k.as_str())).map(entry_row).collect::<String>()))
-        .collect();
-    let main = format!(r#"<header class="vi-head"><h1>Academic calendar</h1></header><div class="vi-narrow">{}</div>"#, if body.is_empty() { r#"<p class="vi-muted">Nothing on the calendar yet.</p>"#.to_string() } else { body });
+    // Drawn by Tools → Calendars: month, list and coming-up views, and the
+    // subscribe menu when the calendar is public.
+    let drawn = match vuuut_db::repos::calendars::of_app(&state.db, "ims").await {
+        Some(cal) if !entries.is_empty() => format!("{}{}", crate::calendars::asset_tags(), crate::calendars::render(&state, &cal, &cal.default_view, None, "vi-calendar", false).await),
+        _ => r#"<p class="vi-muted">Nothing on the calendar yet.</p>"#.to_string(),
+    };
+    let main = format!(r#"<header class="vi-head"><h1>Academic calendar</h1></header><div class="vi-narrow">{drawn}</div>"#);
     page(&state, &headers, &path, "Academic calendar", "", None, shell(&c, "calendar", &main)).await
 }
 

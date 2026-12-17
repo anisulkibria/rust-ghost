@@ -914,138 +914,6 @@ pub fn duration_label(minutes: i64) -> String {
     }
 }
 
-/// The days a month grid shows: whole weeks from the one holding the 1st to
-/// the one holding the last day. `week_start` 0 = Sunday, 1 = Monday.
-pub fn month_grid(year: i32, month: u32, week_start: u32) -> Vec<NaiveDate> {
-    let Some(first) = NaiveDate::from_ymd_opt(year, month, 1) else { return Vec::new() };
-    let lead = if week_start == 0 { first.weekday().num_days_from_sunday() } else { first.weekday().num_days_from_monday() } as i64;
-    let start = first - Duration::days(lead);
-    let next = if month == 12 { NaiveDate::from_ymd_opt(year + 1, 1, 1) } else { NaiveDate::from_ymd_opt(year, month + 1, 1) }.unwrap_or(first);
-    let days = (next - start).num_days();
-    let weeks = (days + 6) / 7;
-    (0..weeks * 7).map(|i| start + Duration::days(i)).collect()
-}
-
-// ---------------------------------------------------------------------------
-// calendars
-// ---------------------------------------------------------------------------
-
-fn ics_escape(s: &str) -> String {
-    s.replace('\\', "\\\\").replace(';', "\\;").replace(',', "\\,").replace('\n', "\\n").replace('\r', "")
-}
-
-/// Fold a content line at 75 octets, as RFC 5545 asks, without splitting a
-/// UTF-8 character.
-fn fold(line: &str) -> String {
-    let mut out = String::new();
-    let mut width = 0;
-    for c in line.chars() {
-        let w = c.len_utf8();
-        if width + w > 75 {
-            out.push_str("\r\n ");
-            width = 1;
-        }
-        out.push(c);
-        width += w;
-    }
-    out
-}
-
-/// One VEVENT for [`ics_calendar`].
-#[derive(Debug, Clone, Default)]
-pub struct IcsEvent {
-    pub uid: String,
-    pub start: Option<DateTime<Utc>>,
-    pub end: Option<DateTime<Utc>>,
-    pub all_day: bool,
-    /// The event's zone, for all-day dates.
-    pub tz: Option<chrono_tz::Tz>,
-    pub summary: String,
-    pub description: String,
-    pub location: String,
-    pub url: String,
-    pub cancelled: bool,
-    pub updated: Option<DateTime<Utc>>,
-}
-
-/// An iCalendar file with one VEVENT per session. Feeds are expanded rather
-/// than written as RRULEs: every calendar app reads plain events the same
-/// way, and an exception or a cancellation needs nothing special.
-pub fn ics_calendar(name: &str, events: &[IcsEvent]) -> String {
-    let f = |d: DateTime<Utc>| d.format("%Y%m%dT%H%M%SZ").to_string();
-    let mut lines = vec![
-        "BEGIN:VCALENDAR".to_string(),
-        "VERSION:2.0".into(),
-        "PRODID:-//Vuuut//Events//EN".into(),
-        "CALSCALE:GREGORIAN".into(),
-        "METHOD:PUBLISH".into(),
-        format!("X-WR-CALNAME:{}", ics_escape(name)),
-        "X-PUBLISHED-TTL:PT1H".into(),
-    ];
-    for e in events {
-        let (Some(start), Some(end)) = (e.start, e.end) else { continue };
-        lines.push("BEGIN:VEVENT".into());
-        lines.push(format!("UID:{}", e.uid));
-        lines.push(format!("DTSTAMP:{}", f(e.updated.unwrap_or_else(Utc::now))));
-        if e.all_day {
-            let tz = e.tz.unwrap_or(chrono_tz::UTC);
-            let sd = start.with_timezone(&tz).date_naive();
-            let ed = end.with_timezone(&tz).date_naive().max(sd + Duration::days(1));
-            lines.push(format!("DTSTART;VALUE=DATE:{}", sd.format("%Y%m%d")));
-            lines.push(format!("DTEND;VALUE=DATE:{}", ed.format("%Y%m%d")));
-        } else {
-            lines.push(format!("DTSTART:{}", f(start)));
-            lines.push(format!("DTEND:{}", f(end.max(start))));
-        }
-        lines.push(format!("SUMMARY:{}", ics_escape(&e.summary)));
-        if !e.description.is_empty() {
-            lines.push(format!("DESCRIPTION:{}", ics_escape(&e.description)));
-        }
-        if !e.location.is_empty() {
-            lines.push(format!("LOCATION:{}", ics_escape(&e.location)));
-        }
-        if !e.url.is_empty() {
-            lines.push(format!("URL:{}", e.url));
-        }
-        lines.push(format!("STATUS:{}", if e.cancelled { "CANCELLED" } else { "CONFIRMED" }));
-        lines.push("END:VEVENT".into());
-    }
-    lines.push("END:VCALENDAR".into());
-    lines.iter().map(|l| fold(l)).collect::<Vec<_>>().join("\r\n") + "\r\n"
-}
-
-/// "Add to Google Calendar".
-pub fn google_calendar_url(start: DateTime<Utc>, end: DateTime<Utc>, all_day: bool, tz: chrono_tz::Tz, summary: &str, details: &str, location: &str) -> String {
-    let enc = crate::social_media::encode;
-    let dates = if all_day {
-        let sd = start.with_timezone(&tz).date_naive();
-        let ed = end.with_timezone(&tz).date_naive().max(sd + Duration::days(1));
-        format!("{}/{}", sd.format("%Y%m%d"), ed.format("%Y%m%d"))
-    } else {
-        let f = |d: DateTime<Utc>| d.format("%Y%m%dT%H%M%SZ").to_string();
-        format!("{}/{}", f(start), f(end.max(start)))
-    };
-    format!("https://calendar.google.com/calendar/render?action=TEMPLATE&text={}&dates={dates}&details={}&location={}", enc(summary), enc(details), enc(location))
-}
-
-/// "Add to Outlook".
-pub fn outlook_calendar_url(start: DateTime<Utc>, end: DateTime<Utc>, all_day: bool, summary: &str, details: &str, location: &str) -> String {
-    let enc = crate::social_media::encode;
-    let f = |d: DateTime<Utc>| d.format("%Y-%m-%dT%H:%M:%SZ").to_string();
-    format!(
-        "https://outlook.live.com/calendar/0/deeplink/compose?path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&subject={}&startdt={}&enddt={}&allday={}&body={}&location={}",
-        enc(summary), enc(&f(start)), enc(&f(end.max(start))), all_day, enc(details), enc(location)
-    )
-}
-
-/// A map link for an address: OpenStreetMap search, no API key, no tracking.
-pub fn map_link(address: &str) -> String {
-    if address.trim().is_empty() {
-        return String::new();
-    }
-    format!("https://www.openstreetmap.org/search?query={}", crate::social_media::encode(address.trim()))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1191,21 +1059,6 @@ mod tests {
     }
 
     #[test]
-    fn calendar_files_escape_fold_and_mark_all_day_dates() {
-        let long = "A very long title, with commas; and semicolons — that goes on well past the seventy-five octet line limit";
-        let ics = ics_calendar("Workshops", &[
-            IcsEvent { uid: "a@x".into(), start: Some(utc(2027, 1, 5, 18, 0)), end: Some(utc(2027, 1, 5, 20, 0)), summary: long.into(), description: "x\ny".into(), url: "https://e.x/".into(), ..Default::default() },
-            IcsEvent { uid: "b@x".into(), start: Some(utc(2027, 2, 1, 0, 0)), end: Some(utc(2027, 2, 3, 0, 0)), all_day: true, summary: "Fair".into(), cancelled: true, ..Default::default() },
-        ]);
-        assert!(ics.contains("X-WR-CALNAME:Workshops"));
-        assert!(ics.contains("DESCRIPTION:x\\ny"));
-        assert!(ics.contains("DTSTART;VALUE=DATE:20270201") && ics.contains("DTEND;VALUE=DATE:20270203"));
-        assert!(ics.contains("STATUS:CANCELLED"));
-        assert!(ics.lines().all(|l| l.trim_end_matches('\r').len() <= 75));
-        assert_eq!(ics.matches("BEGIN:VEVENT").count(), 2);
-    }
-
-    #[test]
     fn labels_paths_and_grids() {
         let tz = chrono_tz::UTC;
         assert_eq!(when_label(utc(2026, 12, 5, 19, 0), utc(2026, 12, 5, 21, 30), false, tz), "Sat 5 Dec 2026 · 7 pm – 9:30 pm");
@@ -1215,14 +1068,7 @@ mod tests {
         assert_eq!(Paths::new("whats-on").unwrap().public_path("/events/x/"), "/whats-on/x/");
         assert_eq!(Paths::new("whats-on").unwrap().internal_path("/whats-on/x/").as_deref(), Some("/events/x/"));
         assert!(Paths::new("shop").is_none() && Paths::new("book/x").is_none());
-        let g = month_grid(2027, 2, 1); // Feb 2027 starts on a Monday
-        assert_eq!(g.len(), 28);
-        assert_eq!(g[0], NaiveDate::from_ymd_opt(2027, 2, 1).unwrap());
-        let g = month_grid(2027, 2, 0);
-        assert_eq!(g[0], NaiveDate::from_ymd_opt(2027, 1, 31).unwrap());
-        assert_eq!(g.len() % 7, 0);
         assert!(new_ref().starts_with("EV-") && is_token(&new_token()));
         assert_eq!(normalize_ref(" ev-ab12 cd34 "), "EV-AB12CD34");
-        assert!(map_link("1 Main St, Bath").contains("openstreetmap"));
     }
 }

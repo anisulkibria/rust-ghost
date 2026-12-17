@@ -610,3 +610,6 @@ a { color: inherit; }
 .tp-diag-mark { display: none; }
 .tp-diag-panel { align-items: center; }
 .tp-diag-side .tp-btn { margin-top: 6px; }
+
+/* Stars from Tools → Reviews, as text. */
+.tp-stars-t { gap: 0; letter-spacing: 2px; font-size: 15px; line-height: 1; }

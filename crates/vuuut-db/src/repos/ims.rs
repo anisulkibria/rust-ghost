@@ -1454,46 +1454,41 @@ pub struct Entry {
     pub summary: String,
 }
 
-const ENTRY_COLS: &str = "id, title, kind, starts_on, ends_on, summary";
+/// The calendar the institute reads — Tools → Calendars, `app = 'ims'`
+/// since migration 0079 — made the first time something is written.
+pub async fn academic_calendar(pool: &Db) -> Result<crate::repos::calendars::Calendar> {
+    crate::repos::calendars::for_app(pool, "ims", "Academic calendar", "Terms, exams, holidays, events and admissions.", "purple").await
+}
 
 /// Entries that end on or after `from` (all of them when empty), soonest first.
 pub async fn calendar(pool: &Db, from: &str, limit: i64) -> Vec<Entry> {
-    sqlx::query_as::<_, Entry>(&format!(
-        "SELECT {ENTRY_COLS} FROM ims_calendar WHERE ? = '' OR starts_on >= ? OR (ends_on <> '' AND ends_on >= ?) ORDER BY starts_on LIMIT ?"
-    ))
-    .bind(from)
-    .bind(from)
-    .bind(from)
-    .bind(limit)
-    .fetch_all(pool)
-    .await
-    .unwrap_or_default()
+    let Some(cal) = crate::repos::calendars::of_app(pool, "ims").await else { return Vec::new() };
+    crate::repos::calendars::entries(pool, &cal.id)
+        .await
+        .into_iter()
+        .filter(|r| from.is_empty() || r.starts_on.as_str() >= from || (!r.ends_on.is_empty() && r.ends_on.as_str() >= from))
+        .take(limit.max(0) as usize)
+        .map(|r| Entry { id: r.id, title: r.title, kind: r.kind, starts_on: r.starts_on, ends_on: r.ends_on, summary: r.summary })
+        .collect()
 }
 
+/// Add a date to the academic calendar — the sample loader's path; staff
+/// edit it in Tools → Calendars.
 pub async fn save_entry(pool: &Db, id: Option<&str>, e: &Entry) -> Result<String> {
-    touch();
-    let now = now();
-    match id {
-        Some(id) => {
-            sqlx::query("UPDATE ims_calendar SET title = ?, kind = ?, starts_on = ?, ends_on = ?, summary = ?, updated_at = ? WHERE id = ?")
-                .bind(&e.title).bind(&e.kind).bind(&e.starts_on).bind(&e.ends_on).bind(&e.summary).bind(&now).bind(id)
-                .execute(pool).await.map_err(dberr)?;
-            Ok(id.into())
-        }
-        None => {
-            let id = ids::new_id();
-            sqlx::query("INSERT INTO ims_calendar (id, title, kind, starts_on, ends_on, summary, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)")
-                .bind(&id).bind(&e.title).bind(&e.kind).bind(&e.starts_on).bind(&e.ends_on).bind(&e.summary).bind(&now).bind(&now)
-                .execute(pool).await.map_err(dberr)?;
-            Ok(id)
-        }
-    }
-}
-
-pub async fn delete_entry(pool: &Db, id: &str) -> Result<()> {
-    touch();
-    sqlx::query("DELETE FROM ims_calendar WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    Ok(())
+    let cal = academic_calendar(pool).await?;
+    let form: HashMap<String, String> = [
+        ("title", e.title.as_str()),
+        ("kind", e.kind.as_str()),
+        ("starts_on", e.starts_on.as_str()),
+        ("ends_on", e.ends_on.as_str()),
+        ("summary", e.summary.as_str()),
+        ("all_day", "1"),
+    ]
+    .iter()
+    .map(|(k, v)| (k.to_string(), v.to_string()))
+    .collect();
+    let input = vuuut_core::calendars::EntryInput::from_form(&form).map_err(vuuut_core::GhostError::BadRequest)?;
+    crate::repos::calendars::save_entry(pool, id, &cal.id, &input).await
 }
 
 // ---------------------------------------------------------------------------

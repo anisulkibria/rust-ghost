@@ -141,7 +141,7 @@ impl Board {
 /// other tools'.
 const TAKEN_ROOTS: &[&str] = &[
     "ghost", "vuuut", "members", "content", "assets", "public", "shop", "directory", "courses", "book", "properties", "events", "community",
-    "network", "forums", "podcast", "portfolio", "jobs", "institute", "affiliates", "tag", "author", "page", "search", "polls", "tables",
+    "network", "forums", "podcast", "portfolio", "jobs", "institute", "affiliates", "tag", "author", "page", "search", "polls", "tables", "reviews", "calendars", "maps",
     "sliders", "forms", "p", "rss", "notice-boards", "unsubscribe", "webmentions", "cookies", "support", "ads", "popups", "go", "email",
 ];
 

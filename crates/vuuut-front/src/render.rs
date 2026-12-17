@@ -336,6 +336,9 @@ pub async fn render_template(
     let html = crate::sliders::expand_html(state, html).await;
     let html = crate::tables::expand_html(state, html).await;
     let html = crate::polls::expand_html(state, html).await;
+    let html = crate::reviews::expand_html(state, html).await;
+    let html = crate::calendars::expand_html(state, html).await;
+    let html = crate::maps::expand_html(state, html).await;
     // Mega menus (Tools → Navigations & Menus), and the dropdown styles a
     // nested ordinary menu needs.
     let html = crate::megamenu::expand_html(state, html, &rctx.relative_url).await;

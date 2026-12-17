@@ -358,7 +358,8 @@ pub async fn delete_project(pool: &Db, id: &str) -> Result<()> {
     touch();
     sqlx::query("DELETE FROM portfolio_project_categories WHERE project_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     sqlx::query("DELETE FROM portfolio_project_services WHERE project_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("UPDATE portfolio_testimonials SET project_id = NULL WHERE project_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    // Its testimonials stay, as testimonials of the business.
+    sqlx::query("UPDATE reviews SET subject = 'site', subject_id = '' WHERE subject = 'project' AND subject_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     sqlx::query("DELETE FROM portfolio_projects WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
@@ -514,10 +515,12 @@ pub async fn delete_client(pool: &Db, id: &str) -> Result<()> {
     Ok(())
 }
 
+/// A testimonial. Since migration 0079 these are reviews in Tools → Reviews
+/// — of the business, or of one project — and this keeps the portfolio's own
+/// shape for its pages, themes and builder.
 #[derive(Debug, Clone, Default, sqlx::FromRow)]
 pub struct Testimonial {
     pub id: String,
-    #[sqlx(try_from = "Text")]
     pub quote: String,
     pub author: String,
     pub role: String,
@@ -529,41 +532,49 @@ pub struct Testimonial {
     pub sort_order: i64,
 }
 
-const TESTIMONIAL_COLS: &str = "id, COALESCE(quote, '') AS quote, author, role, company, photo, rating, project_id, featured, sort_order";
+const TESTIMONIAL_COLS: &str = "id, body AS quote, author, role, company, photo, rating, \
+CASE WHEN subject = 'project' THEN subject_id ELSE NULL END AS project_id, featured, sort_order";
 
+/// Published reviews of the business and of projects, featured first.
 pub async fn testimonials(pool: &Db) -> Vec<Testimonial> {
-    sqlx::query_as::<_, Testimonial>(&format!("SELECT {TESTIMONIAL_COLS} FROM portfolio_testimonials ORDER BY featured DESC, sort_order, created_at DESC")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Testimonial>(&format!("SELECT {TESTIMONIAL_COLS} FROM reviews WHERE subject IN ('site', 'project') AND status = 'published' ORDER BY featured DESC, sort_order, created_at DESC"))
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn find_testimonial(pool: &Db, id: &str) -> Option<Testimonial> {
-    sqlx::query_as::<_, Testimonial>(&format!("SELECT {TESTIMONIAL_COLS} FROM portfolio_testimonials WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Testimonial>(&format!("SELECT {TESTIMONIAL_COLS} FROM reviews WHERE id = ? AND subject IN ('site', 'project')")).bind(id).fetch_optional(pool).await.ok().flatten()
 }
 
+/// Add or change one — the sample loaders' path; staff use Tools → Reviews.
 pub async fn save_testimonial(pool: &Db, id: Option<&str>, i: &TestimonialInput) -> Result<String> {
-    touch();
-    let now = dates::now_db();
+    let project = i.project_id.clone().filter(|p| !p.is_empty());
+    let input = vuuut_core::reviews::ReviewInput {
+        subject: if project.is_some() { "project".into() } else { "site".into() },
+        subject_id: project.unwrap_or_default(),
+        author: i.author.clone(),
+        role: i.role.clone(),
+        company: i.company.clone(),
+        photo: i.photo.clone(),
+        rating: i.rating,
+        body: i.quote.clone(),
+        source: "direct".into(),
+        status: "published".into(),
+        featured: i.featured,
+        sort_order: i.sort_order,
+        ..Default::default()
+    };
     match id {
-        Some(id) => {
-            sqlx::query("UPDATE portfolio_testimonials SET quote = ?, author = ?, role = ?, company = ?, photo = ?, rating = ?, project_id = ?, featured = ?, sort_order = ?, updated_at = ? WHERE id = ?")
-                .bind(&i.quote).bind(&i.author).bind(&i.role).bind(&i.company).bind(&i.photo).bind(i.rating).bind(i.project_id.clone()).bind(i64::from(i.featured)).bind(i.sort_order).bind(&now).bind(id)
-                .execute(pool).await.map_err(dberr)?;
-            Ok(id.into())
-        }
-        None => {
-            let id = ids::new_id();
-            sqlx::query("INSERT INTO portfolio_testimonials (id, quote, author, role, company, photo, rating, project_id, featured, sort_order, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
-                .bind(&id).bind(&i.quote).bind(&i.author).bind(&i.role).bind(&i.company).bind(&i.photo).bind(i.rating).bind(i.project_id.clone()).bind(i64::from(i.featured)).bind(i.sort_order).bind(&now).bind(&now)
-                .execute(pool).await.map_err(dberr)?;
-            Ok(id)
-        }
+        Some(id) => crate::repos::reviews::update(pool, id, &input).await.map(|_| id.to_string()),
+        None => crate::repos::reviews::insert(pool, &input).await,
     }
 }
 
 pub async fn delete_testimonial(pool: &Db, id: &str) -> Result<()> {
     touch();
     sqlx::query("UPDATE portfolio_projects SET testimonial_id = NULL WHERE testimonial_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM portfolio_testimonials WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    Ok(())
+    crate::repos::reviews::delete(pool, &[id.to_string()]).await.map(|_| ())
 }
 
 #[derive(Debug, Clone, Default, sqlx::FromRow)]

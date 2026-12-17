@@ -1,15 +1,14 @@
 //! The inbox — guest applications, listener questions, feedback and
-//! sponsorship enquiries sent from the site — and listener reviews the team
-//! chooses to show on the show's page.
+//! sponsorship enquiries sent from the site. Listener reviews moved to
+//! Tools → Reviews (migration 0079).
 //!
 //! Requests hold a visitor's name and email address. They are shown to
 //! staff only and can be deleted outright.
 
-use super::episodes::{field, select, textarea};
+use super::episodes::{select, textarea};
 use super::*;
 
 const REQUESTS: &str = "/vuuut/podcast/requests/";
-const REVIEWS: &str = "/vuuut/podcast/reviews/";
 
 pub(crate) async fn requests_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
@@ -104,87 +103,5 @@ pub(crate) async fn request_delete(State(state): State<AppState>, headers: Heade
     match repo::delete_request(&state.db, &id).await {
         Ok(()) => flash_to(REQUESTS, "ok", "Deleted."),
         Err(_) => flash_to(REQUESTS, "error", "That could not be deleted."),
-    }
-}
-
-// ---------------------------------------------------------------------------
-// reviews
-// ---------------------------------------------------------------------------
-
-pub(crate) async fn reviews_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
-    let actor = match guard(&state, &headers, Role::Editor, false).await {
-        Ok(a) => a,
-        Err(r) => return r,
-    };
-    let shows = repo::shows(&state.db, false).await;
-    let list = repo::reviews(&state.db, None).await;
-    let show_opts: Vec<(String, String)> = shows.iter().map(|s| (s.id.clone(), s.title.clone())).collect();
-    let src_opts: Vec<(String, String)> = rules::REVIEW_SOURCES.iter().map(|(k, l)| (k.to_string(), l.to_string())).collect();
-    let rows: String = list.iter().map(|r| format!(
-        r#"<div class="row"><span class="ic tint-amber">{star}</span><div class="body"><span class="title">{stars} {t}</span><span class="detail">“{b}” — {a} · {src}{show}{feat}</span></div>
-<div class="trailing"><form method="post" action="{REVIEWS}{id}/delete/" data-confirm="Delete this review?|It comes off the show's page."><button class="icon-btn" type="submit" title="Delete">{del}</button></form></div></div>"#,
-        star = svg("star"),
-        stars = "★".repeat(r.rating.clamp(0, 5) as usize),
-        t = esc(&r.title),
-        b = esc(&r.body.chars().take(160).collect::<String>()),
-        a = esc(if r.author.is_empty() { "A listener" } else { &r.author }),
-        src = esc(rules::REVIEW_SOURCES.iter().find(|(k, _)| *k == r.source).map(|(_, l)| *l).unwrap_or("")),
-        show = shows.iter().find(|s| s.id == r.show_id).map(|s| format!(" · {}", esc(&s.title))).unwrap_or_default(),
-        feat = if r.featured != 0 { " · featured" } else { "" },
-        id = esc(&r.id),
-        del = svg("delete"),
-    )).collect();
-    page_for_role(
-        actor.role,
-        "Podcast reviews",
-        "tools",
-        Some(&actor.user),
-        &format!(
-            r#"{head}{tabs}{banner}<p class="muted dr-lead">Paste the reviews you're proudest of — from Apple Podcasts, Spotify, email or social media. They show on the show's page.</p>
-<div class="dr-split dr-split-even"><div class="card rows rise" style="--i:3">{rows}</div>
-<form class="card padded rise" style="--i:3" method="post" action="{REVIEWS}"><h3 style="margin-top:0">Add a review</h3>{show}<div class="ec-grid2">{author}{rating}</div>{title}{body}{src}
-<label class="ec-check"><input type="checkbox" name="featured" value="1" checked> Show it first</label><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn" type="submit">{add} Add review</button></div></form></div>"#,
-            head = crate::tools::tool_head_back("podcast", BASE, None, ""),
-            tabs = tabs_for(&state, "reviews", &actor).await,
-            banner = flash_banner(&q),
-            rows = if rows.is_empty() { r#"<div class="row"><div class="body"><span class="detail">No reviews yet.</span></div></div>"#.to_string() } else { rows },
-            show = if show_opts.is_empty() { r#"<p class="muted">Create a show first.</p>"#.to_string() } else { select("show_id", "Show", &show_opts, "") },
-            author = field("author", "Who wrote it", "", "text", r#" maxlength="120""#),
-            rating = select("rating", "Stars", &[("5", "★★★★★"), ("4", "★★★★"), ("3", "★★★"), ("0", "No rating")].iter().map(|(a, b)| (a.to_string(), b.to_string())).collect::<Vec<_>>(), "5"),
-            title = field("title", "Headline (optional)", "", "text", r#" maxlength="160""#),
-            body = textarea("body", "The review", "", 4, r#" required maxlength="2000""#),
-            src = select("source", "Where it came from", &src_opts, "apple"),
-            add = svg("add"),
-        ),
-        true,
-    )
-    .into_response()
-}
-
-pub(crate) async fn review_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
-    if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
-        return r;
-    }
-    let show_id = form.iter().find(|(k, _)| k == "show_id").map(|(_, v)| v.clone()).unwrap_or_default();
-    if repo::find_show(&state.db, &show_id).await.is_none() {
-        return flash_to(REVIEWS, "error", "Choose the show the review is for.");
-    }
-    let input = match rules::ReviewInput::from_form(&form) {
-        Ok(i) => i,
-        Err(m) => return flash_to(REVIEWS, "error", &m),
-    };
-    match repo::save_review(&state.db, None, &show_id, &input).await {
-        Ok(_) => flash_to(REVIEWS, "ok", "Review added."),
-        Err(_) => flash_to(REVIEWS, "error", "That could not be saved."),
-    }
-}
-
-pub(crate) async fn review_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
-    if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
-        return r;
-    }
-    match repo::delete_review(&state.db, &id).await {
-        Ok(()) => flash_to(REVIEWS, "ok", "Review deleted."),
-        Err(_) => flash_to(REVIEWS, "error", "That could not be deleted."),
     }
 }

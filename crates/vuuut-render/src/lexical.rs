@@ -315,6 +315,28 @@ fn card_html(node: &Value) -> String {
             let id = str_of(node, "pollId");
             if vuuut_core::ids::is_objectid(&id) { vuuut_core::polls::placeholder(&id).unwrap_or_default() } else { String::new() }
         }
+        // Tools → Reviews: which reviews and how, all checked by `Embed::clean`.
+        "vuuut-reviews" => {
+            let num = |k: &str, d: i64| node.get(k).and_then(|v| v.as_i64().or_else(|| v.as_str().and_then(|s| s.parse().ok()))).unwrap_or(d);
+            let flag = |k: &str, d: bool| node.get(k).and_then(Value::as_bool).unwrap_or(d);
+            let of = str_of(node, "of");
+            vuuut_core::reviews::placeholder(&vuuut_core::reviews::Embed {
+                of: if of.is_empty() { "site".into() } else { of },
+                layout: str_of(node, "layout"),
+                limit: num("limit", 6),
+                min: num("min", 0),
+                summary: flag("summary", true),
+                form: flag("form", false),
+            })
+        }
+        "vuuut-calendar" => {
+            let id = str_of(node, "calendarId");
+            if vuuut_core::ids::is_objectid(&id) { vuuut_core::calendars::placeholder(&id, &str_of(node, "view")).unwrap_or_default() } else { String::new() }
+        }
+        "vuuut-map" => {
+            let id = str_of(node, "mapId");
+            if vuuut_core::ids::is_objectid(&id) { vuuut_core::maps::placeholder(&id).unwrap_or_default() } else { String::new() }
+        }
         // Unknown cards are omitted.
         _ => String::new(),
     }

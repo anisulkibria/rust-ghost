@@ -241,7 +241,7 @@
                 <div><p class="eyebrow">In their words</p><h2 id="reviews-h">{{#if custom_excerpt}}{{custom_excerpt}}{{else}}What patients <em>say</em>{{/if}}</h2></div>
                 <a class="more" href="{{url}}">All reviews {{> "icons/arrow"}}</a>
             </header>
-            <div class="reviews" data-reviews>{{{html}}}</div>
+            <div class="reviews" data-reviews>{{#get "reviews" filter="subject:site" limit="6"}}{{#foreach reviews}}<blockquote><p>{{body}} <strong>— {{name}}{{#if byline}}, {{byline}}{{/if}}</strong></p></blockquote>{{/foreach}}{{/get}}</div>
         </div>
     </section>
     {{/foreach}}{{/get}}
@@ -249,15 +249,14 @@
     {{!-- 9 · Visit --}}
     <section class="wrap band visit" id="visit" aria-labelledby="visit-h">
         <div class="visit-grid">
-            <div class="visit-map" aria-hidden="true">
-                <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+            <div class="visit-map">{{#get "maps" filter="slug:visit" limit="1"}}{{#foreach maps}}{{{embed}}}{{else}}<span class="visit-art" aria-hidden="true"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
                     <rect width="400" height="300" class="m-bg"/>
                     <path class="m-park" d="M250 20h120v90H250z"/>
                     <path class="m-water" d="M-10 250C80 230 150 270 230 250s140-20 190-5V310H-10z"/>
                     <g class="m-road"><path d="M0 150h400M140 0v300M300 0v300M0 70h400"/></g>
                     <g class="m-road m-road-s"><path d="M0 215h400M60 0v240M220 0v260M360 0v260"/></g>
                     <g class="m-pin" transform="translate(140 150)"><circle r="26" class="m-halo"/><path d="M0 14S-13 2-13-6a13 13 0 0 1 26 0C13 2 0 14 0 14z"/><circle cy="-6" r="4.5" class="m-dot"/></g>
-                </svg>
+                </svg></span>{{/foreach}}{{/get}}
                 {{#if @custom.map_url}}<a class="btn btn-sm map-btn" href="{{@custom.map_url}}">{{> "icons/pin"}} Directions</a>{{/if}}
             </div>
             <div class="visit-copy">

@@ -200,8 +200,8 @@ pub const SETTING_INTRO: &str = "lms_intro";
 pub const SETTING_BASE_PATH: &str = "lms_base_path";
 pub const SETTING_PER_PAGE: &str = "lms_per_page";
 pub const SETTING_CURRENCY: &str = "lms_currency";
-pub const SETTING_REVIEWS: &str = "lms_reviews";
-pub const SETTING_MODERATE_REVIEWS: &str = "lms_moderate_reviews";
+/// Course reviews live in Tools → Reviews since 0079; these are its settings.
+pub const SETTING_REVIEWS: &str = crate::reviews::SETTING_COURSES;
 pub const SETTING_CERTIFICATES: &str = "lms_certificates";
 pub const SETTING_SIGNER: &str = "lms_certificate_signer";
 pub const SETTING_SHOW_STUDENTS: &str = "lms_show_students";
@@ -311,7 +311,7 @@ impl Settings {
             per_page: num(SETTING_PER_PAGE).filter(|n| (1..=96).contains(n)).unwrap_or(DEFAULT_PER_PAGE),
             currency,
             reviews: flag(SETTING_REVIEWS, true),
-            moderate_reviews: flag(SETTING_MODERATE_REVIEWS, false),
+            moderate_reviews: crate::reviews::Settings::read(&get).first_status(true) == "pending",
             certificates: flag(SETTING_CERTIFICATES, true),
             signer: clean(get(SETTING_SIGNER).unwrap_or_default().trim_matches('"'), 80),
             show_students: flag(SETTING_SHOW_STUDENTS, true),

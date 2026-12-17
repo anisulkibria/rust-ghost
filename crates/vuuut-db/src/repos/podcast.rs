@@ -180,7 +180,7 @@ pub async fn delete_show(pool: &Db, id: &str) -> Result<()> {
         delete_episode(pool, e).await?;
     }
     sqlx::query("DELETE FROM podcast_credits WHERE owner_kind = 'show' AND owner_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM podcast_reviews WHERE show_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM reviews WHERE subject = 'show' AND subject_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     sqlx::query("DELETE FROM podcast_downloads WHERE show_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     sqlx::query("UPDATE podcast_requests SET show_id = NULL WHERE show_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     sqlx::query("DELETE FROM podcast_shows WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
@@ -809,6 +809,9 @@ pub async fn new_requests(pool: &Db) -> i64 {
     sqlx::query_scalar("SELECT COUNT(*) FROM podcast_requests WHERE status = 'new'").fetch_one(pool).await.unwrap_or(0)
 }
 
+/// A listener review. Since migration 0079 these live in the shared
+/// `reviews` table (Tools → Reviews) as `subject = 'show'`; this keeps the
+/// podcast's own shape for its pages and themes.
 #[derive(Debug, Clone, Default, sqlx::FromRow)]
 pub struct Review {
     pub id: String,
@@ -816,46 +819,45 @@ pub struct Review {
     pub author: String,
     pub rating: i64,
     pub title: String,
-    #[sqlx(try_from = "Text")]
     pub body: String,
     pub source: String,
     pub featured: i64,
     pub created_at: String,
 }
 
-const REVIEW_COLS: &str = "id, show_id, author, rating, title, COALESCE(body, '') AS body, source, featured, created_at";
+const REVIEW_COLS: &str = "id, subject_id AS show_id, author, rating, title, body, source, featured, created_at";
 
+/// Published reviews of one show (featured first), or of every show.
 pub async fn reviews(pool: &Db, show_id: Option<&str>) -> Vec<Review> {
     match show_id {
-        Some(s) => sqlx::query_as::<_, Review>(&format!("SELECT {REVIEW_COLS} FROM podcast_reviews WHERE show_id = ? ORDER BY featured DESC, created_at DESC")).bind(s).fetch_all(pool).await,
-        None => sqlx::query_as::<_, Review>(&format!("SELECT {REVIEW_COLS} FROM podcast_reviews ORDER BY created_at DESC")).fetch_all(pool).await,
+        Some(s) => sqlx::query_as::<_, Review>(&format!("SELECT {REVIEW_COLS} FROM reviews WHERE subject = 'show' AND status = 'published' AND subject_id = ? ORDER BY featured DESC, sort_order, created_at DESC")).bind(s).fetch_all(pool).await,
+        None => sqlx::query_as::<_, Review>(&format!("SELECT {REVIEW_COLS} FROM reviews WHERE subject = 'show' AND status = 'published' ORDER BY created_at DESC")).fetch_all(pool).await,
     }
     .unwrap_or_default()
 }
 
+/// Add (or replace) a review the team pasted in — the sample loader's path.
 pub async fn save_review(pool: &Db, id: Option<&str>, show_id: &str, i: &ReviewInput) -> Result<String> {
-    touch();
+    let input = vuuut_core::reviews::ReviewInput {
+        subject: "show".into(),
+        subject_id: show_id.into(),
+        author: i.author.clone(),
+        rating: i.rating,
+        title: i.title.clone(),
+        body: i.body.clone(),
+        source: i.source.clone(),
+        status: "published".into(),
+        featured: i.featured,
+        ..Default::default()
+    };
     match id {
-        Some(id) => {
-            sqlx::query("UPDATE podcast_reviews SET show_id = ?, author = ?, rating = ?, title = ?, body = ?, source = ?, featured = ? WHERE id = ?")
-                .bind(show_id).bind(&i.author).bind(i.rating).bind(&i.title).bind(&i.body).bind(&i.source).bind(i64::from(i.featured)).bind(id)
-                .execute(pool).await.map_err(dberr)?;
-            Ok(id.into())
-        }
-        None => {
-            let id = ids::new_id();
-            sqlx::query("INSERT INTO podcast_reviews (id, show_id, author, rating, title, body, source, featured, created_at) VALUES (?,?,?,?,?,?,?,?,?)")
-                .bind(&id).bind(show_id).bind(&i.author).bind(i.rating).bind(&i.title).bind(&i.body).bind(&i.source).bind(i64::from(i.featured)).bind(dates::now_db())
-                .execute(pool).await.map_err(dberr)?;
-            Ok(id)
-        }
+        Some(id) => crate::repos::reviews::update(pool, id, &input).await.map(|_| id.to_string()),
+        None => crate::repos::reviews::insert(pool, &input).await,
     }
 }
 
 pub async fn delete_review(pool: &Db, id: &str) -> Result<()> {
-    touch();
-    sqlx::query("DELETE FROM podcast_reviews WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    Ok(())
+    crate::repos::reviews::delete(pool, &[id.to_string()]).await.map(|_| ())
 }
 
 // ---------------------------------------------------------------------------

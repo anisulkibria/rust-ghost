@@ -89,7 +89,7 @@ const EXTRA_TOOL_PATHS: &[(&str, &[&str])] = &[
 /// How the Tools grants are grouped on the Roles screen. A tool missing here
 /// lands in "Other tools", so a new tool is never left off the screen.
 pub(crate) const TOOL_CATEGORIES: &[(&str, &str, &[&str])] = &[
-    ("content", "Content & publishing", &["builder", "fields", "media", "sliders", "tables", "polls", "notices", "podcast", "portfolio", "workflows", "dummies"]),
+    ("content", "Content & publishing", &["builder", "fields", "media", "sliders", "tables", "polls", "notices", "reviews", "calendars", "maps", "podcast", "portfolio", "workflows", "dummies"]),
     ("marketing", "Marketing & growth", &["crm", "popups", "forms", "announcement", "ads", "affiliates"]),
     ("commerce", "Selling & bookings", &["ecom", "booking", "events", "lms"]),
     ("education", "Education", &["ims"]),

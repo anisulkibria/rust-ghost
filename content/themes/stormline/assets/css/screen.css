@@ -572,3 +572,6 @@ a { color: inherit; }
 
 /* Six or fewer services read best in three columns (no empty cells). */
 @media (min-width: 1181px) { .rc-svcs:not(:has(> :nth-child(7))) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Stars from Tools → Reviews, as text. */
+.rc-stars-t { gap: 0; letter-spacing: 2px; font-size: 15px; line-height: 1; }

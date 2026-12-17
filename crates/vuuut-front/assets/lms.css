@@ -151,6 +151,8 @@
 .vl-review header time { margin-left: auto; font-size: 13px; color: var(--vl-soft); }
 .vl-review h3 { font-size: 16px; margin: 12px 0 0; }
 .vl-review p { margin: 6px 0 0; }
+.vl-reply { margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid var(--vl-accent, var(--ghost-accent-color, #3a5ccc)); background: rgba(0,0,0,.035); border-radius: 0 8px 8px 0; font-size: .92em; }
+.vl-reply b { display: block; font-size: .8em; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
 .vl-stars-t { color: #f5a623; letter-spacing: 1px; }
 .vl-write { border: 1px dashed var(--vl-line); border-radius: 16px; padding: 14px 18px; }
 .vl-write summary { cursor: pointer; font-weight: 650; }

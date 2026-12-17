@@ -20,7 +20,57 @@
    "hours": "Mon–Sat 7am–8pm · Emergencies 24/7",
    "address": "4410 E Camelback Rd, Phoenix, AZ 85018",
    "warranty": "100% satisfaction guarantee"
-  }
+  },
+  "reviews": [
+   {
+    "author": "Karen L.",
+    "role": "Phoenix homeowner",
+    "rating": 5,
+    "body": "AC died on a Saturday in July at 4pm. A technician was here by 6, had it running by 7, and the price was exactly what he quoted at the door.",
+    "source": "google",
+    "featured": true
+   },
+   {
+    "author": "Miguel & Ana R.",
+    "role": "Phoenix homeowner",
+    "rating": 5,
+    "body": "They talked us out of a whole new system and replaced a $180 part instead. That honesty earned them a customer for life.",
+    "source": "google",
+    "featured": true
+   },
+   {
+    "author": "Tom B.",
+    "role": "Phoenix homeowner",
+    "rating": 5,
+    "body": "The install crew was spotless. Booties, drop cloths, and they even cleaned the old filter grille. Our upstairs is finally cool.",
+    "source": "google",
+    "featured": true
+   },
+   {
+    "author": "Jennifer S.",
+    "role": "Phoenix homeowner",
+    "rating": 5,
+    "body": "Comfort Club is worth every penny. Priority scheduling during the first heat wave, and they caught a failing capacitor before it quit.",
+    "source": "google",
+    "featured": false
+   },
+   {
+    "author": "Darnell W.",
+    "role": "Phoenix homeowner",
+    "rating": 5,
+    "body": "The text with the technician's photo and live arrival time is such a nice touch. Professional from start to finish.",
+    "source": "google",
+    "featured": false
+   },
+   {
+    "author": "Priya N.",
+    "role": "Phoenix homeowner",
+    "rating": 5,
+    "body": "Our mini-split in the casita is whisper quiet. They explained every option without any pressure.",
+    "source": "google",
+    "featured": false
+   }
+  ]
  },
  "db": [
   {
@@ -78,17 +128,6 @@
       "id": "ccf95a619a63de9d0c10f034",
       "name": "#area",
       "slug": "hash-area",
-      "description": null,
-      "feature_image": null,
-      "visibility": "internal",
-      "accent_color": null,
-      "created_at": "2026-11-01 09:00:00",
-      "updated_at": "2026-11-01 09:00:00"
-     },
-     {
-      "id": "61770dfbbc9c9653202d91c6",
-      "name": "#review",
-      "slug": "hash-review",
       "description": null,
       "feature_image": null,
       "visibility": "internal",
@@ -404,120 +443,6 @@
       "created_at": "2026-11-02 00:00:00",
       "updated_at": "2026-11-02 00:00:00",
       "published_at": "2026-11-02 00:00:00"
-     },
-     {
-      "id": "50ecd2e18453026be79fdf18",
-      "uuid": "3dfbdfec7e70428b825f1c895353a1bf",
-      "title": "Karen L.",
-      "slug": "review-karen-l",
-      "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"AC died on a Saturday in July at 4pm. A technician was here by 6, had it running by 7, and the price was exactly what he quoted at the door.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "html": "<p>AC died on a Saturday in July at 4pm. A technician was here by 6, had it running by 7, and the price was exactly what he quoted at the door.</p>",
-      "plaintext": "AC died on a Saturday in July at 4pm. A technician was here by 6, had it running by 7, and the price was exactly what he quoted at the door.",
-      "feature_image": null,
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "AC died on a Saturday in July at 4pm. A technician was here by 6, had it running by 7, and the price was exactly what he quoted at the door.",
-      "reading_time": 1,
-      "created_at": "2026-11-02 01:00:00",
-      "updated_at": "2026-11-02 01:00:00",
-      "published_at": "2026-11-02 01:00:00"
-     },
-     {
-      "id": "ce53b31440447e651014a02a",
-      "uuid": "6bd6e2c2533ef4dfc88bf5c5c15fb964",
-      "title": "Miguel & Ana R.",
-      "slug": "review-miguel-and-ana-r",
-      "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"They talked us out of a whole new system and replaced a $180 part instead. That honesty earned them a customer for life.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "html": "<p>They talked us out of a whole new system and replaced a $180 part instead. That honesty earned them a customer for life.</p>",
-      "plaintext": "They talked us out of a whole new system and replaced a $180 part instead. That honesty earned them a customer for life.",
-      "feature_image": null,
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "They talked us out of a whole new system and replaced a $180 part instead. That honesty earned them a customer for life.",
-      "reading_time": 1,
-      "created_at": "2026-11-02 02:00:00",
-      "updated_at": "2026-11-02 02:00:00",
-      "published_at": "2026-11-02 02:00:00"
-     },
-     {
-      "id": "0848d0dec346c2c60873fbe9",
-      "uuid": "1d377750e91472d47b80d22560051517",
-      "title": "Tom B.",
-      "slug": "review-tom-b",
-      "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The install crew was spotless. Booties, drop cloths, and they even cleaned the old filter grille. Our upstairs is finally cool.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "html": "<p>The install crew was spotless. Booties, drop cloths, and they even cleaned the old filter grille. Our upstairs is finally cool.</p>",
-      "plaintext": "The install crew was spotless. Booties, drop cloths, and they even cleaned the old filter grille. Our upstairs is finally cool.",
-      "feature_image": null,
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "The install crew was spotless. Booties, drop cloths, and they even cleaned the old filter grille. Our upstairs is finally cool.",
-      "reading_time": 1,
-      "created_at": "2026-11-02 03:00:00",
-      "updated_at": "2026-11-02 03:00:00",
-      "published_at": "2026-11-02 03:00:00"
-     },
-     {
-      "id": "09bc27411c4d111098367079",
-      "uuid": "341126ffecbed69730c2f48e7855af80",
-      "title": "Jennifer S.",
-      "slug": "review-jennifer-s",
-      "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Comfort Club is worth every penny. Priority scheduling during the first heat wave, and they caught a failing capacitor before it quit.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "html": "<p>Comfort Club is worth every penny. Priority scheduling during the first heat wave, and they caught a failing capacitor before it quit.</p>",
-      "plaintext": "Comfort Club is worth every penny. Priority scheduling during the first heat wave, and they caught a failing capacitor before it quit.",
-      "feature_image": null,
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "Comfort Club is worth every penny. Priority scheduling during the first heat wave, and they caught a failing capacitor before it quit.",
-      "reading_time": 1,
-      "created_at": "2026-11-02 04:00:00",
-      "updated_at": "2026-11-02 04:00:00",
-      "published_at": "2026-11-02 04:00:00"
-     },
-     {
-      "id": "4f7ad820cc26a72dbb2e5b17",
-      "uuid": "473005dc304844135e6a9ccf65be1880",
-      "title": "Darnell W.",
-      "slug": "review-darnell-w",
-      "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The text with the technician's photo and live arrival time is such a nice touch. Professional from start to finish.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "html": "<p>The text with the technician&#x27;s photo and live arrival time is such a nice touch. Professional from start to finish.</p>",
-      "plaintext": "The text with the technician's photo and live arrival time is such a nice touch. Professional from start to finish.",
-      "feature_image": null,
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "The text with the technician's photo and live arrival time is such a nice touch. Professional from start to finish.",
-      "reading_time": 1,
-      "created_at": "2026-11-02 05:00:00",
-      "updated_at": "2026-11-02 05:00:00",
-      "published_at": "2026-11-02 05:00:00"
-     },
-     {
-      "id": "c649e04c5c8d3be53ac5870c",
-      "uuid": "1b243f4249e7c57a21efec3cea7589f9",
-      "title": "Priya N.",
-      "slug": "review-priya-n",
-      "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Our mini-split in the casita is whisper quiet. They explained every option without any pressure.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "html": "<p>Our mini-split in the casita is whisper quiet. They explained every option without any pressure.</p>",
-      "plaintext": "Our mini-split in the casita is whisper quiet. They explained every option without any pressure.",
-      "feature_image": null,
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "Our mini-split in the casita is whisper quiet. They explained every option without any pressure.",
-      "reading_time": 1,
-      "created_at": "2026-11-02 06:00:00",
-      "updated_at": "2026-11-02 06:00:00",
-      "published_at": "2026-11-02 06:00:00"
      },
      {
       "id": "c60743ad78213b7844b10bb4",
@@ -916,42 +841,6 @@
       "id": "468d2599d150b5dc877cb869",
       "post_id": "85a095b127e2c8d30d2631f3",
       "tag_id": "ccf95a619a63de9d0c10f034",
-      "sort_order": 0
-     },
-     {
-      "id": "c773fe14ea011f79743c549e",
-      "post_id": "50ecd2e18453026be79fdf18",
-      "tag_id": "61770dfbbc9c9653202d91c6",
-      "sort_order": 0
-     },
-     {
-      "id": "01d2e92124d4d66c8bd270a5",
-      "post_id": "ce53b31440447e651014a02a",
-      "tag_id": "61770dfbbc9c9653202d91c6",
-      "sort_order": 0
-     },
-     {
-      "id": "910c868e718bc006d5de392c",
-      "post_id": "0848d0dec346c2c60873fbe9",
-      "tag_id": "61770dfbbc9c9653202d91c6",
-      "sort_order": 0
-     },
-     {
-      "id": "405d9c131afb11c9b528b344",
-      "post_id": "09bc27411c4d111098367079",
-      "tag_id": "61770dfbbc9c9653202d91c6",
-      "sort_order": 0
-     },
-     {
-      "id": "6c1b5fda3bc180f319650ded",
-      "post_id": "4f7ad820cc26a72dbb2e5b17",
-      "tag_id": "61770dfbbc9c9653202d91c6",
-      "sort_order": 0
-     },
-     {
-      "id": "590d1d02576cce9fb6857dfc",
-      "post_id": "c649e04c5c8d3be53ac5870c",
-      "tag_id": "61770dfbbc9c9653202d91c6",
       "sort_order": 0
      },
      {

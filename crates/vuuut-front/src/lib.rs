@@ -25,6 +25,10 @@ mod shop;
 pub mod sliders;
 pub mod notices;
 pub mod polls;
+// Tools → Reviews, Calendars and Maps: placeholders → blocks, and their APIs.
+pub mod reviews;
+pub mod calendars;
+pub mod maps;
 pub mod megamenu;
 // Tools → Tables: the runtime, the visitor CSV, and placeholders → tables.
 pub mod tables;
@@ -90,6 +94,9 @@ fn site_routes(state: AppState) -> Router {
         .merge(vuuut_api::popups::public_router())
         .merge(sliders::router())
         .merge(polls::router())
+        .merge(reviews::router())
+        .merge(calendars::router())
+        .merge(maps::router())
         .merge(megamenu::router())
         .merge(tables::router())
         // Tools → Live Chat & Customer Support: the widget's JSON and assets.

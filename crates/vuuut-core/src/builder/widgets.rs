@@ -652,6 +652,10 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             )
         }
         "map" => {
+            // A saved map from Tools → Maps wins over the address.
+            if let Some(html) = m["map"].as_str().filter(|v| !v.is_empty()).and_then(crate::maps::placeholder) {
+                return html;
+            }
             let addr = s(m, "address");
             if addr.trim().is_empty() {
                 return empty("Map");
@@ -1334,6 +1338,23 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
         "poll" => match m["poll"].as_str().and_then(crate::polls::placeholder) {
             Some(html) => html,
             None => empty("Poll"),
+        },
+        // Tools → Reviews / Calendars: placeholders, swapped by
+        // `vuuut_front::{reviews, calendars}::expand_html` like the poll's.
+        "reviews" => {
+            let num = |k: &str, d: i64| m[k].as_i64().or_else(|| m[k].as_str().and_then(|v| v.parse().ok())).unwrap_or(d);
+            crate::reviews::placeholder(&crate::reviews::Embed {
+                of: m["of"].as_str().unwrap_or("site").to_string(),
+                layout: m["layout"].as_str().unwrap_or("grid").to_string(),
+                limit: num("limit", 6),
+                min: num("min", 0),
+                summary: m["summary"].as_bool().unwrap_or(true),
+                form: m["form"].as_bool().unwrap_or(false),
+            })
+        }
+        "calendar" => match m["calendar"].as_str().and_then(|c| crate::calendars::placeholder(c, m["view"].as_str().unwrap_or("default"))) {
+            Some(html) => html,
+            None => empty("Calendar"),
         },
         "signup" => {
             if let Some(c) = colour(m, "colour") {

@@ -1,0 +1,146 @@
+/* Tools → Reviews on the site. Inherits the theme's type and colours; a
+   theme tunes it with the custom properties on .vrv (override as
+   `.vrv.vrv { --vrv-star: … }`, since this sheet loads after the theme's). */
+.vrv {
+  --vrv-star: #f5a524;
+  --vrv-star-off: color-mix(in srgb, currentColor 16%, transparent);
+  --vrv-line: color-mix(in srgb, currentColor 13%, transparent);
+  --vrv-soft: color-mix(in srgb, currentColor 4%, transparent);
+  --vrv-muted: color-mix(in srgb, currentColor 62%, transparent);
+  --vrv-accent: var(--ghost-accent-color, currentColor);
+  --vrv-radius: 16px;
+  --vrv-gap: 20px;
+  margin: 2em 0;
+  color: inherit;
+  font: inherit;
+}
+.vrv *, .vrv *::before, .vrv *::after { box-sizing: border-box; }
+
+/* stars: five glyphs, filled to --vrv-fill */
+.vrv-stars {
+  --vrv-size: 1em;
+  display: inline-block;
+  position: relative;
+  font-size: var(--vrv-size);
+  line-height: 1;
+  letter-spacing: .08em;
+  white-space: nowrap;
+  color: var(--vrv-star-off);
+  vertical-align: -.08em;
+}
+.vrv-stars::before { content: "★★★★★"; }
+.vrv-stars::after {
+  content: "★★★★★";
+  position: absolute; inset: 0 auto 0 0;
+  width: var(--vrv-fill, 100%);
+  overflow: hidden;
+  color: var(--vrv-star);
+}
+
+/* head: summary + write button */
+.vrv-head { display: flex; flex-wrap: wrap; gap: var(--vrv-gap); align-items: flex-start; justify-content: space-between; margin-bottom: var(--vrv-gap); }
+.vrv-summary { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; }
+.vrv-summary-score { display: grid; justify-items: start; gap: 4px; }
+.vrv-score { font-size: 2.6em; font-weight: 700; line-height: 1; letter-spacing: -.03em; }
+.vrv-summary-score .vrv-stars { --vrv-size: 1.15em; }
+.vrv-summary-score span:last-child, .vrv-badge span:last-child { font-size: .85em; color: var(--vrv-muted); }
+.vrv-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; min-width: 210px; font-size: .8em; color: var(--vrv-muted); }
+.vrv-bars li { display: grid; grid-template-columns: 2.2em 1fr 2.4em; align-items: center; gap: 8px; margin: 0; }
+.vrv-bars i { display: block; height: 7px; border-radius: 99px; background: var(--vrv-line); overflow: hidden; }
+.vrv-bars em { display: block; height: 100%; border-radius: inherit; background: var(--vrv-star); }
+.vrv-bars li span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.vrv-badge { display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border: 1px solid var(--vrv-line); border-radius: 999px; }
+.vrv-badge .vrv-score { font-size: 1.3em; }
+.vrv-badge-only { margin: 1em 0; }
+
+/* cards */
+.vrv-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: var(--vrv-gap); }
+.vrv-card {
+  margin: 0; display: flex; flex-direction: column; gap: 12px;
+  padding: 24px; border: 1px solid var(--vrv-line); border-radius: var(--vrv-radius);
+  background: var(--vrv-soft);
+}
+.vrv-card.is-featured { border-color: color-mix(in srgb, var(--vrv-star) 55%, transparent); }
+.vrv-title { margin: 0; font-size: 1.05em; font-weight: 700; line-height: 1.3; }
+.vrv-body { margin: 0; padding: 0; border: 0; font-size: .98em; line-height: 1.6; font-style: normal; quotes: none; }
+.vrv-body::before, .vrv-body::after { content: none; }
+.vrv-body p { margin: 0 0 .7em; }
+.vrv-body p:last-child { margin-bottom: 0; }
+.vrv-by { display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 4px; }
+.vrv-by b { display: block; font-size: .95em; line-height: 1.3; }
+.vrv-by small { display: block; font-size: .8em; color: var(--vrv-muted); line-height: 1.4; }
+.vrv-face {
+  flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover;
+  display: inline-grid; place-items: center; font-size: .85em; font-weight: 700;
+  background: color-mix(in srgb, var(--vrv-accent) 16%, transparent); color: inherit;
+}
+.vrv-verified { color: #18794e; font-weight: 600; }
+.vrv-verified::before { content: "✓ "; }
+.vrv-reply { padding: 12px 14px; border-left: 3px solid var(--vrv-line); font-size: .9em; color: var(--vrv-muted); }
+.vrv-reply b { display: block; margin-bottom: 2px; color: inherit; font-size: .9em; }
+.vrv-reply p { margin: 0; }
+.vrv-empty { margin: 0; padding: 28px; text-align: center; border: 1px dashed var(--vrv-line); border-radius: var(--vrv-radius); color: var(--vrv-muted); }
+
+/* list */
+.vrv-list .vrv-cards { grid-template-columns: 1fr; }
+.vrv-list .vrv-card { background: none; border-width: 0 0 1px; border-radius: 0; padding: 22px 0; }
+
+/* carousel */
+.vrv-carousel .vrv-cards { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; }
+.vrv-carousel .vrv-cards::-webkit-scrollbar { display: none; }
+.vrv-carousel .vrv-card { flex: 0 0 min(86%, 360px); scroll-snap-align: start; }
+.vrv-nav { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+.vrv-nav button {
+  width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--vrv-line); background: none; color: inherit;
+  font-size: 1.4em; line-height: 1; cursor: pointer;
+}
+.vrv-nav button:hover { background: var(--vrv-soft); }
+
+/* spotlight */
+.vrv-quote .vrv-cards { display: block; }
+.vrv-quote .vrv-card { background: none; border: 0; padding: 8px 0; align-items: center; text-align: center; }
+.vrv-quote .vrv-card .vrv-body { font-size: clamp(1.2em, 2.4vw, 1.6em); line-height: 1.45; max-width: 34em; }
+.vrv-quote .vrv-by { margin-top: 8px; text-align: left; }
+.vrv-quote .vrv-nav { justify-content: center; }
+.vrv-quote .vrv-head { justify-content: center; }
+
+/* the visitor's form */
+.vrv-write { position: relative; }
+.vrv-write > summary {
+  list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: .92em;
+  background: var(--vrv-accent); color: #fff;
+}
+.vrv-write > summary::-webkit-details-marker { display: none; }
+.vrv-write[open] { flex-basis: 100%; }
+.vrv-write[open] > summary { background: none; color: inherit; border: 1px solid var(--vrv-line); }
+.vrv-form { display: grid; gap: 14px; margin-top: 16px; padding: 22px; border: 1px solid var(--vrv-line); border-radius: var(--vrv-radius); max-width: 640px; }
+.vrv-form label { display: grid; gap: 6px; font-size: .9em; font-weight: 600; }
+.vrv-form label small { font-weight: 400; color: var(--vrv-muted); }
+.vrv-form input:not([type=radio]), .vrv-form textarea {
+  width: 100%; padding: 11px 13px; border: 1px solid var(--vrv-line); border-radius: 10px;
+  background: transparent; color: inherit; font: inherit; font-weight: 400;
+}
+.vrv-form input:focus, .vrv-form textarea:focus { outline: 2px solid var(--vrv-accent); outline-offset: 1px; }
+.vrv-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.vrv-rate { border: 0; margin: 0; padding: 0; }
+.vrv-rate legend { padding: 0; margin-bottom: 4px; font-size: .9em; font-weight: 600; }
+.vrv-rate-stars { display: inline-flex; flex-direction: row-reverse; gap: 2px; }
+.vrv-rate-stars input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.vrv-rate-stars label { font-size: 1.9em; line-height: 1; color: var(--vrv-star-off); cursor: pointer; transition: color .12s, transform .12s; }
+.vrv-rate-stars label:hover, .vrv-rate-stars label:hover ~ label,
+.vrv-rate-stars input:checked ~ label { color: var(--vrv-star); }
+.vrv-rate-stars input:focus-visible + label { outline: 2px solid var(--vrv-accent); border-radius: 4px; }
+.vrv-rate-stars label:active { transform: scale(.9); }
+.vrv-hp { position: absolute !important; left: -10000px !important; width: 1px; height: 1px; overflow: hidden; }
+.vrv-as { margin: 0; font-size: .9em; color: var(--vrv-muted); }
+.vrv-send {
+  justify-self: start; padding: 11px 22px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--vrv-accent); color: #fff; font: inherit; font-weight: 600;
+}
+.vrv-send[disabled] { opacity: .6; cursor: progress; }
+.vrv-msg { margin: 0; padding: 10px 12px; border-radius: 10px; font-size: .9em; background: color-mix(in srgb, #30a46c 14%, transparent); }
+.vrv-msg.is-error { background: color-mix(in srgb, #e5484d 14%, transparent); }
+.vrv-sr, .vrv [hidden] { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) { .vrv-carousel .vrv-cards { scroll-behavior: auto; } }

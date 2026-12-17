@@ -557,7 +557,7 @@ pub fn slots_for_day(date: NaiveDate, tz: chrono_tz::Tz, now: DateTime<Utc>, rul
 }
 
 // ---------------------------------------------------------------------------
-// references, calendars
+// references
 // ---------------------------------------------------------------------------
 
 /// `BK-7H2Q-9XKM`: short, no look-alikes.
@@ -574,49 +574,6 @@ pub fn new_token() -> String {
 
 pub fn is_token(s: &str) -> bool {
     s.len() == 48 && s.chars().all(|c| c.is_ascii_hexdigit())
-}
-
-fn ics_escape(s: &str) -> String {
-    s.replace('\\', "\\\\").replace(';', "\\;").replace(',', "\\,").replace('\n', "\\n").replace('\r', "")
-}
-
-/// An iCalendar file for one booking.
-pub fn ics(uid: &str, start: DateTime<Utc>, end: DateTime<Utc>, summary: &str, description: &str, location: &str, url: &str) -> String {
-    let f = |d: DateTime<Utc>| d.format("%Y%m%dT%H%M%SZ").to_string();
-    let lines = [
-        "BEGIN:VCALENDAR".to_string(),
-        "VERSION:2.0".into(),
-        "PRODID:-//Vuuut//Booking//EN".into(),
-        "CALSCALE:GREGORIAN".into(),
-        "METHOD:PUBLISH".into(),
-        "BEGIN:VEVENT".into(),
-        format!("UID:{uid}"),
-        format!("DTSTAMP:{}", f(Utc::now())),
-        format!("DTSTART:{}", f(start)),
-        format!("DTEND:{}", f(end)),
-        format!("SUMMARY:{}", ics_escape(summary)),
-        format!("DESCRIPTION:{}", ics_escape(description)),
-        format!("LOCATION:{}", ics_escape(location)),
-        format!("URL:{url}"),
-        "BEGIN:VALARM".into(),
-        "TRIGGER:-PT1H".into(),
-        "ACTION:DISPLAY".into(),
-        format!("DESCRIPTION:{}", ics_escape(summary)),
-        "END:VALARM".into(),
-        "END:VEVENT".into(),
-        "END:VCALENDAR".into(),
-    ];
-    lines.join("\r\n") + "\r\n"
-}
-
-/// "Add to Google Calendar".
-pub fn google_calendar_url(start: DateTime<Utc>, end: DateTime<Utc>, summary: &str, details: &str, location: &str) -> String {
-    let f = |d: DateTime<Utc>| d.format("%Y%m%dT%H%M%SZ").to_string();
-    let enc = crate::social_media::encode;
-    format!(
-        "https://calendar.google.com/calendar/render?action=TEMPLATE&text={}&dates={}/{}&details={}&location={}",
-        enc(summary), f(start), f(end), enc(details), enc(location)
-    )
 }
 
 /// `Tuesday 2 December 2026`, `9:30 am` in a zone.
@@ -722,8 +679,6 @@ mod tests {
         assert_eq!((b.email.as_str(), b.answers.len()), ("ada@x.io", 1));
         assert!(new_ref().starts_with("BK-") && is_token(&new_token()));
         assert_eq!(duration_label(90), "1 hr 30 min");
-        let ics = ics("u", Utc::now(), Utc::now(), "A, B; C", "x\ny", "", "https://e.x");
-        assert!(ics.contains("SUMMARY:A\\, B\\; C") && ics.contains("DESCRIPTION:x\\ny"));
         assert_eq!(Paths::new("appointments").unwrap().public_path("/book/x/"), "/appointments/x/");
         assert!(Paths::new("shop/x").is_none());
     }

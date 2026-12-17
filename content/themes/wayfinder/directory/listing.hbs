@@ -63,9 +63,9 @@
                 <ul class="listing-chips" role="list">{{#foreach amenities}}<li>{{label}}</li>{{/foreach}}</ul>
             {{/if}}
 
-            {{#if map_embed_url}}
+            {{#if map}}
                 <h2 class="listing-section">{{t "On the map"}}</h2>
-                <iframe class="listing-map" title="{{t "Map"}}" loading="lazy" src="{{map_embed_url}}"></iframe>
+                <div class="listing-map">{{{map}}}</div>
             {{/if}}
         </div>
 

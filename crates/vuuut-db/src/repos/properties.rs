@@ -1023,8 +1023,11 @@ pub fn property_json(s: &Settings, p: &Property, types: &[PropertyType], agents:
         "full_address": p.public_address(),
         "latitude": coords.map(|c| c.0),
         "longitude": coords.map(|c| c.1),
+        // Drawn by Tools → Maps in the site's style: `{{{map}}}` in a theme.
+        // `map_embed_url` stays for themes written before 0079.
+        "map": coords.map(|(lat, lng)| vuuut_core::maps::point_placeholder(lat, lng, if p.hide_address != 0 { 14 } else { 16 }, &p.title)),
         "map_embed_url": coords.map(|(lat, lng)| map_embed(lat, lng, p.hide_address == 0)),
-        "directions_url": coords.map(|(lat, lng)| format!("https://www.google.com/maps/search/?api=1&query={lat},{lng}")),
+        "directions_url": coords.map(|(lat, lng)| vuuut_core::maps::directions_url(lat, lng)),
         "features": feats,
         "extra_features": p.extra_list(),
         "floor_plans": plans,

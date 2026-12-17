@@ -54,6 +54,10 @@ pub enum Field {
     TableRef,
     /// A poll from Tools → Polls, by id.
     PollRef,
+    /// A calendar from Tools → Calendars, by id.
+    CalendarRef,
+    /// A map from Tools → Maps, by id.
+    MapRef,
     /// Selected records from a public catalogue.
     Catalogue(&'static str),
 }
@@ -526,7 +530,8 @@ pub const WIDGETS: &[W] = &[
         f("align", Choice(ALIGN), "Alignment", 's'),
     ]},
     W { key: "map", label: "Map", cat: "media", typo: false, defaults: r#"{"address":"Times Square, New York","zoom":14,"height":360}"#, fields: &[
-        f("address", Text(300), "Address or place", 'c'),
+        f("map", MapRef, "Map from Tools → Maps", 'c').h("Pins, a list of places and the site's map style come from Tools → Maps. Leave empty to show one address instead."),
+        f("address", Text(300), "Or an address or place", 'c'),
         f("zoom", Num(1, 20, ""), "Zoom", 'c'),
         f("height", Num(120, 1200, "px"), "Height", 's').r(),
         f("radius", Num(0, 100, "px"), "Rounded corners", 's'),
@@ -808,6 +813,18 @@ pub const WIDGETS: &[W] = &[
     W { key: "poll", label: "Poll", cat: "pro", typo: false, defaults: r#"{"poll":""}"#, fields: &[
         f("poll", PollRef, "Poll", 'c').h("Create polls under Tools → Polls — its schedule, voting rules and results follow the poll wherever it is placed."),
     ]},
+    W { key: "reviews", label: "Reviews", cat: "pro", typo: false, defaults: r#"{"of":"site","layout":"grid","limit":6,"min":"0","summary":true,"form":false}"#, fields: &[
+        f("of", Choice(&[("site", "Reviews of the business"), ("featured", "Featured reviews"), ("all", "Every review"), ("course", "Course reviews"), ("show", "Podcast reviews"), ("project", "Project testimonials"), ("product", "Product reviews"), ("listing", "Directory listing reviews"), ("property", "Property reviews"), ("service", "Service reviews"), ("event", "Event reviews")]), "Show", 'c').h("Reviews are written, approved and answered under Tools → Reviews."),
+        f("layout", Choice(&[("grid", "Cards"), ("carousel", "Carousel"), ("quote", "Spotlight"), ("list", "List"), ("badge", "Score badge")]), "Layout", 'c'),
+        f("limit", Num(1, 50, ""), "How many", 'c'),
+        f("min", Choice(&[("0", "Any rating"), ("3", "3 stars and up"), ("4", "4 stars and up"), ("5", "5 stars only")]), "Lowest rating", 'c'),
+        f("summary", Bool, "Show the score", 'c'),
+        f("form", Bool, "Let visitors write a review", 'c').h("Only for reviews of the business; new reviews wait for approval as set under Tools → Reviews → Settings."),
+    ]},
+    W { key: "calendar", label: "Calendar", cat: "pro", typo: false, defaults: r#"{"calendar":"","view":"default"}"#, fields: &[
+        f("calendar", CalendarRef, "Calendar", 'c').h("Add dates under Tools → Calendars; the change shows everywhere the calendar is used."),
+        f("view", Choice(&[("default", "The calendar's own"), ("month", "Month"), ("list", "List"), ("agenda", "Coming up")]), "View", 'c'),
+    ]},
     W { key: "signup", label: "Newsletter signup", cat: "site", typo: true, defaults: r#"{"button":"Subscribe","placeholder":"Your email address","layout":"inline"}"#, fields: &[
         f("layout", Choice(&[("inline", "Inline"), ("stacked", "Stacked")]), "Layout", 'c'),
         f("name", Bool, "Ask for a name", 'c'),
@@ -1048,7 +1065,7 @@ fn clean_field(v: &Value, f: &F) -> Option<Value> {
                 .filter(|id| seen.insert(*id)).take(MAX_CATALOGUE_ITEMS).collect();
             Some(json!(ids))
         }
-        Template(_) | FormRef | SliderRef | TableRef | PollRef => v.as_str().filter(|s| !s.is_empty() && s.len() <= 40 && s.chars().all(|c| c.is_ascii_alphanumeric())).map(|s| json!(s)),
+        Template(_) | FormRef | SliderRef | TableRef | PollRef | CalendarRef | MapRef => v.as_str().filter(|s| !s.is_empty() && s.len() <= 40 && s.chars().all(|c| c.is_ascii_alphanumeric())).map(|s| json!(s)),
     }
 }
 
@@ -1200,6 +1217,8 @@ fn field_json(f: &F) -> Value {
         SliderRef => ("slider", json!({})),
         TableRef => ("table", json!({})),
         PollRef => ("poll", json!({})),
+        CalendarRef => ("calendar", json!({})),
+        MapRef => ("mapref", json!({})),
         Catalogue(kind) => ("catalogue", json!({"of": kind, "max": MAX_CATALOGUE_ITEMS})),
     };
     let mut v = json!({"key": f.key, "kind": kind, "label": f.label, "group": f.group.to_string(), "resp": f.resp, "hint": f.hint});

@@ -35,7 +35,17 @@
 //!   `primary: true` puts it in place of the primary navigation when no
 //!   mega menu is there yet;
 //! * `menus`: extra menus, `{name, slug, items: [{label, url}]}`, which
-//!   themes draw with `{{navigation type="slug"}}`.
+//!   themes draw with `{{navigation type="slug"}}`;
+//! * `maps`: Tools → Maps, `{name, slug, style, height, zoom, show_list,
+//!   places: [{title, latitude, longitude, address, description, phone,
+//!   url, category}]}` — what `{{map "slug"}}` draws;
+//! * `calendars`: Tools → Calendars, `{name, slug, description, tint,
+//!   default_view, entries: [{title, kind, in_days, days, start_time,
+//!   end_time, location, summary, recur}]}` — dates relative to the install
+//!   day, so a demo never shows a stale year;
+//! * `reviews`: Tools → Reviews, reviews of the business `{author, role,
+//!   company, rating, title, body, source, featured, days_ago}` — added only
+//!   when the site has none yet.
 //!
 //! Each is made only when nothing with that handle exists, and, like field
 //! groups and theme settings, they are not dummies: removing the demo leaves
@@ -59,10 +69,10 @@ use vuuut_core::{GhostError, Result};
 const MAX_FILE: u64 = 10 * 1024 * 1024;
 
 /// The site fixtures a manifest may carry (see the module docs).
-const FIXTURES: &[&str] = &["collections", "sliders", "mega_menus", "menus"];
+const FIXTURES: &[&str] = &["collections", "sliders", "mega_menus", "menus", "maps", "calendars", "reviews"];
 
 /// Tool samples a theme file may ask for.
-pub(super) const TOOL_KEYS: &[&str] = &["store", "directory", "courses", "booking", "podcast", "portfolio", "portfolio-studio", "booking-dental", "booking-legal", "interior-studio", "photo-studio", "events", "jobs", "ims", "ims-university", "events-university", "jobs-university", "ims-school", "events-school", "notices-school", "notices-university", "notices-office", "events-city", "notices-ngo", "events-ngo", "properties", "forums", "community"];
+pub(super) const TOOL_KEYS: &[&str] = &["store", "directory", "courses", "booking", "podcast", "portfolio", "portfolio-studio", "booking-dental", "booking-legal", "interior-studio", "photo-studio", "events", "jobs", "ims", "ims-university", "events-university", "jobs-university", "ims-school", "events-school", "notices-school", "notices-university", "notices-office", "events-city", "notices-ngo", "events-ngo", "properties", "forums", "community", "reviews", "reviews-dental", "reviews-law", "reviews-trades", "reviews-studio"];
 
 /// One theme's demo folder.
 #[derive(Clone, Debug, Default)]
@@ -536,6 +546,96 @@ async fn fixtures(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, fixture
         if m["primary"].as_bool() == Some(true) && primary_free {
             let saved = repos::megamenus::find(db, &id).await?.map(|r| r.slug).unwrap_or(handle);
             settings.set(db, "mega_menu_primary", &Value::String(saved)).await?;
+        }
+    }
+    for m in list(fixtures, "maps") {
+        let name = text(m, "name");
+        let handle = vuuut_core::directory::slugify(&Some(text(m, "slug")).filter(|h| !h.is_empty()).unwrap_or_else(|| name.clone()));
+        if name.is_empty() || repos::maps::find_by_handle(db, &handle).await?.is_some() {
+            continue;
+        }
+        let num = |k: &str, d: i64| m[k].as_i64().unwrap_or(d).to_string();
+        let form: HashMap<String, String> = [
+            ("name", name.clone()),
+            ("slug", handle),
+            ("style", text(m, "style")),
+            ("height", num("height", 420)),
+            ("zoom", num("zoom", 0)),
+            ("source", "places".to_string()),
+            ("show_list", if m["show_list"].as_bool().unwrap_or(false) { "1".into() } else { String::new() }),
+            ("search", if m["search"].as_bool().unwrap_or(false) { "1".into() } else { String::new() }),
+            ("pin_tint", text(m, "pin")),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v))
+        .collect();
+        let Ok(input) = vuuut_core::maps::MapInput::from_form(&form) else { continue };
+        let id = repos::maps::create(db, &input).await?;
+        for p in m["places"].as_array().into_iter().flatten() {
+            let pf: HashMap<String, String> = ["title", "latitude", "longitude", "address", "description", "phone", "url", "category", "tint"]
+                .iter()
+                .map(|k| (k.to_string(), match &p[*k] { Value::Number(n) => n.to_string(), v => v.as_str().unwrap_or("").to_string() }))
+                .collect();
+            if let Ok(place) = vuuut_core::maps::PlaceInput::from_form(&pf) {
+                repos::maps::save_place(db, None, &id, &place).await?;
+            }
+        }
+    }
+    for c in list(fixtures, "calendars") {
+        let name = text(c, "name");
+        let handle = vuuut_core::directory::slugify(&Some(text(c, "slug")).filter(|h| !h.is_empty()).unwrap_or_else(|| name.clone()));
+        if name.is_empty() || repos::calendars::find_by_handle(db, &handle).await?.is_some() {
+            continue;
+        }
+        let form: HashMap<String, String> = [
+            ("name", name.clone()),
+            ("slug", handle),
+            ("description", text(c, "description")),
+            ("tint", text(c, "tint")),
+            ("default_view", text(c, "default_view")),
+            ("public", "1".to_string()),
+            ("week_start", if c["week_start"].as_i64() == Some(0) { "0".into() } else { "1".into() }),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v))
+        .collect();
+        let Ok(input) = vuuut_core::calendars::CalendarInput::from_form(&form) else { continue };
+        let id = repos::calendars::create(db, &input).await?;
+        let today = chrono::Utc::now().date_naive();
+        for e in c["entries"].as_array().into_iter().flatten() {
+            let start = today + chrono::Duration::days(e["in_days"].as_i64().unwrap_or(0));
+            let days = e["days"].as_i64().unwrap_or(1).max(1);
+            let mut ef: HashMap<String, String> = ["title", "kind", "start_time", "end_time", "location", "summary", "url", "recur"]
+                .iter()
+                .map(|k| (k.to_string(), text(e, k)))
+                .collect();
+            ef.insert("starts_on".into(), start.format("%Y-%m-%d").to_string());
+            if days > 1 {
+                ef.insert("ends_on".into(), (start + chrono::Duration::days(days - 1)).format("%Y-%m-%d").to_string());
+            }
+            if let Ok(entry) = vuuut_core::calendars::EntryInput::from_form(&ef) {
+                repos::calendars::save_entry(db, None, &id, &entry).await?;
+            }
+        }
+    }
+    let site_reviews = repos::reviews::count(db, &repos::reviews::Filter { subject: Some("site".into()), ..Default::default() }).await;
+    if site_reviews == 0 {
+        let today = chrono::Utc::now().date_naive();
+        for (n, r) in list(fixtures, "reviews").enumerate() {
+            let mut rf: HashMap<String, String> = ["author", "role", "company", "title", "body", "source", "photo"].iter().map(|k| (k.to_string(), text(r, k))).collect();
+            rf.insert("subject".into(), "site".into());
+            rf.insert("status".into(), "published".into());
+            rf.insert("rating".into(), r["rating"].as_i64().unwrap_or(5).to_string());
+            rf.insert("featured".into(), if r["featured"].as_bool().unwrap_or(n < 3) { "1".into() } else { String::new() });
+            rf.insert("sort_order".into(), n.to_string());
+            let ago = r["days_ago"].as_i64().unwrap_or(6 + 13 * n as i64);
+            rf.insert("written_on".into(), (today - chrono::Duration::days(ago)).format("%Y-%m-%d").to_string());
+            if !images {
+                rf.remove("photo");
+            }
+            if let Ok(input) = vuuut_core::reviews::ReviewInput::from_form(&rf) {
+                repos::reviews::insert(db, &input).await?;
+            }
         }
     }
     let mut extra = vuuut_core::navmenus::extra_menus(settings.get("navigation_extra").as_ref());

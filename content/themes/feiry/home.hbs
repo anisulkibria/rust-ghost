@@ -173,7 +173,8 @@
 
 {{!-- Customer Say: pages tagged #review — title = name, excerpt = words,
      feature image = the piece; a `rating-4` tag sets fewer stars --}}
-{{#get "pages" filter="tag:hash-review" limit="3" include="tags" as |reviews|}}
+{{!-- Customers Say: reviews of the shop from Tools → Reviews (featured first) --}}
+{{#get "reviews" filter="subject:site" limit="3" as |reviews|}}
 {{#if reviews}}
 <section class="testimonials">
   <div class="container">
@@ -184,18 +185,13 @@
     <div class="testimonials__grid">
       {{#foreach reviews}}
       <article class="testimonial-card">
-        <p class="testimonial-card__rating rating" aria-label="Rated {{#has tag="#rating-4"}}4{{else}}5{{/has}} out of 5">{{#has tag="#rating-4"}}★★★★☆{{else}}★★★★★{{/has}}</p>
+        <p class="testimonial-card__rating rating" aria-label="Rated {{rating}} out of 5">{{stars}}</p>
         <p class="testimonial-card__meta">
-          <span class="testimonial-card__name">{{title}}</span>
-          <span class="testimonial-card__verified"><span class="testimonial-card__check">✔</span> Verified Buyer</span>
+          <span class="testimonial-card__name">{{name}}</span>
+          <span class="testimonial-card__verified"><span class="testimonial-card__check">✔</span> {{#if byline}}{{byline}}{{else}}Verified Buyer{{/if}}</span>
         </p>
-        <p class="testimonial-card__text">{{#if custom_excerpt}}{{custom_excerpt}}{{else}}{{excerpt words="40"}}{{/if}}</p>
-        {{#if feature_image}}
-        <div class="testimonial-card__product">
-          <img class="testimonial-card__thumb" src="{{img_url feature_image size="s"}}" alt="" loading="lazy">
-          {{#if feature_image_caption}}<div class="testimonial-card__product-info"><p class="testimonial-card__product-name">{{feature_image_caption}}</p></div>{{/if}}
-        </div>
-        {{/if}}
+        <p class="testimonial-card__text">{{body}}</p>
+        {{#if title}}<div class="testimonial-card__product"><div class="testimonial-card__product-info"><p class="testimonial-card__product-name">{{title}}</p></div></div>{{/if}}
       </article>
       {{/foreach}}
     </div>

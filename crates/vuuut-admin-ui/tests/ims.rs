@@ -218,12 +218,16 @@ async fn every_admin_screen_opens_on_the_sample_school() {
         format!("/ims/exams/{exam}/?section={section}&view=results"), "/ims/fees/".into(), "/ims/fees/invoices/?overdue=1".into(),
         "/ims/fees/payments/".into(), "/ims/fees/plans/".into(), "/ims/fees/invoices/new/".into(), "/ims/fees/invoices/bulk/".into(),
         format!("/ims/fees/invoices/{invoice}/"), format!("/ims/fees/invoices/{invoice}/print/"), format!("/ims/fees/payments/{payment}/receipt/"),
-        "/ims/calendar/".into(), "/ims/settings/".into(),
+        "/ims/settings/".into(),
     ];
     for p in &pages {
         let r = get(&f.state, p, &cookie).await;
         assert_eq!(r.status, StatusCode::OK, "{p}: {}", &r.body[..r.body.len().min(400)]);
     }
+    // The academic calendar is a calendar in Tools → Calendars (0079).
+    let cal = get(&f.state, "/ims/calendar/", &cookie).await;
+    assert!(cal.location.starts_with("/vuuut/calendars/"), "{}", cal.location);
+    assert_eq!(get(&f.state, &cal.location.replace("/vuuut", ""), &cookie).await.status, StatusCode::OK);
     for p in ["/ims/students/export.csv", "/ims/staff/export.csv", "/ims/admissions/export.csv", "/ims/fees/invoices/export.csv"] {
         let r = get(&f.state, p, &cookie).await;
         assert_eq!(r.status, StatusCode::OK, "{p}");

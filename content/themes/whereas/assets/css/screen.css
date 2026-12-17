@@ -714,3 +714,9 @@ p { margin: 0; }
     .topbar, .hd, .ft, .mbar, .manage-actions, body::before { display: none !important; }
     .notice { box-shadow: none; border: 1px solid #000; }
 }
+
+/* The office map: Tools → Maps, the map with the handle "visit" */
+.office-map { grid-column: 1 / -1; border-top: 1px solid var(--ink); }
+.office-map .vmp { margin: 0; --vmp-radius: 0; }
+.office-map .vmp-canvas { border: 0; height: 320px !important; }
+@media (max-width: 760px) { .office-map .vmp-canvas { height: 260px !important; } }

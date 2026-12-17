@@ -184,7 +184,7 @@ async fn a_show_is_built_published_listened_to_and_reported() {
     let cookie = f.session().await;
 
     // Every screen renders on an empty tool.
-    for uri in ["/podcast/", "/podcast/episodes/", "/podcast/shows/", "/podcast/shows/new/", "/podcast/people/", "/podcast/people/new/", "/podcast/sponsors/", "/podcast/requests/", "/podcast/reviews/", "/podcast/analytics/", "/podcast/settings/"] {
+    for uri in ["/podcast/", "/podcast/episodes/", "/podcast/shows/", "/podcast/shows/new/", "/podcast/people/", "/podcast/people/new/", "/podcast/sponsors/", "/podcast/requests/", "/podcast/analytics/", "/podcast/settings/"] {
         assert_eq!(get(&f.state, uri, &cookie).await.status, StatusCode::OK, "{uri}");
     }
     // A new episode with no show sends you to make the show first.
@@ -359,7 +359,7 @@ async fn the_sample_show_loads_once_and_every_page_renders() {
     assert!(vuuut_db::repos::podcast::downloads_since(&f.state.db, None, "2000-01-01").await > 100);
     let again = post(&f.state, "/podcast/sample/", &cookie, &[]).await;
     assert!(again.flash().contains("already"));
-    for uri in ["/podcast/", "/podcast/episodes/", "/podcast/analytics/", "/podcast/requests/", "/podcast/reviews/", "/podcast/sponsors/"] {
+    for uri in ["/podcast/", "/podcast/episodes/", "/podcast/analytics/", "/podcast/requests/", "/podcast/sponsors/"] {
         assert_eq!(get(&f.state, uri, &cookie).await.status, StatusCode::OK, "{uri}");
     }
     let public = site(&f.state, "GET", "/podcast/", &[], None).await;

@@ -3107,6 +3107,104 @@ impl HelperDef for PollHelper {
     }
 }
 
+/// `{{review_list "site" layout="carousel" limit=6 min=4 form=true}}` —
+/// reviews from Tools → Reviews. The first parameter says which: `site` (the
+/// business, the default), `featured`, `all`, a kind (`course`, `show`…) or
+/// one thing (`course:<id>`). `layout` is grid, list, carousel, quote or
+/// badge; `summary=false` hides the score; `form=true` lets visitors write
+/// one. Writes only the placeholder; the site draws the reviews as they are
+/// now, so approving one updates every page.
+///
+/// Named `review_list` rather than `reviews` because `{{reviews}}` is the
+/// review count on an LMS course in themes that already exist.
+pub struct ReviewListHelper;
+impl HelperDef for ReviewListHelper {
+    fn call<'reg: 'rc, 'rc>(
+        &self,
+        h: &Helper<'rc>,
+        _r: &'reg Handlebars<'reg>,
+        _ctx: &'rc Context,
+        rc: &mut RenderContext<'reg, 'rc>,
+        out: &mut dyn Output,
+    ) -> HelperResult {
+        let text = |k: &str| h.hash_get(k).map(|p| value_to_plain(p.value()));
+        let flag = |k: &str, default: bool| match h.hash_get(k).map(|p| p.value()) {
+            Some(Value::Bool(b)) => *b,
+            Some(v) => matches!(value_to_plain(v).as_str(), "true" | "1" | "yes"),
+            None => default,
+        };
+        let e = vuuut_core::reviews::Embed {
+            of: h.param(0).map(|p| value_to_plain(p.value())).filter(|v| !v.trim().is_empty()).unwrap_or_else(|| "site".into()).trim().to_string(),
+            layout: text("layout").unwrap_or_else(|| "grid".into()),
+            limit: text("limit").and_then(|v| v.parse().ok()).unwrap_or(6),
+            min: text("min").and_then(|v| v.parse().ok()).unwrap_or(0),
+            summary: flag("summary", true),
+            form: flag("form", false),
+        };
+        write_out(rc, out, &vuuut_core::reviews::placeholder(&e), false)
+    }
+}
+
+/// `{{calendar "term-dates" view="list"}}` — a calendar from Tools →
+/// Calendars, by its handle (or id). `view` is month, list or agenda (a short
+/// "coming up"); without it the calendar's own default. Writes only the
+/// placeholder, which the site swaps for the calendar as it is now.
+pub struct CalendarHelper;
+impl HelperDef for CalendarHelper {
+    fn call<'reg: 'rc, 'rc>(
+        &self,
+        h: &Helper<'rc>,
+        _r: &'reg Handlebars<'reg>,
+        _ctx: &'rc Context,
+        rc: &mut RenderContext<'reg, 'rc>,
+        out: &mut dyn Output,
+    ) -> HelperResult {
+        let handle = h.param(0).map(|p| value_to_plain(p.value())).unwrap_or_default();
+        let view = h.hash_get("view").map(|p| value_to_plain(p.value())).unwrap_or_default();
+        match vuuut_core::calendars::placeholder(handle.trim(), view.trim()) {
+            Some(html) => write_out(rc, out, &html, false),
+            None => Ok(()),
+        }
+    }
+}
+
+/// `{{map "our-shops"}}` — a map from Tools → Maps, by its handle (or id).
+/// `{{map lat=… lng=… title="…"}}` draws one point instead, in the site's
+/// map style — what a theme uses for a listing or a venue whose coordinates
+/// it has. Writes only the placeholder; the site draws the map.
+pub struct MapHelper;
+impl HelperDef for MapHelper {
+    fn call<'reg: 'rc, 'rc>(
+        &self,
+        h: &Helper<'rc>,
+        _r: &'reg Handlebars<'reg>,
+        _ctx: &'rc Context,
+        rc: &mut RenderContext<'reg, 'rc>,
+        out: &mut dyn Output,
+    ) -> HelperResult {
+        let text = |k: &str| h.hash_get(k).map(|p| value_to_plain(p.value())).unwrap_or_default();
+        if let Some((lat, lng)) = vuuut_core::maps::coords(&text("lat"), &text("lng")) {
+            let zoom = text("zoom").parse::<i64>().unwrap_or(15);
+            return write_out(rc, out, &vuuut_core::maps::point_placeholder(lat, lng, zoom, &text("title")), false);
+        }
+        // A bare `{{{map}}}` is the current item's own `map` field (a venue,
+        // a listing, a property) — handlebars calls the helper whenever one
+        // has the name, so without this it printed nothing.
+        let Some(param) = h.param(0) else {
+            let own = rc.evaluate(_ctx, "map").map(|v| v.as_json().clone()).unwrap_or(Value::Null);
+            return match own.as_str() {
+                Some(html) if html.contains("kg-map-card") => write_out(rc, out, html, false),
+                _ => Ok(()),
+            };
+        };
+        let handle = value_to_plain(param.value());
+        match vuuut_core::maps::placeholder(handle.trim()) {
+            Some(html) => write_out(rc, out, &html, false),
+            None => Ok(()),
+        }
+    }
+}
+
 /// `{{mega_menu "main"}}` — a mega menu from Tools → Navigations & Menus,
 /// by its handle (or id), anywhere in a theme. Like `{{slider}}` it writes
 /// only the placeholder (`vuuut_core::megamenu::placeholder`), which the site
@@ -3942,6 +4040,9 @@ pub fn register_all(
     hb.register_helper("slider", Box::new(SliderHelper));
     hb.register_helper("table", Box::new(TableHelper));
     hb.register_helper("poll", Box::new(PollHelper));
+    hb.register_helper("review_list", Box::new(ReviewListHelper));
+    hb.register_helper("calendar", Box::new(CalendarHelper));
+    hb.register_helper("map", Box::new(MapHelper));
     hb.register_helper("mega_menu", Box::new(MegaMenuHelper));
     hb.register_helper("length", Box::new(Length));
     hb.register_helper("split", Box::new(SplitHelper));

@@ -180,7 +180,7 @@ async fn the_tool_is_closed_to_anyone_who_is_not_signed_in_staff_and_writes_need
 async fn a_studio_portfolio_is_built_browsed_unlocked_and_enquired_about() {
     let f = fixture().await;
     let cookie = f.session().await;
-    for uri in ["/portfolio/", "/portfolio/projects/", "/portfolio/projects/new/", "/portfolio/services/", "/portfolio/services/new/", "/portfolio/disciplines/", "/portfolio/clients/", "/portfolio/testimonials/", "/portfolio/testimonials/new/", "/portfolio/team/", "/portfolio/team/new/", "/portfolio/resume/", "/portfolio/enquiries/", "/portfolio/settings/"] {
+    for uri in ["/portfolio/", "/portfolio/projects/", "/portfolio/projects/new/", "/portfolio/services/", "/portfolio/services/new/", "/portfolio/disciplines/", "/portfolio/clients/", "/portfolio/team/", "/portfolio/team/new/", "/portfolio/resume/", "/portfolio/enquiries/", "/portfolio/settings/"] {
         assert_eq!(get(&f.state, uri, &cookie).await.status, StatusCode::OK, "{uri}");
     }
 
@@ -310,7 +310,7 @@ async fn both_samples_load_and_every_page_renders() {
         let loaded = post(&f.state, "/portfolio/sample/", &cookie, &[("kind", kind)]).await;
         assert!(loaded.status.is_redirection(), "{kind}");
         assert!(post(&f.state, "/portfolio/sample/", &cookie, &[("kind", kind)]).await.flash().contains("already"));
-        for uri in ["/portfolio/", "/portfolio/projects/", "/portfolio/resume/", "/portfolio/team/", "/portfolio/enquiries/", "/portfolio/clients/", "/portfolio/testimonials/"] {
+        for uri in ["/portfolio/", "/portfolio/projects/", "/portfolio/resume/", "/portfolio/team/", "/portfolio/enquiries/", "/portfolio/clients/"] {
             assert_eq!(get(&f.state, uri, &cookie).await.status, StatusCode::OK, "{kind} {uri}");
         }
         let home = site(&f.state, "GET", "/portfolio/", &[], None).await;

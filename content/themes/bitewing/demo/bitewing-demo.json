@@ -13,7 +13,75 @@
    "emergency_service": "emergency-toothache-visit",
    "hero_rating": "4.9 from 600+ patient reviews",
    "hero_stats": "15+ | years caring for Alder Street; 12,000+ | patients looked after; Same day | urgent appointments; 0% | payment plans over 12 months"
-  }
+  },
+  "reviews": [
+   {
+    "author": "Amara O.",
+    "role": "patient since 2024",
+    "rating": 5,
+    "body": "I hadn't been to a dentist in eleven years because of fear. Dr Marsh let me sit and talk for the whole first visit. I've now had two fillings and actually didn't mind.",
+    "source": "google",
+    "featured": true
+   },
+   {
+    "author": "Lucas B.",
+    "role": "Patient",
+    "rating": 5,
+    "body": "Cracked a tooth on a Saturday morning, booked online at 9 and was out by 11 with no pain. Clear price before anything started.",
+    "source": "google",
+    "featured": true
+   },
+   {
+    "author": "Priya R.",
+    "role": "mum of two",
+    "rating": 5,
+    "body": "Dr Navarro is magic with kids. My four-year-old asks when she can go back to “the tooth lady”.",
+    "source": "google",
+    "featured": true
+   },
+   {
+    "author": "Tomás O.",
+    "role": "Patient",
+    "rating": 5,
+    "body": "Marcus is the first hygienist who's never made me feel told off. Quick, gentle, and the air polish is so much nicer than scraping.",
+    "source": "google",
+    "featured": true
+   },
+   {
+    "author": "Hannah W.",
+    "role": "Patient",
+    "rating": 5,
+    "body": "They showed me my scan on the screen and talked me through an implant, a bridge and a denture — and the prices of each. No pressure at all.",
+    "source": "google",
+    "featured": true
+   },
+   {
+    "author": "Kenji W.",
+    "role": "Patient",
+    "rating": 5,
+    "body": "Evening appointments on Tuesdays mean I don't have to take time off work. Booking online takes literally a minute.",
+    "source": "google",
+    "featured": true
+   }
+  ],
+  "maps": [
+   {
+    "name": "Visit us",
+    "slug": "visit",
+    "zoom": 16,
+    "height": 360,
+    "show_list": false,
+    "places": [
+     {
+      "title": "Bitewing Dental",
+      "latitude": "45.5197",
+      "longitude": "-122.6780",
+      "address": "418 Alder Street, Portland, OR 97205",
+      "phone": "(503) 555-0148"
+     }
+    ]
+   }
+  ]
  },
  "db": [
   {
@@ -187,7 +255,7 @@
       "title": "Reviews",
       "slug": "reviews",
       "type": "page",
-      "html": "\n<p>Real words from real patients, shared with their permission.</p>\n<blockquote><p>I hadn't been to a dentist in eleven years because of fear. Dr Marsh let me sit and talk for the whole first visit. I've now had two fillings and actually didn't mind. <strong>— Amara O., patient since 2024</strong></p></blockquote>\n<blockquote><p>Cracked a tooth on a Saturday morning, booked online at 9 and was out by 11 with no pain. Clear price before anything started. <strong>— Lucas B.</strong></p></blockquote>\n<blockquote><p>Dr Navarro is magic with kids. My four-year-old asks when she can go back to “the tooth lady”. <strong>— Priya R., mum of two</strong></p></blockquote>\n<blockquote><p>Marcus is the first hygienist who's never made me feel told off. Quick, gentle, and the air polish is so much nicer than scraping. <strong>— Tomás O.</strong></p></blockquote>\n<blockquote><p>They showed me my scan on the screen and talked me through an implant, a bridge and a denture — and the prices of each. No pressure at all. <strong>— Hannah W.</strong></p></blockquote>\n<blockquote><p>Evening appointments on Tuesdays mean I don't have to take time off work. Booking online takes literally a minute. <strong>— Kenji W.</strong></p></blockquote>\n",
+      "html": "<p>Real words from real patients, shared with their permission.</p>",
       "feature_image": null,
       "featured": 0,
       "status": "published",

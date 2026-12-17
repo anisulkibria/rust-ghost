@@ -655,3 +655,6 @@ details[open] .rc-faq-x::after { transform: rotate(0); }
 .rc-hero-plate .rc-drawing { max-width: 640px; }
 .rc-tblock-hero { margin-top: 80px; margin-bottom: 40px; }
 @media (max-width: 720px) { .rc-hero { padding-top: 40px; } .rc-hero-in { min-height: 0; } .rc-hero .rc-display { font-size: clamp(50px, 14.5vw, 72px); } .rc-tblock-hero { margin-top: 44px; margin-bottom: 20px; } }
+
+/* Stars from Tools → Reviews, as text. */
+.rc-stars-t { gap: 0; letter-spacing: 2px; font-size: 15px; line-height: 1; }

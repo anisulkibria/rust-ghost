@@ -131,11 +131,9 @@ pub(crate) async fn addresses(State(state): State<AppState>, mut req: axum::extr
 }
 
 fn assets(map: bool) -> String {
-    let leaflet = if map {
-        r#"<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>"#
-    } else {
-        ""
-    };
+    // Maps are drawn by Tools → Maps: its runtime fetches Leaflet (with its
+    // integrity hash) only when the map is opened.
+    let leaflet = if map { crate::maps::asset_tags() } else { String::new() };
     format!(
         r#"{leaflet}<link rel="stylesheet" href="{}"><script src="{}" defer></script>"#,
         link(&format!("/properties/assets/{}/properties.css", css_version())),
@@ -476,6 +474,7 @@ async fn type_page(State(state): State<AppState>, headers: HeaderMap, Path(slug)
 }
 
 async fn results_page(state: &AppState, headers: &HeaderMap, c: &Ctx, f: Filters, path: &str, ty: Option<&repo::PropertyType>) -> Response {
+    let map_style = vuuut_core::maps::style(&crate::maps::settings(state).style);
     let per = c.s.per_page;
     let (list, total) = vuuut_api::properties_idx::search(&state.db, &c.s, &f, per, (f.page - 1) * per, None, false).await;
     let cities = repo::cities(&state.db).await;
@@ -554,11 +553,14 @@ async fn results_page(state: &AppState, headers: &HeaderMap, c: &Ctx, f: Filters
     let main = format!(
         r#"<header class="vh-hero"><h1>{h}</h1>{intro}</header>{form}{quick}
 <div class="vh-results-head"><span class="vh-count-line">{n}</span><span class="vh-row">{save}{toggles}</span></div>
-<div class="vh-results" data-results data-map-src="{msrc}"><div class="vh-grid">{cards}</div><div class="vh-map" data-map hidden></div></div>{empty}{pager}{disc}"#,
+<div class="vh-results" data-results data-map-src="{msrc}"><div class="vh-grid">{cards}</div><div class="vh-map" data-map data-tiles="{tiles}" data-attribution="{tattr}" data-max="{tmax}" hidden></div></div>{empty}{pager}{disc}"#,
         h = esc(heading.trim()),
         form = search_form(c, &f, &cities, &link(path)),
         n = esc(&format!("{total} {}", if total == 1 { "home" } else { "homes" })),
         msrc = esc(&format!("{}?{}", link("/properties/map.json"), qs)),
+        tiles = esc(map_style.tiles),
+        tattr = esc(map_style.attribution),
+        tmax = map_style.max_zoom,
         empty = if list.is_empty() { r#"<div class="vh-empty"><b>No homes match yet.</b><p>Try a wider price range, fewer filters, or another area.</p></div>"# } else { "" },
         disc = disclaimers(c, state, &refs),
     );
@@ -750,10 +752,11 @@ async fn property_page(State(state): State<AppState>, headers: HeaderMap, Path(s
     };
     let map_html = match p.public_coords() {
         Some((lat, lng)) => format!(
-            r#"<section class="vh-section"><h2>Location</h2><p class="vh-muted">{addr}{approx}</p><div class="vh-map-embed"><iframe title="Map" loading="lazy" src="{src}"></iframe></div><p><a class="vh-link" href="https://www.openstreetmap.org/?mlat={lat}&amp;mlon={lng}#map=16/{lat}/{lng}" target="_blank" rel="noopener">Open a larger map ↗</a></p></section>"#,
+            r#"<section class="vh-section"><h2>Location</h2><p class="vh-muted">{addr}{approx}</p>{map}<p><a class="vh-link" href="{dir}" target="_blank" rel="noopener">Directions ↗</a></p></section>"#,
             addr = esc(&p.public_address()),
             approx = if p.hide_address != 0 { " · the pin shows the area, not the exact address" } else { "" },
-            src = esc(&repo::map_embed(lat, lng, p.hide_address == 0)),
+            map = vuuut_core::maps::point_placeholder(lat, lng, if p.hide_address != 0 { 14 } else { 16 }, &p.title),
+            dir = esc(&vuuut_core::maps::directions_url(lat, lng)),
         ),
         None if !p.public_address().is_empty() => format!(r#"<section class="vh-section"><h2>Location</h2><p>{}</p></section>"#, esc(&p.public_address())),
         None => String::new(),

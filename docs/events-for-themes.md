@@ -42,7 +42,8 @@ A repeating event appears once per session.
 - `status`, `cancelled`, `postponed`, `featured`
 - `mode` (`in_person` | `online` | `hybrid`), `online`, `in_person`,
   `location`, `venue` (`name`, `address`, `city`, `country`, `map_url`,
-  `website`), `calendar` (`name`, `slug`, `tint`, `url`), `tint`
+  `website`, `latitude`, `longitude`, `directions_url`, and `map` — a map of
+  the venue from Tools → Maps when it has coordinates: `{{{venue.map}}}`), `calendar` (`name`, `slug`, `tint`, `url`), `tint`
 - `registration` (`rsvp` | `tickets` | `external` | `none`), `register_url`,
   `external`, `price_label`, `free`, `tickets[]` (`name`, `description`,
   `price`, `price_cents`, `on_sale`)

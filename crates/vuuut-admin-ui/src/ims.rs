@@ -19,7 +19,7 @@
 //! | Attendance | `ims/attendance.rs` | Editor |
 //! | Exams | `ims/exams.rs` — exams, marks, results | Editor |
 //! | Fees | `ims/fees.rs` — plans, invoices, payments, receipts | Editor (plans: Administrator) |
-//! | Calendar | `ims/calendar.rs` — the academic calendar (notices: Tools → Notice board) | Editor |
+//! | Calendar | `ims/calendar.rs` — opens the academic calendar in Tools → Calendars (notices: Tools → Notice board) | Editor |
 //! | Settings | `ims/settings.rs` — the institute, the site, grades, integrations | Administrator |
 //!
 //! The role is a ceiling; the Permissions matrix grants the app itself per

@@ -563,11 +563,14 @@ pub fn listing_json(s: &Settings, l: &Listing, cats: &[Category]) -> Value {
     let images = l.images();
     let hours = l.hours();
     let full_address = l.full_address();
-    let maps = |q: &str| format!("https://www.google.com/maps/search/?api=1&query={}", vuuut_core::social_media::encode(q));
-    let coords = (!l.latitude.is_empty() && !l.longitude.is_empty()).then(|| format!("{},{}", l.latitude, l.longitude));
-    let directions = coords.clone().map(|c| maps(&c)).or_else(|| (!full_address.is_empty()).then(|| maps(&format!("{} {}", l.title, full_address))));
-    let embed = coords.as_ref().map(|_| {
-        let (lat, lng) = (l.latitude.parse::<f64>().unwrap_or(0.0), l.longitude.parse::<f64>().unwrap_or(0.0));
+    let point = vuuut_core::maps::coords(&l.latitude, &l.longitude);
+    let directions = point
+        .map(|(lat, lng)| vuuut_core::maps::directions_url(lat, lng))
+        .or_else(|| (!full_address.is_empty()).then(|| vuuut_core::maps::directions_to(&format!("{} {}", l.title, full_address))));
+    // Drawn by Tools → Maps in the site's style: `{{{map}}}` in a theme.
+    // `map_embed_url` stays for themes written before 0079.
+    let map = point.map(|(lat, lng)| vuuut_core::maps::point_placeholder(lat, lng, 15, &l.title));
+    let embed = point.map(|(lat, lng)| {
         format!(
             "https://www.openstreetmap.org/export/embed.html?bbox={},{},{},{}&layer=mapnik&marker={lat},{lng}",
             lng - 0.006, lat - 0.004, lng + 0.006, lat + 0.004
@@ -618,6 +621,7 @@ pub fn listing_json(s: &Settings, l: &Listing, cats: &[Category]) -> Value {
         "latitude": l.latitude,
         "longitude": l.longitude,
         "directions_url": directions,
+        "map": map,
         "map_embed_url": embed,
     });
     let more = json!({

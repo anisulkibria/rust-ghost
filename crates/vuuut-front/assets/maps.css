@@ -1,0 +1,65 @@
+/* Tools → Maps on the site. Tune with `.vmp.vmp { --vmp-radius: … }`. */
+.vmp {
+  --vmp-line: color-mix(in srgb, currentColor 13%, transparent);
+  --vmp-soft: color-mix(in srgb, currentColor 4%, transparent);
+  --vmp-muted: color-mix(in srgb, currentColor 60%, transparent);
+  --vmp-radius: 18px;
+  margin: 2em 0;
+  color: inherit;
+  font: inherit;
+}
+.vmp *, .vmp *::before, .vmp *::after { box-sizing: border-box; }
+.vmp-canvas {
+  position: relative; width: 100%; border-radius: var(--vmp-radius); overflow: hidden; isolation: isolate;
+  background: var(--vmp-soft) repeating-linear-gradient(45deg, transparent 0 14px, color-mix(in srgb, currentColor 3%, transparent) 14px 28px);
+  border: 1px solid var(--vmp-line);
+}
+.vmp-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: .9em; color: var(--vmp-muted); }
+.vmp.is-ready .vmp-loading { display: none; }
+.vmp-with-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 340px); gap: 18px; align-items: start; }
+.vmp-side { display: grid; gap: 10px; max-height: var(--vmp-h, 480px); overflow: auto; }
+.vmp-search input { width: 100%; padding: 10px 14px; border: 1px solid var(--vmp-line); border-radius: 999px; background: transparent; color: inherit; font: inherit; }
+.vmp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.vmp-places { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.vmp-place { margin: 0; border: 1px solid var(--vmp-line); border-radius: 14px; overflow: hidden; }
+.vmp-place.is-on { border-color: currentColor; }
+.vmp-go { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; width: 100%; padding: 12px 14px 6px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.vmp-go b { font-size: .95em; }
+.vmp-go .vmp-dot { grid-row: span 3; margin-top: 6px; }
+.vmp-addr, .vmp-text { grid-column: 2; font-size: .82em; color: var(--vmp-muted); }
+.vmp-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--vmp-pin, #e5484d); }
+.vmp-links { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0 14px 12px 34px; font-size: .82em; }
+.vmp-links a { color: inherit; font-weight: 600; }
+.vmp-none { margin: 0; font-size: .85em; color: var(--vmp-muted); }
+.vmp-noscript { margin: 8px 0 0; }
+
+/* the pin and the popup, inside Leaflet */
+.vmp-pin { position: relative; display: block; width: 30px; height: 40px; }
+.vmp-pin svg { display: block; width: 30px; height: 40px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .25)); }
+.vmp-tag {
+  display: inline-block; transform: translate(-50%, -100%); white-space: nowrap; padding: 5px 9px; border-radius: 999px;
+  background: var(--vmp-pin, #e5484d); color: #fff; font: 700 12px/1.2 system-ui, sans-serif; box-shadow: 0 3px 8px rgba(0, 0, 0, .22);
+}
+.vmp-tag::after { content: ""; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: var(--vmp-pin, #e5484d); }
+.vmp-pop { display: grid; gap: 4px; min-width: 180px; font: 14px/1.45 system-ui, sans-serif; color: #111; }
+.vmp-pop img { width: 100%; height: 110px; object-fit: cover; border-radius: 8px; margin-bottom: 4px; }
+.vmp-pop b { font-size: 15px; }
+.vmp-pop span { color: #555; font-size: 13px; }
+.vmp-pop nav { display: flex; gap: 12px; margin-top: 4px; }
+.vmp-pop a { color: #0b57d0; font-weight: 600; font-size: 13px; }
+.vmp .leaflet-container { font: inherit; background: transparent; }
+.vmp .leaflet-control-attribution { font-size: 10px; }
+.vmp-hint {
+  position: absolute; inset: 0; z-index: 1000; display: grid; place-items: center; pointer-events: none;
+  background: rgba(0, 0, 0, .35); color: #fff; font: 600 15px/1.3 system-ui, sans-serif; opacity: 0; transition: opacity .2s;
+}
+.vmp-hint.is-on { opacity: 1; }
+
+@media (max-width: 760px) {
+  .vmp-with-list { grid-template-columns: 1fr; }
+  .vmp-side { max-height: none; }
+}
+/* Themes that size every svg (`.box svg { width: 100% }`) must not reach Leaflet's own. */
+.vmp .leaflet-attribution-flag { width: 12px !important; height: 8px !important; display: inline !important; }
+.vmp .leaflet-container svg:not(.leaflet-attribution-flag), .vmp .leaflet-pane svg { max-width: none; }
+.vmp .leaflet-container img { max-width: none !important; max-height: none !important; }

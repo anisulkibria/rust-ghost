@@ -11,7 +11,8 @@
 //! * **Students** — enrolments, one student's progress, enrolling by hand
 //!   (`lms/students.rs`).
 //! * **Grading** — assignments waiting for a grade and recent quiz results
-//!   (`lms/grading.rs`); **Reviews** (`lms/reviews.rs`).
+//!   (`lms/grading.rs`). Course reviews are in Tools → Reviews (0079); the
+//!   Reviews tab links there.
 //! * **Categories** and **Settings** — Administrator only.
 //!
 //! ## The security contract
@@ -32,7 +33,6 @@ mod courses;
 mod grading;
 mod language_demo;
 mod lessons;
-mod reviews;
 mod sample;
 mod settings;
 mod students;
@@ -41,7 +41,6 @@ pub(crate) use courses::*;
 pub(crate) use grading::*;
 pub use language_demo::seed_language_academy;
 pub(crate) use lessons::*;
-pub(crate) use reviews::*;
 pub(crate) use sample::sample_load;
 pub use sample::{load_courses, seed_sample_academy, Loaded};
 pub(crate) use settings::*;
@@ -90,7 +89,7 @@ fn tabs(active: &str, admin: bool, waiting: i64) -> String {
         tab("courses", "Courses", COURSES, 0),
         tab("students", "Students", STUDENTS, 0),
         tab("grading", "Grading", "/vuuut/lms/grading/", waiting),
-        tab("reviews", "Reviews", "/vuuut/lms/reviews/", 0),
+        tab("reviews", "Reviews", "/vuuut/reviews/?about=course", 0),
         if admin { tab("categories", "Categories", "/vuuut/lms/categories/", 0) } else { String::new() },
         if admin { tab("settings", "Settings", "/vuuut/lms/settings/", 0) } else { String::new() },
     )
@@ -271,7 +270,7 @@ pub(crate) async fn lms_page(State(state): State<AppState>, headers: HeaderMap, 
             b = tile("Students", &students.to_string(), &format!("{active} learning now"), Some(STUDENTS), "group", "blue"),
             c = tile("New enrolments", &recent.to_string(), "In the last 30 days", Some(STUDENTS), "trending", "green"),
             d = tile("Completion", &format!("{rate}%"), &format!("{done} finished a course"), Some(&format!("{STUDENTS}?status=completed")), "check", "teal"),
-            e = tile("To grade", &waiting.to_string(), &format!("Assignments · {pending_reviews} reviews to approve"), Some("/vuuut/lms/grading/"), "edit", if waiting > 0 { "amber" } else { "slate" }),
+            e = tile("To grade", &waiting.to_string(), &format!("Assignments · {pending_reviews} reviews to approve"), Some(if waiting == 0 && pending_reviews > 0 { "/vuuut/reviews/?status=pending&about=course" } else { "/vuuut/lms/grading/" }), "edit", if waiting > 0 { "amber" } else { "slate" }),
         ),
         true,
     )
