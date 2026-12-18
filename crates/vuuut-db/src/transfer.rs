@@ -717,6 +717,10 @@ pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
         }
     }
 
+    // A backup from before migration 0104 brings the built-in integrations
+    // back under their old slugs, and the frontend finds its key by slug.
+    crate::repos::integrations::rename_builtin(&mut tx).await.map_err(db)?;
+
     tx.commit().await.map_err(db)?;
     Ok(())
 }

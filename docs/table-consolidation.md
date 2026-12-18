@@ -43,10 +43,10 @@ point and be picked up again from here alone.
 | **Next step** | Phase 3 (squash), when the user says go |
 | **Tables now** | 266 (+ `_sqlx_migrations`) |
 | **Target** | about 266 (2.7, 2.14, 2.15 skipped after their checks) |
-| **Migration files now** | 103 per engine (0001–0103) |
-| **Next free migration number** | 0104 |
+| **Migration files now** | 104 per engine (0001–0104) |
+| **Next free migration number** | 0105 |
 | **Branch** | `table-consolidation` (one commit per step in phase 2) |
-| **Last updated** | 2026-12-18 |
+| **Last updated** | 2026-12-19 |
 
 Count the tables in the dev database:
 
@@ -115,6 +115,20 @@ repo don't travel:
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-19, **step 2.18 done** (266, migration 0104; data only).
+  - Asked for by the user: Vuuut is its own CMS, so the four built-in
+    integrations are `vuuut-internal-frontend`, `vuuut-core-content`,
+    `vuuut-scheduler`, `vuuut-backup` ("Vuuut …" names). Zapier unchanged.
+  - Seed, `internal_content_key`, the admin Integrations label and the boot
+    log use the new slug. `repos::integrations::BUILTIN_RENAMES` +
+    `rename_builtin` run at the end of `transfer::import`, so a backup from
+    before 0104 is renamed on restore.
+  - The table schema has no other "ghost" name (checked all 266 tables:
+    names, columns, indexes, triggers). The Ghost-mentioning comments in
+    old migration files stay until phase 3: editing an applied file
+    changes its sqlx checksum and stops existing sites from starting. The
+    squashed files are written without them.
+  - Verified: m0104 on SQLite and MySQL; vuuut-db 279/0 on SQLite.
 - 2026-12-18, **end-of-phase-2 fix pass done** (266, no migration).
   - **Test themes:** atrium, plinth and sundial (deleted from
     `content/themes` in `5714e69`) are back as test fixtures in

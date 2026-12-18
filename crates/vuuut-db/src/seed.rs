@@ -407,10 +407,10 @@ async fn seed_integrations(pool: &Db) -> Result<()> {
     // integrations screen cannot be used to take the site over. Only a
     // general-purpose integration gets the broad role.
     for (name, slug, typ, key_type, role) in [
-        ("Ghost Internal Frontend", "ghost-internal-frontend", "internal", "content", None),
-        ("Ghost Core Content API", "ghost-core-content", "core", "content", None),
-        ("Ghost Scheduler", "ghost-scheduler", "internal", "admin", Some("Scheduler Integration")),
-        ("Ghost Backup", "ghost-backup", "internal", "admin", Some("DB Backup Integration")),
+        ("Vuuut Internal Frontend", "vuuut-internal-frontend", "internal", "content", None),
+        ("Vuuut Core Content API", "vuuut-core-content", "core", "content", None),
+        ("Vuuut Scheduler", "vuuut-scheduler", "internal", "admin", Some("Scheduler Integration")),
+        ("Vuuut Backup", "vuuut-backup", "internal", "admin", Some("DB Backup Integration")),
         ("Zapier", "zapier", "builtin", "admin", Some("Admin Integration")),
     ] {
         let integration_id = ids::new_id();

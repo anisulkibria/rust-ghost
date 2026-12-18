@@ -111,7 +111,7 @@ pub(crate) async fn integrations_page(
     if let Ok(Some(key)) = repos::integrations::internal_content_key(&state.db).await {
         internal = format!(
             r#"<div class="row" style="align-items:flex-start;flex-wrap:wrap"><span class="ic tint-green">{ic}</span>
-<div class="body"><span class="title">Ghost Core Content API</span>
+<div class="body"><span class="title">Vuuut Core Content API</span>
 <div style="margin-top:6px">{chip}</div>
 <span class="detail">curl "{site}/vuuut/api/content/posts/?key={key}"</span></div></div>"#,
             ic = svg("code"),

@@ -45,11 +45,29 @@ pub async fn find_by_slug(pool: &Db, slug: &str) -> Result<Option<Integration>> 
     }))
 }
 
+/// The built-in integrations' old names and their Vuuut ones: (old slug,
+/// new slug, new name). Migration 0104 renamed them; a backup taken before
+/// it still carries the old ones, so a restore renames them again.
+pub const BUILTIN_RENAMES: [(&str, &str, &str); 4] = [
+    ("ghost-internal-frontend", "vuuut-internal-frontend", "Vuuut Internal Frontend"),
+    ("ghost-core-content", "vuuut-core-content", "Vuuut Core Content API"),
+    ("ghost-scheduler", "vuuut-scheduler", "Vuuut Scheduler"),
+    ("ghost-backup", "vuuut-backup", "Vuuut Backup"),
+];
+
+/// Give any built-in integration still under its old slug its Vuuut name.
+pub async fn rename_builtin(conn: &mut sqlx::AnyConnection) -> std::result::Result<(), sqlx::Error> {
+    for (old, slug, name) in BUILTIN_RENAMES {
+        sqlx::query("UPDATE integrations SET slug = ?, name = ? WHERE slug = ?").bind(slug).bind(name).bind(old).execute(&mut *conn).await?;
+    }
+    Ok(())
+}
+
 /// The content API key secret used for the internal frontend integration
 /// (handy first-run credential shown in boot logs / admin UI).
 pub async fn internal_content_key(pool: &Db) -> Result<Option<String>> {
     let secret: Option<String> = sqlx::query_scalar(
-        "SELECT k.secret FROM api_keys k JOIN integrations i ON i.id = k.integration_id WHERE i.slug = 'ghost-core-content' AND k.type = 'content' LIMIT 1",
+        "SELECT k.secret FROM api_keys k JOIN integrations i ON i.id = k.integration_id WHERE i.slug = 'vuuut-core-content' AND k.type = 'content' LIMIT 1",
     )
     .fetch_optional(pool)
     .await

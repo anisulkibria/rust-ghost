@@ -636,3 +636,20 @@ async fn m0103_moves_app_staff_into_people_roles_and_people_wins() {
         assert!(sqlx::query(&format!("SELECT 1 FROM {old}")).fetch_optional(&db).await.is_err(), "{old} is gone");
     }
 }
+
+#[tokio::test]
+async fn m0104_gives_the_builtin_integrations_vuuuts_name() {
+    let test = connect_test_at(103).await.unwrap();
+    let db = test.pool();
+    for (slug, name) in [("ghost-core-content", "Ghost Core Content API"), ("ghost-backup", "Ghost Backup"), ("zapier", "Zapier")] {
+        sqlx::query("INSERT INTO integrations (id, type, name, slug, created_at, updated_at) VALUES (?, 'internal', ?, ?, '2026-01-01 00:00:00', '2026-01-01 00:00:00')")
+            .bind(vuuut_core::ids::new_id()).bind(name).bind(slug).execute(&db).await.unwrap();
+    }
+    migrate_to(&db, 104).await.unwrap();
+    let rows: Vec<(String, String)> = sqlx::query_as("SELECT slug, name FROM integrations ORDER BY slug").fetch_all(&db).await.unwrap();
+    assert_eq!(rows, vec![
+        ("vuuut-backup".to_string(), "Vuuut Backup".to_string()),
+        ("vuuut-core-content".to_string(), "Vuuut Core Content API".to_string()),
+        ("zapier".to_string(), "Zapier".to_string()),
+    ]);
+}

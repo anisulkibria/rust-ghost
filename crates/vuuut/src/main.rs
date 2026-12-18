@@ -539,7 +539,7 @@ async fn main() {
 
     // log the content API key for immediate API testing
     if let Ok(Some(key)) = repos::integrations::internal_content_key(&state.db).await {
-        tracing::info!("Content API key (ghost-core-content): {key}");
+        tracing::info!("Content API key (vuuut-core-content): {key}");
     }
 
     // 8. start the publisher for scheduled posts, then build the app mounted
