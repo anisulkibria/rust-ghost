@@ -1018,7 +1018,7 @@ async fn settings_page(State(state): State<AppState>, headers: HeaderMap, Query(
         Err(r) => return r,
     };
     let (Some(member), Some(me)) = (c.member.take(), c.me.clone()) else { return Redirect::to(&link("/community/join/")).into_response() };
-    let blocked: Vec<String> = sqlx::query_scalar("SELECT blocked_id FROM community_blocks WHERE blocker_id = ?").bind(&me.member_id).fetch_all(&state.db).await.unwrap_or_default();
+    let blocked: Vec<String> = sqlx::query_scalar("SELECT to_id FROM community_relations WHERE kind = 'block' AND from_id = ?").bind(&me.member_id).fetch_all(&state.db).await.unwrap_or_default();
     let blocked_p = repo::profiles_by_ids(&state.db, &blocked).await;
     let blocked_html = if blocked_p.is_empty() {
         String::new()

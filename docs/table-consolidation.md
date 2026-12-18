@@ -40,11 +40,11 @@ point and be picked up again from here alone.
 | | |
 |---|---|
 | **Current phase** | 2, the review (phases 0 and 1 done) |
-| **Next step** | 2.11: `community_relations` (follows + blocks → 1) |
-| **Tables now** | 277 (+ `_sqlx_migrations`) |
+| **Next step** | 2.12: `federation_relations` (followers + following + blocks → 1) |
+| **Tables now** | 276 (+ `_sqlx_migrations`) |
 | **Target** | about 260 |
-| **Migration files now** | 98 per engine (0001–0098) |
-| **Next free migration number** | 0099 |
+| **Migration files now** | 99 per engine (0001–0099) |
+| **Next free migration number** | 0100 |
 | **Branch** | `table-consolidation` (one commit per step in phase 2) |
 | **Last updated** | 2026-12-18 |
 
@@ -115,6 +115,18 @@ repo don't travel:
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-18, **step 2.11 done** (277 → 276, migration 0099).
+  - `community_relations(kind, from_id, to_id, created_at)`, primary key
+    `(kind, from_id, to_id)`, index `(kind, to_id)`. `kind` is `'follow'`
+    or `'block'`. Rows copied from `community_follows` and
+    `community_blocks`, both dropped.
+  - `repos/community.rs` and `vuuut-front/src/community.rs` rewritten.
+    Deleting a profile now clears both kinds in one statement.
+  - Verified: m0099, `table_budget` on SQLite and MySQL;
+    `tests/community.rs` 3/3 on SQLite; admin-ui `communities` 3/3.
+  - **Found (pre-existing, queued for the fix pass):** on MySQL,
+    `tests/community.rs` `counters_are_recomputed_and_profiles_round_trip`
+    reads `comment_count` 0 instead of 2. Fails the same with 2.11 stashed.
 - 2026-12-18, **step 2.10 done** (283 → 277, migration 0098).
   - New `categories(id, app, board_id, name, slug, description, tint,
     image, sort_order, …)`, unique `(app, board_id, slug)`. Rows copied
@@ -856,7 +868,8 @@ Noticed during 2.10 (not table-related, queued for the fix pass):
 issue found during phases 1 and 2: the deleted test themes, the
 `dummies` lantern/earshot test, `languages_nav`, `admin_branding`, the
 media SVG and site_search tests, `ghost_head`, the ecom address and cart
-badge tests, and the MySQL `tests/ims.rs` failure. Then pause.
+badge tests, and the MySQL `tests/ims.rs` and `tests/community.rs`
+(comment_count) failures. Then pause.
 
 **Deleted test themes (on `main`, commit `5714e69` "3 more themes"):** about
 226 tests in vuuut-admin-ui and vuuut-front load `content/themes/atrium`

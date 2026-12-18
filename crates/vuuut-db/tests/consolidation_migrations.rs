@@ -440,3 +440,30 @@ async fn m0098_merges_the_category_tables() {
         assert!(sqlx::query(&format!("SELECT 1 FROM {old}")).fetch_optional(&db).await.is_err(), "{old} is gone");
     }
 }
+
+#[tokio::test]
+async fn m0099_merges_community_follows_and_blocks() {
+    let test = connect_test_at(98).await.unwrap();
+    let db = test.pool();
+    sqlx::query("INSERT INTO community_follows (follower_id, followed_id, created_at) VALUES ('a', 'b', '2026-01-01 00:00:00'), ('b', 'a', '2026-01-02 00:00:00')")
+        .execute(&db).await.unwrap();
+    sqlx::query("INSERT INTO community_blocks (blocker_id, blocked_id, created_at) VALUES ('a', 'b', '2026-01-03 00:00:00')")
+        .execute(&db).await.unwrap();
+
+    migrate_to(&db, 99).await.unwrap();
+
+    let rows: Vec<(String, String, String, String)> =
+        sqlx::query_as("SELECT kind, from_id, to_id, created_at FROM community_relations ORDER BY kind, from_id")
+            .fetch_all(&db).await.unwrap();
+    assert_eq!(
+        rows,
+        vec![
+            ("block".into(), "a".into(), "b".into(), "2026-01-03 00:00:00".into()),
+            ("follow".into(), "a".into(), "b".into(), "2026-01-01 00:00:00".into()),
+            ("follow".into(), "b".into(), "a".into(), "2026-01-02 00:00:00".into()),
+        ]
+    );
+    for old in ["community_follows", "community_blocks"] {
+        assert!(sqlx::query(&format!("SELECT 1 FROM {old}")).fetch_optional(&db).await.is_err(), "{old} is gone");
+    }
+}

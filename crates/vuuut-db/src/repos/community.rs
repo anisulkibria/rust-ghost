@@ -143,8 +143,7 @@ pub async fn delete_profile(pool: &Db, member_id: &str) -> Result<()> {
     }
     for sql in [
         "DELETE FROM community_likes WHERE member_id = ?",
-        "DELETE FROM community_follows WHERE follower_id = ? OR followed_id = ?",
-        "DELETE FROM community_blocks WHERE blocker_id = ? OR blocked_id = ?",
+        "DELETE FROM community_relations WHERE from_id = ? OR to_id = ?",
         "DELETE FROM community_group_members WHERE member_id = ?",
         "DELETE FROM community_messages WHERE member_id = ?",
         "DELETE FROM community_thread_members WHERE member_id = ?",
@@ -213,8 +212,8 @@ pub async fn recount_all(pool: &Db) {
     let _ = sqlx::query(
         "UPDATE community_profiles SET \
          post_count = (SELECT COUNT(*) FROM community_posts p WHERE p.member_id = community_profiles.member_id AND p.parent_id IS NULL AND p.status = 'published' AND p.kind = 'status'), \
-         follower_count = (SELECT COUNT(*) FROM community_follows f WHERE f.followed_id = community_profiles.member_id), \
-         following_count = (SELECT COUNT(*) FROM community_follows f WHERE f.follower_id = community_profiles.member_id)",
+         follower_count = (SELECT COUNT(*) FROM community_relations f WHERE f.kind = 'follow' AND f.to_id = community_profiles.member_id), \
+         following_count = (SELECT COUNT(*) FROM community_relations f WHERE f.kind = 'follow' AND f.from_id = community_profiles.member_id)",
     )
     .execute(pool)
     .await;
@@ -231,8 +230,8 @@ async fn recount_member(pool: &Db, member_id: &str) {
     let _ = sqlx::query(
         "UPDATE community_profiles SET \
          post_count = (SELECT COUNT(*) FROM community_posts p WHERE p.member_id = ? AND p.parent_id IS NULL AND p.status = 'published' AND p.kind = 'status'), \
-         follower_count = (SELECT COUNT(*) FROM community_follows f WHERE f.followed_id = ?), \
-         following_count = (SELECT COUNT(*) FROM community_follows f WHERE f.follower_id = ?) WHERE member_id = ?",
+         follower_count = (SELECT COUNT(*) FROM community_relations f WHERE f.kind = 'follow' AND f.to_id = ?), \
+         following_count = (SELECT COUNT(*) FROM community_relations f WHERE f.kind = 'follow' AND f.from_id = ?) WHERE member_id = ?",
     )
     .bind(member_id).bind(member_id).bind(member_id).bind(member_id)
     .execute(pool)
@@ -258,29 +257,29 @@ pub async fn follow(pool: &Db, follower: &str, followed: &str) -> Result<bool> {
     if follower == followed || is_following(pool, follower, followed).await {
         return Ok(false);
     }
-    sqlx::query("INSERT INTO community_follows (follower_id, followed_id, created_at) VALUES (?,?,?)").bind(follower).bind(followed).bind(dates::now_db()).execute(pool).await.map_err(dberr)?;
+    sqlx::query("INSERT INTO community_relations (kind, from_id, to_id, created_at) VALUES ('follow',?,?,?)").bind(follower).bind(followed).bind(dates::now_db()).execute(pool).await.map_err(dberr)?;
     recount_member(pool, follower).await;
     recount_member(pool, followed).await;
     Ok(true)
 }
 
 pub async fn unfollow(pool: &Db, follower: &str, followed: &str) -> Result<()> {
-    sqlx::query("DELETE FROM community_follows WHERE follower_id = ? AND followed_id = ?").bind(follower).bind(followed).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM community_relations WHERE kind = 'follow' AND from_id = ? AND to_id = ?").bind(follower).bind(followed).execute(pool).await.map_err(dberr)?;
     recount_member(pool, follower).await;
     recount_member(pool, followed).await;
     Ok(())
 }
 
 pub async fn is_following(pool: &Db, follower: &str, followed: &str) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM community_follows WHERE follower_id = ? AND followed_id = ?").bind(follower).bind(followed).fetch_one(pool).await.unwrap_or(0) > 0
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM community_relations WHERE kind = 'follow' AND from_id = ? AND to_id = ?").bind(follower).bind(followed).fetch_one(pool).await.unwrap_or(0) > 0
 }
 
 pub async fn following_ids(pool: &Db, member: &str) -> Vec<String> {
-    sqlx::query_scalar("SELECT followed_id FROM community_follows WHERE follower_id = ?").bind(member).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_scalar("SELECT to_id FROM community_relations WHERE kind = 'follow' AND from_id = ?").bind(member).fetch_all(pool).await.unwrap_or_default()
 }
 
 pub async fn follower_ids(pool: &Db, member: &str) -> Vec<String> {
-    sqlx::query_scalar("SELECT follower_id FROM community_follows WHERE followed_id = ? ORDER BY created_at DESC").bind(member).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_scalar("SELECT from_id FROM community_relations WHERE kind = 'follow' AND to_id = ? ORDER BY created_at DESC").bind(member).fetch_all(pool).await.unwrap_or_default()
 }
 
 /// Blocking also ends any follow, both ways.
@@ -288,30 +287,30 @@ pub async fn block(pool: &Db, blocker: &str, blocked: &str) -> Result<()> {
     if blocker == blocked {
         return Ok(());
     }
-    sqlx::query("DELETE FROM community_blocks WHERE blocker_id = ? AND blocked_id = ?").bind(blocker).bind(blocked).execute(pool).await.map_err(dberr)?;
-    sqlx::query("INSERT INTO community_blocks (blocker_id, blocked_id, created_at) VALUES (?,?,?)").bind(blocker).bind(blocked).bind(dates::now_db()).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM community_relations WHERE kind = 'block' AND from_id = ? AND to_id = ?").bind(blocker).bind(blocked).execute(pool).await.map_err(dberr)?;
+    sqlx::query("INSERT INTO community_relations (kind, from_id, to_id, created_at) VALUES ('block',?,?,?)").bind(blocker).bind(blocked).bind(dates::now_db()).execute(pool).await.map_err(dberr)?;
     unfollow(pool, blocker, blocked).await?;
     unfollow(pool, blocked, blocker).await?;
     Ok(())
 }
 
 pub async fn unblock(pool: &Db, blocker: &str, blocked: &str) -> Result<()> {
-    sqlx::query("DELETE FROM community_blocks WHERE blocker_id = ? AND blocked_id = ?").bind(blocker).bind(blocked).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM community_relations WHERE kind = 'block' AND from_id = ? AND to_id = ?").bind(blocker).bind(blocked).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 
 pub async fn has_blocked(pool: &Db, blocker: &str, blocked: &str) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM community_blocks WHERE blocker_id = ? AND blocked_id = ?").bind(blocker).bind(blocked).fetch_one(pool).await.unwrap_or(0) > 0
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM community_relations WHERE kind = 'block' AND from_id = ? AND to_id = ?").bind(blocker).bind(blocked).fetch_one(pool).await.unwrap_or(0) > 0
 }
 
 /// Either has blocked the other.
 pub async fn blocked_between(pool: &Db, a: &str, b: &str) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM community_blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?)").bind(a).bind(b).bind(b).bind(a).fetch_one(pool).await.unwrap_or(0) > 0
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM community_relations WHERE kind = 'block' AND ((from_id = ? AND to_id = ?) OR (from_id = ? AND to_id = ?))").bind(a).bind(b).bind(b).bind(a).fetch_one(pool).await.unwrap_or(0) > 0
 }
 
 /// Everyone `member` should not see: whom they blocked and who blocked them.
 pub async fn hidden_from(pool: &Db, member: &str) -> Vec<String> {
-    let rows: Vec<(String, String)> = sqlx::query_as("SELECT blocker_id, blocked_id FROM community_blocks WHERE blocker_id = ? OR blocked_id = ?").bind(member).bind(member).fetch_all(pool).await.unwrap_or_default();
+    let rows: Vec<(String, String)> = sqlx::query_as("SELECT from_id, to_id FROM community_relations WHERE kind = 'block' AND (from_id = ? OR to_id = ?)").bind(member).bind(member).fetch_all(pool).await.unwrap_or_default();
     rows.into_iter().map(|(a, b)| if a == member { b } else { a }).collect()
 }
 
