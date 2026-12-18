@@ -826,9 +826,9 @@ async fn flush_gift_deliveries(State(state): State<AppState>, headers: HeaderMap
     if let Err(r) = permissions::require(&state, &headers, Role::Administrator).await {
         return r;
     }
-    let before:i64=match sqlx::query_scalar("SELECT COUNT(*) FROM scheduled_gift_deliveries WHERE sent_at IS NOT NULL").fetch_one(&state.db).await{Ok(n)=>n,Err(_)=>return error(StatusCode::INTERNAL_SERVER_ERROR,"Could not read gift deliveries")};
+    let before:i64=match sqlx::query_scalar("SELECT COUNT(*) FROM gift_jobs WHERE kind='deliver' AND sent_at IS NOT NULL").fetch_one(&state.db).await{Ok(n)=>n,Err(_)=>return error(StatusCode::INTERNAL_SERVER_ERROR,"Could not read gift deliveries")};
     crate::members::deliver_due_gifts(&state).await;
-    let after:i64=match sqlx::query_scalar("SELECT COUNT(*) FROM scheduled_gift_deliveries WHERE sent_at IS NOT NULL").fetch_one(&state.db).await{Ok(n)=>n,Err(_)=>return error(StatusCode::INTERNAL_SERVER_ERROR,"Could not read gift deliveries")};
+    let after:i64=match sqlx::query_scalar("SELECT COUNT(*) FROM gift_jobs WHERE kind='deliver' AND sent_at IS NOT NULL").fetch_one(&state.db).await{Ok(n)=>n,Err(_)=>return error(StatusCode::INTERNAL_SERVER_ERROR,"Could not read gift deliveries")};
     private(json!({"gifts":{"flushed":after-before}}))
 }
 

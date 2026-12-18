@@ -40,11 +40,11 @@ point and be picked up again from here alone.
 | | |
 |---|---|
 | **Current phase** | 2, the review (phases 0 and 1 done) |
-| **Next step** | 2.3: `gift_reminders` + `scheduled_gift_deliveries` → `gift_jobs` |
-| **Tables now** | 289 (+ `_sqlx_migrations`) |
+| **Next step** | 2.4: shop side tables → columns (+ `ecom_files.stored` rename) |
+| **Tables now** | 288 (+ `_sqlx_migrations`) |
 | **Target** | about 259 |
-| **Migration files now** | 92 per engine (0001–0092) |
-| **Next free migration number** | 0093 |
+| **Migration files now** | 93 per engine (0001–0093) |
+| **Next free migration number** | 0094 |
 | **Branch** | `table-consolidation` (one commit per step in phase 2) |
 | **Last updated** | 2026-12-18 |
 
@@ -100,6 +100,23 @@ repo don't travel:
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-18, **step 2.3 done** (289 → 288, migration 0093 `gift_jobs`).
+  - `gift_jobs(token, kind, due_at, sent_at, claimed_at, attempts,
+    last_error)`, with primary key `(token, kind)`.
+    - kind `'deliver'` was `scheduled_gift_deliveries`.
+    - kind `'remind'` was `gift_reminders`.
+    - The deliveries' `deliver_at` became `due_at`, and `last_attempt_at`
+      became `claimed_at`.
+  - The two workers keep their own claim windows (5 minutes and 1 hour) and
+    timestamp formats. Only the table changed.
+  - Callers: `vuuut-api/src/members.rs` (`gift_payment_completed`,
+    `deliver_due_gifts`, `send_due_gift_reminders`) and `admin_rest.rs`
+    (`flush_gift_deliveries`).
+  - Verified:
+    - `consolidation_migrations` (new `m0093`) and `table_budget` pass on
+      SQLite and MySQL.
+    - `dialect_coverage` and admin-ui `newsletter_send` pass.
+    - vuuut-api lib: 226 passed.
 - 2026-12-18, **step 2.2 done** (290 → 289, migration 0092
   `drop_article_gift_links`).
   - **Dropped, not moved.** The rows only hold a SHA-256 hash, so they could

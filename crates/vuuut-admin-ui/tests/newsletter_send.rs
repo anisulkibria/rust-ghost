@@ -551,7 +551,7 @@ async fn gift_reminders_send_once_and_survive_repeated_scheduler_passes(){
     assert_eq!(vuuut_api::members::send_due_gift_reminders(&state).await.unwrap(),1);
     assert_eq!(vuuut_api::members::send_due_gift_reminders(&state).await.unwrap(),0);
     assert_eq!(sink.accepted.load(Ordering::SeqCst),1);
-    let sent:Option<String>=sqlx::query_scalar("SELECT sent_at FROM gift_reminders WHERE token='gift-reminder-token'").fetch_one(&state.db).await.unwrap();assert!(sent.is_some());
+    let sent:Option<String>=sqlx::query_scalar("SELECT sent_at FROM gift_jobs WHERE token='gift-reminder-token' AND kind='remind'").fetch_one(&state.db).await.unwrap();assert!(sent.is_some());
     let _=std::fs::remove_dir_all(state.config.content_path());
 }
 

@@ -183,3 +183,35 @@ async fn m0092_drops_article_gift_links_and_keeps_live_links() {
     let old = sqlx::query("SELECT 1 FROM article_gift_links").fetch_optional(&db).await;
     assert!(old.is_err(), "article_gift_links is gone");
 }
+
+/// 0093: both gift queues land in `gift_jobs`, each row with its kind and
+/// its retry state intact.
+#[tokio::test]
+async fn m0093_merges_the_gift_queues_into_gift_jobs() {
+    let test = connect_test_at(92).await.unwrap();
+    let db = test.pool();
+    sqlx::query("INSERT INTO scheduled_gift_deliveries (token, deliver_at, sent_at, attempts, last_error, last_attempt_at) VALUES ('g1', '2026-03-01 09:00:00', NULL, 2, 'smtp down', '2026-03-01 09:05:00')")
+        .execute(&db).await.unwrap();
+    sqlx::query("INSERT INTO gift_reminders (token, due_at, sent_at, claimed_at, attempts) VALUES ('g1', '2026-04-01 00:00:00', '2026-04-01 00:01:00', '2026-04-01 00:00:30', 1)")
+        .execute(&db).await.unwrap();
+
+    migrate_to(&db, 93).await.unwrap();
+
+    let rows: Vec<(String, String, String, Option<String>, Option<String>, i64, Option<String>)> = sqlx::query_as(
+        "SELECT token, kind, due_at, sent_at, claimed_at, attempts, last_error FROM gift_jobs ORDER BY kind",
+    )
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert_eq!(
+        rows,
+        vec![
+            ("g1".into(), "deliver".into(), "2026-03-01 09:00:00".into(), None, Some("2026-03-01 09:05:00".into()), 2, Some("smtp down".into())),
+            ("g1".into(), "remind".into(), "2026-04-01 00:00:00".into(), Some("2026-04-01 00:01:00".into()), Some("2026-04-01 00:00:30".into()), 1, None),
+        ]
+    );
+    for old in ["scheduled_gift_deliveries", "gift_reminders"] {
+        let gone = sqlx::query(&format!("SELECT 1 FROM {old}")).fetch_optional(&db).await;
+        assert!(gone.is_err(), "{old} is gone");
+    }
+}

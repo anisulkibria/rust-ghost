@@ -17,7 +17,7 @@ use vuuut_core::database::Engine;
 use vuuut_db::snapshot::{tool_tables, TOOL_GROUPS};
 
 /// Tables a fresh database has, not counting `_sqlx_migrations`.
-const BUDGET: usize = 289;
+const BUDGET: usize = 288;
 
 /// Ghost's own schema plus Social web and automations: migrations 0001–0009.
 /// The consolidation leaves these alone.
@@ -31,7 +31,7 @@ const CORE: &[&str] = &[
     "email_recipient_failures", "email_recipients", "email_suppressions", "email_verifications", "emails",
     "export_requests", "federation_activities", "federation_actors", "federation_blocks",
     "federation_deliveries", "federation_followers", "federation_following", "federation_interactions",
-    "federation_objects", "federation_received", "gift_links", "gift_reminders",
+    "federation_objects", "federation_received", "gift_jobs", "gift_links",
     "integrations", "invites", "labels", "machine_payment_attempts", "machine_payment_replay_store",
     "mail_send_events", "mail_send_periods", "members", "members_cancel_events", "members_created_events",
     "members_email_change_events", "members_feedback", "members_labels", "members_login_events",
@@ -44,7 +44,7 @@ const CORE: &[&str] = &[
     "permissions_users", "post_gift_links", "post_revisions", "posts", "posts_authors", "posts_meta",
     "posts_products", "posts_tags", "products", "products_benefits", "recommendation_click_events",
     "recommendation_subscribe_events", "recommendations", "roles", "roles_users", "saved_views",
-    "scheduled_gift_deliveries", "sessions", "settings", "signing_keys", "snippets",
+    "sessions", "settings", "signing_keys", "snippets",
     "staff_password_resets", "stripe_prices", "stripe_products", "subscriptions", "tags",
     "tinybird_syncs", "tokens", "users", "webhooks",
 ];
