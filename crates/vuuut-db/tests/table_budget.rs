@@ -17,7 +17,7 @@ use vuuut_core::database::Engine;
 use vuuut_db::snapshot::{tool_tables, TOOL_GROUPS};
 
 /// Tables a fresh database has, not counting `_sqlx_migrations`.
-const BUDGET: usize = 295;
+const BUDGET: usize = 291;
 
 /// Ghost's own schema plus Social web and automations: migrations 0001–0009.
 /// The consolidation leaves these alone.
@@ -49,12 +49,15 @@ const CORE: &[&str] = &[
     "tinybird_syncs", "tokens", "users", "webhooks",
 ];
 
+/// Tables every tool shares. Settings only (rule 2 of the plan): any other
+/// shared table would break per-tool export and removal.
+const SHARED: &[&str] = &["site_settings"];
+
 /// Tables that belong to a tool but are deliberately not in the portable
 /// export: operational state, logs, credentials and staff access. Owned all
 /// the same, so they are counted and accounted for.
 const SYSTEM_TOOL_TABLES: &[&str] = &[
-    "cdn_config",             // Caching (→ vuuut_settings in phase 1)
-    "click_connection",       // Click (→ vuuut_settings in phase 1)
+    "click_connection",       // Click: its triggers need this table's row lock
     "click_outbox",           // Click
     "cookie_consents",        // Cookies: the consent log
     "dummy_batches",          // Demo content
@@ -109,6 +112,7 @@ async fn every_table_has_an_owner() {
         .iter()
         .filter(|t| !CORE.contains(&t.as_str()))
         .filter(|t| !SYSTEM_TOOL_TABLES.contains(&t.as_str()))
+        .filter(|t| !SHARED.contains(&t.as_str()))
         .filter(|t| !exported.contains(t))
         .collect();
     assert!(

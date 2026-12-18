@@ -98,9 +98,10 @@ pub(crate) async fn danger_delete_files(State(state): State<AppState>, headers: 
         .unwrap_or(0);
     // What described those files, and the attachments that pointed at them.
     let _ = wipe_tables(&state.db, &["media_meta", "notice_files", "ecom_files"]).await;
-    let links: Vec<(String, String)> = sqlx::query_as(
-        "SELECT `key`, value FROM settings WHERE value LIKE '%/content/%'",
-    )
+    let links: Vec<(String, String)> = sqlx::query_as(&format!(
+        "SELECT `key`, value FROM ({}) s WHERE value LIKE '%/content/%'",
+        vuuut_db::settings_store::READ_ALL
+    ))
     .fetch_all(&state.db)
     .await
     .unwrap_or_default();

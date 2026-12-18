@@ -258,9 +258,10 @@ pub async fn verify_email(
             .execute(&mut *tx)
             .await
     } else {
-        sqlx::query("UPDATE settings SET value=? WHERE `key`=?")
+        let key = format!("automated_email_{field}");
+        sqlx::query(&format!("UPDATE {} SET value=? WHERE `key`=?", vuuut_db::settings_store::table_for(&key)))
             .bind(value)
-            .bind(format!("automated_email_{field}"))
+            .bind(key)
             .execute(&mut *tx)
             .await
     };

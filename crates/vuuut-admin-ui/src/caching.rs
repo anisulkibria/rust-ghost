@@ -18,7 +18,7 @@
 //! ## The security contract
 //!
 //! Administrator and above; every write origin-checked. The Cloudflare token
-//! is a secret: kept in `cdn_config` (not `settings`), never rendered back,
+//! is a secret: kept as a SECRET row of `site_settings` (out of the cache and the API), never rendered back,
 //! and a blank field keeps it. A purge key from the form is only ever looked
 //! up in the in-memory map, never used as a path or a URL.
 

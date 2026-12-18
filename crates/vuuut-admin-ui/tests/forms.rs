@@ -15,7 +15,7 @@ const ORIGIN: &str = "https://example.test";
 async fn fixture() -> (vuuut_db::TestDb, vuuut_api::AppState, String) {
     let (db, state, owner) = fixture_with(vec![]).await;
     // No mail is sent from the tests that use this.
-    sqlx::query("UPDATE forms_config SET notify_enabled = 0 WHERE id = 1").execute(&state.db).await.unwrap();
+    vuuut_db::settings_store::put(&state.db, "forms", "forms_notify_enabled", "false", "boolean").await.unwrap();
     (db, state, owner)
 }
 

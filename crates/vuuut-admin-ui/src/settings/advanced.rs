@@ -1054,7 +1054,7 @@ pub(crate) const CONTENT_TABLES: &[&str] = &[
 /// wipe-list, so a tool added later is wiped without anyone remembering to
 /// list it. Any table ending in `_config` is kept too.
 const KEEP_ON_CONTENT_WIPE: &[&str] = &[
-    "_sqlx_migrations", "settings", "custom_theme_settings", "email_design_settings",
+    "_sqlx_migrations", "settings", "site_settings", "custom_theme_settings", "email_design_settings",
     "users", "sessions", "roles", "roles_users", "permissions", "permissions_users", "permissions_roles",
     "staff_roles", "staff_role_assignments", "staff_user_overrides", "staff_password_resets",
     "invites", "tokens", "brute", "api_keys", "integrations", "webhooks", "firewall_rules",
@@ -1213,7 +1213,7 @@ pub(crate) async fn danger_delete_site(State(state): State<AppState>, headers: H
     // so first-boot seeding and setup can run again.
     let _ = wipe_all_except(
         &state.db,
-        &["_sqlx_migrations", "settings", "roles", "permissions", "permissions_roles", "staff_roles"],
+        &["_sqlx_migrations", "settings", "site_settings", "roles", "permissions", "permissions_roles", "staff_roles"],
     )
     .await;
     state.refresh_setup_flag().await;

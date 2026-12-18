@@ -45,13 +45,10 @@ async fn unique_slug(pool: &Db, table: &str, wanted: &str, fallback: &str, reser
     format!("{base}-{}", ids::new_id())
 }
 
+/// The key that signs unlock cookies: a SECRET row of `site_settings`
+/// (a one-row table until 0090).
 pub async fn secret(pool: &Db) -> String {
-    if let Ok(Some(s)) = sqlx::query_scalar::<_, String>("SELECT secret FROM portfolio_config WHERE id = 1").fetch_optional(pool).await {
-        return s;
-    }
-    let s = format!("{}{}", ids::new_id(), ids::new_id());
-    let _ = sqlx::query(crate::dialect::sql("INSERT OR IGNORE INTO portfolio_config (id, secret) VALUES (1, ?)")).bind(&s).execute(pool).await;
-    sqlx::query_scalar::<_, String>("SELECT secret FROM portfolio_config WHERE id = 1").fetch_one(pool).await.unwrap_or(s)
+    crate::settings_store::secret_or_create(pool, "portfolio", "portfolio_unlock_secret", || format!("{}{}", ids::new_id(), ids::new_id())).await
 }
 
 // ---------------------------------------------------------------------------

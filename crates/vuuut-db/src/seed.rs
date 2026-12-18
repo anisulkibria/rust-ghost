@@ -61,7 +61,7 @@ async fn seed_settings(pool: &Db) -> Result<()> {
     let now = dates::now_db();
     for s in seeds {
         let value = value_to_string(&s.value);
-        sqlx::query(crate::dialect::sql("INSERT OR IGNORE INTO settings (id, `group`, `key`, value, type, flags, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"))
+        sqlx::query(&crate::dialect::sql_owned(&format!("INSERT OR IGNORE INTO {} (id, `group`, `key`, value, type, flags, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", crate::settings_store::table_for(&s.key))))
             .bind(&ids::new_id())
             .bind(&s.group)
             .bind(&s.key)
@@ -506,14 +506,15 @@ pub async fn populate_missing_settings(pool: &Db) -> Result<()> {
     let seeds: Vec<SettingSeed> = serde_json::from_str(raw)?;
     let now = dates::now_db();
     for s in seeds {
-        let exists: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM settings WHERE `key` = ?")
+        let table = crate::settings_store::table_for(&s.key);
+        let exists: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table} WHERE `key` = ?"))
             .bind(&s.key)
             .fetch_one(pool)
             .await
             .unwrap_or(0);
         if exists == 0 {
             let value = value_to_string(&s.value);
-            sqlx::query("INSERT INTO settings (id, `group`, `key`, value, type, flags, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+            sqlx::query(&format!("INSERT INTO {table} (id, `group`, `key`, value, type, flags, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"))
                 .bind(&ids::new_id())
                 .bind(&s.group)
                 .bind(&s.key)
@@ -530,13 +531,14 @@ pub async fn populate_missing_settings(pool: &Db) -> Result<()> {
     // A site already using one denomination can adopt it without repricing.
     // Existing sites with mixed currencies keep their prices until an owner
     // saves the shared setting in Payments.
-    let codes = sqlx::query_scalar::<_, crate::types::Text>(
-        "SELECT value FROM settings WHERE `key` IN ('ecom_currency','lms_currency','directory_currency','donations_currency')",
-    ).fetch_all(pool).await.map_err(crate::repos::dberr)?;
+    let codes = sqlx::query_scalar::<_, crate::types::Text>(&format!(
+        "SELECT value FROM ({}) s WHERE `key` IN ('ecom_currency','lms_currency','directory_currency','donations_currency')",
+        crate::settings_store::READ_ALL,
+    )).fetch_all(pool).await.map_err(crate::repos::dberr)?;
     if let [first, rest @ ..] = codes.as_slice() {
         if let Some(code) = vuuut_core::currency::normalize(&first.0) {
             if codes.len() == 4 && rest.iter().all(|value| vuuut_core::currency::normalize(&value.0).as_deref() == Some(&code)) {
-                sqlx::query("UPDATE settings SET value = ?, updated_at = ? WHERE `key` = 'site_currency' AND value = ''")
+                sqlx::query("UPDATE site_settings SET value = ?, updated_at = ? WHERE `key` = 'site_currency' AND value = ''")
                     .bind(&code).bind(&now).execute(pool).await.map_err(crate::repos::dberr)?;
             }
         }

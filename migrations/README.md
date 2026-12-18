@@ -61,6 +61,16 @@ to them.** A schema change is a new file, `0012_…` onward.
    two schemas have drifted or if a column was added in a type MySQL cannot
    return — see `vuuut_db::types` for what those are.
 
+**A new setting** that Ghost doesn't define goes in `site_settings`, not
+`settings` (split by `0089_site_settings`). Seed its row with
+`INSERT … WHERE NOT EXISTS` into `site_settings`, and add it to
+`crates/vuuut-db/assets/default-settings.json`. Code routes by key through
+`vuuut_db::settings_store`.
+
+**Table consolidation is in progress** (`docs/table-consolidation.md`). A new
+table must fit that plan; `crates/vuuut-db/tests/table_budget.rs` fails on
+any table it doesn't know.
+
 A new column holding long text must be added to `LONG` or `MEDIUM` in
 `translate.py`; anything in `LONG` is `MEDIUMTEXT` on MySQL and has to be read
 through `vuuut_db::types::long`, because MySQL sends it as a blob.

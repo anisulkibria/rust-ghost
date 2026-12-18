@@ -52,7 +52,8 @@ pub fn retention_from(stored: &str) -> i64 {
 /// The retention rule as stored, read straight from the table — this crate
 /// has the pool but not the settings cache.
 pub async fn retention_days(pool: &Db) -> i64 {
-    let stored: Option<String> = sqlx::query_scalar("SELECT value FROM settings WHERE `key` = ?")
+    let sql = format!("SELECT value FROM {} WHERE `key` = ?", crate::settings_store::table_for(RETENTION_SETTING));
+    let stored: Option<String> = sqlx::query_scalar(&sql)
         .bind(RETENTION_SETTING)
         .fetch_optional(pool)
         .await

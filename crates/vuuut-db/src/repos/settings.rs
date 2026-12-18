@@ -4,7 +4,7 @@ use crate::Db;
 
 pub async fn all(pool: &Db) -> Result<Vec<Setting>> {
     let rows = sqlx::query_as::<_, (String, String, String, Option<crate::types::Text>, Option<String>, Option<String>, Option<String>)>(
-        "SELECT id, `group`, `key`, value, type, flags, created_at FROM settings",
+        &format!("SELECT id, `group`, `key`, value, type, flags, created_at FROM ({}) s", crate::settings_store::READ_ALL),
     )
     .fetch_all(pool)
     .await
@@ -25,15 +25,18 @@ pub async fn all(pool: &Db) -> Result<Vec<Setting>> {
         .collect())
 }
 
+/// Write one setting, creating its row if it has none. Routed to the table
+/// that owns the key (`crate::settings_store`).
 pub async fn upsert(pool: &Db, key: &str, value: &str, typ: &str) -> Result<()> {
     let now = dates::now_db();
-    let exists: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM settings WHERE `key` = ?")
+    let table = crate::settings_store::table_for(key);
+    let exists: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table} WHERE `key` = ?"))
         .bind(key)
         .fetch_one(pool)
         .await
         .unwrap_or(0);
     if exists > 0 {
-        sqlx::query("UPDATE settings SET value = ?, type = ?, updated_at = ? WHERE `key` = ?")
+        sqlx::query(&format!("UPDATE {table} SET value = ?, type = ?, updated_at = ? WHERE `key` = ?"))
             .bind(value)
             .bind(typ)
             .bind(&now)
@@ -42,7 +45,7 @@ pub async fn upsert(pool: &Db, key: &str, value: &str, typ: &str) -> Result<()> 
             .await
             .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
     } else {
-        sqlx::query("INSERT INTO settings (id, `group`, `key`, value, type, created_at, updated_at) VALUES (?, 'site', ?, ?, ?, ?, ?)")
+        sqlx::query(&format!("INSERT INTO {table} (id, `group`, `key`, value, type, created_at, updated_at) VALUES (?, 'site', ?, ?, ?, ?, ?)"))
             .bind(&ids::new_id())
             .bind(key)
             .bind(value)

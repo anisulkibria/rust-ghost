@@ -246,7 +246,8 @@ const PER_LINK_SETTINGS: &[&str] = &["navigation", "secondary_navigation"];
 pub struct SettingsBefore(HashMap<String, Value>);
 
 async fn all_settings(pool: &Db) -> Result<HashMap<String, Value>> {
-    let rows = sqlx::query_as::<_, (String, crate::types::Text, String)>("SELECT `key`, value, type FROM settings")
+    let sql = format!("SELECT `key`, value, type FROM ({}) s", crate::settings_store::READ_ALL);
+    let rows = sqlx::query_as::<_, (String, crate::types::Text, String)>(&sql)
         .fetch_all(pool)
         .await
         .map_err(dberr)?;

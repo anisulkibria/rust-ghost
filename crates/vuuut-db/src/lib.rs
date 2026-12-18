@@ -4,6 +4,7 @@ pub mod pool;
 pub mod schema_kinds;
 pub mod seed;
 pub mod settings_cache;
+pub mod settings_store;
 /// The content generation the page cache keys on — see `content`.
 pub mod content;
 pub mod repos;

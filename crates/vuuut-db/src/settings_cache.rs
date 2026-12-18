@@ -18,7 +18,7 @@ pub struct SettingsCache {
 impl SettingsCache {
     pub async fn load(pool: &Db) -> Result<Self> {
         let rows = sqlx::query_as::<_, (String, crate::types::Text, String, Option<String>)>(
-            "SELECT `key`, value, type, flags FROM settings",
+            &format!("SELECT `key`, value, type, flags FROM ({}) s", crate::settings_store::READ_ALL),
         )
         .fetch_all(pool)
         .await
@@ -244,11 +244,12 @@ impl SettingsCache {
         };
         let mut tx = pool.begin().await.map_err(crate::repos::dberr)?;
         // Serialize concurrent currency changes on the seeded store setting.
-        sqlx::query("UPDATE settings SET value = value WHERE `key` = 'ecom_currency'")
+        sqlx::query("UPDATE site_settings SET value = value WHERE `key` = 'ecom_currency'")
             .execute(&mut *tx).await.map_err(crate::repos::dberr)?;
-        let stored: HashMap<String, String> = sqlx::query_as::<_, (String, crate::types::Text)>(
-            "SELECT `key`, value FROM settings WHERE `key` IN ('site_currency','ecom_currency','donations_currency','donations_suggested_amount')",
-        ).fetch_all(&mut *tx).await.map_err(crate::repos::dberr)?
+        let stored: HashMap<String, String> = sqlx::query_as::<_, (String, crate::types::Text)>(&format!(
+            "SELECT `key`, value FROM ({}) s WHERE `key` IN ('site_currency','ecom_currency','donations_currency','donations_suggested_amount')",
+            crate::settings_store::READ_ALL,
+        )).fetch_all(&mut *tx).await.map_err(crate::repos::dberr)?
             .into_iter().map(|(key, value)| (key, value.0)).collect();
         let get = |key: &str| stored.get(key).cloned();
         let old_store = vuuut_core::ecom::Settings::read(get).currency;
@@ -339,7 +340,8 @@ async fn write_setting<'e>(
         Value::Null => (String::new(), "string"),
     };
     let now = vuuut_core::dates::now_db();
-    let res = sqlx::query("UPDATE settings SET value = ?, type = ?, updated_at = ? WHERE `key` = ?")
+    let sql = format!("UPDATE {} SET value = ?, type = ?, updated_at = ? WHERE `key` = ?", crate::settings_store::table_for(key));
+    let res = sqlx::query(&sql)
         .bind(&stored)
         .bind(typ)
         .bind(&now)
@@ -455,7 +457,7 @@ mod tests {
         assert_eq!(settings.get_str("mail_from_name").as_deref(), Some("Publication"));
         settings.reload(&db).await.unwrap();
         assert_eq!(settings.get_str("mail_smtp_pass").as_deref(), Some("file-secret"));
-        let stored: crate::types::Text = sqlx::query_scalar("SELECT value FROM settings WHERE `key`='mail_smtp_pass'").fetch_one(&db).await.unwrap();
+        let stored: crate::types::Text = sqlx::query_scalar("SELECT value FROM site_settings WHERE `key`='mail_smtp_pass'").fetch_one(&db).await.unwrap();
         assert!(stored.0.is_empty());
         let saved_form = settings.with_overrides([
             ("mail_transport".into(), serde_json::json!("SMTP")),

@@ -50,14 +50,12 @@ async fn unique_slug(pool: &Db, table: &str, scope: Option<(&str, &str)>, wanted
 
 /// `(secret, salt)`: the private-feed signing secret and the listener-hash
 /// salt. Made on first use if the migration's row is missing.
+/// Both are SECRET rows of `site_settings` (a one-row table until 0090).
 pub async fn config(pool: &Db) -> (String, String) {
-    if let Ok(Some(row)) = sqlx::query_as::<_, (String, String)>("SELECT secret, salt FROM podcast_config WHERE id = 1").fetch_optional(pool).await {
-        return row;
-    }
-    let secret = format!("{}{}", ids::new_id(), ids::new_id());
-    let salt = ids::new_id();
-    let _ = sqlx::query(crate::dialect::sql("INSERT OR IGNORE INTO podcast_config (id, secret, salt) VALUES (1, ?, ?)")).bind(&secret).bind(&salt).execute(pool).await;
-    sqlx::query_as::<_, (String, String)>("SELECT secret, salt FROM podcast_config WHERE id = 1").fetch_one(pool).await.unwrap_or((secret, salt))
+    use crate::settings_store::secret_or_create;
+    let secret = secret_or_create(pool, "podcast", "podcast_feed_secret", || format!("{}{}", ids::new_id(), ids::new_id())).await;
+    let salt = secret_or_create(pool, "podcast", "podcast_listener_salt", ids::new_id).await;
+    (secret, salt)
 }
 
 /// A member's status (`free`, `paid`, `comped`…) by uuid — all a private
@@ -69,9 +67,7 @@ pub async fn member_status(pool: &Db, uuid: &str) -> Option<String> {
 /// A new secret: every member's private feed address changes.
 pub async fn rotate_secret(pool: &Db) -> Result<()> {
     let secret = format!("{}{}", ids::new_id(), ids::new_id());
-    config(pool).await;
-    sqlx::query("UPDATE podcast_config SET secret = ? WHERE id = 1").bind(secret).execute(pool).await.map_err(dberr)?;
-    Ok(())
+    crate::settings_store::set_secret(pool, "podcast", "podcast_feed_secret", &secret).await
 }
 
 // ---------------------------------------------------------------------------

@@ -1,4 +1,10 @@
-use vuuut_db::{SettingsCache, connect_test, repos, seed};
+use vuuut_db::{SettingsCache, connect_test, connect_test_at, pool::migrate, repos, seed};
+
+// The upgrade tests below build a database as it was just before the
+// migration they test, set rows the way an old site had them, then run every
+// migration from there to the end. That is the path a real site takes,
+// including 0089, which moves these keys from `settings` to
+// `site_settings`.
 use serde_json::json;
 
 #[tokio::test]
@@ -41,7 +47,7 @@ async fn fresh_install_has_valid_settings_and_public_paths() {
 
 #[tokio::test]
 async fn upgrade_repairs_reversed_rows_and_keeps_saved_preferences() {
-    let test = connect_test().await.unwrap();
+    let test = connect_test_at(35).await.unwrap();
     let db = test.pool();
     for (key, value, kind) in [
         ("cache_ttl", "number", "300"),
@@ -67,7 +73,7 @@ async fn upgrade_repairs_reversed_rows_and_keeps_saved_preferences() {
         migration,
         include_str!("../../../migrations/mysql/0036_repair_caching_directory_settings.sql")
     );
-    sqlx::raw_sql(migration).execute(&db).await.unwrap();
+    migrate(&db).await.unwrap();
     let settings = SettingsCache::load(&db).await.unwrap();
     assert_eq!(settings.get("cache_ttl"), Some(json!(300)));
     assert_eq!(settings.get("directory_moderate"), Some(json!(true)));
@@ -82,24 +88,20 @@ async fn upgrade_repairs_reversed_rows_and_keeps_saved_preferences() {
 
 #[tokio::test]
 async fn upgrade_adds_directory_addresses_and_preserves_saved_paths() {
-    let test = connect_test().await.unwrap();
+    let test = connect_test_at(36).await.unwrap();
     let db = test.pool();
-    sqlx::query("DELETE FROM settings WHERE `key` = 'directory_listing_path'")
-        .execute(&db)
-        .await
-        .unwrap();
-    sqlx::query("UPDATE settings SET value = 'town-guide' WHERE `key` = 'directory_base_path'")
-        .execute(&db)
-        .await
-        .unwrap();
+    // Before 0037 the base path reached a site only through startup seeding,
+    // so an old site has that row (here, saved as "town-guide") and no
+    // listing path.
+    sqlx::query(
+        "INSERT INTO settings (id, `group`, `key`, value, type, created_at, updated_at) \
+         VALUES ('old-dir-base', 'directory', 'directory_base_path', 'town-guide', 'string', '2026-01-01 00:00:00', '2026-01-01 00:00:00')",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
 
-    use vuuut_core::database::Engine;
-
-    let migration = match vuuut_core::database::engine() {
-        Engine::Sqlite => include_str!("../../../migrations/sqlite/0037_directory_paths.sql"),
-        Engine::MySql => include_str!("../../../migrations/mysql/0037_directory_paths.sql"),
-    };
-    sqlx::raw_sql(migration).execute(&db).await.unwrap();
+    migrate(&db).await.unwrap();
     let settings = SettingsCache::load(&db).await.unwrap();
     assert_eq!(settings.get_str("directory_base_path").as_deref(), Some("town-guide"));
     assert_eq!(settings.get_str("directory_listing_path").as_deref(), Some(""));
@@ -108,16 +110,16 @@ async fn upgrade_adds_directory_addresses_and_preserves_saved_paths() {
 
 #[tokio::test]
 async fn upgrades_change_original_page_sizes_and_preserve_saved_choices() {
-    let test = connect_test().await.unwrap();
-    let db = test.pool();
-    for (key, sqlite, mysql) in [
+    for (key, before, sqlite, mysql) in [
         (
             "ecom_per_page",
+            37,
             include_str!("../../../migrations/sqlite/0038_ecom_page_size_default.sql"),
             include_str!("../../../migrations/mysql/0038_ecom_page_size_default.sql"),
         ),
         (
             "directory_per_page",
+            38,
             include_str!("../../../migrations/sqlite/0039_directory_page_size_default.sql"),
             include_str!("../../../migrations/mysql/0039_directory_page_size_default.sql"),
         ),
@@ -128,6 +130,8 @@ async fn upgrades_change_original_page_sizes_and_preserve_saved_choices() {
             ("24", "2026-01-02 00:00:00", 24),
             ("12", "2026-01-02 00:00:00", 12),
         ] {
+            let test = connect_test_at(before).await.unwrap();
+            let db = test.pool();
             sqlx::query("UPDATE settings SET value = ?, created_at = '2026-01-01 00:00:00', updated_at = ? WHERE `key` = ?")
                 .bind(value)
                 .bind(updated_at)
@@ -135,7 +139,7 @@ async fn upgrades_change_original_page_sizes_and_preserve_saved_choices() {
                 .execute(&db)
                 .await
                 .unwrap();
-            sqlx::raw_sql(sqlite).execute(&db).await.unwrap();
+            migrate(&db).await.unwrap();
             let settings = SettingsCache::load(&db).await.unwrap();
             assert_eq!(settings.get(key), Some(json!(expected)));
         }

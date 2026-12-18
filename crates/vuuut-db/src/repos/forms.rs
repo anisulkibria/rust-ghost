@@ -425,53 +425,38 @@ pub async fn purge_older_than(pool: &Db, days: i64) -> Result<u64> {
 // site-wide settings
 // ---------------------------------------------------------------------------
 
+// Stored as `forms_*` rows of `site_settings` since 0090 (it was the
+// one-row `forms_config` table). Missing rows mean the defaults: notify on,
+// keep IPs, keep responses forever.
+
 pub async fn config(pool: &Db) -> Result<Config> {
-    let row: Option<(i64, String, i64, i64)> =
-        sqlx::query_as("SELECT notify_enabled, notify_emails, store_ip, retention_days FROM forms_config WHERE id = 1")
-            .fetch_optional(pool)
-            .await
-            .map_err(dberr)?;
-    let (notify_enabled, notify_emails, store_ip, retention_days) = row.unwrap_or((1, String::new(), 1, 0));
-    Ok(Config { notify_enabled: notify_enabled != 0, notify_emails, store_ip: store_ip != 0, retention_days })
+    use crate::settings_store::get;
+    let flag = |v: Option<String>, default: bool| v.map(|v| matches!(v.as_str(), "true" | "1")).unwrap_or(default);
+    Ok(Config {
+        notify_enabled: flag(get(pool, "forms_notify_enabled").await, true),
+        notify_emails: get(pool, "forms_notify_emails").await.unwrap_or_default(),
+        store_ip: flag(get(pool, "forms_store_ip").await, true),
+        retention_days: get(pool, "forms_retention_days").await.and_then(|v| v.parse().ok()).unwrap_or(0),
+    })
 }
 
 pub async fn save_config(pool: &Db, config: &Config) -> Result<()> {
-    sqlx::query("UPDATE forms_config SET notify_enabled = ?, notify_emails = ?, store_ip = ?, retention_days = ? WHERE id = 1")
-        .bind(i64::from(config.notify_enabled))
-        .bind(&config.notify_emails)
-        .bind(i64::from(config.store_ip))
-        .bind(config.retention_days.clamp(0, 3650))
-        .execute(pool)
-        .await
-        .map_err(dberr)?;
+    use crate::settings_store::put;
+    let b = |v: bool| if v { "true" } else { "false" };
+    put(pool, "forms", "forms_notify_enabled", b(config.notify_enabled), "boolean").await?;
+    put(pool, "forms", "forms_notify_emails", &config.notify_emails, "string").await?;
+    put(pool, "forms", "forms_store_ip", b(config.store_ip), "boolean").await?;
+    put(pool, "forms", "forms_retention_days", &config.retention_days.clamp(0, 3650).to_string(), "number").await?;
     Ok(())
 }
 
 /// The key that signs submission tokens, created on first use.
 ///
-/// It has a column of its own rather than reusing one of the session
+/// It has a key of its own rather than reusing one of the session
 /// secrets, so that a token minted for a form can never be mistaken for —
 /// or replayed as — anything else this server signs. It is never returned by
 /// [`config`], so no settings screen or API can leak it.
 pub async fn signing_secret(pool: &Db) -> Result<String> {
-    let read = || async {
-        sqlx::query_scalar::<_, String>("SELECT secret FROM forms_config WHERE id = 1")
-            .fetch_optional(pool)
-            .await
-            .map_err(dberr)
-    };
-    if let Some(secret) = read().await?.filter(|s| !s.is_empty()) {
-        return Ok(secret);
-    }
-    // Only fills an empty slot, so two requests racing here agree on
-    // whichever write landed first.
-    sqlx::query("UPDATE forms_config SET secret = ? WHERE id = 1 AND secret = ''")
-        .bind(ids::random_hex(32))
-        .execute(pool)
-        .await
-        .map_err(dberr)?;
-    read()
-        .await?
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| vuuut_core::GhostError::Internal("forms: no signing secret".into()))
+    // A SECRET row of `site_settings`: never in the cache or the API.
+    Ok(crate::settings_store::secret_or_create(pool, "forms", "forms_signing_secret", || ids::random_hex(32)).await)
 }

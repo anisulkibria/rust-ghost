@@ -47,19 +47,15 @@ fn like_escape(raw: &str) -> String {
 // config
 // ---------------------------------------------------------------------------
 
+/// The pipeline and scoring table: one JSON document, the `crm_config` row
+/// of `site_settings` (a one-row table of its own until 0090).
 pub async fn config(pool: &Db) -> Config {
-    let raw: Option<String> = sqlx::query_scalar("SELECT COALESCE(data, '') FROM crm_config WHERE id = 1").fetch_optional(pool).await.ok().flatten();
-    raw.map(|r| Config::from_json(&r)).unwrap_or_default()
+    crate::settings_store::get(pool, "crm_config").await.filter(|r| !r.is_empty()).map(|r| Config::from_json(&r)).unwrap_or_default()
 }
 
 pub async fn save_config(pool: &Db, cfg: &Config) -> Result<()> {
     let data = serde_json::to_string(cfg).unwrap_or_default();
-    let n = now();
-    let updated = sqlx::query("UPDATE crm_config SET data = ?, updated_at = ? WHERE id = 1").bind(&data).bind(&n).execute(pool).await.map_err(dberr)?;
-    if updated.rows_affected() == 0 {
-        sqlx::query("INSERT INTO crm_config (id, data, updated_at) VALUES (1, ?, ?)").bind(&data).bind(&n).execute(pool).await.map_err(dberr)?;
-    }
-    Ok(())
+    crate::settings_store::put(pool, "crm", "crm_config", &data, "object").await
 }
 
 // ---------------------------------------------------------------------------
@@ -1501,4 +1497,4 @@ pub async fn is_suppressed(pool: &Db, email: &str, member_id: Option<&str>) -> b
 }
 
 /// Wipe everything the CRM owns (the site's "delete all content").
-pub const TABLES: &[&str] = &["crm_journey_runs", "crm_journeys", "crm_segments", "crm_events", "crm_activities", "crm_deals", "crm_contacts", "crm_companies", "crm_config"];
+pub const TABLES: &[&str] = &["crm_journey_runs", "crm_journeys", "crm_segments", "crm_events", "crm_activities", "crm_deals", "crm_contacts", "crm_companies"];

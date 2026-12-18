@@ -561,7 +561,7 @@ async fn checkout_configuration_errors_use_portal_messages_and_persist_owner_dia
     f.state.settings.set(&f.state.db, "stripe_checkout_setup_error", &json!("Complete the Stripe business name.")).await.unwrap();
     // `settings.value` is a long column: read as `Text`, or the read fails on
     // MySQL where a long column arrives as a blob.
-    let stored: vuuut_db::types::Text = sqlx::query_scalar("SELECT value FROM settings WHERE `key` = 'stripe_checkout_setup_error'").fetch_one(&f.state.db).await.unwrap();
+    let stored: vuuut_db::types::Text = sqlx::query_scalar("SELECT value FROM (SELECT `key`, value FROM settings UNION ALL SELECT `key`, value FROM site_settings) s WHERE `key` = 'stripe_checkout_setup_error'").fetch_one(&f.state.db).await.unwrap();
     assert_eq!(stored.0, "Complete the Stripe business name.");
 }
 
@@ -2220,7 +2220,7 @@ async fn a_connect_token_is_verified_against_the_session_and_never_stored() {
 
     // None of the refused attempts stored the token. It carries a live secret
     // key, and a settings row is readable back through `GET /settings`.
-    let stored: Option<String> = sqlx::query_scalar("SELECT value FROM settings WHERE `key` = 'stripe_connect_integration_token'")
+    let stored: Option<String> = sqlx::query_scalar("SELECT value FROM (SELECT `key`, value FROM settings UNION ALL SELECT `key`, value FROM site_settings) s WHERE `key` = 'stripe_connect_integration_token'")
         .fetch_optional(&f.state.db).await.unwrap().flatten();
     assert_eq!(stored, None, "the Connect token was stored as a setting");
 

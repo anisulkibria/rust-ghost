@@ -269,7 +269,7 @@ pub const TOOL_GROUPS: &[(&str, &str, &str, &[&str])] = &[
     ("support", "Live chat & support", "Conversations, help articles and canned replies", &["support_"]),
     ("affiliates", "Affiliates", "Affiliates, links, referrals, orders and payouts", &["affiliates", "affiliate_"]),
     ("ads", "Advertising", "Advertisers, ads and daily reports", &["ads", "ad_"]),
-    ("forms", "Forms, popups & polls", "Forms, responses, popups and their leads, polls and their votes", &["forms", "forms_config", "form_submissions", "popups", "popup_leads", "polls", "poll_"]),
+    ("forms", "Forms, popups & polls", "Forms, responses, popups and their leads, polls and their votes", &["forms", "form_submissions", "popups", "popup_leads", "polls", "poll_"]),
     ("design", "Site design", "Page builder layouts, sliders, mega menus, tables, custom fields, workflows and announcements", &[
         "builder_", "sliders", "mega_menus", "data_tables", "custom_field_groups", "workflow_", "cookie_declarations", "announcements",
     ]),

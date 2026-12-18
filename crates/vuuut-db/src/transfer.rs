@@ -265,9 +265,14 @@ pub async fn export_with(pool: &Db, include: &[String]) -> Result<Value> {
         // Through `sql_owned`, not `sql`: the table name is interpolated, so
         // this is runtime SQL — and on MySQL the double quotes must become
         // backticks before the query leaves this crate.
-        let rows = sqlx::query(&crate::dialect::sql_owned(&format!(
-            "SELECT * FROM \"{table}\"{order}"
-        )))
+        // Settings live in two tables (`crate::settings_store`) but travel
+        // as one `settings` list, the shape Ghost's exports have.
+        let select = if *table == "settings" {
+            format!("SELECT * FROM ({}) s", crate::settings_store::READ_ALL)
+        } else {
+            format!("SELECT * FROM \"{table}\"{order}")
+        };
+        let rows = sqlx::query(&crate::dialect::sql_owned(&select))
             .fetch_all(&mut *tx)
             .await
             .map_err(db)?;
@@ -460,13 +465,22 @@ pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
                     continue;
                 }
                 // Old exports may supply a misleading group for an existing key.
-                let group: Option<String> = sqlx::query_scalar(crate::dialect::sql("SELECT `group` FROM settings WHERE `key`=? COLLATE NOCASE"))
+                let group: Option<String> = sqlx::query_scalar(&crate::dialect::sql_owned(&format!(
+                    "SELECT `group` FROM ({}) s WHERE `key`=? COLLATE NOCASE",
+                    crate::settings_store::READ_ALL
+                )))
                     .bind(obj.get("key").and_then(Value::as_str))
                     .fetch_optional(&mut *tx).await.map_err(db)?;
                 if group.is_some_and(|group|group.eq_ignore_ascii_case("core")) {
                     continue;
                 }
             }
+            // A setting goes to whichever table owns its key.
+            let dest: &str = if *table == "settings" {
+                crate::settings_store::table_for(obj.get("key").and_then(Value::as_str).unwrap_or(""))
+            } else {
+                table
+            };
             let original = obj
                 .get("id")
                 .and_then(Value::as_str)
@@ -504,7 +518,7 @@ pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
             } else if let Some(key) = natural {
                 if let Some(value) = obj.get(key).and_then(Value::as_str) {
                     sqlx::query_scalar::<_, String>(&crate::dialect::sql_owned(&format!(
-                        "SELECT id FROM \"{table}\" WHERE \"{key}\"=? COLLATE NOCASE LIMIT 1"
+                        "SELECT id FROM \"{dest}\" WHERE \"{key}\"=? COLLATE NOCASE LIMIT 1"
                     )))
                     .bind(value)
                     .fetch_optional(&mut *tx)
@@ -647,7 +661,7 @@ pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
                 .collect::<Vec<_>>()
                 .join(",");
             let sql = crate::dialect::sql_owned(&format!(
-                "INSERT INTO \"{table}\" ({}) VALUES ({}) ON CONFLICT(id) DO {}",
+                "INSERT INTO \"{dest}\" ({}) VALUES ({}) ON CONFLICT(id) DO {}",
                 keys.iter()
                     .map(|k| format!("\"{k}\""))
                     .collect::<Vec<_>>()
@@ -793,7 +807,7 @@ mod tests {
             .unwrap();
         assert_eq!(secret, "original-password");
         let settings: crate::types::Text =
-            sqlx::query_scalar("SELECT value FROM settings WHERE `key`='round_trip_setting'")
+            sqlx::query_scalar("SELECT value FROM (SELECT `key`, value FROM settings UNION ALL SELECT `key`, value FROM site_settings) s WHERE `key`='round_trip_setting'")
                 .fetch_one(&target)
                 .await
                 .unwrap();
@@ -816,7 +830,7 @@ mod tests {
             ("analytics", "service_access_token"),
         ];
         for (group, key) in protected {
-            sqlx::query(crate::dialect::sql("INSERT INTO settings(id,`group`,`key`,value,type,created_at) VALUES(?,?,?,'host-only','string',datetime('now')) ON CONFLICT(`key`) DO UPDATE SET value='host-only'"))
+            sqlx::query(&crate::dialect::sql_owned(&format!("INSERT INTO {}(id,`group`,`key`,value,type,created_at) VALUES(?,?,?,'host-only','string',datetime('now')) ON CONFLICT(`key`) DO UPDATE SET value='host-only'", crate::settings_store::table_for(key))))
                 .bind(ids::new_id()).bind(group).bind(key).execute(&source).await.unwrap();
         }
         let exported = export(&source).await.unwrap();
@@ -835,7 +849,7 @@ mod tests {
         rows.push(json!({"id":ids::new_id(),"group":"site","key":"INSTANCE_MARKER","value":"foreign-host","type":"string"}));
         import(&source, &json!({"settings":rows}), &owner).await.unwrap();
         for (_, key) in protected {
-            let value: crate::types::Text = sqlx::query_scalar("SELECT value FROM settings WHERE `key`=?")
+            let value: crate::types::Text = sqlx::query_scalar("SELECT value FROM (SELECT `key`, value FROM settings UNION ALL SELECT `key`, value FROM site_settings) s WHERE `key`=?")
                 .bind(key).fetch_one(&source).await.unwrap();
             assert_eq!(value.0, "host-only", "overwrote {key}");
         }
@@ -843,7 +857,7 @@ mod tests {
         // read fails on MySQL where it arrives as a blob.
         let title: crate::types::Text = sqlx::query_scalar("SELECT value FROM settings WHERE `key`='title'").fetch_one(&source).await.unwrap();
         assert_eq!(title.0, "Imported publication");
-        let core: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM settings WHERE `key`='new_core_key'").fetch_one(&source).await.unwrap();
+        let core: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM (SELECT `key`, value FROM settings UNION ALL SELECT `key`, value FROM site_settings) s WHERE `key`='new_core_key'").fetch_one(&source).await.unwrap();
         assert_eq!(core, 0);
     }
 

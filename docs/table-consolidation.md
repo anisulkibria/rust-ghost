@@ -1,16 +1,37 @@
 # Table consolidation
 
-Cut vuuut's database from **295 tables to about 200**, and its migrations from
-**88 files per engine to about 45**, without losing data on any existing site.
+Remove the tables that duplicate each other, so the schema holds each fact
+once. Then squash the migrations from **88 files per engine to about 45**.
+No existing site may lose data.
+
+The goal is **not** a smaller number for its own sake. An expert reviewing the
+schema won't count tables (Shopify, Magento and Discourse have hundreds). They
+look for:
+
+- the same data stored twice
+- one-to-one side tables that belong on their parent
+- the same table copied once per app
+
+This plan removes exactly those. Expected result: **291 → about 259 tables**.
 
 This is a long, multi-step job. **This file is the plan and the progress log
 in one.** It is updated at the end of every step, so work can stop at any
 point and be picked up again from here alone.
 
+> **On another machine:** check out the `table-consolidation` branch, then
+> read § Resuming elsewhere below. Everything needed is in this repo.
+>
 > **To resume:** read [§ Status](#status) for where things stand and what is
-> next, then the step's entry in [§ Per tool and app](#per-tool-and-app) and the
+> next, then that step in [§ The steps](#the-steps) and the
 > [§ Step recipe](#step-recipe). Before trusting the log, re-check the live
 > table count (command in § Status).
+
+> **The plan was rewritten on 2026-12-18**, after phase 1, following a
+> table-by-table review. The old plan merged unlike rows into "sparse union"
+> tables with an `entity` column, for example IMS 16 → 5 and LMS 9 → 3. That
+> was dropped: it is the kind of design an expert *would* criticise. See
+> § Dropped from the old plan. The old version is in git history (commit
+> `706be86`).
 
 ---
 
@@ -18,11 +39,13 @@ point and be picked up again from here alone.
 
 | | |
 |---|---|
-| **Current phase** | 1, `vuuut_settings` (phase 0 done) |
-| **Next step** | 1.1: inventory every non-Ghost settings key and every reader/writer of the settings tables |
-| **Tables now** | 295 (+ `_sqlx_migrations`) |
-| **Migration files now** | 88 per engine (0001–0088) |
-| **Next free migration number** | 0089 |
+| **Current phase** | 2, the review (phases 0 and 1 done) |
+| **Next step** | 2.1: `federation_keys` into `signing_keys` |
+| **Tables now** | 291 (+ `_sqlx_migrations`) |
+| **Target** | about 259 |
+| **Migration files now** | 90 per engine (0001–0090) |
+| **Next free migration number** | 0091 |
+| **Branch** | `table-consolidation` (one commit per phase) |
 | **Last updated** | 2026-12-18 |
 
 Count the tables in the dev database:
@@ -40,11 +63,88 @@ throwaway MySQL server (§ Phase 0.3):
     GHOST_TEST_MYSQL_URL='mysql://root:rootpw@127.0.0.1:13306' \
       CARGO_INCREMENTAL=0 cargo test -p vuuut-db --test table_budget
 
+List every table with its columns, from a scratch database built from the
+migrations (this is how the review was done):
+
+    rm -f /tmp/t.db; for f in migrations/sqlite/*.sql; do sqlite3 /tmp/t.db < "$f"; done
+
+### Resuming elsewhere
+
+What a fresh machine (or a fresh session) needs, since notes outside the
+repo don't travel:
+
+- **Branch:** `table-consolidation`. One commit per phase, each with its
+  test results in the message.
+- **MySQL for tests:** § Phase 0.3 has the exact commands for a throwaway
+  server on :13306. Without it, the SQLite runs are still meaningful. The
+  MySQL-only checks are the engine-parity test and the migration tests on
+  MySQL.
+- **Run test suites with `--no-fail-fast`.** Plain `cargo test` stops at
+  the first failing binary, and a few binaries have known failures (§ Known
+  failures).
+- **Tests needing `content/themes/source`:** symlink a copy of Ghost's
+  Source theme into `content/themes/` for the run, then remove it.
+- **`translate.py` must not be run.** MySQL twins are written by hand.
+- **The Ghost key list** in `settings_store::GHOST_KEYS` came from Ghost
+  6.73's `core/server/data/schema/default-settings/default-settings.json`.
+  Only needed again if a newer Ghost adds setting keys.
+- **Ghost's real schema** for comparison: Ghost 6.72.0's
+  `core/server/data/schema/schema.js` (100 tables). On the original machine
+  it is in `~/Documents/Ghost/Ghost/versions/6.72.0/`.
+- **The dev database** (`content/data/ghost-dev.db`) migrates on the next
+  start of a build that has the new migrations. It holds real content, so
+  copy it first if in doubt (with its `-wal` file).
+
 ### Progress log
 
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-18, **phase 1 done** (295 → 291 tables, migrations 0089 + 0090).
+  - **1a, 0089 `site_settings`.** `settings` keeps exactly Ghost 6.73's
+    129 keys. The other 434 moved, row for row with their ids.
+    - `vuuut_db::settings_store` routes by key: `GHOST_KEYS`, `table_for`,
+      `READ_ALL` (both tables as one, minus secrets), and `get`, `put`,
+      `remove`, `secret`, `set_secret`, `secret_or_create`.
+    - Callers changed:
+      - settings cache (load and write) and `repos::settings` (`all`,
+        `upsert`)
+      - `seed.rs` (defaults, `populate_missing_settings`, currency)
+      - `transfer.rs`: export reads both tables as one `settings` list;
+        import routes each row by key
+      - `repos/actions.rs`, `repos/dummies.rs`
+      - `vuuut-api/src/compat.rs`
+      - Danger zone upload-link scan
+    - **Danger zone keep-lists** ("delete all content" and "delete site")
+      now include `site_settings`. Without that, either would have wiped
+      every tool's settings.
+    - `tests/settings_migrations.rs` now builds each upgrade at the version
+      before its migration (`connect_test_at`) and runs the real path to
+      the end, instead of replaying old SQL on a migrated database.
+  - **1b, 0090: five config tables → `site_settings`** (`forms_config`,
+    `crm_config`, `podcast_config`, `portfolio_config`, `cdn_config`).
+    - Ordinary values became `forms_*`, `crm_config` and `cdn_*` rows.
+    - Secrets became rows flagged `SECRET`: `forms_signing_secret`,
+      `podcast_feed_secret`, `podcast_listener_salt`,
+      `portfolio_unlock_secret`, `cdn_token`. These never reach the cache,
+      `settings::all`, the Admin API or a theme.
+    - `click_connection` was kept: its triggers on core tables need its row
+      lock.
+  - **Tests.** New: `tests/consolidation_migrations.rs` (0089, 0090,
+    routing, secrets, first-use defaults). `pool::migrate_to(v)` added.
+    - Full `vuuut-db` suite passed on SQLite.
+    - On MySQL, the consolidation, budget, parity and settings-migration
+      tests all pass. The two MySQL failures in the full suite are already
+      known: the `mail_usage` deadlock, and `tests/affiliates.rs` (`find`
+      returns None on MySQL; the affiliates repo doesn't touch settings).
+    - Other crates (admin-ui, api, render, front, core) on SQLite: 68
+      binaries, 1777 passed, 231 failed. **None from this work.** 226 fail
+      in setup because commit `5714e69` on `main` deleted the test themes
+      `atrium`, `plinth` and `sundial` that those tests still load. The
+      other 5 are known failures (§ Known failures), including the two
+      `languages_nav` tests, which fail the same way with phase 1 stashed.
+  - The `migrations/README.md` gained the new rule: a new setting goes in
+    `site_settings`.
 - 2026-12-18, **phase 0 done** (295 tables, no migration added).
   - `crates/vuuut-db/tests/table_budget.rs`, five tests:
     - the budget (`BUDGET = 295`, an exact match)
@@ -74,90 +174,73 @@ number, what was verified, anything surprising.
 
 ---
 
-## Rules (decided by the user, 2026-12-18)
+## Rules
 
-1. **Core stays as it is.** Migrations 0001–0009 (Ghost's own schema plus
-   Social web and automations): 112 tables, not touched.
-2. **Settings that aren't Ghost's leave Ghost's `settings` table** and go into
-   their own table, `vuuut_settings`. The tools' `*_config` tables go there
-   too.
-3. **A tool gets 1–2 tables.** More only if it is genuinely complex.
-4. **An app gets 2–5 tables.** More only if it is genuinely complex.
-5. **Migrations go from 88 files to 40–50.**
-6. **This doc is kept up to date** as the work goes.
+Decided by the user on 2026-12-18. Revised the same day after the review.
 
-Rules added during planning, and why:
+1. **Ghost's own tables stay as they are.** Of the 112 tables in migrations
+   0001–0009, 77 are real Ghost tables; those aren't touched. The other 35
+   are vuuut additions (federation, gift queues, mail usage, link tracking
+   and so on) and can change like any other table.
+2. **Settings that aren't Ghost's live in `site_settings`**, never in
+   Ghost's `settings`. Every tool's and app's config goes there; secrets are
+   rows flagged `SECRET`. (Done in phase 1.)
+3. **Each fact is stored once.** A person's name and photo live in `people`
+   only. A member's public profile is one row. A one-to-one side table
+   becomes columns on its parent.
+4. **A table shared across apps is right when its rows are the same kind of
+   thing.** Every app's categories have the same shape and meaning, so they
+   share one table with an `app` column. The same goes for likes, reports
+   and notifications. This replaces the old rule 8 ("every app keeps its own
+   prefix"). Reviews, Calendars and Maps already work this way.
+5. **Never merge unlike rows to hit a number** (user, 2026-12-18). If a
+   merge needs a long list of kinds, or mixes setup rows with records, it's
+   wrong; leave the tables apart. Join tables, per-app records and child
+   tables (sections → lessons → questions) are correct design and stay.
+6. **Busy logs never share a table with the rows they count.** Votes,
+   clicks, downloads, consents and impressions can reach millions of rows.
+7. **Money stays in typed columns** (`*_cents` integers), never JSON.
+8. **Old ids are kept.** When rows move to another table, they keep their
+   `id`, so every foreign key pointing at them stays valid without rewriting.
+9. **Squash last.** Squashing first would mean writing the new tables twice.
+10. **This doc is kept up to date** at the end of every step.
 
-7. **Every tool and app keeps its own table-name prefix. No tables shared
-   across apps** (one categories table, one likes table, and so on). The
-   portable export (`snapshot::TOOL_GROUPS`), demo-content removal
-   (`snapshot::tool_table_shapes`) and the Danger zone all find an app's data
-   by table prefix. A shared table would break all three and couple apps that
-   are deliberately separate. The one exception is `vuuut_settings` (rule 2).
-8. **Busy logs never share a table with the rows they count.** Votes, clicks,
-   downloads, consents and impressions can reach millions of rows. Merging
-   them with the handful of setup rows would slow every admin screen.
-9. **Money stays in typed columns.** Order totals, invoices, payments and
-   payouts keep real `*_cents` integer columns, never JSON.
-10. **The squash runs last.** Squashing first would mean writing the new
-    tables twice. Squashed last, the final files create the final schema
-    directly.
+### What a shared table needs
+
+A table shared across apps (rule 4) breaks three things that today find an
+app's data by **table prefix**:
+
+- the portable export (`snapshot::TOOL_GROUPS`)
+- demo-content removal (`snapshot::tool_table_shapes`, `dummy_items`)
+- the Danger zone
+
+So before the first shared table lands (step 2.10), export and demo removal
+must learn **row filters**: a `TOOL_GROUPS` entry can name
+`("categories", "app = 'booking'")` as well as whole tables. The Booking
+export then carries its own categories. Without that, a Booking export would
+point at category ids that aren't in it.
+
+Today the existing shared tables (reviews, calendars, maps, people) are
+exported whole as their own groups. That can stay. Row filters are needed
+only where an app's rows can't be read without the shared ones.
 
 ---
 
 ## Targets
 
-| Group | Now | Target |
+| Group | Removes | Steps |
 |---|---|---|
-| Core (0001–0009) | 112 | 112 |
-| `vuuut_settings` | 0 | 1 |
-| Tools | 50 | 38 |
-| Apps | 133 | 51 |
-| **Total** | **295** | **202** |
-| Migration files per engine | 88 | ~45 |
+| 1. Plain duplicates | 3 | 2.1–2.3 |
+| 2. One-to-one side tables | 5 | 2.4–2.7 |
+| 3. Audit logs Ghost already has | 2 | 2.8 |
+| 4. The same table per app | 17 | 2.9–2.15 |
+| 5. The same person stored twice | 5 | 2.16, 2.17 |
+| **Total** | **32** | **291 → ~259** |
+| Migration files per engine | | 90 → ~45 (phase 3) |
 
-The user originally asked for 50–60 tables. Under rules 1–9 that isn't
-possible: the core alone is 112, and Ghost itself has 100 (6.72.0
-`schema.js`). The 202 figure follows from the rules. It isn't a goal in its
-own right.
-
----
-
-## How merged tables are built (the pattern)
-
-When several old tables become one, the new table is the **sparse union** of
-their columns, plus one discriminator column:
-
-- **`entity TEXT NOT NULL`** says which old table a row came from, for example
-  `'course'` or `'category'`. It's called `entity` because `kind` is already a
-  real column in many of these tables (`ads.kind`, `lms_lessons.kind`,
-  `community_posts.kind`, …) and keeps its meaning.
-- **Every merged table has `id TEXT PRIMARY KEY`.** Old ids are copied as-is,
-  so every foreign key pointing into a merged table stays valid. Old tables
-  keyed some other way (`community_profiles.member_id`,
-  `builder_layouts.post_id`, `media_meta.path`, `staff_roles.slug`, link
-  tables keyed by two ids) get a new `id`, and their old key becomes a unique
-  index that includes `entity`.
-- **Columns stay typed.** A column two old tables shared with the same meaning
-  becomes one column. One only a single old table had stays, nullable. JSON
-  `data` columns are only for long tails that nothing filters or sorts on.
-  This keeps indexes and money columns real, and changes the repos as little
-  as possible: mostly `FROM` and an `entity = ?` filter.
-- **A unique index includes `entity`:** `UNIQUE (entity, service_id,
-  staff_id)`. Other entities leave those columns NULL, and both engines allow
-  repeated NULLs in a unique index. So this works without partial indexes,
-  which MySQL lacks.
-- **Parents inside the same table** (a lesson's section, a reply's topic) use
-  `parent_id REFERENCES <same table>(id) ON DELETE CASCADE`. Both engines
-  support self-referencing foreign keys with cascade.
-- **MySQL row size:** every `VARCHAR(n)` counts `n * 4` bytes toward the
-  65,535-byte row limit. In a wide union, prefer `MEDIUMTEXT` for long
-  free-text columns (stored off-page). Check with the MySQL run before calling
-  a step done.
-- **Repos keep their public functions.** Callers in `vuuut-admin-ui`,
-  `vuuut-api`, `vuuut-front` and `vuuut-render` shouldn't notice. Where a
-  caller runs raw SQL against an old table, that SQL moves into the repo first
-  (see the recipe).
+Steps marked **check first** have a question to answer before writing the
+migration. If the answer is "no", skip the step and log why. The number can
+end a little above 259; that's fine.
 
 ---
 
@@ -165,11 +248,11 @@ their columns, plus one discriminator column:
 
 | Phase | What | Tables | Migrations |
 |---|---|---|---|
-| 0 | Guardrails: table-budget test, migrate-to-version test helper, MySQL test box | 295 | — |
-| 1 | `vuuut_settings`: non-Ghost settings keys + `*_config` tables + `cdn_config` + `click_connection` | 295 → ~287 | 1 |
-| 2 | Tools, one per step, smallest first | → ~275 | 1 per tool |
-| 3 | Apps with no live data first, then apps with data | → 202 | 1 per app |
-| 4 | Squash 0001–last into ~45 files, plus the legacy runner | 202 | ~45 |
+| 0 | Guardrails: table-budget test, migrate-to-version helper, MySQL test box | 295 | — |
+| 1 | `site_settings`: non-Ghost settings and the `*_config` tables | 295 → 291 | 0089, 0090 |
+| 2 | The review: steps 2.1–2.17 below, safest first | 291 → ~259 | 1 per step |
+| 3 | Squash 0001–last into ~45 files, plus the legacy runner | ~259 | ~45 |
+
 
 ### Phase 0: guardrails
 
@@ -200,42 +283,245 @@ their columns, plus one discriminator column:
   trigger bodies at `;`, and a bare `CREATE DATABASE` gets a different
   collation). Trust the sqlx path (`connect_test`) instead.
 
-### Phase 1: `vuuut_settings`
 
-- Same shape as `settings` (`id, group, key, value, type, flags,
-  created_at, created_by, updated_at, updated_by`), so `SettingsCache` loads
-  both with the same decoding.
-- **Which keys move:** every key not in Ghost's 107 (the `settings` object in
-  `crates/vuuut-db/src/ghost_schema.json`). The dev database has 563 rows, so
-  about 456 move.
-- **Routing:** `SettingsCache::load` reads both tables. `set`/`set_many` and
-  `repos::settings::upsert` write to `settings` if Ghost knows the key, else
-  to `vuuut_settings`. Readers don't change.
-- **The config tables** (`forms_config`, `crm_config`, `podcast_config`,
-  `portfolio_config`, `cdn_config`, `click_connection`) become rows under
-  their tool's group, with a JSON `object` value or one key per column. Their
-  repos read and write through the settings cache. Secrets stay secrets: the
-  portable export's `secret_column` rule must still blank them, so check
-  `dump_tools`.
-- **Also update:** `default-settings.json` (fresh installs),
-  `transfer.rs` (content export and import carry vuuut settings),
-  `ghost_compat.rs` (already drops unknown keys, so nothing to do but test),
-  `settings/advanced.rs` and `settings/danger.rs` table lists, and
-  `vuuut-api/src/compat.rs`.
-- **Trap (dev-traps memory):** a new settings key needs a row before
-  `SettingsCache::set` can write it. That rule now applies to whichever table
-  owns the key.
+### Phase 1: `site_settings`
 
-### Phase 2 and 3: per tool and app
+Done; see the progress log. In short: `settings` keeps only Ghost 6.73's 129
+keys, and everything else lives in `site_settings`. All access goes through
+`vuuut_db::settings_store` (`table_for`, `READ_ALL`, `get`, `put`,
+`secret_or_create`, …). Rule for new code: a new setting key goes in
+`site_settings` (also in `migrations/README.md`).
 
-See the next section for each one's mapping. Order: tools first, smallest and
-least-used first, so the recipe gets proven on easy cases. Then apps whose
-tables are empty on the dev database (ims, forums, podcast, portfolio, lms,
-booking, jobs, events, support, community, properties, directories). Then
-apps with real data on pro tenants (ecom, crm, affiliates) last, when the
-recipe is boring.
+### Phase 2: the steps
 
-### Phase 4: squash
+In order. The early steps are small, touch little code and prove the recipe;
+the shared-table steps come after the export row filters exist.
+
+#### Group 1: plain duplicates (−3)
+
+**2.1 `federation_keys` → `signing_keys`** (−1). Both have identical columns
+(`id, private_pem, public_pem, created_at`) and each holds one key pair:
+`signing_keys` id `'identity'` (`vuuut-api/src/identity.rs`),
+`federation_keys` id `'publication'` (`vuuut-api/src/federation/crypto.rs`,
+`network.rs`). Copy the row across and point the federation code at
+`signing_keys`. Check `schema_kinds.rs`, and the export's secret blanking
+(the private key must never be exported).
+
+**2.2 Drop `article_gift_links`** (−1). An older form of gift links,
+replaced by `gift_links` + `post_gift_links`. `repos/gift_links.rs` still
+reads it as a fallback (the code calls it "legacy", around lines 62, 94 and
+119). Move any rows into `gift_links` + `post_gift_links`. Check the hash
+format first: the old table stores `token_hash`, the new one `token`. If old
+links can't be moved because only the hash is known, keep a `token_hash`
+column on `gift_links`. Then remove the fallback reads.
+
+**2.3 `gift_reminders` + `scheduled_gift_deliveries` → `gift_jobs`** (−1).
+Two near-identical queues keyed by the same gift token
+(`vuuut-api/src/members.rs`, `spawn_gift_delivery`,
+`send_due_gift_reminders`; also `admin_rest.rs`). New table:
+`gift_jobs(token, kind 'deliver' | 'remind', due_at, sent_at, claimed_at,
+attempts, last_error, last_attempt_at)`, primary key `(token, kind)`.
+`deliver_at` becomes `due_at`.
+
+#### Group 2: one-to-one side tables (−5)
+
+**2.4 Shop side tables → columns** (−3), one migration:
+
+- `ecom_payment_products (product_id, polar_product, gumroad_product)` →
+  `ecom_products.polar_product`, `.gumroad_product`
+  (`repos/payments.rs`).
+- `ecom_invoices (order_id, seq, number, issued_at)` →
+  `ecom_orders.invoice_seq`, `.invoice_number`, `.invoice_issued_at`. Keep
+  a unique index on `invoice_seq`: it's the gap-free invoice counter, and
+  the code that takes the next number must stay safe under concurrency
+  (check how it does that today before changing it).
+- `ecom_hosted_payments (order_id, provider, product_id, checkout_id,
+  checkout_url, receipt_id)` → `ecom_orders.hosted_provider`,
+  `.hosted_product_id`, `.hosted_checkout_id`, `.hosted_checkout_url`,
+  `.hosted_receipt_id`.
+- Also rename `ecom_files.stored` → `stored_name` (MySQL reserved word; the
+  repo fails on MySQL until this is done).
+
+**2.5 `event_registrations.lines` → `ticket_lines`** (0 tables). MySQL
+reserved word, as above. Small, but blocks events on MySQL.
+
+**2.6 `ims_grades` → `site_settings`** (−1). The grade scale (letter,
+min_percent, point, remark) is configuration, a handful of rows. It becomes
+one `ims_grade_scale` setting holding a JSON array, sorted by
+`min_percent`. Marks keep storing the score, not the letter, so nothing
+points at grade ids (verify).
+
+**2.7 `affiliate_orders` → `affiliate_referrals`** (−1). **Check first.**
+`affiliate_orders (order_id, affiliate_id, visit_id, created_at)` records
+which affiliate gets an order at checkout. Does a referral row always exist
+for such an order? If yes, it is the referral with `kind = 'order'` and
+`reference = order_id`. If attribution is recorded before the referral
+exists (for example, unpaid orders), keep the table and log why.
+
+#### Group 3: audit logs Ghost already has (−2)
+
+**2.8 `workflow_events` + `permission_events` → `actions`** (−2). Ghost's
+`actions` table is the site's audit log: `resource_id, resource_type,
+actor_id, actor_type, event, context, created_at`.
+
+- `workflow_events (post_id, actor_id, kind, detail)` → `resource_type
+  'workflow'`, `resource_id = post_id`, `event = kind`, `context = detail`.
+- `permission_events (actor_id, actor_name, action, subject, detail)` →
+  `resource_type 'staff_role'`, `event = action`, `context` = JSON of
+  subject, detail and actor_name.
+
+**Check first:** what Ghost's History view (Settings → History) lists. If
+it shows every `actions` row, the new rows appear there too. That's
+probably desirable, but make sure it renders them and doesn't crash on an
+unknown `resource_type`. Also check the actions retention setting doesn't
+delete the permission log sooner than the Permissions tool promises.
+
+#### Group 4: the same table per app (−17)
+
+**2.9 Export and demo row filters.** No tables change. Teach
+`snapshot::TOOL_GROUPS`, demo removal and the Danger zone to take
+`(table, filter)` pairs, as described in § What a shared table needs. Test:
+exporting one app from a shared table carries only that app's rows, and
+importing it doesn't touch other apps' rows.
+
+**2.10 `categories`** (−6). Seven per-app category tables with the same
+shape (`id, name, slug, description, tint, sort_order, created_at,
+updated_at`, sometimes `image`):
+
+| Old table | `app` | Pointed at by |
+|---|---|---|
+| `booking_categories` | `booking` | `booking_services.category_id` |
+| `directory_categories` | `directory` | `directory_listings.category_id` |
+| `job_categories` | `jobs` | `jobs.category_id`, `job_alerts.category_id` |
+| `lms_categories` | `lms` | `lms_courses.category_id` |
+| `portfolio_categories` | `portfolio` | `portfolio_project_categories.category_id` |
+| `property_types` | `properties` | `properties.type_id` |
+| `notice_categories` | `notices` | `notices.category_id`; also has `board_id` |
+
+New table: `categories(id, app, board_id, name, slug, description, tint,
+image, sort_order, created_at, updated_at)`. `board_id` is used only by
+notices; give it a clearer general name if one fits, such as `scope_id`.
+
+Slugs: `UNIQUE (app, slug)` for most apps. Notice-board categories are
+unique per board. A NULL `board_id` makes a three-column unique index
+useless, so store `''` instead of NULL for the other apps, or check
+uniqueness in the repo. Decide during the step and log it.
+
+Also update: theme `{{#get}}` resources that read categories, demo
+generators, the tool finder, and every `*_categories` string in
+`vuuut-front` and `vuuut-render`.
+
+**2.11 `community_follows` + `community_blocks` → `community_relations`**
+(−1). Same shape: (member, member, created_at). New table has a `kind`
+column (`'follow'` | `'block'`) and primary key `(kind, from_id, to_id)`.
+
+**2.12 Federation follows** (−2). `federation_followers`,
+`federation_following` and `federation_blocks` all key on `actor` → one
+`federation_relations(kind, actor, inbox, follow_id, accepted,
+created_at)`, primary key `(kind, actor)`.
+
+**2.13 Likes, reports and notifications shared by community and forums**
+(−3). Each pair has the same meaning:
+
+- `community_likes` + `forum_likes` → `network_likes(app, post_id,
+  member_id, created_at)`
+- `community_reports` + `forum_reports` → `network_reports(app,
+  target_kind, target_id, reporter_id, reason, status, note, created_at,
+  resolved_at)`. A forum report is `target_kind 'post'`.
+- `community_notifications` + `forum_notifications` →
+  `network_notifications(app, member_id, actor_id, kind, post_id, topic_id,
+  group_id, thread_id, read_at, created_at)`
+
+Ghost's `comment_likes` and `comment_reports` stay: they're Ghost's tables
+(rule 1). The Moderation tool reads every report source, so update it too.
+
+**Naming (user, 2026-12-18): `network_*`.** Not `member_*`, which sits too
+close to Ghost's `members_*`. The `network_` prefix belongs to these shared
+tables; the Social network app keeps its `community_` tables.
+
+**2.14 Enquiries → `form_submissions`** (−3). **Check first.**
+`portfolio_enquiries`, `property_enquiries` and `podcast_requests` are form
+posts that the Enquiries tool already lists next to `form_submissions`.
+`form_submissions` has `data` (JSON), `status`, `member_id`, `page_path`.
+Moving them needs `app`, `target_id` (property, show), `agent_id` and
+`note` columns. The question is whether anything **filters or sorts** on
+fields that would end up inside the JSON. For example, property enquiries
+are routed to an agent, and that filter must stay a real column. If one of
+the three needs too many typed columns, leave that one out and log why.
+
+**2.15 Link tracking** (−2). **Check first.** `automation_links` +
+`automation_link_clicks` do the same job as `newsletter_links` +
+`newsletter_clicks` (rewrite a link, count its clicks), once for
+automation emails and once for newsletters. Neither pair is a Ghost table.
+Merge if the redirect handler and stats can tell the two apart with a
+`source` column and a nullable `revision_id` / `email_id`. If the hot
+redirect path gets more complex, skip it.
+
+#### Group 5: the same person stored twice (−5)
+
+Do these last: they touch the most code.
+
+**2.16 One member profile** (−1). `community_profiles` and
+`forum_profiles` are both "this member's public profile", keyed by
+`member_id`: name, avatar, bio, status and counters. Merge into
+`network_profiles(member_id, handle, display_name, avatar, cover, bio,
+headline, title, signature, location, website, fields, status, …)`. Keep
+the counters per app (`community_post_count`, `forum_post_count`, …), since
+they mean different things. `forum_profiles.username` and
+`community_profiles.handle` are one thing: decide which wins on a clash.
+Named `network_profiles` (see 2.13).
+
+**2.17 `people` is the only profile** (−4). Today five app tables copy a
+person's profile (name, photo, bio, email, phone) and a `person_id` links
+them to `people`. `repos/people.rs` keeps the copies in step
+("mirror columns", `after_app_save`). That is the clearest duplication in
+the schema.
+
+| Old table | App-only fields |
+|---|---|
+| `booking_staff` | hours, tint, status |
+| `ims_staff` | designation, department_id, kind, qualifications, specialisation, joined_on, public |
+| `podcast_people` | links |
+| `portfolio_team` | role, links |
+| `property_agents` | agency, license, languages, mobile |
+
+New table: `people_roles(id, person_id, app, title, status, sort_order,
+department_id, data, created_at, updated_at)`. `id` is the **old app row's
+id** (rule 8), so `booking_bookings.staff_id`,
+`booking_service_staff.staff_id`, `ims_sections.teacher_id`,
+`ims_subjects.teacher_id`, `ims_timetable.teacher_id`,
+`properties.agent_id`, `property_enquiries.agent_id` and
+`podcast_credits.person_id` keep working.
+
+- Fields anything **filters, sorts or joins on** get real columns
+  (`department_id`, `status`, `sort_order`). The rest go in `data` (JSON).
+- **Slugs:** public pages such as `/agents/<slug>/` use the app table's slug
+  today. Use `people.slug` and check for clashes between apps during the
+  migration. Log what was done.
+- **Merging profiles:** where the app row and its `people` row differ (the
+  mirror drifted), `people` wins. Log how many differed on the dev database.
+- The mirror code in `repos/people.rs` and each app's save path goes away.
+
+**Fallback** if one app's fields don't fit: keep that app's table, but drop
+its copied profile columns, so it holds only `person_id` plus the app-only
+fields. That still removes the duplication, just not the table.
+
+#### Dropped from the old plan
+
+These old-plan merges were dropped because they put unlike rows in one
+table (rule 5):
+
+- IMS 16 → 5, LMS 9 → 3, shop 17 → 7, booking 6 → 2, properties 9 → 4,
+  podcast 9 → 5, portfolio 11 → 4, CRM 9 → 4, events 4 → 3, community
+  12 → 5, forums 10 → 4, jobs 5 → 3, affiliates 8 → 3, live chat 6 → 3
+- tools: builder layouts + templates, notice boards + categories, notices +
+  files, polls votes + picks, permissions assignments + overrides,
+  workflow items + checks and notes + events
+
+Their tables were each checked in the review and are correct as they are:
+child tables, join tables, logs and per-app records.
+
+### Phase 3: squash
 
 **Goal:** about 45 files per engine, numbered from **1001** so old and new
 ledgers can never be confused. Proposed files:
@@ -243,7 +529,7 @@ ledgers can never be confused. Proposed files:
 - `1001`–`1009` core, by subject, as today's 0001–0009
 - `1010` core additions from 0012–0088 that are not a tool or app (SEO,
   multilingual, security, backups, images, admin address, sidebar settings…)
-- `1011` `vuuut_settings` and its seeded rows
+- `1011` `site_settings` and its seeded rows
 - `1012`–`1030` tools, grouped by family where small (design, marketing,
   site, staff…)
 - `1031`–`1045` apps, one file each
@@ -281,8 +567,8 @@ when the ledger lists versions it has no file for. The plan:
 
 **Old backups:** a snapshot taken before a consolidation step names tables
 that no longer exist. Today `snapshot::restore` silently skips those, which
-would lose that tool's data without a word. Fix this in phase 0 or before the
-first tool step: `restore` should refuse a backup that names tables the
+would lose that tool's data without a word. Fix this before the
+first step that drops a table: `restore` should refuse a backup that names tables the
 database lacks, with a clear message. Better still, it could restore into a
 scratch database built to the backup's schema, migrate that forward, and copy
 across. Backups will need to record their migration version for that (decide
@@ -290,141 +576,66 @@ when it's reached, and log the decision here).
 
 ---
 
-## Per tool and app
-
-The `entity` values are the old table names minus the prefix, singular.
-"→ settings" means `vuuut_settings`, done in phase 1.
-
-### Tools (50 → 38)
-
-| Tool | Old tables | New tables | Notes |
-|---|---|---|---|
-| Ads | `ads`, `ad_advertisers`, `ad_daily` | `ads` (entity ad / advertiser), `ad_daily` | daily stats stay apart (rule 8) |
-| Announcements | `announcements` | same | — |
-| Builder | `builder_layouts`, `builder_templates`, `builder_revisions` | `builder_items` (layout / template), `builder_revisions` | layout's `post_id` becomes unique with entity |
-| Caching | `cdn_config` | → settings | 0 tables |
-| Calendars | `calendars`, `calendar_entries` | same | already 2 |
-| Click | `click_connection`, `click_outbox` | `click_outbox` | connection → settings. Outbox is a trigger target, and its triggers live in core tables: keep the triggers exactly |
-| Cookies | `cookie_declarations`, `cookie_consents` | same | consents are a log |
-| Custom fields | `custom_field_groups` | same | — |
-| Demo content | `dummy_batches`, `dummy_items` | same | rename to `demo_*`? Only if it's free. Not worth a migration of its own |
-| Firewall | `firewall_rules` | same | — |
-| Forms | `forms`, `form_submissions`, `forms_config` | `forms`, `form_submissions` | config → settings |
-| Maps | `maps`, `map_places` | same | — |
-| Media | `media_meta` | same | — |
-| Menus | `mega_menus` | same | — |
-| Moderation | `moderation_marks` | same | — |
-| Notices | `notice_boards`, `notice_categories`, `notices`, `notice_files` | `notice_boards` (board / category), `notices` (notice / file) | a file is a child row of its notice (`parent_id`) |
-| People | `people` | same | — |
-| Permissions | `staff_roles`, `staff_role_assignments`, `staff_user_overrides`, `permission_events` | `staff_roles`, `staff_access` (assignment / override / event) | role key `slug` gets an `id` |
-| Polls | `polls`, `poll_votes`, `poll_picks` | `polls`, `poll_votes` (vote / pick) | a pick is a child row of its vote |
-| Popups | `popups`, `popup_leads` | same | — |
-| Reviews | `reviews` | same | — |
-| Search | `search_queries` | same | — |
-| Sliders | `sliders` | same | — |
-| Social media | `social_accounts`, `social_shares` | same | — |
-| Tables | `data_tables` | same | — |
-| Workflows | `workflow_items`, `workflow_checks`, `workflow_notes`, `workflow_events` | `workflow_items` (item / check), `workflow_log` (note / event) | — |
-
-Tools with work to do: ads, builder, caching, click, forms, notices,
-permissions, polls, workflows. Everything else is already within the rule.
-
-### Apps (133 → 51)
-
-| App | Old (n) | New tables (entities) |
-|---|---|---|
-| **Shop** `ecom_` | 17 | `ecom_catalog` (product, variant, file, collection, collection_product, discount, shipping_rate; `payment_products` becomes product columns) · `ecom_orders` (order, cart; invoice number + hosted-payment fields become order columns) · `ecom_order_lines` (item, download grant) · `ecom_customers` · `ecom_log` (order event, download) — **5** |
-| **Institute** `ims_` | 16 | `ims_units` (session, department, program, section, subject, grade, fee_plan, exam, period) · `ims_people` (student, staff, application) · `ims_records` (attendance, mark) · `ims_ledger` (invoice, payment) — **4** |
-| **Courses** `lms_` | 9 | `lms_courses` (course, category) · `lms_content` (section, lesson, question) · `lms_learning` (enrollment, progress, attempt, submission) — **3** |
-| **Booking** `booking_` | 6 | `booking_setup` (category, service, staff, service_staff) · `booking_bookings` (booking, time_off) — **2** |
-| **Properties** | 9 | `properties` (listings, unchanged name) · `property_setup` (type, agent) · `property_feeds` (feed, idx_run) · `property_leads` (enquiry, saved_search, alert, favorite) — **4** |
-| **Podcast** `podcast_` | 9 | `podcast_shows` (show, person, sponsor, credit, episode_sponsor) · `podcast_episodes` · `podcast_activity` (download, request); config → settings — **3** |
-| **Portfolio** `portfolio_` | 11 | `portfolio_projects` · `portfolio_items` (category, service, client, team, entry, skill, project_category, project_service) · `portfolio_enquiries`; config → settings — **3** |
-| **CRM** `crm_` | 9 | `crm_contacts` (contact, company) · `crm_deals` · `crm_activity` (activity, event) · `crm_flows` (journey, journey_run, segment); config → settings — **4** |
-| **Events** | 4 | `events` (unchanged) · `event_setup` (venue, ticket) · `event_registrations` — **3** |
-| **Social network** `community_` | 12 | `community_profiles` · `community_groups` · `community_posts` (post, like, report) · `community_relations` (follow, block, group_member, notification) · `community_messages` (thread, thread_member, message) — **5** |
-| **Forums** `forum_` | 10 | `forum_forums` · `forum_topics` · `forum_posts` (post, like, bookmark, report) · `forum_members` (profile, read, subscription, notification) — **4** |
-| **Jobs** | 5 | `jobs` (unchanged) · `job_setup` (category, company) · `job_people` (application, alert) — **3** |
-| **Affiliates** | 8 | `affiliates` (affiliate, creative) · `affiliate_links` (link, click_day) · `affiliate_activity` (visit, referral, order, payout) — **3** |
-| **Live chat** `support_` | 6 | `support_chats` (visitor, conversation, presence) · `support_messages` · `support_library` (article, canned) — **3** |
-| **Directory** `directory_` | 2 | unchanged — **2** |
-
-Totals: 133 → 51.
-
-**Cross-app links to keep working.** These columns point into tables that
-move, and must point at the same ids afterwards:
-
-- `person_id` on the five staff-like tables → `people`
-- `calendar_id` on booking and events → `calendars`
-- `map_places.app` / `item_id` → app rows
-- `reviews.subject` / `subject_id` → app rows
-- `ims_subjects.lms_course_id`
-- `ims_fee_plans.product_id`
-- `lms_courses.product_id`
-- `affiliate_orders.order_id`
-- `ecom_*` order ids used by ims payments and lms enrollments
-
-Ids are copied unchanged, so the values stay right. But any code that names
-the **table** (`subject = 'lms_courses'`, `app = 'booking'` lookups that
-switch on table names) must be found and updated. Grep for each old table
-name as a string literal, not just in SQL.
-
----
-
 ## Step recipe
 
-Do these in order for each tool or app. Don't skip the log entry.
+Do these in order for each step. Don't skip the log entry.
 
 1. **Inventory.** `grep -rn '<old_table>' crates` for every old table: SQL,
    string literals, tests, `TOOL_GROUPS`, `TRIGGER_TARGETS`, demo/sample
    loaders, `settings/danger.rs`, `settings/advanced.rs`, `tool_finder.rs`,
-   `dashboard`, theme `{{#get}}` resources in `vuuut-front`/`vuuut-render`.
-   Note anything surprising in the log.
-2. **Pull stray SQL into the repo.** Any query on these tables outside
-   `crates/vuuut-db/src/repos/<x>.rs` becomes a repo function first, with
-   behaviour unchanged. Build and test that before touching the schema.
-3. **Write the migration**, `migrations/sqlite/00NN_<x>_tables.sql`, plus its
+   dashboard, theme `{{#get}}` resources in `vuuut-front`/`vuuut-render`.
+   Grep for the table name as a plain string too, not only in SQL: some code
+   switches on table names (`people.rs` app list, `reviews.subject`,
+   `map_places.app`). Answer the step's **check first** question here. Note
+   anything surprising in the log.
+2. **Pull stray SQL into the repo.** Any query on these tables outside the
+   owning `crates/vuuut-db/src/repos/<x>.rs` becomes a repo function first,
+   with behaviour unchanged. Build and test that before touching the schema.
+3. **Write the migration**, `migrations/sqlite/00NN_<name>.sql`, plus its
    hand-written MySQL twin (`translate.py` must not be run; it's broken).
-   Create the new tables, `INSERT … SELECT` every old table across (set
-   `entity`, generate ids for rows that had none), then drop the old tables.
-   Indexes and foreign keys come after the copy.
-4. **Migration test** with the migrate-to-version helper: rows of every old
-   table in, the right rows out, foreign keys intact. SQLite always, MySQL
-   when the box is up.
-5. **Rewrite the repo** against the new tables. Same public functions.
-6. **Update the side lists:** `TOOL_GROUPS` (prefixes), `TRIGGER_TARGETS`,
-   danger zone, advanced settings, tool finder, demo loaders, `schema_kinds`
-   (date and boolean columns, see `migrations/column_kinds.py`), and the
-   budget number in `table_budget.rs`.
-7. **Test:** `cargo test -p vuuut-db`, the tool's own test files in
-   `vuuut-admin-ui/tests` and `vuuut-api/tests`,
-   `table_budget` (both engines). Then one release build and a look at the tool's admin
-   screen and public pages on the dev site (`./run.sh restart`).
-   `CARGO_INCREMENTAL=0` for test runs. `rm -rf target/debug` before a
-   release build if disk is tight.
-8. **Log it** in § Status: date, tables before → after, migration number,
-   what was verified, surprises. Update the Status table (next step, counts,
-   next free number).
+   Create or alter the new table, `INSERT … SELECT` the old rows across
+   **keeping their ids**, then drop the old tables. Indexes come after the
+   copy. MySQL DDL isn't transactional, so drop last.
+4. **Migration test** in `tests/consolidation_migrations.rs`. Use
+   `connect_test_at(N-1)`, insert rows into every old table, then
+   `pool::migrate_to(N)` and assert where they landed and that foreign keys
+   still resolve. Run on SQLite always, and on MySQL when the box is up.
+5. **Rewrite the repo** against the new table. Keep the same public
+   functions where possible.
+6. **Update the side lists:** `TOOL_GROUPS`, `TRIGGER_TARGETS`, danger
+   zone, advanced settings, tool finder, demo loaders, `schema_kinds` (date
+   and boolean columns, see `migrations/column_kinds.py`), and in
+   `tests/table_budget.rs` the `BUDGET` number plus the `CORE` /
+   `SYSTEM_TOOL_TABLES` lists.
+7. **Test:** `cargo test -p vuuut-db --no-fail-fast`, the affected test
+   files in `vuuut-admin-ui/tests` and `vuuut-api/tests`, and
+   `table_budget` (both engines). Then one release build and a look at the
+   affected admin screens and public pages on the dev site
+   (`./run.sh restart`). Use `CARGO_INCREMENTAL=0` for test runs, and
+   `rm -rf target/debug` before a release build if disk is tight.
+8. **Log it** in § Progress log: date, tables before → after, migration
+   number, what was verified, surprises. Update the Status table (next step,
+   counts, next free number).
 
-Known failures that are not regressions are listed in the dev-traps memory
-and in § Known failures below. Don't chase them.
+Known failures that are not regressions are in § Known failures. Don't
+chase them.
 
 ---
 
 ## Risks
 
-- **Size of the job.** About 337k lines of Rust. SQL is spread across
-  `vuuut-admin-ui` (83 files), `vuuut-api` (52) and `vuuut-db` (94). Step 2 of
-  the recipe is where the time goes.
-- **Live data.** Pro tenants migrate lazily, at their next request after a
-  restart. A wrong migration damages real sites. Every data-moving migration
-  needs its migration test, and before deploying any of this, take a VPS
-  backup as in the deploy memory.
+- **Live data.** Pro tenants (pro.dripthemes.com: dripthemes, themespal;
+  SQLite, last deployed at 0078) migrate lazily, at their next request after
+  a restart. A wrong migration damages real sites. Every data-moving
+  migration needs its migration test. Before deploying, take a VPS backup as
+  in the deploy memory.
 - **MySQL DDL isn't transactional.** A MySQL migration that fails halfway
-  leaves half-built tables. Write each MySQL migration so it can be re-run:
-  create the new tables before dropping the old ones, and drop last.
-- **Wide unions on MySQL** can hit the row-size limit (see the pattern).
-- **Old backups** (see Phase 4).
+  leaves half-built tables. Create before copy, copy before drop.
+- **Shared tables and the export** (§ What a shared table needs): if step
+  2.9 is skipped, app exports silently lose their categories.
+- **Old backups** (see phase 3).
+- **Steps 2.16 and 2.17 touch the most code** (people mirrors across five
+  apps, two apps' profile pages). Do them last, when the recipe is routine.
 
 ## Known failures (not regressions)
 
@@ -435,9 +646,67 @@ Copied from the dev-traps memory on 2026-12-18:
 `vuuut-render` `ghost_head_emits_the_essential_tags`,
 `tests/dummies.rs` full-demo Tags 5 vs 6 flake,
 tests needing `content/themes/source` (symlink it in for a run).
+`tests/languages_nav.rs`: `changing_the_publication_language_keeps_the_others_and_their_menus`
+and `every_languages_home_page_has_the_home_design` (fail on `main` too,
+checked 2026-12-18).
+
+**Deleted test themes (on `main`, commit `5714e69` "3 more themes"):** about
+226 tests in vuuut-admin-ui and vuuut-front load `content/themes/atrium`
+(also `plinth`, `sundial`) as their fixture theme, and those folders are
+gone. They fail in setup with `GS020-INDEX-REQ … index.hbs`. Not caused by
+this work. Fix separately: point the fixtures at an existing theme, or
+restore the folders from git (`git show 5714e69^:content/themes/atrium/…`).
+
+### MySQL runtime failures that predate this work
+
+Before phase 0 no MySQL database could be built (the reserved-word bug in
+0033), so the repos had never run on MySQL. The first full `vuuut-db` run on
+MySQL (2026-12-18, after phase 1) failed 24 tests in 10 binaries. All of
+them are in app repos this work hasn't reached yet, and are caused by:
+
+- `MEDIUMTEXT` read as `String` (MySQL sends a blob)
+- SQL MySQL rejects (1064), including the reserved `lines` column
+- the known `mail_usage` deadlock and SQL errors
+
+Affected:
+
+- `mail_usage` (5 tests)
+- `tests/affiliates.rs`
+- `tests/community.rs`
+- `tests/crm.rs` (5): contacts synced from forms can't be found again
+- `tests/events.rs` (4)
+- `tests/ims.rs`
+- `tests/jobs.rs` (3)
+- `tests/locales.rs`
+- `tests/memberships.rs`
+- `tests/property_idx.rs` (2)
+
+The consolidation step for each app is a good time to fix that app's MySQL
+reads, since its repo is being rewritten anyway. Record each fix here.
+
 
 ## Decisions log
 
 - 2026-12-18: core (0001–0009) stays. Tools 1–2, apps 2–5. Non-Ghost
-  settings move to `vuuut_settings`. No cross-app shared tables (rule 7).
-  Squash last, with a legacy archive (phase 4).
+  settings move to `site_settings`.
+- 2026-12-18: the settings table is named `site_settings` (user's choice,
+  after `vuuut_settings` and `app_settings`). It holds every app's and every
+  tool's settings; Ghost's `settings` keeps only Ghost's 129 keys.
+- 2026-12-18: user: don't cram things into one table; more tables are fine
+  where really needed. Click keeps `click_connection` (its triggers on core
+  tables rely on a row lock).
+- 2026-12-18, after phase 1: **plan rewritten from a table-by-table review**
+  (user: "no need to stick with previous doc", "so that experts don't laugh
+  at us"). Findings:
+  - every one of the 291 tables is used by code; none is dead
+  - 35 of the 112 "core" tables aren't Ghost's, so they're open to change
+  - the real problems are duplication: the same data twice, one-to-one side
+    tables, the same table per app
+  - the old sparse-union merges were dropped (rule 5)
+  - shared cross-app tables are now allowed (rule 4; old rule 8 removed)
+  - "1–2 tables per tool, 2–5 per app" is no longer a target. Tables are
+    judged one by one. Target ~259.
+  - Phase 1 and the squash plan are unchanged.
+- 2026-12-18: tables shared by the community and forum apps use the
+  `network_*` prefix (user's choice over `member_*`): `network_profiles`,
+  `network_likes`, `network_reports`, `network_notifications`.

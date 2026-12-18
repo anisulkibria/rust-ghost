@@ -403,6 +403,12 @@ pub fn migrator() -> sqlx::migrate::Migrator {
     }
 }
 
+/// Apply the embedded migrations up to and including `version`. For
+/// migration tests that check one step without the later ones on top.
+pub async fn migrate_to(pool: &Db, version: i64) -> Result<()> {
+    migrate_upto(pool, Some(version)).await
+}
+
 /// Apply the embedded migrations, stopping after `version` when one is given.
 ///
 /// Stopping early is only for migration tests (see [`connect_test_at`]). A

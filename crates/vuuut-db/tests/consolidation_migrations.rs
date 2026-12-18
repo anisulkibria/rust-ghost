@@ -1,0 +1,138 @@
+//! One test per data-moving migration of the table consolidation
+//! (`docs/table-consolidation.md`). Each builds a database as it was before
+//! the migration, puts rows in the old shape, migrates, and checks every row
+//! arrived where it should. Runs on MySQL too with `GHOST_TEST_MYSQL_URL`.
+use vuuut_db::{connect_test_at, pool::{migrate, migrate_to}, settings_store, SettingsCache};
+
+/// 0089: every non-Ghost setting moves from `settings` to `site_settings`
+/// with its id, group, value, type and flags; Ghost's own keys stay.
+#[tokio::test]
+async fn m0089_moves_every_vuuut_setting_and_keeps_ghosts() {
+    let test = connect_test_at(88).await.unwrap();
+    let db = test.pool();
+    // A setting saved on an old site, flags and all.
+    sqlx::query("UPDATE settings SET value = 'saved-shop', flags = 'X' WHERE `key` = 'ecom_base_path'")
+        .execute(&db).await.unwrap();
+    // Ghost's keys come from startup seeding, not migrations; add one the
+    // way an old site has it.
+    sqlx::query(
+        "INSERT INTO settings (id, `group`, `key`, value, type, created_at) \
+         VALUES ('title-row', 'site', 'title', 'My site', 'string', '2026-01-01 00:00:00')",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
+    let before: Vec<(String, String, String)> =
+        sqlx::query_as("SELECT id, `key`, `group` FROM settings ORDER BY `key`").fetch_all(&db).await.unwrap();
+    let ghost_before = before.iter().filter(|r| settings_store::is_ghost(&r.1)).count();
+    assert!(before.len() > ghost_before, "an 0088 database has vuuut settings to move");
+
+    migrate_to(&db, 89).await.unwrap();
+
+    let ghost: Vec<String> = sqlx::query_scalar("SELECT `key` FROM settings").fetch_all(&db).await.unwrap();
+    assert!(ghost.iter().all(|k| settings_store::is_ghost(k)), "only Ghost keys stay in settings");
+    assert_eq!(ghost.len(), ghost_before);
+    let moved: Vec<(String, String, String)> =
+        sqlx::query_as("SELECT id, `key`, `group` FROM site_settings ORDER BY `key`").fetch_all(&db).await.unwrap();
+    assert_eq!(moved.len() + ghost.len(), before.len(), "no setting lost or duplicated");
+    for row in &moved {
+        assert!(before.contains(row), "{} kept its id and group", row.1);
+    }
+    let (value, flags): (vuuut_db::types::Text, Option<String>) =
+        sqlx::query_as("SELECT value, flags FROM site_settings WHERE `key` = 'ecom_base_path'").fetch_one(&db).await.unwrap();
+    assert_eq!((value.0.as_str(), flags.as_deref()), ("saved-shop", Some("X")));
+
+    // And the cache sees both tables as one.
+    let cache = SettingsCache::load(&db).await.unwrap();
+    assert_eq!(cache.get_str("title").as_deref(), Some("My site"));
+    assert_eq!(cache.get_str("ecom_base_path").as_deref(), Some("saved-shop"));
+}
+
+/// Writes go to the table that owns the key, and a secret never reaches the
+/// cache or the general settings list.
+#[tokio::test]
+async fn settings_route_by_key_and_secrets_stay_out_of_general_reads() {
+    let test = vuuut_db::connect_test().await.unwrap();
+    let db = test.pool();
+    vuuut_db::seed::seed_if_empty(&db).await.unwrap();
+    vuuut_db::repos::settings::upsert(&db, "brand_new_tool_key", "v", "string").await.unwrap();
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM site_settings WHERE `key` = 'brand_new_tool_key'")
+        .fetch_one(&db).await.unwrap();
+    assert_eq!(n, 1);
+    let cache = SettingsCache::load(&db).await.unwrap();
+    cache.set(&db, "title", &serde_json::json!("Renamed")).await.unwrap();
+    let title: vuuut_db::types::Text =
+        sqlx::query_scalar("SELECT value FROM settings WHERE `key` = 'title'").fetch_one(&db).await.unwrap();
+    assert_eq!(title.0, "Renamed");
+
+    settings_store::set_secret(&db, "caching", "test_secret_token", "s3cr3t").await.unwrap();
+    assert_eq!(settings_store::secret(&db, "test_secret_token").await.as_deref(), Some("s3cr3t"));
+    let cache = SettingsCache::load(&db).await.unwrap();
+    assert_eq!(cache.get("test_secret_token"), None, "a secret reached the cache");
+    let all = vuuut_db::repos::settings::all(&db).await.unwrap();
+    assert!(all.iter().all(|s| s.key != "test_secret_token"), "a secret reached settings::all");
+}
+
+/// 0090: the five one-row config tables become `site_settings` rows, with
+/// their secrets flagged and kept out of every general read.
+#[tokio::test]
+async fn m0090_moves_the_config_tables_into_settings() {
+    let test = connect_test_at(89).await.unwrap();
+    let db = test.pool();
+    let q = |sql: &'static str| sqlx::query(sql);
+    q("UPDATE forms_config SET notify_enabled = 0, notify_emails = 'a@b.c', store_ip = 0, retention_days = 30, secret = 'form-secret' WHERE id = 1")
+        .execute(&db).await.unwrap();
+    q("INSERT INTO crm_config (id, data, updated_at) VALUES (1, '{\"pipeline\":[]}', '2026-01-01 00:00:00')").execute(&db).await.unwrap();
+    q("UPDATE podcast_config SET secret = 'feed-secret', salt = 'feed-salt' WHERE id = 1").execute(&db).await.unwrap();
+    q("UPDATE portfolio_config SET secret = 'unlock-secret' WHERE id = 1").execute(&db).await.unwrap();
+    q("INSERT INTO cdn_config (id, provider, zone, token, last_purge, last_error, updated_at) \
+       VALUES ('default', 'cloudflare', 'zone-1', 'cdn-token', '2026-02-02 00:00:00', 'boom', '2026-01-01 00:00:00')")
+        .execute(&db).await.unwrap();
+
+    migrate(&db).await.unwrap();
+
+    use vuuut_db::repos;
+    let forms = repos::forms::config(&db).await.unwrap();
+    assert!(!forms.notify_enabled && !forms.store_ip);
+    assert_eq!((forms.notify_emails.as_str(), forms.retention_days), ("a@b.c", 30));
+    assert_eq!(repos::forms::signing_secret(&db).await.unwrap(), "form-secret");
+    assert_eq!(settings_store::get(&db, "crm_config").await.as_deref(), Some("{\"pipeline\":[]}"));
+    assert_eq!(repos::podcast::config(&db).await, ("feed-secret".to_string(), "feed-salt".to_string()));
+    assert_eq!(repos::portfolio::secret(&db).await, "unlock-secret");
+    let cdn = repos::caching::cdn(&db).await.expect("the CDN connection survived");
+    assert_eq!((cdn.zone.as_str(), cdn.token.as_str(), cdn.last_error.as_str()), ("zone-1", "cdn-token", "boom"));
+    assert_eq!(cdn.last_purge.as_deref(), Some("2026-02-02 00:00:00"));
+
+    // No secret is visible to the cache or the general settings list.
+    let cache = SettingsCache::load(&db).await.unwrap();
+    let all = repos::settings::all(&db).await.unwrap();
+    for key in ["forms_signing_secret", "podcast_feed_secret", "podcast_listener_salt", "portfolio_unlock_secret", "cdn_token"] {
+        assert_eq!(cache.get(key), None, "{key} reached the cache");
+        assert!(all.iter().all(|s| s.key != key), "{key} reached settings::all");
+    }
+    // And the old tables are gone.
+    for t in ["forms_config", "crm_config", "podcast_config", "portfolio_config", "cdn_config"] {
+        assert!(sqlx::query(&format!("SELECT 1 FROM {t}")).fetch_optional(&db).await.is_err(), "{t} still exists");
+    }
+}
+
+/// A fresh site (no rows yet) gets working defaults and makes its secrets on
+/// first use; forgetting the CDN removes every trace of it.
+#[tokio::test]
+async fn config_defaults_and_first_use_secrets() {
+    let test = vuuut_db::connect_test().await.unwrap();
+    let db = test.pool();
+    use vuuut_db::repos;
+    let forms = repos::forms::config(&db).await.unwrap();
+    assert!(forms.notify_enabled && forms.store_ip && forms.retention_days == 0);
+    let s1 = repos::forms::signing_secret(&db).await.unwrap();
+    assert_eq!(s1.len(), 64);
+    assert_eq!(repos::forms::signing_secret(&db).await.unwrap(), s1, "the secret is stable");
+    assert!(repos::caching::cdn(&db).await.is_none());
+    repos::caching::save_cdn(&db, "z", Some("t")).await.unwrap();
+    repos::caching::save_cdn(&db, "z2", None).await.unwrap();
+    let cdn = repos::caching::cdn(&db).await.unwrap();
+    assert_eq!((cdn.zone.as_str(), cdn.token.as_str()), ("z2", "t"), "a blank token keeps the stored one");
+    repos::caching::forget_cdn(&db).await.unwrap();
+    assert!(repos::caching::cdn(&db).await.is_none());
+}

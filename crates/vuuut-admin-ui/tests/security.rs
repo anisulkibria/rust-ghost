@@ -817,7 +817,7 @@ async fn a_forged_setting_does_not_survive_a_save() {
     let stored = |key: &'static str| {
         let db = state.db.clone();
         async move {
-            sqlx::query_scalar::<_, String>("SELECT value FROM settings WHERE key = ?")
+            sqlx::query_scalar::<_, String>("SELECT value FROM (SELECT `key`, value FROM settings UNION ALL SELECT `key`, value FROM site_settings) s WHERE `key` = ?")
                 .bind(key)
                 .fetch_one(&db)
                 .await

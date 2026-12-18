@@ -610,7 +610,7 @@ async fn managed_mail_forms_are_locked_and_keep_platform_secrets_hidden() {
     }
     assert_eq!(state.settings.get_str("ses_smtp_pass").as_deref(), Some("platform-ses-password"));
     assert_eq!(state.settings.get_str("mailgun_api_key").as_deref(), Some("platform-mailgun-key"));
-    let stored: vuuut_db::types::Text = sqlx::query_scalar("SELECT value FROM settings WHERE `key`='ses_smtp_pass'").fetch_one(&state.db).await.unwrap();
+    let stored: vuuut_db::types::Text = sqlx::query_scalar("SELECT value FROM site_settings WHERE `key`='ses_smtp_pass'").fetch_one(&state.db).await.unwrap();
     assert_eq!(stored.0, "", "platform credentials must not be copied into the tenant DB");
 }
 
