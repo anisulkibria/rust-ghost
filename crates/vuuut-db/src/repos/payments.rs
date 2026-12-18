@@ -15,19 +15,16 @@ pub async fn digital_products(db: &Db) -> Result<Vec<(String, String)>> {
 }
 
 pub async fn mapping(db: &Db, product: &str) -> Result<ProductMapping> {
-    sqlx::query_as("SELECT polar_product, gumroad_product FROM ecom_payment_products WHERE product_id = ?")
+    sqlx::query_as("SELECT polar_product, gumroad_product FROM ecom_products WHERE id = ?")
         .bind(product).fetch_optional(db).await.map(|row| row.unwrap_or_default()).map_err(dberr)
 }
 
 pub async fn save_mapping(db: &Db, product: &str, mapping: &ProductMapping) -> Result<()> {
-    sqlx::query(crate::dialect::sql(
-        "INSERT INTO ecom_payment_products (product_id, polar_product, gumroad_product) VALUES (?, ?, ?) \
-         ON CONFLICT(product_id) DO UPDATE SET polar_product = excluded.polar_product, gumroad_product = excluded.gumroad_product",
-    ))
-    .bind(product)
-    .bind(&mapping.polar_product)
-    .bind(&mapping.gumroad_product)
-    .execute(db).await.map_err(dberr)?;
+    sqlx::query("UPDATE ecom_products SET polar_product = ?, gumroad_product = ? WHERE id = ?")
+        .bind(&mapping.polar_product)
+        .bind(&mapping.gumroad_product)
+        .bind(product)
+        .execute(db).await.map_err(dberr)?;
     crate::content::touch();
     Ok(())
 }
@@ -41,13 +38,16 @@ pub struct HostedPayment {
 }
 
 pub async fn hosted(db: &Db, order_id: &str) -> Result<Option<HostedPayment>> {
-    sqlx::query_as("SELECT provider, product_id, checkout_id, checkout_url FROM ecom_hosted_payments WHERE order_id = ?")
+    sqlx::query_as(
+        "SELECT hosted_provider AS provider, hosted_product_id AS product_id, hosted_checkout_id AS checkout_id, \
+         hosted_checkout_url AS checkout_url FROM ecom_orders WHERE id = ? AND hosted_provider IS NOT NULL",
+    )
         .bind(order_id).fetch_optional(db).await.map_err(dberr)
 }
 
 /// Only the first stored checkout URL is shared with the customer.
 pub async fn register_checkout(db: &Db, order_id: &str, checkout_id: &str, url: &str) -> Result<()> {
-    sqlx::query("UPDATE ecom_hosted_payments SET checkout_id = ?, checkout_url = ? WHERE order_id = ? AND checkout_url = ''")
+    sqlx::query("UPDATE ecom_orders SET hosted_checkout_id = ?, hosted_checkout_url = ? WHERE id = ? AND hosted_provider IS NOT NULL AND hosted_checkout_url = ''")
         .bind(checkout_id).bind(url).bind(order_id).execute(db).await.map_err(dberr)?;
     Ok(())
 }
@@ -57,7 +57,7 @@ pub async fn register_checkout(db: &Db, order_id: &str, checkout_id: &str, url: 
 pub async fn settle(db: &Db, order: &Order, receipt: &str, message: &str) -> Result<bool> {
     let mut tx = db.begin().await.map_err(dberr)?;
     let claim = sqlx::query(
-        "UPDATE ecom_hosted_payments SET receipt_id = ? WHERE order_id = ? AND provider = ? AND receipt_id IS NULL",
+        "UPDATE ecom_orders SET hosted_receipt_id = ? WHERE id = ? AND hosted_provider = ? AND hosted_receipt_id IS NULL",
     )
     .bind(receipt).bind(&order.id).bind(&order.payment_method)
     .execute(&mut *tx).await.map_err(dberr)?;

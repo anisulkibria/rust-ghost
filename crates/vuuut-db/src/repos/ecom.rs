@@ -369,7 +369,7 @@ pub async fn set_product_status(pool: &Db, id: &str, status: &str) -> Result<()>
 /// stored names of its files, for the caller to remove from disk.
 pub async fn delete_product(pool: &Db, id: &str) -> Result<Vec<String>> {
     crate::content::touch();
-    let stored: Vec<String> = sqlx::query_scalar("SELECT stored FROM ecom_files WHERE product_id = ?").bind(id).fetch_all(pool).await.unwrap_or_default();
+    let stored: Vec<String> = sqlx::query_scalar("SELECT stored_name FROM ecom_files WHERE product_id = ?").bind(id).fetch_all(pool).await.unwrap_or_default();
     let mut tx = pool.begin().await.map_err(dberr)?;
     for sql in [
         "DELETE FROM ecom_variants WHERE product_id = ?",
@@ -1169,8 +1169,8 @@ pub async fn place_order(pool: &Db, o: &NewOrder) -> Result<Order> {
             continue;
         }
         if let Some(product) = &o.provider_product {
-            sqlx::query("INSERT INTO ecom_hosted_payments (order_id, provider, product_id) VALUES (?, ?, ?)")
-                .bind(&id).bind(&o.payment_method).bind(product).execute(&mut *tx).await.map_err(dberr)?;
+            sqlx::query("UPDATE ecom_orders SET hosted_provider = ?, hosted_product_id = ? WHERE id = ?")
+                .bind(&o.payment_method).bind(product).bind(&id).execute(&mut *tx).await.map_err(dberr)?;
         }
         for (pos, l) in o.lines.iter().enumerate() {
             if l.track {
@@ -1656,14 +1656,14 @@ pub struct EcomFile {
     pub product_id: String,
     pub name: String,
     pub filename: String,
-    pub stored: String,
+    pub stored_name: String,
     pub size_bytes: i64,
     pub content_type: String,
     pub position: i64,
     pub created_at: String,
 }
 
-const F_COLS: &str = "id, product_id, name, filename, stored, size_bytes, content_type, position, created_at";
+const F_COLS: &str = "id, product_id, name, filename, stored_name, size_bytes, content_type, position, created_at";
 
 pub async fn files(pool: &Db, product_id: &str) -> Vec<EcomFile> {
     sqlx::query_as::<_, EcomFile>(&format!("SELECT {F_COLS} FROM ecom_files WHERE product_id = ? ORDER BY position, created_at"))
@@ -1713,7 +1713,7 @@ pub async fn delete_file(pool: &Db, id: &str) -> Option<String> {
     let f = find_file(pool, id).await?;
     sqlx::query("DELETE FROM ecom_files WHERE id = ?").bind(id).execute(pool).await.ok()?;
     crate::content::touch();
-    Some(f.stored)
+    Some(f.stored_name)
 }
 
 #[derive(Debug, Clone, sqlx::FromRow)]

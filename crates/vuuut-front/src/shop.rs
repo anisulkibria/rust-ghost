@@ -2191,7 +2191,7 @@ async fn download_file(
     let Some(f) = repo::find_file(&state.db, &file_id).await.filter(|f| f.product_id == g.product_id) else {
         return fail("missing");
     };
-    let Some(path) = vuuut_api::ecom::stored_path(&state, &f.stored) else { return fail("missing") };
+    let Some(path) = vuuut_api::ecom::stored_path(&state, &f.stored_name) else { return fail("missing") };
     let file = match tokio::fs::File::open(&path).await {
         Ok(file) => file,
         Err(e) => {

@@ -215,3 +215,53 @@ async fn m0093_merges_the_gift_queues_into_gift_jobs() {
         assert!(gone.is_err(), "{old} is gone");
     }
 }
+
+/// 0094: a product's provider ids and an order's hosted checkout move onto
+/// the product and the order; `ecom_files.stored` is renamed.
+#[tokio::test]
+async fn m0094_moves_the_shop_side_tables_onto_their_parents() {
+    let test = connect_test_at(93).await.unwrap();
+    let db = test.pool();
+    sqlx::query("INSERT INTO ecom_products (id, handle, title, description_lexical, description_html, created_at, updated_at) VALUES \
+                 ('pr1', 'p1', 'P1', '', '', '2026-01-01', '2026-01-01'), ('pr2', 'p2', 'P2', '', '', '2026-01-01', '2026-01-01')")
+        .execute(&db).await.unwrap();
+    sqlx::query("INSERT INTO ecom_payment_products (product_id, polar_product, gumroad_product) VALUES ('pr1', 'polar-1', 'gum-1')")
+        .execute(&db).await.unwrap();
+    for (id, number) in [("o1", 1001), ("o2", 1002), ("o3", 1003)] {
+        sqlx::query("INSERT INTO ecom_orders (id, number, token, email, created_at, updated_at) VALUES (?, ?, ?, 'a@b.c', '2026-01-01', '2026-01-01')")
+            .bind(id).bind(number).bind(format!("tok-{id}")).execute(&db).await.unwrap();
+    }
+    sqlx::query("INSERT INTO ecom_hosted_payments (order_id, provider, product_id, checkout_id, checkout_url, receipt_id) VALUES \
+                 ('o1', 'polar', 'polar-1', 'ck1', 'https://pay.example/ck1', 'rc1'), ('o2', 'polar', 'polar-1', '', '', NULL)")
+        .execute(&db).await.unwrap();
+    sqlx::query("INSERT INTO ecom_files (id, product_id, name, filename, `stored`, size_bytes, content_type, position, created_at) VALUES ('f1', 'pr1', 'Book', 'book.pdf', 'f1', 10, 'application/pdf', 0, '2026-01-01')")
+        .execute(&db).await.unwrap();
+
+    migrate_to(&db, 94).await.unwrap();
+
+    let products: Vec<(String, String, String)> =
+        sqlx::query_as("SELECT id, polar_product, gumroad_product FROM ecom_products ORDER BY id").fetch_all(&db).await.unwrap();
+    assert_eq!(products, vec![("pr1".into(), "polar-1".into(), "gum-1".into()), ("pr2".into(), "".into(), "".into())]);
+    let orders: Vec<(String, Option<String>, Option<String>, String, String, Option<String>)> = sqlx::query_as(
+        "SELECT id, hosted_provider, hosted_product_id, hosted_checkout_id, hosted_checkout_url, hosted_receipt_id FROM ecom_orders ORDER BY id",
+    )
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert_eq!(
+        orders,
+        vec![
+            ("o1".into(), Some("polar".into()), Some("polar-1".into()), "ck1".into(), "https://pay.example/ck1".into(), Some("rc1".into())),
+            ("o2".into(), Some("polar".into()), Some("polar-1".into()), "".into(), "".into(), None),
+            ("o3".into(), None, None, "".into(), "".into(), None),
+        ]
+    );
+    // A receipt can still be claimed only once per provider.
+    let again = sqlx::query("UPDATE ecom_orders SET hosted_receipt_id = 'rc1' WHERE id = 'o2'").execute(&db).await;
+    assert!(again.is_err(), "the receipt is unique per provider");
+    let stored: String = sqlx::query_scalar("SELECT stored_name FROM ecom_files WHERE id = 'f1'").fetch_one(&db).await.unwrap();
+    assert_eq!(stored, "f1");
+    for old in ["ecom_payment_products", "ecom_hosted_payments"] {
+        assert!(sqlx::query(&format!("SELECT 1 FROM {old}")).fetch_optional(&db).await.is_err(), "{old} is gone");
+    }
+}

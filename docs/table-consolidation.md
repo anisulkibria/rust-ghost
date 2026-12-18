@@ -12,7 +12,7 @@ look for:
 - one-to-one side tables that belong on their parent
 - the same table copied once per app
 
-This plan removes exactly those. Expected result: **291 → about 259 tables**.
+This plan removes exactly those. Expected result: **291 → about 260 tables**.
 
 This is a long, multi-step job. **This file is the plan and the progress log
 in one.** It is updated at the end of every step, so work can stop at any
@@ -40,11 +40,11 @@ point and be picked up again from here alone.
 | | |
 |---|---|
 | **Current phase** | 2, the review (phases 0 and 1 done) |
-| **Next step** | 2.4: shop side tables → columns (+ `ecom_files.stored` rename) |
-| **Tables now** | 288 (+ `_sqlx_migrations`) |
-| **Target** | about 259 |
-| **Migration files now** | 93 per engine (0001–0093) |
-| **Next free migration number** | 0094 |
+| **Next step** | 2.5: `event_registrations.lines` → `ticket_lines` |
+| **Tables now** | 286 (+ `_sqlx_migrations`) |
+| **Target** | about 260 |
+| **Migration files now** | 94 per engine (0001–0094) |
+| **Next free migration number** | 0095 |
 | **Branch** | `table-consolidation` (one commit per step in phase 2) |
 | **Last updated** | 2026-12-18 |
 
@@ -100,6 +100,27 @@ repo don't travel:
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-18, **step 2.4 done** (288 → 286, migration 0094
+  `ecom_side_tables`).
+  - `ecom_payment_products` → `ecom_products.polar_product`,
+    `gumroad_product`.
+  - `ecom_hosted_payments` → `ecom_orders.hosted_*`. The unique
+    (provider, receipt) pair is now the unique index
+    `ecom_orders_hosted_receipt`, so a receipt still settles an order only
+    once. Orders that never used a hosted checkout have NULL in both
+    columns.
+  - `ecom_files.stored` → `stored_name` (MySQL reserved word). The Rust
+    field was renamed too.
+  - **`ecom_invoices` kept.** It's an invoice register that outlives
+    orders, so invoice numbers are never reused. Target is now ~260.
+  - MySQL row size: `ecom_orders` was ~25 KB of the 64 KB limit; the new
+    columns add ~11 KB.
+  - Verified:
+    - `m0094` and `table_budget` pass on SQLite and MySQL.
+    - vuuut-db: 265 of 265 passed.
+    - admin-ui `ecom`: 11 passed. The 1 failure is the known deleted
+      `plinth` test theme.
+    - The headless Polar settle-once test passes.
 - 2026-12-18, **step 2.3 done** (289 → 288, migration 0093 `gift_jobs`).
   - `gift_jobs(token, kind, due_at, sent_at, claimed_at, attempts,
     last_error)`, with primary key `(token, kind)`.
@@ -277,16 +298,16 @@ only where an app's rows can't be read without the shared ones.
 | Group | Removes | Steps |
 |---|---|---|
 | 1. Plain duplicates | 3 | 2.1–2.3 |
-| 2. One-to-one side tables | 5 | 2.4–2.7 |
+| 2. One-to-one side tables | 4 | 2.4–2.7 |
 | 3. Audit logs Ghost already has | 2 | 2.8 |
 | 4. The same table per app | 17 | 2.9–2.15 |
 | 5. The same person stored twice | 5 | 2.16, 2.17 |
-| **Total** | **32** | **291 → ~259** |
+| **Total** | **31** | **291 → ~260** |
 | Migration files per engine | | 90 → ~45 (phase 3) |
 
 Steps marked **check first** have a question to answer before writing the
 migration. If the answer is "no", skip the step and log why. The number can
-end a little above 259; that's fine.
+end a little above 260; that's fine.
 
 ---
 
@@ -296,8 +317,8 @@ end a little above 259; that's fine.
 |---|---|---|---|
 | 0 | Guardrails: table-budget test, migrate-to-version helper, MySQL test box | 295 | — |
 | 1 | `site_settings`: non-Ghost settings and the `*_config` tables | 295 → 291 | 0089, 0090 |
-| 2 | The review: steps 2.1–2.17 below, safest first | 291 → ~259 | 1 per step |
-| 3 | Squash 0001–last into ~45 files, plus the legacy runner | ~259 | ~45 |
+| 2 | The review: steps 2.1–2.17 below, safest first | 291 → ~260 | 1 per step |
+| 3 | Squash 0001–last into ~45 files, plus the legacy runner | ~260 | ~45 |
 
 
 ### Phase 0: guardrails
@@ -369,18 +390,18 @@ Two near-identical queues keyed by the same gift token
 attempts, last_error, last_attempt_at)`, primary key `(token, kind)`.
 `deliver_at` becomes `due_at`.
 
-#### Group 2: one-to-one side tables (−5)
+#### Group 2: one-to-one side tables (−4)
 
-**2.4 Shop side tables → columns** (−3), one migration:
+**2.4 Shop side tables → columns** (−2), one migration:
 
 - `ecom_payment_products (product_id, polar_product, gumroad_product)` →
   `ecom_products.polar_product`, `.gumroad_product`
   (`repos/payments.rs`).
-- `ecom_invoices (order_id, seq, number, issued_at)` →
-  `ecom_orders.invoice_seq`, `.invoice_number`, `.invoice_issued_at`. Keep
-  a unique index on `invoice_seq`: it's the gap-free invoice counter, and
-  the code that takes the next number must stay safe under concurrency
-  (check how it does that today before changing it).
+- ~~`ecom_invoices`~~ **stays a table** (decided in 2.4, 2026-12-18). It is
+  an invoice register, not a side table. An invoice outlives its order
+  (no foreign key), so a deleted order's number is never reused: the next
+  number is `MAX(seq) + 1` over every invoice ever issued. As columns on
+  `ecom_orders`, deleting the newest order would hand its number out again.
 - `ecom_hosted_payments (order_id, provider, product_id, checkout_id,
   checkout_url, receipt_id)` → `ecom_orders.hosted_provider`,
   `.hosted_product_id`, `.hosted_checkout_id`, `.hosted_checkout_url`,

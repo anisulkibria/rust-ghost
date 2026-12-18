@@ -527,10 +527,10 @@ async fn digital_files_reach_only_the_member_who_bought_them() {
     assert!(up.location.contains("?ok=Starter+Kit.pdf+uploaded") && up.location.ends_with("#ec-digital"), "the message comes before the anchor: {}", up.location);
     let file = vuuut_db::repos::ecom::files(&f.state.db, &pid).await.remove(0);
     assert_eq!(file.filename, "Starter Kit.pdf", "the path is gone from the name");
-    let on_disk = vuuut_api::ecom::stored_path(&f.state, &file.stored).unwrap();
+    let on_disk = vuuut_api::ecom::stored_path(&f.state, &file.stored_name).unwrap();
     assert_eq!(std::fs::read(&on_disk).unwrap(), bytes);
     // The stored file is not under any public route.
-    assert_eq!(site(&f.state, "GET", &format!("/content/private/ecom/{}", file.stored), None).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(site(&f.state, "GET", &format!("/content/private/ecom/{}", file.stored_name), None).await.status, StatusCode::NOT_FOUND);
     // Staff can fetch it from the admin; a stranger cannot.
     assert_eq!(send(&f.state, "GET", &format!("/ecom/products/{pid}/files/{}/", file.id), Some(&owner), None, None).await.status, StatusCode::OK);
     assert!(send(&f.state, "GET", &format!("/ecom/products/{pid}/files/{}/", file.id), None, None, None).await.status.is_redirection());
@@ -657,7 +657,7 @@ async fn a_new_product_is_created_with_its_files_in_one_save() {
     let files = vuuut_db::repos::ecom::files(&f.state.db, &pid).await;
     assert_eq!(files.iter().map(|f| f.filename.as_str()).collect::<Vec<_>>(), vec!["fonts.zip", "licence.pdf"]);
     for file in &files {
-        assert!(vuuut_api::ecom::stored_path(&f.state, &file.stored).unwrap().exists());
+        assert!(vuuut_api::ecom::stored_path(&f.state, &file.stored_name).unwrap().exists());
     }
     let p = vuuut_db::repos::ecom::find_product(&f.state.db, &pid).await.unwrap().unwrap();
     assert_eq!(p.download_limit, 3);

@@ -1029,7 +1029,7 @@ pub(crate) async fn product_file_download(State(state): State<AppState>, headers
     let Some(f) = (valid_id(&fid)).then_some(()).and(repo::find_file(&state.db, &fid).await).filter(|f| f.product_id == id) else {
         return (StatusCode::NOT_FOUND, "Not found").into_response();
     };
-    let Some(path) = vuuut_api::ecom::stored_path(&state, &f.stored) else { return (StatusCode::NOT_FOUND, "Not found").into_response() };
+    let Some(path) = vuuut_api::ecom::stored_path(&state, &f.stored_name) else { return (StatusCode::NOT_FOUND, "Not found").into_response() };
     match tokio::fs::read(&path).await {
         Ok(bytes) => (
             [
