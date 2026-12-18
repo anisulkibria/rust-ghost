@@ -17,7 +17,7 @@
     </style>
     <link rel="stylesheet" href="{{asset "css/screen.css"}}">
 
-    {{ghost_head}}
+    {{vuuut_head}}
 </head>
 <body class="{{body_class}} is-head-{{#match @custom.heading_font "Sans-serif"}}sans{{else}}serif{{/match}} is-body-{{#match @custom.body_font "Sans-serif"}}sans{{else}}serif{{/match}} sidebar-{{#match @custom.sidebar "Left"}}left{{else match @custom.sidebar "Off"}}off{{else}}right{{/match}}{{#if @custom.show_dates_in_margin}} has-dateline{{/if}}">
 
@@ -32,6 +32,6 @@
 </div>
 
 <script src="{{asset "js/margin.js"}}" defer></script>
-{{ghost_foot}}
+{{vuuut_foot}}
 </body>
 </html>

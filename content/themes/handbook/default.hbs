@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="{{asset "css/screen.css"}}">
     {{#if @site.accent_color}}<style>:root { --accent: {{@site.accent_color}}; --accent-ink: {{contrast_text_color @site.accent_color}}; }</style>{{/if}}
 
-    {{ghost_head}}
+    {{vuuut_head}}
 </head>
 <body class="{{body_class}}" data-sections="{{@custom.sections}}">
 
@@ -34,6 +34,6 @@
 </div>
 
 <script src="{{asset "js/handbook.js"}}" defer></script>
-{{ghost_foot}}
+{{vuuut_foot}}
 </body>
 </html>

@@ -4034,6 +4034,9 @@ pub fn register_all(
     hb.register_helper("body_class", Box::new(BodyClass));
     hb.register_helper("post_class", Box::new(PostClass));
     hb.register_helper("link_class", Box::new(LinkClass));
+    // Vuuut's names, and Ghost's for Ghost themes: the same helpers.
+    hb.register_helper("vuuut_head", Box::new(GhostHead));
+    hb.register_helper("vuuut_foot", Box::new(GhostFoot));
     hb.register_helper("ghost_head", Box::new(GhostHead));
     hb.register_helper("ghost_foot", Box::new(GhostFoot));
     hb.register_helper("concat", Box::new(Concat));

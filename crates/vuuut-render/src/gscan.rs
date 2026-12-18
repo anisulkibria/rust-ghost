@@ -1183,10 +1183,11 @@ fn check_templates(templates: &[Template], reachable: &HashSet<String>, report: 
         // partial mentioning `{{ghost_head}}` does not count: nothing
         // includes it, so nothing renders it.
         let visited = reachable.contains(&template.name);
-        if visited && template.source.contains("ghost_head") {
+        // `{{vuuut_head}}` is the same helper under Vuuut's name.
+        if visited && (template.source.contains("ghost_head") || template.source.contains("vuuut_head")) {
             has_ghost_head = true;
         }
-        if visited && template.source.contains("ghost_foot") {
+        if visited && (template.source.contains("ghost_foot") || template.source.contains("vuuut_foot")) {
             has_ghost_foot = true;
         }
         for (index, line) in template.source.lines().enumerate() {
@@ -1683,6 +1684,18 @@ mod tests {
         }
         let report = scan(theme(&files).path());
         assert!(!codes(&report).contains(&"GS040-GH-REQ"), "reached through the partial");
+        assert!(!codes(&report).contains(&"GS040-GF-REQ"));
+    }
+
+    /// Vuuut's names for the two helpers satisfy the same rule.
+    #[test]
+    fn vuuut_head_and_foot_count_as_the_head_and_foot() {
+        let mut files = good();
+        for file in files.iter_mut().filter(|(name, _)| *name == "default.hbs") {
+            file.1 = "<head>{{vuuut_head}}</head><body>{{{body}}}{{vuuut_foot}}</body>";
+        }
+        let report = scan(theme(&files).path());
+        assert!(!codes(&report).contains(&"GS040-GH-REQ"));
         assert!(!codes(&report).contains(&"GS040-GF-REQ"));
     }
 

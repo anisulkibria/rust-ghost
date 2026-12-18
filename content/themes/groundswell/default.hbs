@@ -8,7 +8,7 @@
     <link rel="preload" as="font" type="font/woff2" href="{{asset "fonts/epilogue.woff2"}}" crossorigin>
     <link rel="preload" as="font" type="font/woff2" href="{{asset "fonts/source-serif.woff2"}}" crossorigin>
     <link rel="stylesheet" href="{{asset "css/screen.css"}}">
-    {{ghost_head}}
+    {{vuuut_head}}
 </head>
 <body class="{{body_class}}" data-currency="{{@custom.currency}}" data-gifts="{{@custom.gifts}}"{{#if @custom.donate_url}} data-pay="{{@custom.donate_url}}"{{/if}}{{#if @custom.portal_donations}} data-portal-gifts{{/if}}>
 <a class="skip" href="#main">Skip to main content</a>
@@ -17,6 +17,6 @@
 {{{body}}}
 {{> "footer"}}
 <script src="{{asset "js/groundswell.js"}}" defer></script>
-{{ghost_foot}}
+{{vuuut_foot}}
 </body>
 </html>

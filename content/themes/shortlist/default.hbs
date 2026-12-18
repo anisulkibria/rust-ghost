@@ -9,7 +9,7 @@
     <style>@font-face { font-family: "Schibsted Grotesk"; font-style: normal; font-weight: 400 900; font-display: optional; src: url("{{asset "fonts/schibsted-grotesk.woff2"}}") format("woff2"); }</style>
     <link rel="stylesheet" href="{{asset "css/screen.css"}}">
     {{#if @custom.use_site_accent}}{{#if @site.accent_color}}<style>:root { --forest: {{@site.accent_color}}; }</style>{{/if}}{{/if}}
-    {{ghost_head}}
+    {{vuuut_head}}
 </head>
 <body class="{{body_class}}">
 <a class="skip" href="#main">Skip to content</a>
@@ -17,6 +17,6 @@
 {{{body}}}
 {{> "footer"}}
 <script src="{{asset "js/shortlist.js"}}" defer></script>
-{{ghost_foot}}
+{{vuuut_foot}}
 </body>
 </html>

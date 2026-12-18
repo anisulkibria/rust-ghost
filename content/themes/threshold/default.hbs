@@ -13,7 +13,7 @@
     </style>
     <link rel="stylesheet" href="{{asset "css/screen.css"}}">
     {{#if @custom.use_site_accent}}{{#if @site.accent_color}}<style>:root { --brass: {{@site.accent_color}}; }</style>{{/if}}{{/if}}
-    {{ghost_head}}
+    {{vuuut_head}}
 </head>
 <body class="{{body_class}}">
 <a class="skip" href="#main">Skip to content</a>
@@ -21,6 +21,6 @@
 {{{body}}}
 {{> "footer"}}
 <script src="{{asset "js/threshold.js"}}" defer></script>
-{{ghost_foot}}
+{{vuuut_foot}}
 </body>
 </html>

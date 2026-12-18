@@ -254,7 +254,7 @@ pub(crate) async fn tag_edit_page(
 <label class="field" style="margin:0"><input name="canonical_url" value="{canonical_url}" placeholder=" "><span>Canonical URL</span></label>
 </div>
 <label class="field" style="margin:12px 0 0"><textarea name="meta_description" rows="2" placeholder=" " maxlength="500">{meta_description}</textarea><span>Meta description</span></label>
-<p class="muted" style="margin:10px 0 0">Used by <code>{{{{ghost_head}}}}</code> on <code>/{slug}/</code>. Blank falls back to the tag name and description.</p>
+<p class="muted" style="margin:10px 0 0">Used by <code>{{{{vuuut_head}}}}</code> on <code>/{slug}/</code>. Blank falls back to the tag name and description.</p>
 </div></div>
 </div>
 <div class="section">Social cards</div>

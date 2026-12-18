@@ -15,7 +15,7 @@
     </style>
     <link rel="stylesheet" href="{{asset "css/screen.css"}}">
     {{#if @custom.use_site_accent}}{{#if @site.accent_color}}<style>:root { --accent: {{@site.accent_color}}; --accent-ink: {{contrast_text_color @site.accent_color}}; }</style>{{/if}}{{/if}}
-    {{ghost_head}}
+    {{vuuut_head}}
 </head>
 <body class="{{body_class}}">
 <a class="skip-link" href="#main">Skip to content</a>
@@ -25,6 +25,6 @@
     {{> "footer"}}
 </div>
 <script src="{{asset "js/lingua-atlas.js"}}" defer></script>
-{{ghost_foot}}
+{{vuuut_foot}}
 </body>
 </html>

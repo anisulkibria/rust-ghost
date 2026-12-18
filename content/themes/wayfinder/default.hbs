@@ -19,7 +19,7 @@
         {{#is "paged"}}{{else}}<link rel="stylesheet" href="{{asset "css/home.css"}}">{{/is}}
     {{/is}}
 
-    {{ghost_head}}
+    {{vuuut_head}}
 </head>
 <body class="{{body_class}}" data-directory="{{#if @custom.directory_page}}{{@custom.directory_page}}{{else}}/places/{{/if}}" data-places="{{@custom.places}}" data-timezone="{{@site.timezone}}">
 
@@ -36,6 +36,6 @@
 {{!-- The categories listings use (their primary tags), so menus can leave out blog-only tags. --}}
 <script type="text/plain" data-listing-kinds>{{#get "posts" filter="tag:hash-listing" limit="100" include="tags"}}{{#foreach posts}}{{primary_tag.slug}} {{/foreach}}{{/get}}</script>
 <script src="{{asset "js/wayfinder.js"}}" defer></script>
-{{ghost_foot}}
+{{vuuut_foot}}
 </body>
 </html>
