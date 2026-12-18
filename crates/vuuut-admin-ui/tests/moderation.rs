@@ -191,7 +191,7 @@ async fn one_queue_for_every_report() {
     // A forum report and a network report (about things since deleted:
     // the queue still lists them, and says so).
     vuuut_db::repos::forums::report(&f.state.db, &ada, &vuuut_core::ids::new_id(), "Spam in the lounge").await.unwrap();
-    exec(&f, "INSERT INTO community_reports (id, reporter_id, target_kind, target_id, reason, status, note, created_at) VALUES (?, ?, 'member', ?, 'Harassing people', 'open', '', '2026-11-04 00:00:00')", &[&vuuut_core::ids::new_id(), &ada, &ben]).await;
+    exec(&f, "INSERT INTO network_reports (id, app, reporter_id, target_kind, target_id, reason, status, note, created_at) VALUES (?, 'community', ?, 'member', ?, 'Harassing people', 'open', '', '2026-11-04 00:00:00')", &[&vuuut_core::ids::new_id(), &ada, &ben]).await;
 
     // The administrator sees all three, with the comment's text.
     let q = get(&f.state, "/moderation/", &cookie).await;
@@ -213,12 +213,12 @@ async fn one_queue_for_every_report() {
     assert!(r.flash().contains("Dismissed") && r.location.starts_with("/vuuut/moderation/?source=forums"), "{}", r.location);
     let nr = vuuut_db::repos::community::reports(&f.state.db, "open", 10).await.remove(0);
     post(&f.state, &format!("/moderation/networks/{}/", nr.id), &cookie, &[("status", "resolved")]).await;
-    assert_eq!(count(&f, "SELECT COUNT(*) FROM forum_reports WHERE status = 'dismissed'").await, 1);
-    assert_eq!(count(&f, "SELECT COUNT(*) FROM community_reports WHERE status = 'resolved'").await, 1);
+    assert_eq!(count(&f, "SELECT COUNT(*) FROM network_reports WHERE app = 'forums' AND status = 'dismissed'").await, 1);
+    assert_eq!(count(&f, "SELECT COUNT(*) FROM network_reports WHERE app = 'community' AND status = 'resolved'").await, 1);
     assert!(get(&f.state, "/moderation/?status=dismissed", &cookie).await.body.contains("Spam in the lounge"));
     // Reopen.
     post(&f.state, &format!("/moderation/forums/{}/", fr.id), &cookie, &[("status", "open")]).await;
-    assert_eq!(count(&f, "SELECT COUNT(*) FROM forum_reports WHERE status = 'open'").await, 1);
+    assert_eq!(count(&f, "SELECT COUNT(*) FROM network_reports WHERE app = 'forums' AND status = 'open'").await, 1);
     // A `back` off the queue is not followed.
     let away = post(&f.state, &format!("/moderation/forums/{}/", fr.id), &cookie, &[("status", "resolved"), ("back", "https://evil.test/")]).await;
     assert!(away.location.starts_with("/vuuut/moderation/?"), "{}", away.location);

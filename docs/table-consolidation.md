@@ -40,11 +40,11 @@ point and be picked up again from here alone.
 | | |
 |---|---|
 | **Current phase** | 2, the review (phases 0 and 1 done) |
-| **Next step** | 2.13: `network_likes` / `network_reports` / `network_notifications` |
-| **Tables now** | 274 (+ `_sqlx_migrations`) |
+| **Next step** | 2.14: enquiries (check first) |
+| **Tables now** | 271 (+ `_sqlx_migrations`) |
 | **Target** | about 260 |
-| **Migration files now** | 100 per engine (0001–0100) |
-| **Next free migration number** | 0101 |
+| **Migration files now** | 101 per engine (0001–0101) |
+| **Next free migration number** | 0102 |
 | **Branch** | `table-consolidation` (one commit per step in phase 2) |
 | **Last updated** | 2026-12-18 |
 
@@ -115,6 +115,25 @@ repo don't travel:
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-18, **step 2.13 done** (274 → 271, migration 0101).
+  - `network_likes(app, post_id, member_id, created_at)`, key
+    `(app, post_id, member_id)`; `network_reports(id, app, reporter_id,
+    target_kind, target_id, …)`; `network_notifications(id, app,
+    member_id, actor_id, kind, post_id, topic_id, group_id, thread_id,
+    read_at, created_at)`. `app` is `'community'` or `'forums'`. Ids kept.
+    Forum reports became `target_kind 'post'`, `target_id` = the post;
+    the forum `Report` struct still reads `post_id` (`target_id AS
+    post_id`), so callers didn't change.
+  - Every query in `repos/community.rs`, `repos/forums.rs`,
+    `repos/moderation.rs`, `repos/dashboard.rs`, admin-ui `forums.rs`,
+    `communities.rs`, `tool_finder.rs` filters on `app`. The danger
+    zone's member-owned list names the shared tables once.
+  - `snapshot::SHARED_ROWS` gives each app its slice of the three tables.
+  - Verified: m0101, `table_budget`, `tool_export` (new forums-likes
+    slice test), `forums` on SQLite and MySQL; `community` on SQLite (the
+    MySQL comment_count failure is the known one from 2.11); admin-ui
+    communities, danger_zone, dashboard, forums, moderation all pass;
+    vuuut-front passes.
 - 2026-12-18, **step 2.12 done** (276 → 274, migration 0100).
   - `federation_relations(kind, actor, inbox, follow_id, accepted,
     created_at)`, primary key `(kind, actor)`, index `(kind, created_at)`.

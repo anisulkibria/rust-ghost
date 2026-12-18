@@ -322,9 +322,9 @@ pub async fn tool_queues(db: &Db, now: &str) -> Result<ToolQueues> {
          (SELECT COUNT(*) FROM directory_listings WHERE status = 'pending') AS listings_pending, \
          (SELECT COUNT(*) FROM affiliates WHERE status = 'pending') AS affiliates_pending, \
          (SELECT COUNT(*) FROM affiliate_referrals WHERE status = 'pending') AS referrals_pending, \
-         (SELECT COUNT(*) FROM community_reports WHERE status = 'open') AS community_reports, \
+         (SELECT COUNT(*) FROM network_reports WHERE app = 'community' AND status = 'open') AS community_reports, \
          (SELECT COUNT(*) FROM community_posts WHERE status = 'pending') AS community_pending, \
-         (SELECT COUNT(*) FROM forum_reports WHERE status = 'open') AS forum_reports, \
+         (SELECT COUNT(*) FROM network_reports WHERE app = 'forums' AND status = 'open') AS forum_reports, \
          ((SELECT COUNT(*) FROM forum_topics WHERE status = 'pending') \
            + (SELECT COUNT(*) FROM forum_posts WHERE status = 'pending')) AS forum_pending, \
          (SELECT COUNT(*) FROM property_enquiries WHERE status = 'new') AS property_enquiries, \

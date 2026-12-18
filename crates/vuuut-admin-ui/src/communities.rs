@@ -63,7 +63,7 @@ fn public_href(s: &Settings, path: &str) -> String {
 
 async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
     let pending = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM community_posts WHERE status = 'pending'").fetch_one(&state.db).await.unwrap_or(0);
-    let reports = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM community_reports WHERE status = 'open'").fetch_one(&state.db).await.unwrap_or(0);
+    let reports = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM network_reports WHERE app = 'community' AND status = 'open'").fetch_one(&state.db).await.unwrap_or(0);
     let tab = |key: &str, label: &str, href: &str, badge: i64| {
         format!(
             r#"<a class="seg{on}" href="{href}">{label}{b}<span style="width:8px"></span></a>"#,

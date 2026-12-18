@@ -193,7 +193,7 @@ pub(crate) async fn former_module_states(state: &AppState) -> Vec<(&'static str,
 
     let cs = vuuut_api::community::settings(state);
     let people = count("SELECT COUNT(*) FROM community_profiles").await;
-    let to_review = count("SELECT COUNT(*) FROM community_posts WHERE status = 'pending'").await + count("SELECT COUNT(*) FROM community_reports WHERE status = 'open'").await;
+    let to_review = count("SELECT COUNT(*) FROM community_posts WHERE status = 'pending'").await + count("SELECT COUNT(*) FROM network_reports WHERE app = 'community' AND status = 'open'").await;
     out.push(("communities", (cs.enabled, match (cs.enabled, to_review) {
         (_, n) if n > 0 => format!("{n} to review · {}", plural(people, "member", "members")),
         (true, _) => format!("Open · {}", plural(people, "member", "members")),
@@ -251,7 +251,7 @@ pub(crate) async fn former_module_states(state: &AppState) -> Vec<(&'static str,
 
     let fos = vuuut_api::forums::settings(state);
     let topics = count("SELECT COUNT(*) FROM forum_topics WHERE status = 'published'").await;
-    let to_review = count("SELECT COUNT(*) FROM forum_posts WHERE status = 'pending'").await + count("SELECT COUNT(*) FROM forum_reports WHERE status = 'open'").await;
+    let to_review = count("SELECT COUNT(*) FROM forum_posts WHERE status = 'pending'").await + count("SELECT COUNT(*) FROM network_reports WHERE app = 'forums' AND status = 'open'").await;
     out.push(("forums", (fos.enabled, match (fos.enabled, to_review) {
         (_, n) if n > 0 => format!("{n} to review · {}", plural(topics, "topic", "topics")),
         (true, _) => format!("Open · {}", plural(topics, "topic", "topics")),

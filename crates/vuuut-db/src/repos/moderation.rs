@@ -121,8 +121,8 @@ pub async fn queue(pool: &Db, status: &str, source: Option<&str>, comments: bool
 /// Open reports by source: (forums, networks, comments).
 pub async fn open_counts(pool: &Db) -> (i64, i64, i64) {
     let n = |sql: &'static str| async move { sqlx::query_scalar::<_, i64>(sql).fetch_one(pool).await.unwrap_or(0) };
-    let forums = n("SELECT COUNT(*) FROM forum_reports WHERE status = 'open'").await;
-    let networks = n("SELECT COUNT(*) FROM community_reports WHERE status = 'open'").await;
+    let forums = n("SELECT COUNT(*) FROM network_reports WHERE app = 'forums' AND status = 'open'").await;
+    let networks = n("SELECT COUNT(*) FROM network_reports WHERE app = 'community' AND status = 'open'").await;
     let comments = comment_items(pool).await.iter().filter(|i| i.status == "open").count() as i64;
     (forums, networks, comments)
 }

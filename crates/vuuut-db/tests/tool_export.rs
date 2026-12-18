@@ -105,3 +105,18 @@ async fn a_tool_export_carries_only_its_own_categories() {
     let got: Vec<String> = sqlx::query_scalar("SELECT id FROM categories ORDER BY id").fetch_all(&to).await.unwrap();
     assert_eq!(got, vec!["c-book".to_string()]);
 }
+
+#[tokio::test]
+async fn a_forums_export_carries_only_forum_likes() {
+    let (_a, from) = site().await;
+    for app in ["forums", "community"] {
+        sqlx::query("INSERT INTO network_likes (app, post_id, member_id, created_at) VALUES (?, ?, 'm1', '2026-01-01')")
+            .bind(app).bind(format!("p-{app}")).execute(&from).await.unwrap();
+    }
+    let (file, _) = snapshot::dump_tools(&from, &["forums"]).await.unwrap();
+    let t = &file["tables"]["network_likes"];
+    let cols: Vec<&str> = t["columns"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    let pi = cols.iter().position(|c| *c == "post_id").unwrap();
+    let posts: Vec<&str> = t["rows"].as_array().unwrap().iter().map(|r| r[pi].as_str().unwrap()).collect();
+    assert_eq!(posts, vec!["p-forums"]);
+}

@@ -500,3 +500,46 @@ async fn m0100_merges_the_federation_relationship_tables() {
         assert!(sqlx::query(&format!("SELECT 1 FROM {old}")).fetch_optional(&db).await.is_err(), "{old} is gone");
     }
 }
+
+#[tokio::test]
+async fn m0101_merges_likes_reports_and_notifications_into_network_tables() {
+    let test = connect_test_at(100).await.unwrap();
+    let db = test.pool();
+    let t = "'2026-01-01 00:00:00'";
+    for sql in [
+        format!("INSERT INTO community_likes (post_id, member_id, created_at) VALUES ('cp1', 'm1', {t})"),
+        format!("INSERT INTO forum_likes (post_id, member_id, created_at) VALUES ('fp1', 'm1', {t})"),
+        format!("INSERT INTO community_reports (id, reporter_id, target_kind, target_id, reason, status, note, created_at) VALUES ('cr1', 'm1', 'member', 'm2', 'rude', 'open', '', {t})"),
+        format!("INSERT INTO forum_reports (id, reporter_id, post_id, reason, status, note, created_at, resolved_at) VALUES ('fr1', 'm1', 'fp1', 'spam', 'resolved', 'gone', {t}, {t})"),
+        format!("INSERT INTO community_notifications (id, member_id, actor_id, kind, post_id, group_id, thread_id, created_at) VALUES ('cn1', 'm1', 'm2', 'like', 'cp1', 'g1', NULL, {t})"),
+        format!("INSERT INTO forum_notifications (id, member_id, actor_id, kind, topic_id, post_id, read_at, created_at) VALUES ('fn1', 'm1', 'm2', 'reply', 'ft1', 'fp1', {t}, {t})"),
+    ] {
+        sqlx::query(&sql).execute(&db).await.unwrap();
+    }
+
+    migrate_to(&db, 101).await.unwrap();
+
+    let likes: Vec<(String, String)> = sqlx::query_as("SELECT app, post_id FROM network_likes ORDER BY app").fetch_all(&db).await.unwrap();
+    assert_eq!(likes, vec![("community".into(), "cp1".into()), ("forums".into(), "fp1".into())]);
+    let reports: Vec<(String, String, String, String, String, String)> =
+        sqlx::query_as("SELECT id, app, target_kind, target_id, status, note FROM network_reports ORDER BY id").fetch_all(&db).await.unwrap();
+    assert_eq!(
+        reports,
+        vec![
+            ("cr1".into(), "community".into(), "member".into(), "m2".into(), "open".into(), "".into()),
+            ("fr1".into(), "forums".into(), "post".into(), "fp1".into(), "resolved".into(), "gone".into()),
+        ]
+    );
+    let notes: Vec<(String, String, Option<String>, Option<String>, Option<String>)> =
+        sqlx::query_as("SELECT id, app, topic_id, group_id, read_at FROM network_notifications ORDER BY id").fetch_all(&db).await.unwrap();
+    assert_eq!(
+        notes,
+        vec![
+            ("cn1".into(), "community".into(), None, Some("g1".into()), None),
+            ("fn1".into(), "forums".into(), Some("ft1".into()), None, Some("2026-01-01 00:00:00".into())),
+        ]
+    );
+    for old in ["community_likes", "forum_likes", "community_reports", "forum_reports", "community_notifications", "forum_notifications"] {
+        assert!(sqlx::query(&format!("SELECT 1 FROM {old}")).fetch_optional(&db).await.is_err(), "{old} is gone");
+    }
+}
