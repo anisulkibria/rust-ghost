@@ -40,9 +40,9 @@ point and be picked up again from here alone.
 | | |
 |---|---|
 | **Current phase** | 2, the review (phases 0 and 1 done) |
-| **Next step** | 2.14: enquiries (check first) |
+| **Next step** | 2.16: `network_profiles` (2.14 and 2.15 skipped after their checks) |
 | **Tables now** | 271 (+ `_sqlx_migrations`) |
-| **Target** | about 260 |
+| **Target** | about 266 (2.7, 2.14, 2.15 skipped after their checks) |
 | **Migration files now** | 101 per engine (0001–0101) |
 | **Next free migration number** | 0102 |
 | **Branch** | `table-consolidation` (one commit per step in phase 2) |
@@ -115,6 +115,32 @@ repo don't travel:
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-18, **step 2.15 skipped** (271, no migration). Checked:
+  - `newsletter_links` belong to a post (FK, cascade on delete) and their
+    destination is editable (`from_url`/`to_url`, the "edit link" API).
+    `automation_links` belong to an email revision (FK) and never change.
+    One table needs a parent with no FK, losing both cascades.
+  - The click tables mean different things: `newsletter_clicks` is an
+    event log (every click, `member_uuid`, `email_id`);
+    `automation_link_clicks` is a set (one row per recipient token, keyed
+    by the token, FK to `automation_tracking`). Rule 5: never merge unlike
+    rows.
+  - Both redirect handlers would need a `source` branch on the hot path,
+    which is this step's own skip condition. Kept as they are.
+- 2026-12-18, **step 2.14 skipped** (271, no migration). Checked:
+  - `form_submissions` needs a form (`form_id` NOT NULL, FK with cascade)
+    and a single-use `nonce` (NOT NULL UNIQUE) that blocks replays. App
+    enquiries have neither; making them optional weakens real form posts.
+  - Each app has its own status workflow (property: new / contacted /
+    viewing booked / closed / spam; portfolio: new / replied / won …;
+    forms: new / read / spam) plus `note` and `updated_at`.
+  - Property enquiries are filtered by `property_id` and `kind`, joined to
+    properties and routed by `agent_id`; podcast requests by `kind` and
+    `show_id`. That's `app`, `target_id`, `kind`, `agent_id`, `note`,
+    `updated_at` as new typed columns, the step's own "too many" limit.
+  - A shared enquiries table for just the three was also considered: about
+    half of each table's fields differ (budget, timeline, preferred date,
+    topic, link), so most would hide in JSON. Not worth one table.
 - 2026-12-18, **step 2.13 done** (274 → 271, migration 0101).
   - `network_likes(app, post_id, member_id, created_at)`, key
     `(app, post_id, member_id)`; `network_reports(id, app, reporter_id,
@@ -468,7 +494,7 @@ only where an app's rows can't be read without the shared ones.
 | 3. Audit logs Ghost already has | 2 | 2.8 |
 | 4. The same table per app | 17 | 2.9–2.15 |
 | 5. The same person stored twice | 5 | 2.16, 2.17 |
-| **Total** | **30** | **291 → ~261** |
+| **Total** | **30** | **291 → ~261** (planned; ~266 after the skips) |
 | Migration files per engine | | 90 → ~45 (phase 3) |
 
 Steps marked **check first** have a question to answer before writing the
