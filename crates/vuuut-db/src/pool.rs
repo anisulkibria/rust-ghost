@@ -100,6 +100,19 @@ pub async fn connect(db_path: &Path) -> Result<Db> {
 /// get its own empty database, so a test that wrote on one connection and read
 /// on another would see nothing.
 pub async fn connect_in_memory() -> Result<Db> {
+    connect_in_memory_upto(None).await
+}
+
+/// An in-memory database migrated only up to and including `version`.
+///
+/// For migration tests: put rows into the tables as they were, call
+/// [`migrate`] to apply the rest, then check where the rows ended up. See
+/// `docs/table-consolidation.md`.
+pub async fn connect_in_memory_at(version: i64) -> Result<Db> {
+    connect_in_memory_upto(Some(version)).await
+}
+
+async fn connect_in_memory_upto(version: Option<i64>) -> Result<Db> {
     install_default_drivers();
     remember(Engine::Sqlite);
 
@@ -110,7 +123,7 @@ pub async fn connect_in_memory() -> Result<Db> {
         .await
         .map_err(|e| GhostError::Db(format!("failed to open in-memory database: {e}")))?;
 
-    migrate(&pool).await?;
+    migrate_upto(&pool, version).await?;
     Ok(pool)
 }
 
@@ -248,9 +261,20 @@ impl Drop for DropDatabase {
 /// this with `connect_in_memory` inside one binary would leave whichever
 /// opened last deciding for both.
 pub async fn connect_test() -> Result<TestDb> {
+    connect_test_upto(None).await
+}
+
+/// A test database, on whichever engine the run selected, migrated only up
+/// to and including `version`. The migration-test counterpart of
+/// [`connect_test`]: insert rows in the old shape, then [`migrate`] the rest.
+pub async fn connect_test_at(version: i64) -> Result<TestDb> {
+    connect_test_upto(Some(version)).await
+}
+
+async fn connect_test_upto(version: Option<i64>) -> Result<TestDb> {
     let server = std::env::var(TEST_MYSQL_URL).ok().filter(|s| !s.trim().is_empty());
     let Some(server) = server else {
-        return Ok(TestDb { pool: connect_in_memory().await?, _drop: None });
+        return Ok(TestDb { pool: connect_in_memory_upto(version).await?, _drop: None });
     };
     let server = server.trim_end_matches('/').to_string();
 
@@ -281,7 +305,7 @@ pub async fn connect_test() -> Result<TestDb> {
         .await
         .map_err(|e| GhostError::Db(format!("failed to open test database {name}: {e}")))?;
 
-    migrate(&pool).await?;
+    migrate_upto(&pool, version).await?;
     Ok(TestDb { pool, _drop: Some(DropDatabase { server, name }) })
 }
 
@@ -368,10 +392,31 @@ async fn ensure_database(target: &Target) -> Result<()> {
 /// SQLite's unbounded `TEXT` suffices. The two are kept in step by
 /// `vuuut-db/tests/schema_parity.rs`.
 pub async fn migrate(pool: &Db) -> Result<()> {
-    let migrator = match engine() {
+    migrate_upto(pool, None).await
+}
+
+/// The migrations compiled into the binary for the engine in use.
+pub fn migrator() -> sqlx::migrate::Migrator {
+    match engine() {
         Engine::Sqlite => sqlx::migrate!("../../migrations/sqlite"),
         Engine::MySql => sqlx::migrate!("../../migrations/mysql"),
-    };
+    }
+}
+
+/// Apply the embedded migrations, stopping after `version` when one is given.
+///
+/// Stopping early is only for migration tests (see [`connect_test_at`]). A
+/// later plain [`migrate`] carries on from there, since sqlx skips what the
+/// ledger already has.
+async fn migrate_upto(pool: &Db, version: Option<i64>) -> Result<()> {
+    let mut migrator = migrator();
+    if let Some(v) = version {
+        if !migrator.iter().any(|m| m.version == v) {
+            return Err(GhostError::Db(format!("there is no migration {v} to stop at")));
+        }
+        let kept: Vec<_> = migrator.iter().filter(|m| m.version <= v).cloned().collect();
+        migrator.migrations = std::borrow::Cow::Owned(kept);
+    }
     migrator.run(pool).await.map_err(|e| GhostError::Db(format!("migration failed: {e}")))
 }
 

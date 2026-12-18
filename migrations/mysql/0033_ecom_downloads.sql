@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS ecom_files (
   product_id   VARCHAR(24) NOT NULL,
   name         VARCHAR(200) NOT NULL,
   filename     VARCHAR(200) NOT NULL,
-  stored       VARCHAR(24) NOT NULL,
+  `stored`     VARCHAR(24) NOT NULL,
   size_bytes   BIGINT NOT NULL DEFAULT 0,
   content_type VARCHAR(120) NOT NULL DEFAULT 'application/octet-stream',
   position     INT NOT NULL DEFAULT 0,

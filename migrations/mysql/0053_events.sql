@@ -93,7 +93,7 @@ CREATE TABLE IF NOT EXISTS event_registrations (
   occurrence     VARCHAR(32) NOT NULL,
   ticket_id      VARCHAR(24) NULL,
   quantity       INT NOT NULL DEFAULT 1,
-  lines          MEDIUMTEXT NULL,
+  `lines`        MEDIUMTEXT NULL,
   status         VARCHAR(20) NOT NULL DEFAULT 'confirmed',
   name           VARCHAR(120) NOT NULL,
   email          VARCHAR(191) NOT NULL,

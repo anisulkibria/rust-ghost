@@ -133,12 +133,17 @@ pub async fn dump(pool: &Db) -> Result<(Value, Counts)> {
         counts.rows += values.len();
         out.insert(table.clone(), json!({"columns": cols, "rows": values}));
     }
+    // The schema the rows are shaped for. Tables get merged over time (see
+    // docs/table-consolidation.md), so a restore needs to know which shape it
+    // is holding before it can bring an older backup forward.
+    let schema_version: Option<i64> =
+        sqlx::query_scalar("SELECT MAX(version) FROM _sqlx_migrations").fetch_one(&mut *tx).await.unwrap_or(None);
     tx.commit().await.map_err(db)?;
     let engine = match crate::pool::engine() {
         Engine::Sqlite => "sqlite",
         Engine::MySql => "mysql",
     };
-    Ok((json!({"engine": engine, "tables": out}), counts))
+    Ok((json!({"engine": engine, "schema_version": schema_version, "tables": out}), counts))
 }
 
 fn bind<'q>(q: sqlx::query::Query<'q, sqlx::Any, sqlx::any::AnyArguments<'q>>, v: &Value) -> sqlx::query::Query<'q, sqlx::Any, sqlx::any::AnyArguments<'q>> {

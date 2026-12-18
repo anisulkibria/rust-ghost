@@ -10,7 +10,7 @@ pub mod repos;
 pub mod limits;
 pub mod mail_usage;
 
-pub use pool::{connect, connect_in_memory, connect_test, Db, TestDb};
+pub use pool::{connect, connect_in_memory, connect_in_memory_at, connect_test, connect_test_at, Db, TestDb};
 
 /// Re-exported so `vuuut_db::dialect` keeps working: the translator lives in
 /// `vuuut-core` because `vuuut-nql` sits below this crate and needs it too.
