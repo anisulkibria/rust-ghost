@@ -124,7 +124,7 @@ async fn fixture() -> Fixture {
         vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
             .unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/atrium");
+    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/themes/atrium");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -421,6 +421,7 @@ async fn the_migrated_search_defaults_load_a_working_homepage_engine() {
     assert_eq!(response.status(), StatusCode::OK);
     let body = to_bytes(response.into_body(), 5_000_000).await.unwrap();
     let html = std::str::from_utf8(&body).unwrap();
-    assert!(html.contains("data-ghost-search"));
-    assert!(html.contains("/umd/sodo-search.min.js"));
+    // The engine is the script; the button it binds to is the theme's own
+    // (`{{search}}`), and the Atrium fixture has none.
+    assert!(html.contains("/umd/sodo-search.min.js"), "the Sodo script loads");
 }

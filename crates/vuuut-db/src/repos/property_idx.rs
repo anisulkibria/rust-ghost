@@ -9,6 +9,7 @@
 
 use super::dberr;
 use super::properties as props;
+use crate::types::Text;
 use crate::Db;
 use chrono::Utc;
 use vuuut_core::properties_idx::{FeedInput, IdxListing};
@@ -144,6 +145,7 @@ pub struct Run {
     pub removed: i64,
     pub skipped: i64,
     pub status: String,
+    #[sqlx(try_from = "Text")]
     pub message: String,
 }
 

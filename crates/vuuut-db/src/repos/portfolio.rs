@@ -60,6 +60,7 @@ pub struct Category {
     pub id: String,
     pub name: String,
     pub slug: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
     pub tint: String,
     pub sort_order: i64,
@@ -520,6 +521,7 @@ pub async fn delete_client(pool: &Db, id: &str) -> Result<()> {
 #[derive(Debug, Clone, Default, sqlx::FromRow)]
 pub struct Testimonial {
     pub id: String,
+    #[sqlx(try_from = "Text")]
     pub quote: String,
     pub author: String,
     pub role: String,

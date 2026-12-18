@@ -10,6 +10,7 @@
 //! `vuuut_core::support`.
 
 use super::dberr;
+use crate::types::Text;
 use crate::Db;
 use std::collections::HashMap;
 use vuuut_core::support::{ArticleInput, CannedInput, VisitorInput};
@@ -428,6 +429,7 @@ pub struct Message {
     pub author: String,
     pub user_id: String,
     pub author_name: String,
+    #[sqlx(try_from = "Text")]
     pub body: String,
     pub created_at: String,
 }
@@ -655,6 +657,7 @@ pub struct Canned {
     pub id: String,
     pub shortcut: String,
     pub title: String,
+    #[sqlx(try_from = "Text")]
     pub body: String,
     pub uses: i64,
     pub created_at: String,
@@ -703,6 +706,7 @@ pub async fn canned_used(pool: &Db, id: &str) {
 pub struct Article {
     pub id: String,
     pub title: String,
+    #[sqlx(try_from = "Text")]
     pub body: String,
     pub category: String,
     pub status: String,

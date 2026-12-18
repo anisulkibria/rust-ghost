@@ -90,7 +90,7 @@ async fn fixture() -> Fixture {
     .unwrap();
     let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/atrium");
+    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/themes/atrium");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -575,7 +575,9 @@ async fn each_upload_is_filed_by_what_it_is_so_nobody_has_to_choose() {
         ("holiday.mov", "video/quicktime", "files/"),
         ("notes.txt", "application/octet-stream", "files/"),
     ] {
-        let r = upload(&f.state, &cookie, filename, content_type, b"bytes").await;
+        // An SVG is checked for a drawing (and cleaned) before it is kept.
+        let body: &[u8] = if filename.ends_with(".svg") { br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1"/></svg>"# } else { b"bytes" };
+        let r = upload(&f.state, &cookie, filename, content_type, body).await;
         assert!(r.redirected_ok(), "{filename} was refused: {}", r.flash());
         assert!(
             f.all_files().iter().any(|p| p.starts_with(expected) && p.contains(filename.split('.').next().unwrap())),

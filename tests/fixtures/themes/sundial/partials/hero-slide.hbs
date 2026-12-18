@@ -1,0 +1,29 @@
+{{!-- One hero slide: an event, full-bleed. `kicker` says why it's here. --}}
+<article class="slide tint-{{tint}}" data-slide data-title="{{title}}" data-when="{{weekday_short}} {{day}} {{month}}" data-img="{{feature_image}}">
+    <div class="slide-bg" aria-hidden="true">{{#if feature_image}}<img src="{{feature_image}}" alt="" fetchpriority="high">{{/if}}</div>
+    <div class="wrap slide-body">
+        <div class="slide-copy">
+            <p class="slide-chips"><span class="chip-glass chip-kicker">{{kicker}}</span>{{#if calendar}}<span class="chip-glass"><i class="tick"></i>{{calendar.name}}</span>{{/if}}{{#if recurring}}<span class="chip-glass">{{repeats}}</span>{{/if}}</p>
+            <h2 class="slide-title"><a href="{{url}}">{{title}}</a></h2>
+            {{#if summary}}<p class="slide-sum">{{summary}}</p>{{/if}}
+            <ul class="slide-meta">
+                <li>{{> "icons/calendar"}}<span>{{weekday}} {{day}} {{month_long}}</span></li>
+                <li>{{> "icons/clock"}}<span>{{time}}{{#if end_time}} – {{end_time}}{{/if}}</span></li>
+                <li>{{#if in_person}}{{> "icons/pin"}}{{else}}{{> "icons/globe"}}{{/if}}<span>{{> "place"}}</span></li>
+                {{#if price_label}}<li>{{> "icons/ticket"}}<span>{{price_label}}</span></li>{{/if}}
+            </ul>
+            <div class="count" data-count="{{start}}" data-end="{{end}}" role="timer" aria-label="Time until it starts">
+                <span class="count-tile"><b data-unit="d">0</b><small>Days</small></span>
+                <span class="count-tile"><b data-unit="h">00</b><small>Hours</small></span>
+                <span class="count-tile"><b data-unit="m">00</b><small>Minutes</small></span>
+                <span class="count-tile"><b data-unit="s">00</b><small>Seconds</small></span>
+            </div>
+            <p class="count-now" data-count-now hidden><span class="pulse"></span>Happening now</p>
+            <div class="slide-act">
+                {{#if open}}<a class="btn btn-light btn-lg" href="{{register_url}}">{{> "icons/ticket"}}<span>{{#if external}}Get tickets{{else if sold_out}}{{#if waitlist}}Join the waitlist{{else}}See details{{/if}}{{else if free}}Save my place{{else}}Get tickets{{/if}}</span></a>{{/if}}
+                <a class="btn btn-ghost-light btn-lg" href="{{url}}">Event details</a>
+                {{> "status"}}
+            </div>
+        </div>
+    </div>
+</article>

@@ -9,6 +9,7 @@
 //! the page cache empties.
 
 use super::dberr;
+use crate::types::Text;
 use crate::Db;
 use vuuut_core::ecom::{self as rules, Address, CartLine, ProductOption};
 use vuuut_core::{dates, ids, GhostError, Result};
@@ -38,13 +39,16 @@ pub struct Product {
     pub handle: String,
     pub title: String,
     pub status: String,
+    #[sqlx(try_from = "Text")]
     pub description_lexical: String,
+    #[sqlx(try_from = "Text")]
     pub description_html: String,
     pub excerpt: String,
     pub vendor: String,
     pub product_type: String,
     pub tags: String,
     pub images: String,
+    #[sqlx(try_from = "Text")]
     pub options: String,
     pub seo_title: String,
     pub seo_description: String,
@@ -598,9 +602,11 @@ pub struct Collection {
     pub id: String,
     pub handle: String,
     pub title: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
     pub image: String,
     pub kind: String,
+    #[sqlx(try_from = "Text")]
     pub rules: String,
     pub match_all: i64,
     pub sort: String,
@@ -817,6 +823,7 @@ pub struct Customer {
     pub last_name: String,
     pub phone: String,
     pub accepts_marketing: i64,
+    #[sqlx(try_from = "Text")]
     pub note: String,
     pub tags: String,
     pub address: String,
@@ -982,11 +989,13 @@ pub struct Order {
     pub shipping_address: String,
     pub payment_method: String,
     pub payment_ref: String,
+    #[sqlx(try_from = "Text")]
     pub note: String,
     pub staff_note: String,
     pub tracking_company: String,
     pub tracking_number: String,
     pub tracking_url: String,
+    #[sqlx(try_from = "Text")]
     pub source: String,
     pub restocked: i64,
     pub paid_at: Option<String>,
@@ -1040,6 +1049,7 @@ pub struct OrderEvent {
     pub id: String,
     pub order_id: String,
     pub kind: String,
+    #[sqlx(try_from = "Text")]
     pub message: String,
     pub actor: String,
     pub created_at: String,

@@ -435,6 +435,8 @@ mod tests {
     /// every connection. This catches `after_connect` being dropped.
     #[tokio::test]
     async fn foreign_keys_are_enforced() {
+        // SQLite only: opening it would flip the engine under a MySQL run.
+        if std::env::var(TEST_MYSQL_URL).is_ok() { return; }
         let pool = connect_in_memory().await.unwrap();
         let (on,): (i64,) = sqlx::query_as("PRAGMA foreign_keys").fetch_one(&pool).await.unwrap();
         assert_eq!(on, 1, "foreign keys are not being enforced");
@@ -442,6 +444,8 @@ mod tests {
 
     #[test]
     fn the_engine_defaults_to_sqlite() {
+        // On a MySQL run another test has already switched the engine.
+        if std::env::var(TEST_MYSQL_URL).is_ok() { return; }
         assert_eq!(engine(), Engine::Sqlite);
     }
 }

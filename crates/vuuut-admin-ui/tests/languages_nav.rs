@@ -435,10 +435,10 @@ async fn changing_the_publication_language_keeps_the_others_and_their_menus() {
     // Bengali content is unprefixed.
     let (status, english_page) = public(&f.state, "/en/who-we-are/").await;
     assert_eq!(status, StatusCode::OK);
-    assert!(english_page.contains(r#"href="/en/who-we-are/">About</a>"#));
+    assert!(english_page.contains(r#"href="/en/who-we-are/" aria-current="page">About</a>"#));
     let (status, bengali_page) = public(&f.state, "/amader-somporke/").await;
     assert_eq!(status, StatusCode::OK);
-    assert!(bengali_page.contains(r#"href="/amader-somporke/">আমাদের সম্পর্কে</a>"#));
+    assert!(bengali_page.contains(r#"href="/amader-somporke/" aria-current="page">আমাদের সম্পর্কে</a>"#));
     let (status, _) = public(&f.state, "/who-we-are/").await;
     assert_eq!(status, StatusCode::NOT_FOUND, "an English page on a Bengali URL");
 
@@ -648,9 +648,9 @@ async fn every_languages_home_page_has_the_home_design() {
     assert!(body_class(&en).contains("home-template"));
     assert_eq!(body_class(&bn), body_class(&en), "the Bengali home page is not a home page");
 
-    // Source's home.hbs, not its index.hbs: the header component is only on
+    // Margin's home.hbs, not its index.hbs: `<main class="home">` is only on
     // the home page.
-    let has_home_header = |html: &str| html.contains("gh-header");
+    let has_home_header = |html: &str| html.contains(r#"<main class="home""#);
     assert_eq!(has_home_header(&bn), has_home_header(&en), "different templates");
     assert!(has_home_header(&bn));
 

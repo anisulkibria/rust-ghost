@@ -7,6 +7,7 @@
 //! page cache empties.
 
 use super::dberr;
+use crate::types::Text;
 use crate::Db;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -30,6 +31,7 @@ pub struct Category {
     pub id: String,
     pub name: String,
     pub slug: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
     pub tint: String,
     pub image: String,
@@ -94,8 +96,11 @@ pub struct Course {
     pub slug: String,
     pub title: String,
     pub subtitle: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
+    #[sqlx(try_from = "Text")]
     pub description_lexical: String,
+    #[sqlx(try_from = "Text")]
     pub description_html: String,
     pub image: String,
     pub intro_video: String,
@@ -110,8 +115,11 @@ pub struct Course {
     pub compare_cents: i64,
     pub product_id: Option<String>,
     pub tier_ids: String,
+    #[sqlx(try_from = "Text")]
     pub outcomes: String,
+    #[sqlx(try_from = "Text")]
     pub requirements: String,
+    #[sqlx(try_from = "Text")]
     pub audience: String,
     pub keywords: String,
     pub featured: i64,
@@ -479,12 +487,15 @@ pub struct Lesson {
     pub kind: String,
     pub status: String,
     pub summary: String,
+    #[sqlx(try_from = "Text")]
     pub content_lexical: String,
+    #[sqlx(try_from = "Text")]
     pub content_html: String,
     pub video_url: String,
     pub duration_minutes: i64,
     pub preview: i64,
     pub drip_days: i64,
+    #[sqlx(try_from = "Text")]
     pub attachments: String,
     pub pass_mark: i64,
     pub attempts: i64,
@@ -685,6 +696,7 @@ pub struct Enrollment {
     pub course_id: String,
     pub member_id: String,
     pub status: String,
+    #[sqlx(try_from = "Text")]
     pub source: String,
     pub order_id: Option<String>,
     pub progress: i64,
@@ -781,6 +793,7 @@ pub struct EnrollmentRow {
     pub course_id: String,
     pub member_id: String,
     pub status: String,
+    #[sqlx(try_from = "Text")]
     pub source: String,
     pub progress: i64,
     pub enrolled_at: String,
@@ -915,6 +928,7 @@ pub struct Attempt {
     pub points: i64,
     pub max_points: i64,
     pub passed: i64,
+    #[sqlx(try_from = "Text")]
     pub answers: String,
     pub started_at: Option<String>,
     pub submitted_at: String,
@@ -971,6 +985,7 @@ pub struct Submission {
     pub id: String,
     pub enrollment_id: String,
     pub lesson_id: String,
+    #[sqlx(try_from = "Text")]
     pub body: String,
     pub link: String,
     pub status: String,
@@ -1019,6 +1034,7 @@ pub struct SubmissionRow {
     pub id: String,
     pub status: String,
     pub grade: i64,
+    #[sqlx(try_from = "Text")]
     pub body: String,
     pub link: String,
     pub feedback: String,
@@ -1061,6 +1077,7 @@ pub struct Review {
     pub member_id: String,
     pub rating: i64,
     pub title: String,
+    #[sqlx(try_from = "Text")]
     pub body: String,
     pub status: String,
     pub created_at: String,
@@ -1121,6 +1138,7 @@ pub struct Instructor {
     pub name: String,
     pub slug: String,
     pub profile_image: String,
+    #[sqlx(try_from = "Text")]
     pub bio: String,
 }
 

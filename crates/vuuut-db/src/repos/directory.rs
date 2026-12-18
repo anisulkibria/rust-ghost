@@ -5,6 +5,7 @@
 //! and counters are read as `i64`.
 
 use super::dberr;
+use crate::types::Text;
 use crate::Db;
 use vuuut_core::directory::ListingInput;
 use vuuut_core::{dates, ids, Result};
@@ -18,6 +19,7 @@ pub struct Category {
     pub id: String,
     pub name: String,
     pub slug: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
     pub tint: String,
     pub sort_order: i64,
@@ -121,6 +123,7 @@ pub struct Listing {
     pub status: String,
     pub category_id: Option<String>,
     pub summary: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
     pub image: String,
     pub website: String,
@@ -142,9 +145,12 @@ pub struct Listing {
     pub published_at: Option<String>,
     pub created_at: String,
     pub updated_at: String,
+    #[sqlx(try_from = "Text")]
     pub description_lexical: String,
+    #[sqlx(try_from = "Text")]
     pub description_html: String,
     pub logo: String,
+    #[sqlx(try_from = "Text")]
     pub gallery: String,
     pub region: String,
     pub postal_code: String,
@@ -153,6 +159,7 @@ pub struct Listing {
     pub longitude: String,
     pub booking_url: String,
     pub video_url: String,
+    #[sqlx(try_from = "Text")]
     pub hours: String,
     pub hours_note: String,
     pub price_level: i64,

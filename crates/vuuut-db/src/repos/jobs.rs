@@ -10,6 +10,7 @@
 //! column are `vuuut_core::jobs`.
 
 use super::dberr;
+use crate::types::Text;
 use crate::Db;
 use std::collections::HashMap;
 use vuuut_core::jobs::{self as rules, AlertInput, ApplicationInput, CompanyInput, JobInput};
@@ -40,6 +41,7 @@ pub struct Category {
     pub id: String,
     pub name: String,
     pub slug: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
     pub tint: String,
     pub sort_order: i64,
@@ -110,6 +112,7 @@ pub struct Company {
     pub name: String,
     pub slug: String,
     pub tagline: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
     pub logo: String,
     pub website: String,
@@ -236,11 +239,16 @@ pub struct Job {
     pub experience: String,
     pub positions: i64,
     pub summary: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
+    #[sqlx(try_from = "Text")]
     pub description_lexical: String,
+    #[sqlx(try_from = "Text")]
     pub description_html: String,
     pub skills: String,
+    #[sqlx(try_from = "Text")]
     pub benefits: String,
+    #[sqlx(try_from = "Text")]
     pub questions: String,
     pub apply_method: String,
     pub apply_email: String,
@@ -712,13 +720,16 @@ pub struct Application {
     pub location: String,
     pub linkedin: String,
     pub portfolio: String,
+    #[sqlx(try_from = "Text")]
     pub cover_letter: String,
+    #[sqlx(try_from = "Text")]
     pub answers: String,
     pub resume_path: String,
     pub resume_name: String,
     pub resume_type: String,
     pub resume_size: i64,
     pub rating: i64,
+    #[sqlx(try_from = "Text")]
     pub note: String,
     pub created_at: String,
     pub updated_at: String,

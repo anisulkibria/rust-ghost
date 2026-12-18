@@ -1162,7 +1162,7 @@ fn ghost_head_emits_the_essential_tags() {
     for expected in [
         r#"<link rel="canonical""#,
         r#"<meta name="referrer" content="no-referrer-when-downgrade" />"#,
-        r#"<meta name="generator" content="Ghost 6.75" />"#,
+        r#"<meta name="generator" content="Vuuut" />"#,
         r#"<meta property="og:title""#,
         r#"<meta property="og:type" content="article" />"#,
         r#"<meta name="twitter:card""#,

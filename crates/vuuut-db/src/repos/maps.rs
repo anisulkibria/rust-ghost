@@ -9,6 +9,7 @@
 //! Every write empties the page cache.
 
 use super::dberr;
+use crate::types::Text;
 use crate::Db;
 use vuuut_core::maps::{self as rules, MapInput, PlaceInput};
 use vuuut_core::{dates, ids, Result};
@@ -24,6 +25,7 @@ pub struct Map {
     pub zoom: i64,
     pub center_lat: String,
     pub center_lng: String,
+    #[sqlx(try_from = "Text")]
     pub source: String,
     pub source_filter: String,
     pub show_list: i64,
@@ -48,6 +50,7 @@ pub struct Place {
     pub latitude: String,
     pub longitude: String,
     pub address: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
     pub url: String,
     pub phone: String,

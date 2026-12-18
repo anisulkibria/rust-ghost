@@ -84,8 +84,7 @@ async fn fixture_with_theme(theme: &str) -> Fixture {
     )
     .unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../content/themes").join(theme);
+    let theme_dir = vuuut_test_theme_dir(theme);
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -435,4 +434,12 @@ async fn deleting_a_group_keeps_or_deletes_its_data_and_leftovers_are_listed() {
     assert_eq!(post.custom_fields, serde_json::json!({}));
     let list = send(&f.state, "GET", "/fields/", Some(&cookie), None, None).await;
     assert!(!list.body.contains("Data without a field"));
+}
+
+/// A theme for a test: the fixture copy (`tests/fixtures/themes`, for themes
+/// no longer bundled) if there is one, else the bundled theme.
+fn vuuut_test_theme_dir(theme: &str) -> std::path::PathBuf {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let fixture = root.join("tests/fixtures/themes").join(theme);
+    if fixture.is_dir() { fixture } else { root.join("content/themes").join(theme) }
 }

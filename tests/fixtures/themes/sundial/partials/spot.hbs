@@ -1,0 +1,18 @@
+<article class="spot tint-{{tint}}">
+    <a class="spot-art" href="{{url}}" tabindex="-1" aria-hidden="true">{{#if feature_image}}<img src="{{feature_image}}" alt="">{{/if}}<span class="spot-date"><b>{{day}}</b><span>{{month}}</span></span></a>
+    <div class="spot-body">
+        <p class="spot-when"><span class="pulse" aria-hidden="true"></span><span data-countdown="{{start}}" data-end="{{end}}">{{weekday}}, {{when}}</span></p>
+        <h2><a href="{{url}}">{{title}}</a></h2>
+        {{#if summary}}<p class="spot-sum">{{summary}}</p>{{/if}}
+        <ul class="facts">
+            <li>{{> "icons/clock"}}<span>{{when}}</span></li>
+            <li>{{#if in_person}}{{> "icons/pin"}}{{else}}{{> "icons/globe"}}{{/if}}<span>{{> "place"}}</span></li>
+            {{#if price_label}}<li>{{> "icons/ticket"}}<span>{{price_label}}</span></li>{{/if}}
+        </ul>
+        <div class="spot-act">
+            {{#if open}}<a class="btn" href="{{register_url}}">{{#if external}}Get tickets{{else if sold_out}}{{#if waitlist}}Join the waitlist{{else}}See details{{/if}}{{else if free}}Save my place{{else}}Get tickets{{/if}}</a>{{else}}<a class="btn" href="{{url}}">See details</a>{{/if}}
+            <a class="btn btn-quiet" href="{{ics_url}}">{{> "icons/calendar"}}<span>Add to calendar</span></a>
+            {{> "status"}}
+        </div>
+    </div>
+</article>

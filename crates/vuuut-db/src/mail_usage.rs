@@ -117,20 +117,21 @@ impl Meter {
         let (period, end) = self.bounds();
         let now = timestamp(Utc::now());
         let id = vuuut_core::ids::new_id();
-        let mut tx = self.pool.begin().await.map_err(db)?;
-        // INSERT serializes initialization; UPDATE makes the ceiling atomic on both engines.
-        sqlx::query(crate::dialect::sql("INSERT INTO mail_send_periods(period_start,sent,reserved) SELECT ?,CAST(COALESCE(SUM(CASE WHEN status='sent' THEN recipient_count ELSE 0 END),0) AS SIGNED),CAST(COALESCE(SUM(CASE WHEN status='reserved' THEN recipient_count ELSE 0 END),0) AS SIGNED) FROM mail_send_events WHERE created_at>=? AND created_at<? ON CONFLICT(period_start) DO NOTHING"))
-            .bind(&period).bind(&period).bind(&end).execute(&mut *tx).await.map_err(db)?;
-        let cap = self.limit().unwrap_or(i64::MAX);
-        let changed = sqlx::query("UPDATE mail_send_periods SET reserved=reserved+? WHERE period_start=? AND (?=0 OR sent+reserved<=?-?)")
-            .bind(count).bind(&period).bind(if self.enforced() {1i64}else{0}).bind(cap).bind(count)
-            .execute(&mut *tx).await.map_err(db)?.rows_affected();
-        let status = if changed == 1 { "reserved" } else { "blocked" };
-        sqlx::query("INSERT INTO mail_send_events(id,period_start,kind,provider,recipient_count,status,created_at) VALUES(?,?,?,?,?,?,?)")
-            .bind(&id).bind(&period).bind(kind).bind(provider).bind(count).bind(status).bind(&now)
-            .execute(&mut *tx).await.map_err(db)?;
-        tx.commit().await.map_err(db)?;
+        // Should MySQL still pick this transaction as a deadlock victim, its
+        // advice is to retry, and the whole reservation is safe to repeat.
+        let mut attempt = 0;
+        let changed = loop {
+            match self.reserve_once(&period, &end, &id, kind, provider, count, &now).await {
+                Ok(changed) => break changed,
+                Err(e) if attempt < 8 && is_deadlock(&e) => {
+                    attempt += 1;
+                    tokio::time::sleep(std::time::Duration::from_millis(5 * attempt)).await;
+                }
+                Err(e) => return Err(db(e)),
+            }
+        };
         if changed == 0 {
+            let cap = self.limit().unwrap_or(i64::MAX);
             return Err(GhostError::HostLimitError {
                 message: format!("Monthly email allowance reached ({cap} emails). Sending is paused until {end}, or your host increases the allowance."),
                 details: json!({"name":"emails","limit":cap,"period_end":end}),
@@ -143,6 +144,29 @@ impl Meter {
             period,
             count,
         })
+    }
+
+    async fn reserve_once(&self, period: &str, end: &str, id: &str, kind: &str, provider: &str, count: i64, now: &str) -> std::result::Result<u64, sqlx::Error> {
+        // The period row first, outside the transaction: it is idempotent
+        // (the first writer wins, and no event of this period can exist
+        // before its row does), and inside the transaction its INSERT …
+        // SELECT took shared locks on the events that deadlocked MySQL when
+        // two sends started at once.
+        sqlx::query(crate::dialect::sql("INSERT INTO mail_send_periods(period_start,sent,reserved) SELECT ?,CAST(COALESCE(SUM(CASE WHEN status='sent' THEN recipient_count ELSE 0 END),0) AS SIGNED),CAST(COALESCE(SUM(CASE WHEN status='reserved' THEN recipient_count ELSE 0 END),0) AS SIGNED) FROM mail_send_events WHERE created_at>=? AND created_at<? ON CONFLICT(period_start) DO NOTHING"))
+            .bind(period).bind(period).bind(end).execute(&self.pool).await?;
+        // The UPDATE takes the period row's lock, so reservations queue on it
+        // and the ceiling is atomic on both engines.
+        let mut tx = self.pool.begin().await?;
+        let cap = self.limit().unwrap_or(i64::MAX);
+        let changed = sqlx::query("UPDATE mail_send_periods SET reserved=reserved+? WHERE period_start=? AND (?=0 OR sent+reserved<=?-?)")
+            .bind(count).bind(period).bind(if self.enforced() {1i64}else{0}).bind(cap).bind(count)
+            .execute(&mut *tx).await?.rows_affected();
+        let status = if changed == 1 { "reserved" } else { "blocked" };
+        sqlx::query("INSERT INTO mail_send_events(id,period_start,kind,provider,recipient_count,status,created_at) VALUES(?,?,?,?,?,?,?)")
+            .bind(id).bind(period).bind(kind).bind(provider).bind(count).bind(status).bind(now)
+            .execute(&mut *tx).await?;
+        tx.commit().await?;
+        Ok(changed)
     }
 
     pub async fn report(&self) -> Result<Value> {
@@ -190,6 +214,12 @@ impl Reservation {
         tx.commit().await.map_err(db)?;
         Ok(())
     }
+}
+
+/// MySQL's "deadlock found" (1213, SQLSTATE 40001): the transaction was
+/// rolled back and may simply be run again.
+fn is_deadlock(e: &sqlx::Error) -> bool {
+    e.as_database_error().is_some_and(|d| d.code().is_some_and(|c| c == "40001" || c == "1213") || d.message().contains("Deadlock"))
 }
 
 #[cfg(test)]

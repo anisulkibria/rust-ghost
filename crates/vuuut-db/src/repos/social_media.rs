@@ -6,6 +6,7 @@
 //! never go to a browser. Every column is VARCHAR or an integer on MySQL.
 
 use super::dberr;
+use crate::types::Text;
 use crate::Db;
 use vuuut_core::{dates, ids, Result};
 use serde_json::{Map, Value};
@@ -129,6 +130,7 @@ pub struct Share {
     pub id: String,
     pub account_id: String,
     pub post_id: String,
+    #[sqlx(try_from = "Text")]
     pub body: String,
     pub status: String,
     pub trigger_kind: String,

@@ -12,6 +12,7 @@
 //! the row — so nothing is ever left out of the team.
 
 use super::dberr;
+use crate::types::Text;
 use crate::Db;
 use std::collections::HashMap;
 use vuuut_core::people::{self as rules, PersonInput, View};
@@ -23,11 +24,13 @@ pub struct Person {
     pub slug: String,
     pub name: String,
     pub title: String,
+    #[sqlx(try_from = "Text")]
     pub bio: String,
     pub photo: String,
     pub email: String,
     pub phone: String,
     pub website: String,
+    #[sqlx(try_from = "Text")]
     pub links: String,
     pub status: String,
     pub sort_order: i64,

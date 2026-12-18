@@ -131,7 +131,7 @@ async fn fixture_with_theme(theme: &str) -> Fixture {
         vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
             .unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes").join(theme);
+    let theme_dir = vuuut_test_theme_dir(theme);
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -1098,4 +1098,12 @@ async fn the_cart_badge_counts_the_visitors_cart_on_every_page() {
     assert!(off.status.is_redirection());
     assert!(!site_with(&f.state, "GET", "/", &cart, None).await.body.contains("cart-count.js"));
     assert_eq!(site_with(&f.state, "GET", "/shop/cart/count/", &cart, None).await.body, r#"{"count":0}"#);
+}
+
+/// A theme for a test: the fixture copy (`tests/fixtures/themes`, for themes
+/// no longer bundled) if there is one, else the bundled theme.
+fn vuuut_test_theme_dir(theme: &str) -> std::path::PathBuf {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let fixture = root.join("tests/fixtures/themes").join(theme);
+    if fixture.is_dir() { fixture } else { root.join("content/themes").join(theme) }
 }

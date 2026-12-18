@@ -442,11 +442,12 @@ async fn subscribe(db: &Db, member_id: &str, newsletter_id: &str, status: &str) 
 
 async fn offer(db: &Db, name: &str, code: &str, tier_id: &str, active: i64) -> String {
     let id = vuuut_core::ids::new_id();
-    sqlx::query(
+    // `interval` is reserved on MySQL; the dialect quotes it.
+    sqlx::query(vuuut_db::dialect::sql(
         "INSERT INTO offers (id, active, name, code, product_id, interval, currency, \
          discount_type, discount_amount, duration, portal_title, redemption_type, created_at) \
          VALUES (?, ?, ?, ?, ?, 'month', 'usd', 'percent', 20, 'once', ?, 'multiple', ?)",
-    )
+    ))
     .bind(&id)
     .bind(active)
     .bind(name)

@@ -9,6 +9,7 @@
 //! the site its speed.
 
 use super::dberr;
+use crate::types::Text;
 use crate::Db;
 use vuuut_core::ads::AdInput;
 use vuuut_core::{dates, ids, Result};
@@ -23,6 +24,7 @@ pub struct Advertiser {
     pub name: String,
     pub email: String,
     pub website: String,
+    #[sqlx(try_from = "Text")]
     pub notes: String,
     pub created_at: String,
     pub updated_at: String,
@@ -109,13 +111,16 @@ pub struct Ad {
     pub link: String,
     pub alt: String,
     pub headline: String,
+    #[sqlx(try_from = "Text")]
     pub body: String,
     pub cta: String,
     pub code: String,
+    #[sqlx(try_from = "Text")]
     pub audience: String,
     pub device: String,
     pub targeting: String,
     /// One rule per line.
+    #[sqlx(try_from = "Text")]
     pub rules: String,
     pub weight: i64,
     pub starts_at: Option<String>,

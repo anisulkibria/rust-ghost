@@ -27,6 +27,7 @@ pub struct Notice {
     pub category_id: String,
     pub reference: String,
     pub issued_by: String,
+    #[sqlx(try_from = "Text")]
     pub audience: String,
     pub priority: String,
     pub pinned: i64,
@@ -61,6 +62,7 @@ pub struct Category {
     pub board_id: String,
     pub name: String,
     pub slug: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
     pub tint: String,
     pub sort_order: i64,

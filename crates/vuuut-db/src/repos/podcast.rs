@@ -807,7 +807,9 @@ pub struct Review {
     pub author: String,
     pub rating: i64,
     pub title: String,
+    #[sqlx(try_from = "Text")]
     pub body: String,
+    #[sqlx(try_from = "Text")]
     pub source: String,
     pub featured: i64,
     pub created_at: String,

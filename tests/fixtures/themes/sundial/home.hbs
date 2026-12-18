@@ -1,0 +1,88 @@
+{{!< default}}
+{{!-- Sundial's front door. The date rail (the next fourteen days, drawn by
+      sundial.js from the sessions listed in [data-rail-data]) answers
+      "what's on when?" at a glance; then the next event with a live
+      countdown, the agenda by day, the calendars and the journal. Everything
+      comes from Tools → Events; the agenda works without JavaScript. --}}
+<main id="main" class="home">
+    {{!-- The hero: featured events as full-bleed slides (the next event when
+          nothing is featured), each with a live countdown; beside them what's
+          on today and the slide cards; along the base, frosted over the
+          photograph, the page title and the next fourteen days. sundial.js
+          runs the slider, the countdowns, the today card, the sun on the dial
+          and the rail. Without it the first slide shows, complete. --}}
+    <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-panel" data-hero>
+            <div class="slides" data-slides>
+                <div class="slides-featured">{{#get "events" filter="featured:true+cancelled:false" limit="3" as |lead|}}{{#foreach lead}}{{> "hero-slide" kicker="Featured"}}{{/foreach}}{{/get}}</div>
+                <div class="slides-fallback">{{#get "events" filter="cancelled:false" limit="1" as |next|}}{{#foreach next}}{{> "hero-slide" kicker="Next up"}}{{/foreach}}{{/get}}</div>
+            </div>
+            <svg class="dial" viewBox="0 0 1000 500" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
+                <path class="dial-arc" d="M60 500 A440 440 0 0 1 940 500"/>
+                <g class="dial-hours"><path d="M60 500h-26"/><path d="M74.9 386.1l-25.1-6.7"/><path d="M118.9 280l-22.5-13"/><path d="M188.9 188.9l-18.4-18.4"/><path d="M280 118.9l-13-22.5"/><path d="M386.1 74.9l-6.7-25.1"/><path class="noon" d="M500 60V22"/><path d="M613.9 74.9l6.7-25.1"/><path d="M720 118.9l13-22.5"/><path d="M811.1 188.9l18.4-18.4"/><path d="M881.1 280l22.5-13"/><path d="M925.1 386.1l25.1-6.7"/><path d="M940 500h26"/></g>
+                <path class="dial-gnomon" data-gnomon d="M500 500L500 500"/>
+                <circle class="dial-sun" data-sun cx="500" cy="60" r="14"/>
+            </svg>
+            <div class="wrap hero-main">
+                <div class="hero-spacer" aria-hidden="true"></div>
+                <aside class="hero-aside">
+                    <div class="today glass" data-today aria-label="Today">
+                        <p class="today-head"><span data-today-label>Today</span><span class="today-clock" data-clock></span></p>
+                        <div class="today-list" data-today-list></div>
+                    </div>
+                    <nav class="slide-nav" data-slide-nav aria-label="Featured events">{{#get "events" filter="featured:true+cancelled:false" limit="3" as |lead|}}{{#foreach lead}}<a class="sn" href="{{url}}">{{#if feature_image}}<img class="sn-thumb" src="{{feature_image}}" alt="" loading="lazy">{{else}}<span class="sn-thumb"></span>{{/if}}<span class="sn-when">{{weekday_short}} {{day}} {{month}}</span><span class="sn-title">{{title}}</span><span class="sn-bar"><i></i></span></a>{{/foreach}}{{/get}}</nav>
+                </aside>
+            </div>
+            <div class="rail-wrap glass-strip">
+                <div class="wrap rail-top">
+                    <div class="rail-head"><h1 id="hero-title">{{#if @custom.hero_heading}}{{@custom.hero_heading}}{{else}}What's on, and when{{/if}}</h1>{{#if @custom.hero_text}}<p>{{@custom.hero_text}}</p>{{else}}{{#if @site.description}}<p>{{@site.description}}</p>{{/if}}{{/if}}</div>
+                    <div class="rail-tools"><a class="link link-light" href="{{> "events-url"}}">Full programme</a><div class="rail-nav"><button class="ib" type="button" data-rail-prev aria-label="Earlier days">{{> "icons/arrow"}}</button><button class="ib" type="button" data-rail-next aria-label="Later days">{{> "icons/arrow"}}</button></div></div>
+                </div>
+                <ol class="rail" data-rail data-events="{{> "events-url"}}" aria-label="The next fourteen days"></ol>
+            </div>
+        </div>
+        <template data-rail-data>{{#get "events" limit="100" as |all|}}{{#foreach all}}<i data-d="{{./date}}" data-t="{{tint}}" data-u="{{url}}" data-n="{{title}}" data-h="{{time}}" data-s="{{start}}" data-e="{{end}}" data-p="{{> "place"}}"{{#if cancelled}} data-x="1"{{/if}}></i>{{/foreach}}{{/get}}</template>
+    </section>
+
+    {{#get "events" limit="12" as |upcoming|}}
+    <section class="wrap agenda-sec" id="agenda" aria-labelledby="agenda-title">
+        <header class="sec-head">
+            <h2 id="agenda-title">Coming up</h2>
+            {{#get "event_calendars" limit="8" as |cals|}}
+            <div class="chips" role="group" aria-label="Show only one calendar" data-chips>
+                <button class="chip on" type="button" data-filter="" aria-pressed="true">Everything</button>
+                {{#foreach cals}}<button class="chip tint-{{tint}}" type="button" data-filter="{{slug}}" aria-pressed="false"><i class="tick"></i>{{name}}</button>{{/foreach}}
+            </div>
+            {{/get}}
+        </header>
+        <div class="agenda" data-agenda>{{#foreach upcoming}}{{> "event-row"}}{{/foreach}}</div>
+        <p class="agenda-empty" data-agenda-empty hidden>Nothing from this calendar in the next few weeks. <a href="{{> "events-url"}}">See the full programme</a>.</p>
+        <p class="agenda-more"><a class="btn btn-quiet" href="{{> "events-url"}}">See the full programme</a><a class="btn btn-quiet" href="{{> "events-url"}}?view=month">{{> "icons/calendar"}}<span>Month view</span></a></p>
+    </section>
+    {{/get}}
+
+    {{#get "event_calendars" limit="8" as |cals|}}
+    <section class="band" aria-labelledby="cals-title">
+        <div class="wrap">
+            <header class="sec-head"><h2 id="cals-title">Follow what you like</h2><p>Each calendar can go straight into yours. Subscribe to one and only its events appear.</p></header>
+            <div class="cals">
+                {{#foreach cals}}
+                <div class="cal tint-{{tint}}">
+                    <a class="cal-main" href="{{url}}"><b>{{name}}</b>{{#if description}}<span>{{description}}</span>{{/if}}</a>
+                    <div class="cal-foot"><span class="cal-count">{{plural count empty="Nothing listed" singular="% event" plural="% events"}}</span><button class="cal-sub" type="button" data-subscribe data-feed="{{feed_url}}">{{> "icons/plus"}}<span>Subscribe</span></button></div>
+                </div>
+                {{/foreach}}
+            </div>
+        </div>
+    </section>
+    {{/get}}
+
+    {{#if @custom.show_journal}}
+    {{#get "posts" limit="3" include="tags" as |recent|}}
+    <section class="wrap journal" aria-labelledby="journal-title">
+        <header class="sec-head"><h2 id="journal-title">From the journal</h2><a class="link" href="{{@site.url}}/tag/journal/">All posts</a></header>
+        <div class="pc-grid">{{#foreach recent}}{{> "post-card"}}{{/foreach}}</div>
+    </section>
+    {{/get}}
+    {{/if}}
+</main>

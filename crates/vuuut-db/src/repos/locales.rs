@@ -413,7 +413,7 @@ pub async fn candidates(
     let term: String = term.chars().take(200).collect();
     let pattern = format!(
         "%{}%",
-        term.trim().replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_")
+        term.trim().replace('!', "!!").replace('%', "!%").replace('_', "!_")
     );
     // Only entries [`link`] would accept, so it is the same from whichever
     // side somebody starts. "Mine" is this entry and everything already
@@ -436,8 +436,8 @@ pub async fn candidates(
            AND NOT EXISTS (SELECT 1 FROM posts q \
                  WHERE p.translation_group IS NOT NULL AND q.translation_group = p.translation_group \
                    AND COALESCE(NULLIF(q.locale, ''), ?) IN ({mine})) \
-           AND (LOWER(COALESCE(p.title, '')) LIKE LOWER(?) ESCAPE '\\' \
-             OR LOWER(COALESCE(p.slug, '')) LIKE LOWER(?) ESCAPE '\\') \
+           AND (LOWER(COALESCE(p.title, '')) LIKE LOWER(?) ESCAPE '!' \
+             OR LOWER(COALESCE(p.slug, '')) LIKE LOWER(?) ESCAPE '!') \
          ORDER BY COALESCE(p.published_at, p.updated_at, p.created_at) DESC LIMIT ?"
     );
     let rows = sqlx::query_as::<_, (String, Option<String>, Option<String>, Option<String>, String, String, Option<String>)>(&sql)

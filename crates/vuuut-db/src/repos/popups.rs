@@ -5,6 +5,7 @@
 //! here needs [`crate::types::Text`].
 
 use super::dberr;
+use crate::types::Text;
 use crate::Db;
 use vuuut_core::{dates, ids, Result};
 
@@ -21,6 +22,7 @@ pub struct Popup {
     pub status: String,
     pub kind: String,
     pub heading: String,
+    #[sqlx(try_from = "Text")]
     pub body: String,
     pub button_label: String,
     pub button_url: String,
@@ -33,6 +35,7 @@ pub struct Popup {
     pub trigger_value: i64,
     pub frequency: String,
     pub frequency_days: i64,
+    #[sqlx(try_from = "Text")]
     pub audience: String,
     /// Which kind of page — `any`, `posts`, `pages`, `home`, `archives`.
     pub surface: String,

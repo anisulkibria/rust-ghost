@@ -9,6 +9,7 @@
 //! rules for every column are `vuuut_core::affiliates`.
 
 use super::dberr;
+use crate::types::Text;
 use crate::Db;
 use std::collections::HashMap;
 use vuuut_core::affiliates::{self as rules, AffiliateInput, CreativeInput, LinkInput, Rate, RateType};
@@ -30,7 +31,10 @@ pub struct Affiliate {
     pub rate: i64,
     pub payment_email: String,
     pub website: String,
+    // MEDIUMTEXT: MySQL hands these back as BLOB.
+    #[sqlx(try_from = "Text")]
     pub promotion: String,
+    #[sqlx(try_from = "Text")]
     pub notes: String,
     pub created_at: String,
     pub updated_at: String,
@@ -301,6 +305,7 @@ pub struct Referral {
     pub visit_id: Option<String>,
     pub kind: String,
     pub reference: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
     pub amount_cents: i64,
     pub commission_cents: i64,
@@ -481,6 +486,7 @@ pub struct Payout {
     pub currency: String,
     pub method: String,
     pub reference: String,
+    #[sqlx(try_from = "Text")]
     pub note: String,
     pub referrals: i64,
     pub created_at: String,
@@ -612,6 +618,7 @@ pub struct Link {
     pub sponsored: i64,
     pub forward_params: i64,
     pub category: String,
+    #[sqlx(try_from = "Text")]
     pub notes: String,
     pub status: String,
     pub clicks: i64,

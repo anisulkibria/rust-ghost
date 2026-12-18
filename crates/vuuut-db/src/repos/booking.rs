@@ -36,6 +36,7 @@ pub struct Category {
     pub id: String,
     pub name: String,
     pub slug: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
     pub tint: String,
     pub sort_order: i64,
@@ -89,8 +90,11 @@ pub struct Service {
     pub name: String,
     pub category_id: Option<String>,
     pub summary: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
+    #[sqlx(try_from = "Text")]
     pub description_lexical: String,
+    #[sqlx(try_from = "Text")]
     pub description_html: String,
     pub image: String,
     pub tint: String,
@@ -108,6 +112,7 @@ pub struct Service {
     pub min_notice: i64,
     pub max_advance: i64,
     pub external_url: String,
+    #[sqlx(try_from = "Text")]
     pub questions: String,
     pub status: String,
     pub featured: i64,
@@ -252,6 +257,7 @@ pub struct Staff {
     pub title: String,
     pub email: String,
     pub phone: String,
+    #[sqlx(try_from = "Text")]
     pub bio: String,
     pub photo: String,
     #[sqlx(try_from = "Text")]
@@ -359,15 +365,19 @@ pub struct Booking {
     pub name: String,
     pub email: String,
     pub phone: String,
+    #[sqlx(try_from = "Text")]
     pub notes: String,
+    #[sqlx(try_from = "Text")]
     pub answers: String,
     pub timezone: String,
     pub price_cents: i64,
     pub payment_status: String,
     pub payment_ref: String,
     pub member_id: Option<String>,
+    #[sqlx(try_from = "Text")]
     pub source: String,
     pub cancel_reason: String,
+    #[sqlx(try_from = "Text")]
     pub internal_note: String,
     pub reminded_at: Option<String>,
     pub created_at: String,

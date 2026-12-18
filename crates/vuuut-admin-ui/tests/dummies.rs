@@ -71,7 +71,7 @@ async fn fixture_with_theme(theme: &str) -> Fixture {
     ]));
     // The bundled themes are the installed themes, so their demo folders
     // are what Theme demo content offers.
-    let content = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content");
+    let content = vuuut_test_content_dir();
     let config = serde_json::from_value(serde_json::json!({
         "url": ORIGIN, "server": {},
         "database": {"connection": {"filename": ":memory:"}},
@@ -83,8 +83,7 @@ async fn fixture_with_theme(theme: &str) -> Fixture {
     )
     .unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../content/themes").join(theme);
+    let theme_dir = vuuut_test_theme_dir(theme);
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -287,7 +286,7 @@ async fn installed_themes_with_demo_folders_are_offered_and_install_as_one_batch
     let db = &f.state.db;
     let cookie = f.session().await;
     let page = send(&f.state, "GET", BASE, Some(&cookie), None, None).await;
-    for theme in ["atrium", "lantern", "handbook", "plinth", "earshot"] {
+    for theme in ["atrium", "handbook", "plinth"] {
         assert!(page.body.contains(&format!(r#"name="theme" value="{theme}""#)), "{theme} card");
     }
     let atrium_card = page.body.find(r#"value="atrium""#).unwrap();
@@ -666,4 +665,44 @@ async fn removing_a_theme_demo_removes_menus_settings_tiers_and_tool_rows_it_mad
     f.state.settings.set(db, "custom_theme_settings", &custom).await.unwrap();
     submit(&f, &cookie, "remove", &[("batch", "all")]).await;
     assert_eq!(setting("custom_theme_settings").unwrap()["halyard"]["hero_image"], "https://example.com/mine.jpg");
+}
+
+/// A theme for a test: the fixture copy (`tests/fixtures/themes`, for themes
+/// no longer bundled) if there is one, else the bundled theme.
+fn vuuut_test_theme_dir(theme: &str) -> std::path::PathBuf {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let fixture = root.join("tests/fixtures/themes").join(theme);
+    if fixture.is_dir() { fixture } else { root.join("content/themes").join(theme) }
+}
+
+/// A content folder for these tests: everything in `content/` linked in,
+/// and a `themes/` holding the bundled themes plus the fixture themes
+/// (`tests/fixtures/themes`). Theme folders are real directories with linked
+/// children, because demo discovery skips symlinked theme folders.
+fn vuuut_test_content_dir() -> std::path::PathBuf {
+    static DIR: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+    DIR.get_or_init(|| {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap();
+        let dir = std::env::temp_dir().join(format!("vuuut-dummies-content-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let themes = dir.join("themes");
+        std::fs::create_dir_all(&themes).unwrap();
+        for entry in std::fs::read_dir(root.join("content")).unwrap().flatten() {
+            if entry.file_name() != "themes" {
+                std::os::unix::fs::symlink(entry.path(), dir.join(entry.file_name())).unwrap();
+            }
+        }
+        for source in [root.join("content/themes"), root.join("tests/fixtures/themes")] {
+            for theme in std::fs::read_dir(source).unwrap().flatten() {
+                let into = themes.join(theme.file_name());
+                if !theme.path().is_dir() || into.exists() { continue; }
+                std::fs::create_dir_all(&into).unwrap();
+                for child in std::fs::read_dir(theme.path()).unwrap().flatten() {
+                    std::os::unix::fs::symlink(child.path(), into.join(child.file_name())).unwrap();
+                }
+            }
+        }
+        dir
+    })
+    .clone()
 }

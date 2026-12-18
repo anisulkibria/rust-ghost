@@ -9,6 +9,7 @@
 //! themselves edited.
 
 use super::dberr;
+use crate::types::Text;
 use crate::Db;
 use chrono::NaiveDate;
 use vuuut_core::calendars::{self as rules, CalendarInput, Entry, EntryInput, Item, Recur};
@@ -19,6 +20,7 @@ pub struct Calendar {
     pub id: String,
     pub name: String,
     pub slug: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
     pub tint: String,
     pub public: i64,
@@ -56,7 +58,9 @@ pub struct EntryRow {
     pub summary: String,
     pub recur: String,
     pub recur_until: String,
+    #[sqlx(try_from = "Text")]
     pub recurrence: String,
+    #[sqlx(try_from = "Text")]
     pub exdates: String,
     pub timezone: String,
     pub created_at: String,

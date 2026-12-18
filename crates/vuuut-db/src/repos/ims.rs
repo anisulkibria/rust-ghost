@@ -147,6 +147,7 @@ pub struct Department {
     pub parent_id: Option<String>,
     pub head_id: Option<String>,
     pub summary: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
     pub image: String,
     pub email: String,
@@ -230,7 +231,9 @@ pub struct Program {
     pub seats: i64,
     pub fee_label: String,
     pub summary: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
+    #[sqlx(try_from = "Text")]
     pub eligibility: String,
     pub image: String,
     pub admissions_open: i64,
@@ -441,6 +444,7 @@ pub struct Staff {
     pub email: String,
     pub phone: String,
     pub photo: String,
+    #[sqlx(try_from = "Text")]
     pub bio: String,
     #[sqlx(try_from = "Text")]
     pub qualifications: String,
@@ -523,6 +527,7 @@ pub struct Student {
     pub status: String,
     pub admitted_on: String,
     pub member_id: Option<String>,
+    #[sqlx(try_from = "Text")]
     pub notes: String,
     pub created_at: String,
 }
@@ -733,9 +738,11 @@ pub struct Application {
     pub guardian_email: String,
     pub previous_school: String,
     pub previous_result: String,
+    #[sqlx(try_from = "Text")]
     pub message: String,
     pub status: String,
     pub student_id: Option<String>,
+    #[sqlx(try_from = "Text")]
     pub note: String,
     pub created_at: String,
 }
@@ -916,6 +923,7 @@ pub struct Mark {
     pub student_id: String,
     pub day: String,
     pub status: String,
+    #[sqlx(try_from = "Text")]
     pub note: String,
 }
 
@@ -1237,6 +1245,7 @@ pub struct Invoice {
     pub issued_on: String,
     pub due_on: String,
     pub status: String,
+    #[sqlx(try_from = "Text")]
     pub note: String,
 }
 
@@ -1353,6 +1362,7 @@ pub struct Payment {
     pub reference: String,
     pub paid_on: String,
     pub order_id: Option<String>,
+    #[sqlx(try_from = "Text")]
     pub note: String,
 }
 

@@ -13,6 +13,7 @@
 //! QueryBuilder never passes through the dialect translator.
 
 use super::dberr;
+use crate::types::Text;
 use crate::Db;
 use chrono::{Duration, Utc};
 use sqlx::{Any, QueryBuilder};
@@ -76,11 +77,13 @@ pub struct Contact {
     pub stage: String,
     pub score: i64,
     pub manual_score: i64,
+    #[sqlx(try_from = "Text")]
     pub source: String,
     pub tags: String,
     pub city: String,
     pub country: String,
     pub website: String,
+    #[sqlx(try_from = "Text")]
     pub notes: String,
     pub unsubscribed: i64,
     pub unsub_token: String,
@@ -675,12 +678,13 @@ async fn gather(pool: &Db) -> Vec<Incoming> {
     }
 
     // form responses: the email is whichever answer holds one
-    let rows: Vec<(String, String, String, Option<String>, String, String)> = sqlx::query_as(&format!(
+    // `data` is MEDIUMTEXT: MySQL hands it back as a blob, hence `Text`.
+    let rows: Vec<(String, String, Text, Option<String>, String, String)> = sqlx::query_as(&format!(
         "SELECT s.id, s.form_name, COALESCE(s.data, ''), s.member_id, s.created_at, COALESCE(s.page_path, '') FROM form_submissions s WHERE s.status <> 'spam' AND {} LIMIT {BATCH}",
         not_seen("form_submitted", "s.id")
     )).fetch_all(pool).await.unwrap_or_default();
     for (id, form, data, member_id, at, path) in rows {
-        let answers = vuuut_core::forms::parse_answers(&data);
+        let answers = vuuut_core::forms::parse_answers(&data.0);
         let mut email = answers.iter().find(|a| a.kind == "email" && rules::normalize_email(&a.value).is_some()).or_else(|| answers.iter().find(|a| rules::normalize_email(&a.value).is_some())).map(|a| a.value.clone()).unwrap_or_default();
         if email.is_empty() {
             if let Some(mid) = member_id {
@@ -843,6 +847,7 @@ pub struct Company {
     pub city: String,
     pub country: String,
     pub owner_id: Option<String>,
+    #[sqlx(try_from = "Text")]
     pub notes: String,
     pub contacts: i64,
     pub open_deals: i64,
@@ -987,6 +992,7 @@ pub struct Deal {
     pub expected_close: Option<String>,
     pub lost_reason: String,
     pub position: i64,
+    #[sqlx(try_from = "Text")]
     pub notes: String,
     pub closed_at: Option<String>,
     pub created_at: String,
@@ -1156,6 +1162,7 @@ pub struct Activity {
     pub id: String,
     pub kind: String,
     pub subject: String,
+    #[sqlx(try_from = "Text")]
     pub body: String,
     pub contact_id: Option<String>,
     pub contact_name: String,
@@ -1332,10 +1339,11 @@ pub struct Journey {
     pub updated_at: String,
 }
 
-type JourneyRow = (String, String, String, String, String, String, String, String);
+// `trigger_def` and `steps` are MEDIUMTEXT: MySQL hands them back as blobs.
+type JourneyRow = (String, String, String, String, Text, Text, String, String);
 
 fn to_journey((id, name, description, status, t, s, created_at, updated_at): JourneyRow) -> Journey {
-    Journey { id, name, description, status, trigger: rules::trigger_from_json(&t), steps: rules::steps_from_json(&s), created_at, updated_at }
+    Journey { id, name, description, status, trigger: rules::trigger_from_json(&t.0), steps: rules::steps_from_json(&s.0), created_at, updated_at }
 }
 
 const JOURNEY_COLS: &str = "id, name, description, status, COALESCE(trigger_def, ''), COALESCE(steps, ''), created_at, updated_at";

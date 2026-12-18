@@ -472,17 +472,12 @@ async fn record_change(
 mod tests {
     use super::*;
 
-    struct TempDir(std::path::PathBuf);
-    impl Drop for TempDir {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
-
-    async fn test_pool() -> (Db, TempDir) {
-        let dir = std::env::temp_dir().join(format!("ghost-mf-test-{}", ids::new_id()));
-        let pool = crate::pool::connect(&dir.join("test.db")).await.expect("open test db");
-        (pool, TempDir(dir))
+    /// A throwaway database with the real migrations applied, on the engine
+    /// the run selected (a direct SQLite pool would flip the process-wide
+    /// engine under the MySQL tests running beside it).
+    async fn test_pool() -> (Db, crate::pool::TestDb) {
+        let test = crate::pool::connect_test().await.expect("open test db");
+        (test.pool(), test)
     }
 
     async fn a_member(pool: &Db) -> String {

@@ -1,0 +1,62 @@
+{{!-- The footer bookends the hero: the same night panel, with a band for
+      getting the programme into your own calendar (and inbox, when members
+      are on), the programme by calendar, the site's pages, what's on this
+      week, and the site's name set large along the base. --}}
+<footer class="ft">
+    <div class="ft-panel">
+        <svg class="ft-dial" viewBox="0 0 1000 500" aria-hidden="true" focusable="false"><path d="M60 500 A440 440 0 0 1 940 500"/><path d="M500 60V22M386.1 74.9l-6.7-25.1M613.9 74.9l6.7-25.1M280 118.9l-13-22.5M720 118.9l13-22.5"/><circle cx="720" cy="140" r="12"/></svg>
+        <div class="wrap ft-cta">
+            <div>
+                <h2>Never miss a night out</h2>
+                <p>Add the programme to your calendar once and new events appear there as soon as we announce them.</p>
+            </div>
+            <div class="ft-cta-act">
+                <button class="btn btn-light btn-lg" type="button" data-subscribe>{{> "icons/calendar"}}<span>Add to my calendar</span></button>
+                {{#if @site.members_enabled}}{{#unless @member}}<a class="btn btn-ghost-light btn-lg" href="#/portal/signup" data-portal="signup">Get the email</a>{{/unless}}{{/if}}
+            </div>
+        </div>
+        <div class="wrap ft-grid">
+            <div class="ft-about">
+                <a class="brand" href="{{@site.url}}">{{> "mark"}}<span>{{@site.title}}</span></a>
+                {{#if @site.description}}<p>{{@site.description}}</p>{{/if}}
+                {{#if @custom.venue_line}}<p class="ft-venue">{{> "icons/pin"}}<span>{{@custom.venue_line}}</span></p>{{/if}}
+                {{#if @site.facebook}}<p class="ft-social"><a href="{{social_url type="facebook"}}" target="_blank" rel="noopener">Facebook</a>{{#if @site.twitter}}<a href="{{social_url type="twitter"}}" target="_blank" rel="noopener">X</a>{{/if}}</p>{{else}}{{#if @site.twitter}}<p class="ft-social"><a href="{{social_url type="twitter"}}" target="_blank" rel="noopener">X</a></p>{{/if}}{{/if}}
+            </div>
+            <nav class="ft-col" aria-labelledby="ft-prog">
+                <h2 id="ft-prog">Programme</h2>
+                <a href="{{> "events-url"}}">Everything coming up</a>
+                <a href="{{> "events-url"}}?view=month">Month view</a>
+                {{#get "event_calendars" limit="8" as |cals|}}{{#foreach cals}}<a class="tint-{{tint}}" href="{{url}}"><i class="tick"></i>{{name}}</a>{{/foreach}}{{/get}}
+            </nav>
+            <nav class="ft-col" aria-labelledby="ft-site">
+                <h2 id="ft-site">{{@site.title}}</h2>
+                {{navigation}}
+            </nav>
+            {{#get "events" filter="cancelled:false" limit="3" as |soon|}}
+            <div class="ft-col ft-soon">
+                <h2>Coming up</h2>
+                {{#foreach soon}}<a class="ft-ev" href="{{url}}"><span class="ft-ev-date"><b>{{day}}</b>{{month}}</span><span class="ft-ev-title">{{title}}<small>{{weekday}}, {{time}}</small></span></a>{{/foreach}}
+            </div>
+            {{/get}}
+        </div>
+        <p class="ft-mark" aria-hidden="true">{{@site.title}}</p>
+        <div class="wrap ft-base">
+            <span>© {{date format="YYYY"}} {{@site.title}}</span>
+            <nav class="ft-legal" aria-label="More">{{navigation type="secondary"}}</nav>
+            <a class="ft-top" href="#main">Back to top</a>
+        </div>
+    </div>
+</footer>
+<dialog class="sheet" data-subscribe-sheet data-feed="{{> "events-url"}}feed.ics" aria-labelledby="sheet-title">
+    <form method="dialog" class="sheet-in">
+        <button class="ib sheet-x" value="close" aria-label="Close">{{> "icons/plus"}}</button>
+        <h2 id="sheet-title">Add the programme to your calendar</h2>
+        <p>New events show up on their own. Pick the calendar you use:</p>
+        <div class="sheet-opts">
+            <a class="opt" data-cal="google" href="#" target="_blank" rel="noopener"><b>Google Calendar</b><span>Opens Google, then tap Add</span></a>
+            <a class="opt" data-cal="apple" href="#"><b>Apple Calendar</b><span>iPhone, iPad and Mac</span></a>
+            <a class="opt" data-cal="outlook" href="#" target="_blank" rel="noopener"><b>Outlook</b><span>Outlook.com and Microsoft 365</span></a>
+        </div>
+        <label class="sheet-copy"><span>Any other app: copy this address</span><span class="copy-row"><input readonly data-feed-input><button class="btn btn-sm btn-quiet" type="button" data-copy>Copy</button></span></label>
+    </form>
+</dialog>

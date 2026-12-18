@@ -40,6 +40,7 @@ pub struct PropertyType {
     pub id: String,
     pub name: String,
     pub slug: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
     pub image: String,
     pub tint: String,
@@ -113,6 +114,7 @@ pub struct Agent {
     #[sqlx(try_from = "Text")]
     pub mobile: String,
     pub photo: String,
+    #[sqlx(try_from = "Text")]
     pub bio: String,
     pub website: String,
     #[sqlx(try_from = "Text")]
@@ -200,10 +202,14 @@ pub struct Property {
     pub service_charge_cents: i64,
     pub tax_cents: i64,
     pub summary: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
+    #[sqlx(try_from = "Text")]
     pub description_lexical: String,
+    #[sqlx(try_from = "Text")]
     pub description_html: String,
     pub image: String,
+    #[sqlx(try_from = "Text")]
     pub gallery: String,
     pub bedrooms: i64,
     pub bathrooms: i64,
@@ -226,8 +232,11 @@ pub struct Property {
     pub longitude: String,
     pub hide_address: i64,
     pub features: String,
+    #[sqlx(try_from = "Text")]
     pub extra_features: String,
+    #[sqlx(try_from = "Text")]
     pub floor_plans: String,
+    #[sqlx(try_from = "Text")]
     pub open_houses: String,
     pub video_url: String,
     pub tour_url: String,
@@ -243,6 +252,7 @@ pub struct Property {
     pub created_at: String,
     pub updated_at: String,
     /// `manual` or `idx` (from an MLS feed).
+    #[sqlx(try_from = "Text")]
     pub source: String,
     pub feed_id: Option<String>,
     pub listing_key: String,
@@ -751,9 +761,11 @@ pub struct Enquiry {
     pub name: String,
     pub email: String,
     pub phone: String,
+    #[sqlx(try_from = "Text")]
     pub message: String,
     pub preferred_date: String,
     pub preferred_time: String,
+    #[sqlx(try_from = "Text")]
     pub note: String,
     pub created_at: String,
     pub updated_at: String,

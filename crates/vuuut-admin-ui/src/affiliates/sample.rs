@@ -161,7 +161,7 @@ pub async fn seed_sample_affiliates(db: &vuuut_db::Db, settings: &vuuut_db::Sett
     // One payout covering the "paid" ones. Hold the rest back first so the
     // payout takes only those.
     for (a, paid) in &paid_by {
-        sqlx::query("UPDATE affiliate_referrals SET status = 'pending' WHERE affiliate_id = ? AND status = 'unpaid' AND id NOT IN (SELECT id FROM affiliate_referrals WHERE id = ? OR id = ?)")
+        sqlx::query("UPDATE affiliate_referrals SET status = 'pending' WHERE affiliate_id = ? AND status = 'unpaid' AND id NOT IN (?, ?)")
             .bind(&ids[*a]).bind(paid.first().cloned().unwrap_or_default()).bind(paid.get(1).cloned().unwrap_or_default())
             .execute(db).await.map_err(err)?;
         let payout = repo::create_payout(db, &ids[*a], "paypal", "PAYPAL-SAMPLE", "October commissions", &currency).await?;

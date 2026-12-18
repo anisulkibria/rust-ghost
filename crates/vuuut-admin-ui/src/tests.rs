@@ -261,7 +261,7 @@ async fn admin_branding_uses_the_current_site_name_and_escapes_html() {
     ]));
     super::ADMIN_SETTINGS.scope(settings, async {
         let html = super::page_u("Posts", "posts", None, "", true).0;
-        assert!(html.contains("<b>News &lt;&amp;&gt;</b>"));
+        assert!(html.contains(r#"<span class="tag">News &lt;&amp;&gt;</span>"#), "the site name is the brand caption, escaped");
         assert!(html.contains("<title>Posts — News &lt;&amp;&gt;</title>"));
         assert!(!html.contains("<b>Admin</b>"));
         assert!(!html.contains("<span>Ghost</span>"));

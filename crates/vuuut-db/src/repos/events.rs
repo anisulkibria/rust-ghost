@@ -64,6 +64,7 @@ pub struct Calendar {
     pub id: String,
     pub name: String,
     pub slug: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
     pub tint: String,
     pub public: i64,
@@ -516,6 +517,7 @@ pub struct Ticket {
     pub id: String,
     pub event_id: String,
     pub name: String,
+    #[sqlx(try_from = "Text")]
     pub description: String,
     pub price_cents: i64,
     pub quantity: i64,
@@ -578,6 +580,7 @@ pub struct Registration {
     pub payment_status: String,
     pub payment_ref: String,
     pub member_id: Option<String>,
+    #[sqlx(try_from = "Text")]
     pub source: String,
     pub checked_in: i64,
     pub checked_in_at: Option<String>,

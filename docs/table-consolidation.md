@@ -39,8 +39,8 @@ point and be picked up again from here alone.
 
 | | |
 |---|---|
-| **Current phase** | 2 done (all steps); fix pass next, then phase 3 |
-| **Next step** | End-of-phase-2 fix pass (see § Known failures), then pause for the user |
+| **Current phase** | 2 done, fix pass done; phase 3 waits for the user |
+| **Next step** | Phase 3 (squash), when the user says go |
 | **Tables now** | 266 (+ `_sqlx_migrations`) |
 | **Target** | about 266 (2.7, 2.14, 2.15 skipped after their checks) |
 | **Migration files now** | 103 per engine (0001–0103) |
@@ -115,6 +115,40 @@ repo don't travel:
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-18, **end-of-phase-2 fix pass done** (266, no migration).
+  - **Test themes:** atrium, plinth and sundial (deleted from
+    `content/themes` in `5714e69`) are back as test fixtures in
+    `tests/fixtures/themes`, restored from `5714e69^`. Tests reach them
+    through `vuuut_test_theme_dir`; the demo-content tests build a scratch
+    content folder holding both sets (`vuuut_test_content_dir`). Never copy
+    them into `content/themes` again.
+  - **Stale tests brought up to date:** generator tag `Vuuut`, admin
+    branding caption, a real SVG body in `media`, `languages_nav` written
+    for Source but run on Margin (`<main class="home">`, `aria-current`),
+    `site_search` asserts the script (Atrium has no search button), the
+    demo list without lantern/earshot.
+  - **Stray uploads:** `tests/communities.rs` had no `contentPath`, so
+    avatars landed in `crates/vuuut-admin-ui/content/images/`; it now uses
+    a temp folder.
+  - **MySQL, all pre-existing:**
+    - MEDIUMTEXT read as `String`: `#[sqlx(try_from = "Text")]` on every
+      `FromRow` field whose name is a MEDIUMTEXT column anywhere (harmless
+      on a VARCHAR), plus the crm tuple reads (form `data`, journeys).
+    - Error 1093 (UPDATE with a subquery on the same table): community
+      `comment_count` (derived table) and the affiliates sample.
+    - `ESCAPE '\'` in the locales search: now `ESCAPE '!'`, as posts and crm.
+    - `interval` unquoted in a memberships test: through `dialect::sql`.
+    - Lib tests that opened SQLite directly flipped the process-wide engine
+      under MySQL tests (the `mail_usage` "ON CONFLICT" errors, the `tags`
+      migration error): users/metafields use `connect_test`; the two
+      SQLite-only pool tests skip on a MySQL run.
+    - `mail_usage` deadlock: the period-row `INSERT … SELECT` runs before
+      the transaction (idempotent), and a deadlock is retried with backoff.
+  - Verified: vuuut-db 278/0 on SQLite **and 278/0 on MySQL** (was 24
+    failing); core + api + admin-ui + front + render 2006 passed, 2 failed:
+    `dummies::theme_files::tests::bundled_theme_demos…` (in a file the
+    user is editing; it looks for atrium in `content/themes`) and the
+    known gscan shared-tempdir flake.
 - 2026-12-18, **step 2.17 done** (270 → 266, migration 0103). **Phase 2
   steps complete.**
   - `people_roles(id, person_id, app, status, sort_order, department_id,
@@ -964,64 +998,18 @@ chase them.
 
 ## Known failures (not regressions)
 
-Copied from the dev-traps memory on 2026-12-18:
-`mail_usage::tests::simultaneous_reservations_never_exceed_the_limit` (MySQL),
-`tests::admin_branding_uses_the_current_site_name_and_escapes_html`,
-13 of 14 in `koenig-saving.cjs`, `ecom::tests::addresses_are_cleaned_and_checked`,
-`vuuut-render` `ghost_head_emits_the_essential_tags`,
-`tests/dummies.rs` full-demo Tags 5 vs 6 flake,
-tests needing `content/themes/source` (symlink it in for a run).
-`tests/languages_nav.rs`: `changing_the_publication_language_keeps_the_others_and_their_menus`
-and `every_languages_home_page_has_the_home_design` (fail on `main` too,
-checked 2026-12-18).
-Noticed during 2.10 (not table-related, queued for the fix pass):
-`tests/media.rs` `each_upload_is_filed_by_what_it_is_so_nobody_has_to_choose`
-(logo.svg refused as "not an SVG drawing") and `tests/site_search.rs`
-`the_migrated_search_defaults_load_a_working_homepage_engine` (no
-`data-ghost-search` in the head).
+After the end-of-phase-2 fix pass (2026-12-18), only these remain:
 
-**End-of-phase-2 fix pass (user, 2026-12-18):** after 2.17, fix every
-issue found during phases 1 and 2: the deleted test themes, the
-`dummies` lantern/earshot test, `languages_nav`, `admin_branding`, the
-media SVG and site_search tests, `ghost_head`, the ecom address and cart
-badge tests, and the MySQL `tests/ims.rs` and `tests/community.rs`
-(comment_count) and `tests/property_idx.rs` failures, and the admin-ui test that leaves `me-*.png`
-uploads in `crates/vuuut-admin-ui/content/images/` (they were nearly
-committed twice). Then pause.
+- `vuuut-admin-ui` `dummies::theme_files::tests::bundled_theme_demos_are_discovered_with_their_manifests`:
+  looks for atrium/plinth in `content/themes`; point its `bundled()` at
+  `tests/fixtures/themes` too. Left alone because the user is editing
+  that file.
+- `vuuut-render` gscan tests: a shared-tempdir flake on full runs (passes
+  alone).
+- 13 of 14 in `koenig-saving.cjs` (JS, not part of the cargo runs).
 
-**Deleted test themes (on `main`, commit `5714e69` "3 more themes"):** about
-226 tests in vuuut-admin-ui and vuuut-front load `content/themes/atrium`
-(also `plinth`, `sundial`) as their fixture theme, and those folders are
-gone. They fail in setup with `GS020-INDEX-REQ … index.hbs`. Not caused by
-this work. Fix separately: point the fixtures at an existing theme, or
-restore the folders from git (`git show 5714e69^:content/themes/atrium/…`).
-
-### MySQL runtime failures that predate this work
-
-Before phase 0 no MySQL database could be built (the reserved-word bug in
-0033), so the repos had never run on MySQL. The first full `vuuut-db` run on
-MySQL (2026-12-18, after phase 1) failed 24 tests in 10 binaries. All of
-them are in app repos this work hasn't reached yet, and are caused by:
-
-- `MEDIUMTEXT` read as `String` (MySQL sends a blob)
-- SQL MySQL rejects (1064), including the reserved `lines` column
-- the known `mail_usage` deadlock and SQL errors
-
-Affected:
-
-- `mail_usage` (5 tests)
-- `tests/affiliates.rs`
-- `tests/community.rs`
-- `tests/crm.rs` (5): contacts synced from forms can't be found again
-- ~~`tests/events.rs` (4)~~ fixed by step 2.5 (the `lines` rename)
-- `tests/ims.rs`
-- `tests/jobs.rs` (3)
-- `tests/locales.rs`
-- `tests/memberships.rs`
-- `tests/property_idx.rs` (2)
-
-The consolidation step for each app is a good time to fix that app's MySQL
-reads, since its repo is being rewritten anyway. Record each fix here.
+Everything else listed here before is fixed; see the fix-pass entry in the
+progress log. MySQL: every `vuuut-db` test passes.
 
 
 ## Decisions log

@@ -226,6 +226,7 @@ pub struct Note {
     pub id: String,
     pub post_id: String,
     pub author_id: String,
+    #[sqlx(try_from = "Text")]
     pub body: String,
     pub created_at: String,
 }

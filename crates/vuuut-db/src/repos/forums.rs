@@ -1133,6 +1133,7 @@ pub struct Report {
     pub post_id: String,
     pub reason: String,
     pub status: String,
+    #[sqlx(try_from = "Text")]
     pub note: String,
     pub created_at: String,
 }

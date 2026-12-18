@@ -556,7 +556,8 @@ pub async fn find_post(pool: &Db, id: &str) -> Option<Post> {
 }
 
 async fn recount_comments(pool: &Db, post_id: &str) {
-    let _ = sqlx::query("UPDATE community_posts SET comment_count = (SELECT COUNT(*) FROM community_posts c WHERE c.parent_id = ? AND c.status = 'published') WHERE id = ?").bind(post_id).bind(post_id).execute(pool).await;
+    // The derived table: MySQL refuses a subquery on the table being updated (1093).
+    let _ = sqlx::query("UPDATE community_posts SET comment_count = (SELECT n FROM (SELECT COUNT(*) AS n FROM community_posts c WHERE c.parent_id = ? AND c.status = 'published') x) WHERE id = ?").bind(post_id).bind(post_id).execute(pool).await;
 }
 
 pub async fn edit_post(pool: &Db, id: &str, body: &str) -> Result<()> {
@@ -972,6 +973,7 @@ pub struct Report {
     pub target_id: String,
     pub reason: String,
     pub status: String,
+    #[sqlx(try_from = "Text")]
     pub note: String,
     pub created_at: String,
 }

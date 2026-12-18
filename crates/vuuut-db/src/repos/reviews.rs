@@ -11,6 +11,7 @@
 //! page cache: reviews show on pages that were not themselves edited.
 
 use super::dberr;
+use crate::types::Text;
 use crate::Db;
 use std::collections::HashMap;
 use vuuut_core::reviews::{self as rules, ReviewInput, Summary};
@@ -29,7 +30,9 @@ pub struct Review {
     pub photo: String,
     pub rating: i64,
     pub title: String,
+    #[sqlx(try_from = "Text")]
     pub body: String,
+    #[sqlx(try_from = "Text")]
     pub source: String,
     pub status: String,
     pub featured: i64,
