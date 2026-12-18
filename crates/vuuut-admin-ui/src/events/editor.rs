@@ -9,7 +9,7 @@
 //! event's start moves its registrations with it.
 
 use super::*;
-use vuuut_core::events::{Freq, Mode, Registration, Status, Visibility, TINTS};
+use vuuut_core::events::{Mode, Registration, Status, Visibility, TINTS};
 
 fn field(name: &str, label: &str, value: &str, kind: &str, extra: &str) -> String {
     format!(r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
@@ -89,51 +89,26 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Event>, q: &Has
     let all_day = num(|e| e.all_day, 0) != 0;
     // An all-day event's stored end is exclusive; show the last day.
     let end_shown = if all_day { end_l - Duration::days(1) } else { end_l };
-    let zones: Vec<(String, String)> = std::iter::once((String::new(), format!("Default ({})", site_tz.name().replace('_', " "))))
-        .chain(chrono_tz::TZ_VARIANTS.iter().map(|z| (z.name().to_string(), z.name().replace('_', " "))))
-        .collect();
-    let rec = e.as_ref().and_then(|e| e.recurrence()).unwrap_or_default();
-    let freq = if rec.freq.is_empty() { "none".to_string() } else { rec.freq.clone() };
-    let days: String = rules::WEEKDAYS.iter().enumerate().map(|(i, d)| format!(
-        r#"<label class="ev-day"><input type="checkbox" name="repeat_days" value="{i}"{c}><span>{d}</span></label>"#,
-        c = if rec.days.contains(&(i as u8)) || (rec.days.is_empty() && start_l.date().weekday().num_days_from_monday() as usize == i) { " checked" } else { "" },
-    )).collect();
-    let repeat_end = if rec.until.is_some() { "until" } else if rec.count > 0 { "count" } else { "never" };
-    let exdates = e.as_ref().map(|e| e.exdates().iter().map(|d| d.format("%Y-%m-%d").to_string()).collect::<Vec<_>>().join("\n")).unwrap_or_default();
+    let rec = e.as_ref().and_then(|e| e.recurrence());
+    let exdates = e.as_ref().map(|e| e.exdates()).unwrap_or_default();
     let preview = e.as_ref().filter(|e| e.is_series()).map(|e| {
         let now = Utc::now();
         let next: Vec<String> = e.sessions(site_tz, now, now + Duration::days(rules::HORIZON_DAYS)).iter().take(6).map(|o| rules::when_label(o.start, o.end, e.all_day != 0, tz)).collect();
         if next.is_empty() { r#"<p class="muted ec-hint">No sessions still to come.</p>"#.to_string() } else { format!(r#"<div class="ev-next"><span class="ec-sublabel">Next sessions</span>{}</div>"#, next.iter().map(|w| format!("<span>{}</span>", esc(w))).collect::<String>()) }
     }).unwrap_or_default();
-    let when = format!(
-        r#"<div class="ev-when-grid"><label class="field fixed"><input type="date" name="start_date" value="{sd}" required><span>Starts</span></label>
-<label class="field fixed ev-time"><input type="time" name="start_time" value="{stt}"><span>Time</span></label>
-<label class="field fixed"><input type="date" name="end_date" value="{ed}"><span>Ends</span></label>
-<label class="field fixed ev-time"><input type="time" name="end_time" value="{ett}"><span>Time</span></label></div>
-<div class="ev-inline">{allday}{tzsel}</div>
-<div class="ev-repeat" data-repeat="{freq}">{freqsel}
-<div class="ev-rep-more"><label class="field fixed" style="max-width:150px"><input type="number" name="repeat_interval" min="1" max="99" value="{interval}"><span>Every … (interval)</span></label>
-<div class="ev-days" data-weekly>{days}</div>
-<div class="ev-ends"><label class="ec-check"><input type="radio" name="repeat_end" value="never"{e_never}> No end</label>
-<label class="ec-check"><input type="radio" name="repeat_end" value="until"{e_until}> Until <input type="date" name="repeat_until" value="{until}" class="ec-in ev-mini"></label>
-<label class="ec-check"><input type="radio" name="repeat_end" value="count"{e_count}> After <input type="number" name="repeat_count" min="1" max="500" value="{count}" class="ec-in ev-mini"> sessions</label></div>
-<label class="field"><textarea name="exdates" rows="2" placeholder=" ">{exdates}</textarea><span>Skip these dates (YYYY-MM-DD, one per line)</span></label>{preview}</div></div>
-<p class="muted ec-hint">A repeating event is one event with many sessions; people sign up to one session, and each session has its own places. Times keep their clock time across daylight saving.</p>"#,
-        sd = start_l.format("%Y-%m-%d"),
-        stt = if all_day { String::new() } else { start_l.format("%H:%M").to_string() },
-        ed = end_shown.format("%Y-%m-%d"),
-        ett = if all_day { String::new() } else { end_l.format("%H:%M").to_string() },
-        allday = check("all_day", "1", "All day", all_day),
-        tzsel = select("timezone", "Time zone", &zones, &get(|e| &e.timezone)),
-        freqsel = select("repeat", "Repeats", &keyed(Freq::ALL, Freq::key, Freq::label), &freq),
-        interval = rec.interval.max(1),
-        e_never = if repeat_end == "never" { " checked" } else { "" },
-        e_until = if repeat_end == "until" { " checked" } else { "" },
-        e_count = if repeat_end == "count" { " checked" } else { "" },
-        until = rec.until.map(|u| u.format("%Y-%m-%d").to_string()).unwrap_or_default(),
-        count = if rec.count > 0 { rec.count.to_string() } else { "10".into() },
-        exdates = esc(&exdates),
-    );
+    let when = crate::when::fields(&crate::when::When {
+        start_date: start_l.date(),
+        start_time: start_l.format("%H:%M").to_string(),
+        end_date: end_shown.date(),
+        end_time: end_l.format("%H:%M").to_string(),
+        all_day,
+        timezone: &get(|e| &e.timezone),
+        default_zone: site_tz.name(),
+        rule: rec,
+        exdates: &exdates,
+        preview,
+        hint: "A repeating event is one event with many sessions; people sign up to one session, and each session has its own places. Times keep their clock time across daylight saving.",
+    });
 
     // Where.
     let venues = repo::venues(&state.db).await;
@@ -237,12 +212,12 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Event>, q: &Has
     let view = e.as_ref().filter(|e| e.status != "draft" && s.enabled).map(|e| format!(r#"<a class="btn text small" href="{}" target="_blank" rel="noopener">{} View on the site</a>"#, public_href(&s, &format!("/events/{}/", e.slug)), svg("open"))).unwrap_or_default();
     let attendees = e.as_ref().map(|e| format!(r#"<a class="btn tonal small" href="{BASE}{}/attendees/">{} Attendees · {}</a>"#, esc(&e.id), svg("group"), active_regs)).unwrap_or_default();
     let notify = if active_regs > 0 { check("notify_change", "1", &format!("Email the {} people signed up if the date, time or place changes", active_regs), true) } else { String::new() };
-    let cals = repo::calendars(&state.db).await;
-    let mut cal_opts = vec![(String::new(), "No calendar".to_string())];
-    cal_opts.extend(cals.iter().map(|c| (c.id.clone(), format!("{}{}", c.name, if c.public == 0 { " (staff only)" } else { "" }))));
+    // Filed in a calendar of Calendars & Schedules — one that exists, or a
+    // new one named here.
+    let current_cal = e.as_ref().and_then(|e| e.calendar_id.clone()).unwrap_or_else(|| q.get("calendar").cloned().unwrap_or_default());
     let org = format!(
-        r#"{cal}<p class="muted ec-hint" style="margin:0 0 14px"><a href="/vuuut/events/calendars/">Manage calendars</a></p>{on}{oe}{feat}"#,
-        cal = select("calendar_id", "Calendar", &cal_opts, &e.as_ref().and_then(|e| e.calendar_id.clone()).unwrap_or_else(|| q.get("calendar").cloned().unwrap_or_default())),
+        r#"{cal}{on}{oe}{feat}"#,
+        cal = crate::pick::calendar_field(state, "calendar_id", "Calendar", &current_cal).await,
         on = field("organizer_name", "Organiser (shown on the page)", &get(|e| &e.organizer_name), "text", r#" maxlength="160""#),
         oe = field("organizer_email", "Organiser's email (gets sign-up notices)", &get(|e| &e.organizer_email), "email", r#" maxlength="191""#),
         feat = check("featured", "1", "Feature on the events page", num(|e| e.featured, 0) != 0),
@@ -280,7 +255,8 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Event>, q: &Has
         seo = card("Search engine listing", "search", "slate", &seo, "ev-seo"),
     );
     let side = format!(
-        "{st}{org}{actions}",
+        "{st}{org}{reviews}{actions}",
+        reviews = crate::reviews::about_card(state, "event", e.as_ref().map(|x| x.id.as_str()), &e.as_ref().map(|x| format!("/vuuut/events/{}/", x.id)).unwrap_or_default()).await,
         st = card("Status", "eye", "green", &format!("{status}{vis}{notify}<div class=\"ev-side-links\">{view}{attendees}</div>"), "ev-status"),
         org = card("Organisation", "folder", "purple", &org, "ev-org"),
     );
@@ -325,7 +301,12 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Event>, q: &Has
 }
 
 async fn read_form(state: &AppState, pairs: &[(String, String)]) -> Result<rules::EventInput, String> {
-    let cals = repo::calendars(&state.db).await;
+    // "New calendar…" is made in Calendars & Schedules before the event is
+    // read, so the event is filed in it like any other.
+    let cal_id = crate::pick::calendar_id(state, crate::pick::from_pairs(pairs), "calendar_id").await?;
+    let pairs: Vec<(String, String)> = pairs.iter().filter(|(k, _)| k != "calendar_id" && k != "calendar_id__name").cloned().chain(std::iter::once(("calendar_id".to_string(), cal_id))).collect();
+    let pairs = pairs.as_slice();
+    let cals = repo::all_calendars(&state.db).await;
     let venues = repo::venues(&state.db).await;
     let mut input = rules::EventInput::from_form(pairs, zone(state), |kind, id| match kind {
         "calendar" => cals.iter().any(|c| c.id == id),
@@ -395,26 +376,7 @@ pub(crate) async fn event_save(State(state): State<AppState>, headers: HeaderMap
     let time_changed = before.starts_at != after.starts_at || before.ends_at != after.ends_at || before.recurrence != after.recurrence;
     let notify = form.iter().any(|(k, v)| k == "notify_change" && v == "1");
     if notify && (place_changed || time_changed) && after.status == "published" {
-        let s = events_settings(&state);
-        let tz = after.tz(zone(&state));
-        let o = after.next_session(zone(&state), Utc::now());
-        let venue = match &after.venue_id { Some(v) => repo::find_venue(&state.db, v).await, None => None };
-        let mut lines = Vec::new();
-        if time_changed {
-            if let Some(o) = o {
-                lines.push(format!("New date and time: {} ({}).", rules::when_label(o.start, o.end, after.all_day != 0, tz), tz.name()));
-            }
-        }
-        if place_changed {
-            lines.push(match (after.mode.as_str(), &venue) {
-                ("online", _) => "It now takes place online — your joining link is on your registration page.".to_string(),
-                (_, Some(v)) => format!("New place: {}, {}.", v.name, v.full_address()),
-                _ => format!("New place: {}.", after.location),
-            });
-        }
-        let msg = format!("There's an update to {}.\n\n{}\n\nYour registration still stands. If you can no longer come, please cancel from your registration page so someone else can have your place.", after.title, lines.join("\n"));
-        let n = vuuut_api::events::message_attendees(&state, &after, None, &format!("Update: {}", after.title), &msg, true).await;
-        let _ = s;
+        let n = tell_attendees(&state, &after, place_changed, time_changed).await;
         return flash_to(&back, "ok", &format!("Saved. {n} attendee(s) emailed about the change{}.", if moved_regs > 0 { "; their registrations moved with it" } else { "" }));
     }
     flash_to(&back, "ok", if moved_regs > 0 { "Saved — registrations moved to the new time." } else { "Saved." })
@@ -501,4 +463,72 @@ pub(crate) async fn event_delete(State(state): State<AppState>, headers: HeaderM
         Ok(()) => flash_to(ALL, "ok", "Event deleted."),
         Err(_) => flash_to(ALL, "error", "That could not be deleted."),
     }
+}
+
+/// Email everyone signed up that the time or the place changed.
+async fn tell_attendees(state: &AppState, after: &repo::Event, place_changed: bool, time_changed: bool) -> usize {
+    let tz = after.tz(zone(state));
+    let o = after.next_session(zone(state), Utc::now());
+    let venue = match &after.venue_id { Some(v) => repo::find_venue(&state.db, v).await, None => None };
+    let mut lines = Vec::new();
+    if time_changed {
+        if let Some(o) = o {
+            lines.push(format!("New date and time: {} ({}).", rules::when_label(o.start, o.end, after.all_day != 0, tz), tz.name()));
+        }
+    }
+    if place_changed {
+        lines.push(match (after.mode.as_str(), &venue) {
+            ("online", _) => "It now takes place online — your joining link is on your registration page.".to_string(),
+            (_, Some(v)) => format!("New place: {}, {}.", v.name, v.full_address()),
+            _ => format!("New place: {}.", after.location),
+        });
+    }
+    let msg = format!("There's an update to {}.\n\n{}\n\nYour registration still stands. If you can no longer come, please cancel from your registration page so someone else can have your place.", after.title, lines.join("\n"));
+    vuuut_api::events::message_attendees(state, after, None, &format!("Update: {}", after.title), &msg, true).await
+}
+
+/// Calendars & Schedules editing an event in place: its title, summary and
+/// "When" (the same panel and fields as here). Registrations move with the
+/// new time, as in the full editor, and `notify_change=1` emails them.
+/// Returns the flash to show.
+pub(crate) async fn reschedule(state: &AppState, id: &str, pairs: &[(String, String)]) -> Result<String, String> {
+    let before = repo::find_event(&state.db, id).await.ok_or("That event could not be found.")?;
+    // Read with the event's own way of reading "When"; only the schedule,
+    // title and summary are kept from it.
+    let keep = ["title", "summary", "start_date", "start_time", "end_date", "end_time", "all_day", "timezone", "repeat", "repeat_interval", "repeat_days", "repeat_end", "repeat_until", "repeat_count", "exdates"];
+    let read: Vec<(String, String)> = pairs.iter().filter(|(k, _)| keep.contains(&k.as_str())).cloned().collect();
+    let input = rules::EventInput::from_form(&read, zone(state), |_, _| false)?;
+    repo::set_schedule(&state.db, id, &input).await.map_err(|_| "The event could not be saved.".to_string())?;
+    let moved = repo::shift_registrations(&state.db, id, input.starts_at - before.start()).await.unwrap_or(0);
+    let Some(after) = repo::find_event(&state.db, id).await else { return Ok("Saved.".into()) };
+    let time_changed = before.starts_at != after.starts_at || before.ends_at != after.ends_at || before.recurrence != after.recurrence;
+    if time_changed && after.status == "published" && pairs.iter().any(|(k, v)| k == "notify_change" && v == "1") {
+        let n = tell_attendees(state, &after, false, true).await;
+        return Ok(format!("Saved. {n} attendee(s) emailed about the new time."));
+    }
+    Ok(if moved > 0 { "Saved — registrations moved to the new time.".into() } else { "Saved.".into() })
+}
+
+/// An existing event's "When" panel, as its editor shows it — for
+/// Calendars & Schedules to edit the event in place.
+pub(crate) fn when_panel_of(state: &AppState, e: &repo::Event, hint: &str) -> String {
+    let site_tz = zone(state);
+    let tz = e.tz(site_tz);
+    let start_l = e.start().with_timezone(&tz).naive_local();
+    let end_l = e.end().with_timezone(&tz).naive_local();
+    let all_day = e.all_day != 0;
+    let end_shown = if all_day { end_l - Duration::days(1) } else { end_l };
+    crate::when::fields(&crate::when::When {
+        start_date: start_l.date(),
+        start_time: start_l.format("%H:%M").to_string(),
+        end_date: end_shown.date().max(start_l.date()),
+        end_time: end_l.format("%H:%M").to_string(),
+        all_day,
+        timezone: &e.timezone,
+        default_zone: site_tz.name(),
+        rule: e.recurrence(),
+        exdates: &e.exdates(),
+        preview: String::new(),
+        hint,
+    })
 }

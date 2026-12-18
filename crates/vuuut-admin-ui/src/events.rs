@@ -59,7 +59,7 @@ pub(crate) fn events_settings(state: &AppState) -> Settings {
     vuuut_api::events::settings(state)
 }
 
-fn zone(state: &AppState) -> chrono_tz::Tz {
+pub(crate) fn zone(state: &AppState) -> chrono_tz::Tz {
     vuuut_api::events::tz(state, &events_settings(state))
 }
 
@@ -78,10 +78,11 @@ fn tabs(active: &str, admin: bool, pending: i64) -> String {
     };
     let mut out = String::from(r#"<div class="seg-bar rise" style="--i:1">"#);
     out.push_str(&tab("overview", "Overview", BASE, 0));
-    out.push_str(&tab("calendar", "Calendar", "/vuuut/events/calendar/", 0));
+    // Both lead to Calendars & Schedules: the calendar of everything dated,
+    // showing events, and the calendars events are filed in.
+    out.push_str(&tab("calendar", "Calendar", "/vuuut/calendars/all/?app=events", 0));
     out.push_str(&tab("events", "Events", ALL, 0));
     out.push_str(&tab("registrations", "Registrations", REGS, pending));
-    out.push_str(&tab("calendars", "Calendars", "/vuuut/events/calendars/", 0));
     out.push_str(&tab("venues", "Venues", "/vuuut/events/venues/", 0));
     if admin {
         out.push_str(&tab("settings", "Settings", "/vuuut/events/settings/", 0));
@@ -307,7 +308,7 @@ pub(crate) async fn events_page(State(state): State<AppState>, headers: HeaderMa
             )),
             tabs = tabs_for(&state, "overview", &actor).await,
             banner = flash_banner(&q),
-            a = tile("Next 30 days", &next30.len().to_string(), &format!("Sessions scheduled · {} draft{}", drafts, if drafts == 1 { "" } else { "s" }), Some("/vuuut/events/calendar/"), "event", "red"),
+            a = tile("Next 30 days", &next30.len().to_string(), &format!("Sessions scheduled · {} draft{}", drafts, if drafts == 1 { "" } else { "s" }), Some("/vuuut/calendars/all/?app=events"), "event", "red"),
             b = tile("Sign-ups", &st.registrations_30d.to_string(), &format!("{} places in 30 days", st.places_30d), Some(REGS), "ticket", "blue"),
             c = tile("To approve", &st.pending.to_string(), "Sign-ups waiting for you", Some(&format!("{REGS}?status=pending")), "check", if st.pending > 0 { "amber" } else { "slate" }),
             d = tile("Ticket sales", &rules::format_price(st.revenue_30d, &s.currency).replace("Free", "0"), "Paid online in 30 days", None, "chart", "green"),
@@ -323,94 +324,6 @@ pub(crate) async fn events_page(State(state): State<AppState>, headers: HeaderMa
 // ---------------------------------------------------------------------------
 // Calendar
 // ---------------------------------------------------------------------------
-
-pub(crate) async fn calendar_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
-    let actor = match guard(&state, &headers, Role::Editor, false).await {
-        Ok(a) => a,
-        Err(r) => return r,
-    };
-    let s = events_settings(&state);
-    let tz = zone(&state);
-    let today = Utc::now().with_timezone(&tz).date_naive();
-    let month = q.get("month").and_then(|m| NaiveDate::parse_from_str(&format!("{m}-01"), "%Y-%m-%d").ok()).filter(|d| (d.year() - today.year()).abs() <= 10).unwrap_or_else(|| today.with_day(1).unwrap_or(today));
-    let n = Names::load(&state).await;
-    let cal_filter = q.get("calendar").filter(|c| n.cals.iter().any(|x| &x.id == *c)).cloned();
-    let days = vuuut_core::calendars::month_grid(month.year(), month.month(), s.week_start);
-    let from = rules::local_to_utc(tz, days.first().copied().unwrap_or(month).and_hms_opt(0, 0, 0).unwrap_or_default());
-    let to = rules::local_to_utc(tz, (days.last().copied().unwrap_or(month) + Duration::days(1)).and_hms_opt(0, 0, 0).unwrap_or_default());
-    let shown: Vec<repo::Event> = n.events.iter().filter(|e| cal_filter.as_ref().is_none_or(|c| e.calendar_id.as_deref() == Some(c.as_str()))).cloned().collect();
-    let sessions = vuuut_api::events::sessions(&shown, tz, from, to);
-    let taken = repo::taken_all(&state.db).await;
-    let heads: String = (0..7).map(|i| { let wd = if s.week_start == 0 { (i + 6) % 7 } else { i }; format!("<span>{}</span>", rules::WEEKDAYS[wd]) }).collect();
-    let cells: String = days
-        .iter()
-        .map(|d| {
-            let items: Vec<&(&repo::Event, rules::Occurrence)> = sessions.iter().filter(|(e, o)| o.start.with_timezone(&e.tz(tz)).date_naive() == *d).collect();
-            let chips: String = items.iter().map(|(e, o)| {
-                let n_taken = taken.get(&(e.id.clone(), repo::db_time(o.start))).copied().unwrap_or(0);
-                format!(
-                    r#"<a class="ev-chip tint-{tint} st-{st}" href="{BASE}{id}/attendees/{at}" title="{title} — {n_taken} going"><i></i><b>{time}</b> {title}</a>"#,
-                    tint = esc(&n.tint(e)),
-                    st = esc(&e.status),
-                    id = esc(&e.id),
-                    at = if e.is_series() { format!("?at={}", o.start.timestamp()) } else { String::new() },
-                    title = esc(&e.title),
-                    time = esc(&if e.all_day != 0 { "All day".to_string() } else { rules::time_label(o.start, e.tz(tz)) }),
-                )
-            }).collect();
-            format!(
-                r#"<div class="ev-cell{out}{td}"><a class="ev-dom" href="{BASE}new/?date={iso}" title="New event on this day">{dom}</a>{chips}</div>"#,
-                out = if d.month() != month.month() { " is-out" } else { "" },
-                td = if *d == today { " is-today" } else { "" },
-                iso = d.format("%Y-%m-%d"),
-                dom = d.day(),
-            )
-        })
-        .collect();
-    let nav = |m: NaiveDate| {
-        let mut u = format!("/vuuut/events/calendar/?month={}", m.format("%Y-%m"));
-        if let Some(c) = &cal_filter {
-            u.push_str(&format!("&amp;calendar={}", esc(c)));
-        }
-        u
-    };
-    let prev = month.checked_sub_months(chrono::Months::new(1)).unwrap_or(month);
-    let next = month.checked_add_months(chrono::Months::new(1)).unwrap_or(month);
-    let legend: String = std::iter::once(format!(r#"<a class="chip{}" href="/vuuut/events/calendar/?month={}">All calendars</a>"#, if cal_filter.is_none() { " on" } else { "" }, month.format("%Y-%m")))
-        .chain(n.cals.iter().map(|c| format!(
-            r#"<a class="chip ev-legend tint-{t}{on}" href="/vuuut/events/calendar/?month={m}&amp;calendar={id}"><i></i>{name}{priv_}</a>"#,
-            t = esc(&c.tint),
-            on = if cal_filter.as_deref() == Some(c.id.as_str()) { " on" } else { "" },
-            m = month.format("%Y-%m"),
-            id = esc(&c.id),
-            name = esc(&c.name),
-            priv_ = if c.public == 0 { " · staff only" } else { "" },
-        )))
-        .collect();
-    page_for_role(
-        actor.role,
-        "Events calendar",
-        "tools",
-        Some(&actor.user),
-        &format!(
-            r#"{head}{tabs}{banner}
-<div class="ev-cal-head rise" style="--i:2"><a class="icon-btn" href="{p}" title="Previous month" style="transform:rotate(180deg)">{chev}</a><h2>{label}</h2><a class="icon-btn" href="{nx}" title="Next month">{chev}</a>
-<a class="btn text small" href="{t}">Today</a><div class="ev-legend-row">{legend}</div></div>
-<div class="card ev-month rise" style="--i:3"><div class="ev-grid-head">{heads}</div><div class="ev-grid">{cells}</div></div>
-<p class="muted ev-hint">Drafts are dashed, cancelled sessions struck through. Click a day number to start an event on that date; click a session to see who's coming.</p>"#,
-            head = crate::tools::tool_head_back("events", BASE, None, &format!(r#"<a class="btn" href="{BASE}new/">{} New event</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "calendar", &actor).await,
-            banner = flash_banner(&q),
-            p = nav(prev),
-            nx = nav(next),
-            t = nav(today.with_day(1).unwrap_or(today)),
-            chev = svg("chevron"),
-            label = month.format("%B %Y"),
-        ),
-        true,
-    )
-    .into_response()
-}
 
 // ---------------------------------------------------------------------------
 // Events

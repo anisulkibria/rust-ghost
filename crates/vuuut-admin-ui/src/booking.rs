@@ -53,7 +53,7 @@ pub(crate) fn booking_settings(state: &AppState) -> Settings {
     vuuut_api::booking::settings(state)
 }
 
-fn zone(state: &AppState) -> chrono_tz::Tz {
+pub(crate) fn zone(state: &AppState) -> chrono_tz::Tz {
     vuuut_api::booking::tz(state, &booking_settings(state))
 }
 
@@ -72,7 +72,7 @@ fn tabs(active: &str, admin: bool, pending: i64) -> String {
     };
     let mut out = String::from(r#"<div class="seg-bar rise" style="--i:1">"#);
     out.push_str(&tab("overview", "Overview", BASE, 0));
-    out.push_str(&tab("calendar", "Calendar", "/vuuut/booking/calendar/", 0));
+    out.push_str(&tab("calendar", "Calendar", "/vuuut/calendars/all/?view=week&app=booking", 0));
     out.push_str(&tab("bookings", "Bookings", BOOKINGS, pending));
     out.push_str(&tab("services", "Services", "/vuuut/booking/services/", 0));
     out.push_str(&tab("staff", "Staff", "/vuuut/booking/staff/", 0));
@@ -276,7 +276,7 @@ pub(crate) async fn booking_page(State(state): State<AppState>, headers: HeaderM
             tabs = tabs_for(&state, "overview", &actor).await,
             banner = flash_banner(&q),
             today_label = esc(&Utc::now().with_timezone(&tz).format("%A %-d %B").to_string()),
-            a = tile("Today", &st.today.to_string(), "Appointments today", Some("/vuuut/booking/calendar/"), "calendar", "teal"),
+            a = tile("Today", &st.today.to_string(), "Appointments today", Some("/vuuut/calendars/all/?view=week&app=booking"), "calendar", "teal"),
             b = tile("Next 7 days", &st.week.to_string(), "Confirmed or waiting", Some(BOOKINGS), "trending", "blue"),
             c = tile("To approve", &st.pending.to_string(), "Requests waiting for you", Some(&format!("{BOOKINGS}?status=pending")), "check", if st.pending > 0 { "amber" } else { "slate" }),
             d = tile("Revenue", &rules::format_price(st.revenue_30d, &s.currency), "Booked in the last 30 days", None, "chart", "green"),
@@ -292,117 +292,6 @@ pub(crate) async fn booking_page(State(state): State<AppState>, headers: HeaderM
 // ---------------------------------------------------------------------------
 // Calendar
 // ---------------------------------------------------------------------------
-
-pub(crate) async fn calendar_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
-    let actor = match guard(&state, &headers, Role::Editor, false).await {
-        Ok(a) => a,
-        Err(r) => return r,
-    };
-    let s = booking_settings(&state);
-    let tz = zone(&state);
-    let today = Utc::now().with_timezone(&tz).date_naive();
-    let picked = q.get("week").and_then(|w| NaiveDate::parse_from_str(w, "%Y-%m-%d").ok()).unwrap_or(today);
-    let monday = picked - Duration::days(picked.weekday().num_days_from_monday() as i64);
-    let n = Names::load(&state).await;
-    let staff_filter = q.get("staff").filter(|v| n.staff.iter().any(|p| &p.id == *v)).cloned();
-    let from = rules::local(tz, monday, 0).unwrap_or_else(Utc::now);
-    let to = from + Duration::days(7);
-    let (rows, _) = repo::browse(&state.db, &repo::Query { from: Some(&repo::db_time(from)), to: Some(&repo::db_time(to)), staff_id: staff_filter.as_deref(), limit: 2000, ..Default::default() }).await;
-    let rows: Vec<&repo::Booking> = rows.iter().filter(|b| b.status != "cancelled").collect();
-    // The visible hours: the business's, widened to fit every booking.
-    let mut first_hour = 24;
-    let mut last_hour = 0;
-    for d in &s.hours.0 {
-        if let vuuut_core::directory::Day::Open(r) = d {
-            for (a, b) in r {
-                first_hour = first_hour.min((*a / 60) as i64);
-                last_hour = last_hour.max(((*b + 59) / 60) as i64);
-            }
-        }
-    }
-    for b in &rows {
-        let l = b.start().with_timezone(&tz);
-        let e = b.end().with_timezone(&tz);
-        first_hour = first_hour.min(chrono::Timelike::hour(&l) as i64);
-        last_hour = last_hour.max(chrono::Timelike::hour(&e) as i64 + 1);
-    }
-    if first_hour >= last_hour {
-        first_hour = 8;
-        last_hour = 18;
-    }
-    let span = (last_hour - first_hour) * 60;
-    let cols: String = (0..7)
-        .map(|i| {
-            let day = monday + Duration::days(i);
-            let items: String = rows
-                .iter()
-                .filter(|b| b.start().with_timezone(&tz).date_naive() == day)
-                .map(|b| {
-                    let l = b.start().with_timezone(&tz);
-                    let mins = chrono::Timelike::hour(&l) as i64 * 60 + chrono::Timelike::minute(&l) as i64 - first_hour * 60;
-                    let len = (b.end() - b.start()).num_minutes().max(15);
-                    let svc = n.service(&b.service_id);
-                    format!(
-                        r#"<a class="bk-ev tint-{tint} st-{st}" href="{BOOKINGS}{id}/" style="--top:{top:.3}%;--len:{len:.3}%" title="{name} · {svc}"><b>{time} {name}</b><span>{svc}{who}</span></a>"#,
-                        tint = svc.map(|x| x.tint.as_str()).unwrap_or("slate"),
-                        st = esc(&b.status),
-                        id = esc(&b.id),
-                        top = mins as f64 * 100.0 / span as f64,
-                        len = len as f64 * 100.0 / span as f64,
-                        name = esc(&b.name),
-                        time = esc(&rules::time_label(b.start(), tz)),
-                        svc = esc(svc.map(|x| x.name.as_str()).unwrap_or("")),
-                        who = n.staff(b.staff_id.as_deref()).map(|p| format!(" · {}", esc(&p.name))).unwrap_or_default(),
-                    )
-                })
-                .collect();
-            format!(
-                r#"<div class="bk-col{today}"><div class="bk-col-head"><span>{dow}</span><b>{dom}</b></div><div class="bk-col-body">{items}</div></div>"#,
-                today = if day == today { " is-today" } else { "" },
-                dow = day.format("%a"),
-                dom = day.format("%-d"),
-            )
-        })
-        .collect();
-    let hours: String = (first_hour..last_hour).map(|h| format!(r#"<span>{}</span>"#, vuuut_core::directory::clock_label((h * 60) as u16))).collect();
-    let nav = |d: NaiveDate| {
-        let mut u = format!("/vuuut/booking/calendar/?week={}", d.format("%Y-%m-%d"));
-        if let Some(sf) = &staff_filter {
-            u.push_str(&format!("&amp;staff={sf}"));
-        }
-        u
-    };
-    let staff_opts: String = std::iter::once(format!(r#"<option value="">Everyone</option>"#))
-        .chain(n.staff.iter().map(|p| format!(r#"<option value="{id}"{s}>{n}</option>"#, id = esc(&p.id), s = if staff_filter.as_deref() == Some(p.id.as_str()) { " selected" } else { "" }, n = esc(&p.name))))
-        .collect();
-    page_for_role(
-        actor.role,
-        "Calendar",
-        "tools",
-        Some(&actor.user),
-        &format!(
-            r#"{head}{tabs}{banner}
-<div class="bk-cal-bar rise" style="--i:2"><div class="bk-cal-nav"><a class="icon-btn" style="transform:rotate(180deg)" href="{prev}" title="Previous week">{chev}</a><a class="btn text small" href="/vuuut/booking/calendar/">Today</a><a class="icon-btn" href="{next}" title="Next week">{chev}</a>
-<h2>{range}</h2></div>
-<form method="get" action="/vuuut/booking/calendar/" class="bk-cal-filter"><input type="hidden" name="week" value="{week}"><label class="field fixed" style="margin:0"><select name="staff" onchange="this.form.submit()">{staff_opts}</select><span>Staff</span>{SELECT_CARET}</label></form></div>
-<div class="card bk-cal rise" style="--i:3;--rows:{rows_n}"><div class="bk-hours" style="--rows:{rows_n}">{hours}</div><div class="bk-week" style="--rows:{rows_n}">{cols}</div></div>
-<p class="muted rise" style="--i:4;margin:10px 4px">Times in {tz}. {count}.</p>"#,
-            head = crate::tools::tool_head_back("booking", BASE, None, &format!(r#"<a class="btn" href="{BOOKINGS}new/">{} New booking</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "calendar", &actor).await,
-            banner = flash_banner(&q),
-            prev = nav(monday - Duration::days(7)),
-            next = nav(monday + Duration::days(7)),
-            chev = svg("chevron"),
-            range = esc(&format!("{} – {}", monday.format("%-d %b"), (monday + Duration::days(6)).format("%-d %b %Y"))),
-            week = monday.format("%Y-%m-%d"),
-            rows_n = last_hour - first_hour,
-            tz = esc(tz.name()),
-            count = countable(rows.len() as i64, "booking"),
-        ),
-        true,
-    )
-    .into_response()
-}
 
 // ---------------------------------------------------------------------------
 // Bookings
@@ -551,7 +440,11 @@ pub(crate) async fn booking_detail(State(state): State<AppState>, headers: Heade
         history = if history.is_empty() { String::new() } else { format!(r#"<section class="card ec-card bk-hist"><h2 class="ec-card-title" style="padding:18px 20px 4px"><span class="ic tint-purple">{}</span>Other bookings by {}</h2><div class="rows">{history}</div></section>"#, svg("history"), esc(b.name.split_whitespace().next().unwrap_or(""))) },
     );
     let side = format!(
-        "{st}{pay}{note}{det}",
+        "{st}{cal}{pay}{note}{det}",
+        cal = card("Calendar", "calendar", "blue", &format!(
+            r#"{}<p class="muted ec-hint">A calendar shows the service and the time, never the customer.</p>"#,
+            crate::pick::calendar_field(&state, "calendar_id", "Calendar", &vuuut_db::repos::calendars::booking_calendar(&state.db, &b.id).await).await,
+        )),
         st = card("Status", "eye", "green", &format!(
             r#"<p style="margin:0 0 10px"><span class="chip {chip}">{label}</span></p><label class="field fixed"><select name="status">{status_opts}</select><span>Status</span>{SELECT_CARET}</label>
 <label class="ec-check"><input type="checkbox" name="notify" value="1" checked> Email the customer about changes</label><div class="bk-actions">{actions}</div>"#,
@@ -736,7 +629,14 @@ pub(crate) async fn booking_new(State(state): State<AppState>, headers: HeaderMa
 <label class="field"><input name="phone" maxlength="40" placeholder=" "><span>Phone</span></label>
 <label class="field"><textarea name="notes" rows="3" maxlength="2000" placeholder=" "></textarea><span>Notes</span></label>"#),
     );
-    let side = card("With", "group", "purple", &format!(r#"<label class="field fixed"><select name="staff_id">{staff_opts}</select><span>Staff</span>{SELECT_CARET}</label><p class="muted ec-hint">The customer is emailed a confirmation with a link to change or cancel.</p>"#));
+    let side = format!(
+        "{}{}",
+        card("With", "group", "purple", &format!(r#"<label class="field fixed"><select name="staff_id">{staff_opts}</select><span>Staff</span>{SELECT_CARET}</label><p class="muted ec-hint">The customer is emailed a confirmation with a link to change or cancel.</p>"#)),
+        card("Calendar", "calendar", "blue", &format!(
+            r#"{}<p class="muted ec-hint">Left at No calendar, it goes in the service's calendar, if the service has one. A calendar shows the service and the time, never the customer.</p>"#,
+            crate::pick::calendar_field(&state, "calendar_id", "Calendar", q.get("calendar").map(String::as_str).unwrap_or("")).await,
+        )),
+    );
     let body = format!(
         r#"<style>html {{ font-size: 62.5%; }}</style>
 <header class="page-head rise ec-edit-head"><a class="icon-btn" style="transform:rotate(180deg)" href="{BOOKINGS}" title="Back to bookings">{back}</a>
@@ -769,8 +669,16 @@ pub(crate) async fn booking_create(State(state): State<AppState>, headers: Heade
         Err(m) => return flash_to(&back, "error", &m),
     };
     let staff = Some(get("staff_id").trim()).filter(|s| vuuut_core::ids::is_objectid(s));
+    let cal = match crate::pick::calendar_id(&state, crate::pick::from_map(&form), "calendar_id").await {
+        Ok(c) => c,
+        Err(m) => return flash_to(&back, "error", &m),
+    };
     match vuuut_api::booking::book(&state, &svc, start, staff, &input, tz.name(), None, "staff").await {
         Ok(vuuut_api::booking::Booked::Done(b)) | Ok(vuuut_api::booking::Booked::Pay(b, _)) => {
+            // Chosen here, it wins over the service's calendar `book` filed it in.
+            if !cal.is_empty() {
+                if let Err(e) = vuuut_db::repos::calendars::set_booking_calendar(&state.db, &b.id, &cal).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
+            }
             flash_to(&format!("{BOOKINGS}{}/", b.id), "ok", "Booking created.")
         }
         Err(m) => flash_to(&back, "error", &m),
@@ -873,9 +781,14 @@ pub(crate) async fn booking_save(State(state): State<AppState>, headers: HeaderM
     let moved = start != before.start() || staff != before.staff_id;
     let status = rules::Status::from_key(get("status")).key();
     let payment = match get("payment_status") { p @ ("none" | "unpaid" | "paid" | "refunded") => p, _ => before.payment_status.as_str() };
+    let cal = match crate::pick::calendar_id(&state, crate::pick::from_map(&form), "calendar_id").await {
+        Ok(c) => c,
+        Err(m) => return flash_to(&back, "error", &m),
+    };
     let db = &state.db;
     let saved = async {
         repo::update_customer(db, &id, &name, &email, &phone, &notes).await?;
+        vuuut_db::repos::calendars::set_booking_calendar(db, &id, &cal).await?;
         if moved {
             repo::reschedule(db, &id, start, start + (before.end() - before.start()), staff.as_deref()).await?;
         }

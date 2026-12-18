@@ -365,3 +365,219 @@ async fn the_editor_offers_the_three_cards() {
     assert!(html.contains(r#"data-calendar="0123456789abcdef01234567" data-view="agenda""#), "{html}");
     assert!(html.contains(r#"data-map="0123456789abcdef01234567""#), "{html}");
 }
+
+#[tokio::test]
+async fn apps_file_their_events_and_bookings_in_calendars_and_all_calendars_shows_everything() {
+    let f = fixture().await;
+    let cookie = f.session().await;
+    let cal_named = |name: &'static str| {
+        let db = f.state.db.clone();
+        async move { vuuut_db::repos::calendars::list(&db).await.unwrap().into_iter().find(|c| c.name == name) }
+    };
+
+    // A service names a calendar that does not exist yet: "New calendar…"
+    // makes it in Calendars & Schedules.
+    let svc = post(&f.state, "/booking/services/new/", &cookie, &[("name", "Check-up"), ("duration_minutes", "30"), ("price", ""), ("status", "active"), ("calendar_id", "__new"), ("calendar_id__name", "Clinic rota")]).await;
+    assert_eq!(svc.flash(), "Service created.", "{}", svc.location);
+    let clinic = cal_named("Clinic rota").await.expect("made from the service editor");
+    let svc_id = svc.location.trim_start_matches("/vuuut/booking/services/").split('/').next().unwrap().to_string();
+    assert_eq!(vuuut_db::repos::calendars::service_calendar(&f.state.db, &svc_id).await, clinic.id);
+    // A new name with nothing typed is refused, not filed nowhere.
+    let unnamed = post(&f.state, "/booking/services/new/", &cookie, &[("name", "Clean"), ("price", ""), ("calendar_id", "__new")]).await;
+    assert!(unnamed.flash().contains("Name the new calendar"), "{}", unnamed.flash());
+
+    // A staff booking for it lands in the service's calendar…
+    let day = (chrono::Utc::now() + chrono::Duration::days(2)).format("%Y-%m-%d").to_string();
+    let booked = post(&f.state, "/booking/bookings/new/", &cookie, &[("service_id", &svc_id), ("date", &day), ("time", "10:00"), ("seats", "1"), ("name", "Grace Hopper"), ("email", "grace@example.org"), ("calendar_id", "")]).await;
+    assert_eq!(booked.flash(), "Booking created.", "{}", booked.location);
+    let booking_id = booked.location.trim_start_matches("/vuuut/booking/bookings/").split('/').next().unwrap().to_string();
+    assert_eq!(vuuut_db::repos::calendars::booking_calendar(&f.state.db, &booking_id).await, clinic.id);
+    // …the booking editor offers the calendars, and its public calendar shows
+    // the service and the time — never who booked.
+    let editor = get(&f.state, &format!("/booking/bookings/{booking_id}/"), &cookie).await;
+    assert!(editor.body.contains(r#"name="calendar_id""#) && editor.body.contains("New calendar…") && editor.body.contains("Clinic rota"));
+    let public = vuuut_front::calendars::upcoming(&f.state, &clinic, 10).await;
+    assert!(public.iter().any(|i| i.title == "Check-up" && i.kind == "booking"), "{public:?}");
+    assert!(public.iter().all(|i| !i.title.contains("Grace") && !i.summary.contains("Grace")));
+
+    // The tool's list says what each calendar holds, and filters by app.
+    let list = get(&f.state, "/calendars/?app=booking", &cookie).await;
+    assert!(list.body.contains("Clinic rota") && list.body.contains("1 booking") && list.body.contains("1 service"), "{}", &list.body[..list.body.len().min(3000)]);
+    assert!(list.body.contains("Calendars &amp; Schedules"));
+
+    // All calendars: the month and the week, with the booking and who booked
+    // (staff only), and the apps' old Calendar tabs lead there.
+    let month = get(&f.state, "/calendars/all/", &cookie).await;
+    assert_eq!(month.status, StatusCode::OK);
+    assert!(month.body.contains("Grace Hopper") && month.body.contains(&format!("/vuuut/calendars/{}/?booking={booking_id}", clinic.id)), "opens in its calendar's page");
+    let week = get(&f.state, &format!("/calendars/all/?view=week&app=booking&week={day}"), &cookie).await;
+    assert!(week.body.contains("bk-ev") && week.body.contains("Grace Hopper"));
+    let other = get(&f.state, &format!("/calendars/all/?calendar={}&app=events", clinic.id), &cookie).await;
+    assert!(!other.body.contains("Grace Hopper"), "the Events filter leaves bookings out");
+    assert_eq!(get(&f.state, "/booking/calendar/?week=2030-01-07", &cookie).await.location, "/vuuut/calendars/all/?view=week&app=booking&week=2030-01-07");
+    assert_eq!(get(&f.state, "/events/calendars/", &cookie).await.location, "/vuuut/calendars/?app=events");
+
+    // The calendar's own page lists what the apps filed in it, with a way in.
+    let page = get(&f.state, &format!("/calendars/{}/", clinic.id), &cookie).await;
+    assert!(page.body.contains("Bookings · next three months") && page.body.contains(&format!("?booking={booking_id}")), "{}", &page.body[..page.body.len().min(4000)]);
+    // Its own dates are scheduled with the event's "When": every 2 weeks on
+    // Mon and Wed, 3 times, in another zone.
+    let added = post(&f.state, &format!("/calendars/{}/entries/", clinic.id), &cookie, &[
+        ("title", "Late clinic"), ("kind", "event"), ("start_date", "2030-01-07"), ("start_time", "18:00"), ("end_time", "20:00"), ("timezone", "Asia/Dhaka"),
+        ("repeat", "weekly"), ("repeat_interval", "2"), ("repeat_days", "0"), ("repeat_days", "2"), ("repeat_end", "count"), ("repeat_count", "3"), ("exdates", ""),
+    ]).await;
+    assert_eq!(added.flash(), "Date added.", "{}", added.location);
+    let row = vuuut_db::repos::calendars::entries(&f.state.db, &clinic.id).await.into_iter().find(|e| e.title == "Late clinic").unwrap();
+    assert_eq!(row.timezone, "Asia/Dhaka");
+    let e = row.entry().unwrap();
+    assert_eq!(e.occurrences(chrono::NaiveDate::from_ymd_opt(2030, 1, 1).unwrap(), chrono::NaiveDate::from_ymd_opt(2030, 12, 31).unwrap()).len(), 3);
+    let editing = get(&f.state, &format!("/calendars/{}/?entry={}", clinic.id, row.id), &cookie).await;
+    assert!(editing.body.contains(r#"data-when"#) && editing.body.contains(r#"name="repeat_days" value="2" checked"#) && editing.body.contains("every 2 weeks on mon, wed, 3 times"), "the same When panel as an event");
+    let ev_editor = get(&f.state, "/events/new/", &cookie).await;
+    assert!(ev_editor.body.contains("data-when"), "events use the same panel");
+
+    // Everything filed here is edited here: the booking opens in this page's
+    // form, which posts to Booking's own save and comes back.
+    let open = get(&f.state, &format!("/calendars/{}/?booking={booking_id}", clinic.id), &cookie).await;
+    assert!(open.body.contains(&format!(r#"action="/vuuut/booking/bookings/{booking_id}/?return_to="#)), "the booking's form is here");
+    let ret: String = form_urlencoded::byte_serialize(format!("/vuuut/calendars/{}/?booking={booking_id}#cl-entry", clinic.id).as_bytes()).collect();
+    let moved = post(&f.state, &format!("/booking/bookings/{booking_id}/?return_to={ret}"), &cookie, &[
+        ("calendar_id", &clinic.id), ("date", &day), ("time", "11:00"), ("staff_id", ""), ("name", "Grace Hopper"), ("email", "grace@example.org"), ("phone", ""), ("notes", ""),
+        ("status", "confirmed"), ("payment_status", "none"), ("internal_note", "Prefers mornings"),
+    ]).await;
+    assert!(moved.location.starts_with(&format!("/vuuut/calendars/{}/?booking={booking_id}", clinic.id)), "{} {}", moved.location, moved.flash());
+    assert_eq!(moved.flash(), "Saved — the booking has moved.");
+    // An event made here is in Events, filed here, and edited here.
+    let made = post(&f.state, &format!("/calendars/{}/events/new/", clinic.id), &cookie, &[
+        ("title", "Open evening"), ("summary", "Meet the team"), ("status", "published"), ("registration", "none"),
+        ("start_date", "2030-03-04"), ("start_time", "18:00"), ("end_date", "2030-03-04"), ("end_time", "20:00"), ("repeat", "none"),
+    ]).await;
+    assert_eq!(made.flash(), "Event added to this calendar.", "{}", made.location);
+    let ev = made.location.split("?event=").nth(1).unwrap().split(['#', '&']).next().unwrap().to_string();
+    let e = vuuut_db::repos::events::find_event(&f.state.db, &ev).await.unwrap();
+    assert_eq!(e.calendar_id.as_deref(), Some(clinic.id.as_str()));
+    let editing = get(&f.state, &format!("/calendars/{}/?event={ev}", clinic.id), &cookie).await;
+    assert!(editing.body.contains("Edit this event") && editing.body.contains("data-when") && editing.body.contains("Open evening"));
+    let saved = post(&f.state, &format!("/calendars/{}/events/{ev}/", clinic.id), &cookie, &[
+        ("title", "Open evening (new time)"), ("summary", "Meet the team"), ("start_date", "2030-03-05"), ("start_time", "19:00"), ("end_date", "2030-03-05"), ("end_time", "21:00"),
+        ("repeat", "weekly"), ("repeat_interval", "1"), ("repeat_days", "1"), ("repeat_end", "count"), ("repeat_count", "3"),
+    ]).await;
+    assert_eq!(saved.flash(), "Saved.", "{}", saved.location);
+    let e = vuuut_db::repos::events::find_event(&f.state.db, &ev).await.unwrap();
+    assert_eq!(e.title, "Open evening (new time)");
+    assert!(e.is_series() && e.summary == "Meet the team");
+    // Out of the calendar, still in Events; then deleted through Events,
+    // back to the calendar.
+    assert_eq!(post(&f.state, &format!("/calendars/{}/events/{ev}/unfile/", clinic.id), &cookie, &[]).await.flash(), "Taken out of this calendar. It is still in Events.");
+    assert!(vuuut_db::repos::events::find_event(&f.state.db, &ev).await.unwrap().calendar_id.is_none());
+    let back: String = form_urlencoded::byte_serialize(format!("/vuuut/calendars/{}/", clinic.id).as_bytes()).collect();
+    let gone = post(&f.state, &format!("/events/{ev}/delete/?return_to={back}"), &cookie, &[]).await;
+    assert!(gone.location.starts_with(&format!("/vuuut/calendars/{}/", clinic.id)), "{}", gone.location);
+    // return_to only ever goes to an admin page.
+    let evil = post(&f.state, "/events/aaaaaaaaaaaaaaaaaaaaaaaa/delete/?return_to=https%3A%2F%2Fevil.test%2F", &cookie, &[]).await;
+    assert!(evil.location.starts_with("/vuuut/"), "{}", evil.location);
+
+    // Deleting the calendar keeps the booking, filed nowhere.
+    assert_eq!(post(&f.state, &format!("/calendars/{}/delete/", clinic.id), &cookie, &[]).await.flash(), "Calendar deleted.");
+    assert_eq!(vuuut_db::repos::calendars::booking_calendar(&f.state.db, &booking_id).await, "");
+    assert!(vuuut_db::repos::booking::find_booking(&f.state.db, &booking_id).await.is_some());
+}
+
+#[tokio::test]
+async fn apps_put_their_places_on_maps_from_their_editors() {
+    let f = fixture().await;
+    let cookie = f.session().await;
+    // Every located app's editor offers the field.
+    for uri in ["/directories/listings/new/", "/properties/listings/new/", "/events/venues/"] {
+        let r = get(&f.state, uri, &cookie).await;
+        assert_eq!(r.status, StatusCode::OK, "{uri}");
+        assert!(r.body.contains(r#"name="map_id""#) && r.body.contains("New map…"), "{uri} has no map field");
+    }
+    // A venue names a new map; the map is made in Tools → Maps with the venue on it.
+    let added = post(&f.state, "/events/venues/", &cookie, &[("name", "The Hall"), ("city", "Bath"), ("latitude", "51.38"), ("longitude", "-2.36"), ("map_id", "__new"), ("map_id__name", "Where we meet")]).await;
+    assert!(added.flash().contains("added"), "{}", added.flash());
+    let map = vuuut_db::repos::maps::list(&f.state.db).await.unwrap().into_iter().find(|m| m.name == "Where we meet").expect("made from the venue form");
+    let venue = vuuut_db::repos::events::venues(&f.state.db).await.remove(0);
+    assert_eq!(vuuut_db::repos::maps::item_map(&f.state.db, "venues", &venue.id).await, map.id);
+    let pins = vuuut_front::maps::pins(&f.state, &map).await;
+    assert_eq!(pins.len(), 1);
+    assert!(pins[0].title == "The Hall" && pins[0].url.contains(&venue.slug), "{:?}", pins[0]);
+    // The map's own screen lists it, pointing back at the venue.
+    let page = get(&f.state, &format!("/maps/{}/", map.id), &cookie).await;
+    assert!(page.body.contains("The Hall") && page.body.contains(&format!("?item=venues:{}", venue.id)));
+    // It moves with the venue: no position, no pin — still on the map's list.
+    let saved = post(&f.state, &format!("/events/venues/{}/", venue.id), &cookie, &[("name", "The Hall"), ("city", "Bath"), ("map_id", &map.id)]).await;
+    assert!(saved.flash().contains("saved"), "{}", saved.flash());
+    assert!(vuuut_front::maps::pins(&f.state, &map).await.is_empty());
+    assert!(get(&f.state, &format!("/maps/{}/", map.id), &cookie).await.body.contains("not on the map now"));
+    // No map, then deleted: off every map.
+    post(&f.state, &format!("/events/venues/{}/", venue.id), &cookie, &[("name", "The Hall"), ("map_id", "")]).await;
+    assert_eq!(vuuut_db::repos::maps::item_map(&f.state.db, "venues", &venue.id).await, "");
+    post(&f.state, &format!("/events/venues/{}/", venue.id), &cookie, &[("name", "The Hall"), ("map_id", &map.id)]).await;
+    post(&f.state, &format!("/events/venues/{}/delete/", venue.id), &cookie, &[]).await;
+    assert!(vuuut_db::repos::maps::places(&f.state.db, &map.id).await.is_empty());
+}
+
+#[tokio::test]
+async fn an_apps_editor_takes_reviews_that_exist_or_writes_new_ones() {
+    let f = fixture().await;
+    let cookie = f.session().await;
+    let svc = post(&f.state, "/booking/services/new/", &cookie, &[("name", "Check-up"), ("price", ""), ("status", "active")]).await;
+    let id = svc.location.trim_start_matches("/vuuut/booking/services/").split('/').next().unwrap().to_string();
+    let here = format!("/vuuut/booking/services/{id}/");
+    // A testimonial about the business as a whole.
+    let made = post(&f.state, "/reviews/new/", &cookie, &[("author", "Ada Lovelace"), ("rating", "5"), ("body", "Gentle and quick."), ("about", "site"), ("status", "published"), ("source", "direct")]).await;
+    assert_eq!(made.flash(), "Review added.", "{}", made.location);
+    let rid = vuuut_db::repos::reviews::list(&f.state.db, &Default::default(), 10, 0).await.unwrap().remove(0).id;
+
+    // The service's editor has the card, with both ways to add.
+    let editor = get(&f.state, &format!("/booking/services/{id}/"), &cookie).await;
+    assert!(editor.body.contains("No reviews yet."));
+    assert!(editor.body.contains(&format!("/vuuut/reviews/?attach=service:{id}&amp;back=")) && editor.body.contains(&format!("/vuuut/reviews/new/?about=service:{id}&amp;back=")));
+
+    // Choosing mode in the tool: Add moves the testimonial onto the service.
+    let choosing = get(&f.state, &format!("/reviews/?attach=service:{id}&back={here}"), &cookie).await;
+    assert!(choosing.body.contains("Choosing reviews for") && choosing.body.contains("Check-up") && choosing.body.contains(&format!("/vuuut/reviews/{rid}/attach/")));
+    assert!(choosing.body.contains(&format!(r#"href="{here}""#)), "Done goes back to the editor");
+    let added = post(&f.state, &format!("/reviews/{rid}/attach/"), &cookie, &[("about", &format!("service:{id}")), ("next", "/vuuut/reviews/")]).await;
+    assert_eq!(added.flash(), "Review added.");
+    let r = vuuut_db::repos::reviews::find(&f.state.db, &rid).await.unwrap().unwrap();
+    assert_eq!((r.subject.as_str(), r.subject_id.as_str()), ("service", id.as_str()));
+    assert!(get(&f.state, &format!("/booking/services/{id}/"), &cookie).await.body.contains("Ada Lovelace"));
+    // Nothing that is not an admin address is a place to go back to.
+    let evil = post(&f.state, &format!("/reviews/{rid}/attach/"), &cookie, &[("about", &format!("service:{id}")), ("next", "https://evil.example/")]).await;
+    assert!(evil.location.starts_with("/vuuut/reviews/"), "{}", evil.location);
+
+    // A new one written from the editor comes back to it.
+    let new_one = post(&f.state, &format!("/reviews/new/?back={}", here.replace('/', "%2F")), &cookie, &[("author", "Grace"), ("rating", "4"), ("body", "On time."), ("about", &format!("service:{id}")), ("status", "published"), ("source", "direct")]).await;
+    assert!(new_one.location.starts_with(&here), "{}", new_one.location);
+    assert_eq!(vuuut_db::repos::reviews::summary(&f.state.db, Some("service"), Some(&id)).await.count, 2);
+}
+
+#[tokio::test]
+async fn maps_and_places_holds_the_apps_maps_and_moves_their_places() {
+    let f = fixture().await;
+    let cookie = f.session().await;
+    // A located listing: the tool brings a Directory listings map, once.
+    let listing = post(&f.state, "/directories/listings/new/", &cookie, &[("title", "Corner Bakery"), ("status", "published"), ("latitude", "51.5"), ("longitude", "-0.12"), ("address", "1 High St"), ("location", "London")]).await;
+    assert_eq!(listing.status, StatusCode::SEE_OTHER, "{}", listing.flash());
+    let lid = listing.location.trim_start_matches("/vuuut/directories/listings/").split('/').next().unwrap().to_string();
+    let hub = get(&f.state, "/maps/", &cookie).await;
+    assert!(hub.body.contains("Maps &amp; Places") && hub.body.contains("Directory listings"), "the app's map is there");
+    let maps = vuuut_db::repos::maps::list(&f.state.db).await.unwrap();
+    let m = maps.iter().find(|m| m.source == "listings").expect("made").clone();
+    // Deleted, it stays deleted.
+    post(&f.state, &format!("/maps/{}/delete/", m.id), &cookie, &[]).await;
+    get(&f.state, "/maps/", &cookie).await;
+    assert!(!vuuut_db::repos::maps::list(&f.state.db).await.unwrap().iter().any(|x| x.source == "listings"), "not made again");
+    // A map of the listings, and the listing moved from it.
+    let made = post(&f.state, "/maps/new/", &cookie, &[("name", "Shops"), ("source", "listings")]).await;
+    let mid = made.location.trim_start_matches("/vuuut/maps/").split('/').next().unwrap().to_string();
+    let page = get(&f.state, &format!("/maps/{mid}/?item=listings:{lid}"), &cookie).await;
+    assert!(page.body.contains("Save location") && page.body.contains("Corner Bakery"), "the listing opens here");
+    let saved = post(&f.state, &format!("/maps/{mid}/items/listings/{lid}/"), &cookie, &[("address", "2 Market Sq"), ("town", "Bath"), ("latitude", "51.38"), ("longitude", "-2.36")]).await;
+    assert_eq!(saved.flash(), "Location saved.", "{}", saved.location);
+    let row = vuuut_db::repos::maps::app_row(&f.state.db, "listings", &lid).await.unwrap();
+    assert_eq!((row.street.as_str(), row.town.as_str(), row.latitude.as_str()), ("2 Market Sq", "Bath", "51.38"));
+    assert!(post(&f.state, &format!("/maps/{mid}/items/listings/{lid}/"), &cookie, &[("latitude", "123"), ("longitude", "0")]).await.flash().contains("latitude"));
+}

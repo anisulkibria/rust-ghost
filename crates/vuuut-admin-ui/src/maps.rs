@@ -1,4 +1,4 @@
-//! Tools → Maps: the admin screens.
+//! Tools → Maps & Places: the admin screens.
 //!
 //! The rules are [`vuuut_core::maps`], the queries [`vuuut_db::repos::maps`],
 //! the public half `vuuut_front::maps` (the embed and its runtime).
@@ -40,7 +40,7 @@ async fn load(state: &AppState, id: &str) -> Option<Map> {
 }
 
 fn top_tabs(active: &str) -> String {
-    seg_tabs("Maps", &[("maps", "Maps", BASE.to_string()), ("settings", "Defaults", format!("{BASE}settings/"))], active)
+    seg_tabs("Maps & Places", &[("maps", "Maps", BASE.to_string()), ("settings", "Defaults", format!("{BASE}settings/"))], active)
 }
 
 /// "{{map "visit"}} · Places you add".
@@ -72,11 +72,52 @@ fn source_label(key: &str) -> &'static str {
 // the list
 // ---------------------------------------------------------------------------
 
+/// The maps the apps bring: one per app with located things, made the first
+/// time Maps & Places is opened after the app has some — as the Institute's
+/// academic calendar is made in Calendars & Schedules. Each is made once
+/// (`maps_app_maps` remembers), so deleting one keeps it deleted.
+const APP_MAPS: &[(&str, &str)] = &[("listings", "Directory listings"), ("properties", "Properties"), ("venues", "Event venues")];
+
+pub(crate) async fn ensure_app_maps(state: &AppState) {
+    let made = state.settings.get_str("maps_app_maps").unwrap_or_default();
+    let mut done: Vec<String> = made.split(',').filter(|s| !s.is_empty()).map(str::to_string).collect();
+    let before = done.len();
+    let list = repo::list(&state.db).await.unwrap_or_default();
+    for (source, name) in APP_MAPS {
+        if done.iter().any(|d| d == source) {
+            continue;
+        }
+        if list.iter().any(|m| m.source == *source) {
+            done.push(source.to_string());
+            continue;
+        }
+        if !repo::source_rows(&state.db, source, "").await.iter().any(|r| r.pin().is_some()) {
+            continue;
+        }
+        let mut form = HashMap::new();
+        form.insert("name".to_string(), name.to_string());
+        form.insert("source".to_string(), source.to_string());
+        form.insert("status".to_string(), "active".to_string());
+        let Ok(input) = MapInput::from_form(&form) else { continue };
+        match repo::create(&state.db, &input).await {
+            Ok(_) => done.push(source.to_string()),
+            Err(e) => tracing::warn!("maps: making the {source} map failed: {}", e.message()),
+        }
+    }
+    if done.len() != before {
+        if let Err(e) = vuuut_db::repos::settings::upsert(&state.db, "maps_app_maps", &done.join(","), "string").await {
+            tracing::warn!("maps: remembering the app maps failed: {}", e.message());
+        }
+        let _ = state.settings.reload(&state.db).await;
+    }
+}
+
 pub(crate) async fn maps_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
+    ensure_app_maps(&state).await;
     let list = repo::list(&state.db).await.unwrap_or_default();
     let counts = repo::place_counts(&state.db).await;
     let s = vuuut_front::maps::settings(&state);
@@ -117,11 +158,11 @@ pub(crate) async fn maps_page(State(state): State<AppState>, headers: HeaderMap,
         usage = usage_card(&[
             ("In a post, page or the builder", "Type / in the editor and choose Map, or drag the Map widget and pick a saved map — or type an address.", String::new()),
             ("In a theme", "Draw a saved map, or one point.", r#"{{map "our-shops"}}  ·  {{map lat="51.5072" lng="-0.1276" title="Our office"}}  ·  {{#get "map_places" filter="map:our-shops"}}…{{/get}}"#.into()),
-            ("The apps", "Directory listings, properties and event venues with a location draw their own map in the site's style, with a Directions link.", String::new()),
+            ("The apps", "Directory listings, properties and event venues with a location draw their own map in the site's style, with a Directions link — and each can be put on one of these maps from its editor (Show on a map, or New map…). It moves with the listing and leaves the map while unpublished.", String::new()),
             ("No keys, no tracking", "Tiles come from OpenStreetMap or Esri, with no account; Leaflet loads only when a map nears the screen.", String::new()),
         ]),
     );
-    screen(&actor, "Maps", body)
+    screen(&actor, "Maps & Places", body)
 }
 
 pub(crate) async fn map_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
@@ -143,6 +184,79 @@ pub(crate) async fn map_create(State(state): State<AppState>, headers: HeaderMap
 // ---------------------------------------------------------------------------
 // one map: pins + preview
 // ---------------------------------------------------------------------------
+
+/// A linked place's app, as the list names it, and its editor (0085).
+fn linked_app(app: &str, item_id: &str) -> (&'static str, String) {
+    match app {
+        "listings" => ("Directory listing", format!("/vuuut/directories/listings/{item_id}/")),
+        "properties" => ("Property", format!("/vuuut/properties/listings/{item_id}/")),
+        _ => ("Event venue", format!("/vuuut/events/venues/?edit={item_id}")),
+    }
+}
+
+/// An app's listing, property or venue, placed from here: its address and
+/// position are the app's own, so this writes them there.
+fn item_form(m: &Map, app: &str, r: &repo::SourceRow, style: &rules::Style) -> String {
+    let (label, href) = linked_app(app, &r.id);
+    format!(
+        r#"<form id="mp-place" method="post" action="{BASE}{map}/items/{app}/{id}/" class="card padded mp-place">
+<div class="cl-entry-head"><b>{title}</b><a class="btn text small" href="{BASE}{map}/">Close</a></div>
+<p class="muted mp-hint">{label} — its address and position are saved in the app, so its own page and every map move with it. Everything else: <a href="{href}">open it in its app</a>.</p>
+<div class="mp-find">{address}<button class="btn tonal" type="button" data-mp-find>Find</button></div><p class="muted mp-hint" data-mp-found>Find looks the address up on OpenStreetMap. Or click the map, or drag the pin.</p>
+<div class="mp-picker" data-mp-picker data-home="" data-tiles="{tiles}" data-attribution="{attr}" data-max="{max}"></div>
+{town}<div class="wf-two">{lat}{lng}</div><p class="muted mp-hint">Clear both to take it off the maps.</p>
+<div class="cl-entry-actions"><button class="btn" type="submit">Save location</button></div></form>"#,
+        map = esc(&m.id),
+        app = esc(app),
+        id = esc(&r.id),
+        title = esc(&r.title),
+        label = esc(label),
+        href = esc(&href),
+        address = input("address", "Street address", &r.street, r#" maxlength="300" data-mp-address"#),
+        town = input("town", "Town or city", &r.town, r#" maxlength="120""#),
+        tiles = esc(style.tiles),
+        attr = esc(style.attribution),
+        max = style.max_zoom,
+        lat = input("latitude", "Latitude", &r.latitude, r#" inputmode="decimal" data-mp-lat"#),
+        lng = input("longitude", "Longitude", &r.longitude, r#" inputmode="decimal" data-mp-lng"#),
+    )
+}
+
+/// `?item=listings:<id>` — the app row open in the side form.
+async fn open_item(state: &AppState, q: &HashMap<String, String>) -> Option<(String, repo::SourceRow)> {
+    let (app, id) = q.get("item")?.split_once(':')?;
+    if !repo::LINKED_APPS.contains(&app) || !is_id(id) {
+        return None;
+    }
+    repo::app_row(&state.db, app, id).await.map(|r| (app.to_string(), r))
+}
+
+/// POST `/vuuut/maps/{id}/items/{app}/{item}/`.
+pub(crate) async fn item_save(State(state): State<AppState>, headers: HeaderMap, Path((id, app, item)): Path<(String, String, String)>, Form(f): Form<HashMap<String, String>>) -> Response {
+    if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
+        return r;
+    }
+    let Some(m) = load(&state, &id).await else { return flash_to(BASE, "error", "That map could not be found.") };
+    let back = format!("{BASE}{}/?item={app}:{item}#mp-place", m.id);
+    if !repo::LINKED_APPS.contains(&app.as_str()) || !is_id(&item) || repo::app_row(&state.db, &app, &item).await.is_none() {
+        return flash_to(&format!("{BASE}{}/", m.id), "error", "That could not be found.");
+    }
+    let get = |k: &str| f.get(k).map(|v| v.trim().to_string()).unwrap_or_default();
+    let (lat, lng) = (get("latitude"), get("longitude"));
+    let (lat, lng) = if lat.is_empty() && lng.is_empty() {
+        (String::new(), String::new())
+    } else {
+        match rules::coords(&lat, &lng) {
+            Some((a, b)) => (format!("{a}"), format!("{b}")),
+            None => return flash_to(&back, "error", "The latitude must be between -90 and 90 and the longitude between -180 and 180."),
+        }
+    };
+    let clean = |v: String, n: usize| vuuut_core::directory::clean(&v, n);
+    match repo::set_app_location(&state.db, &app, &item, &clean(get("address"), 300), &clean(get("town"), 120), &lat, &lng).await {
+        Ok(()) => flash_to(&back, "ok", if lat.is_empty() { "Saved — off the maps until it has a position." } else { "Location saved." }),
+        Err(e) => flash_to(&back, "error", &e.message()),
+    }
+}
 
 fn place_form(m: &Map, p: &Place, style: &rules::Style, home: &str) -> String {
     format!(
@@ -193,22 +307,39 @@ pub(crate) async fn map_page(State(state): State<AppState>, headers: HeaderMap, 
     };
     let s = vuuut_front::maps::settings(&state);
     let style = rules::style(if m.style.is_empty() { &s.style } else { &m.style });
+    let item_open = open_item(&state, &q).await;
     let left = if m.source == "places" {
         let places = repo::places(&state.db, &m.id).await;
-        let editing = q.get("place").and_then(|pid| places.iter().find(|p| &p.id == pid)).cloned();
+        // An app's listing, property or venue is edited in its app.
+        let editing = q.get("place").and_then(|pid| places.iter().find(|p| &p.id == pid && !p.is_linked())).cloned();
+        let mut linked_detail: HashMap<String, (String, String)> = HashMap::new();
+        for p in places.iter().filter(|p| p.is_linked()) {
+            let (app, _) = linked_app(&p.app, &p.item_id);
+            let href = format!("{BASE}{}/?item={}:{}#mp-place", m.id, p.app, p.item_id);
+            let shown = repo::linked_row(&state.db, &p.app, &p.item_id).await.and_then(|r| r.pin().map(|pin| pin.address));
+            let detail = match shown {
+                Some(addr) => [app, addr.as_str()].iter().filter(|v| !v.is_empty()).copied().collect::<Vec<_>>().join(" · "),
+                None => format!("{app} · not on the map now: unpublished, no position or a hidden address"),
+            };
+            linked_detail.insert(p.id.clone(), (detail, href));
+        }
         let items: String = places
             .iter()
             .enumerate()
             .map(|(n, p)| {
                 let on = editing.as_ref().is_some_and(|e| e.id == p.id);
+                let (detail, href) = linked_detail.get(&p.id).cloned().unwrap_or_else(|| {
+                    ([p.address.as_str(), p.category.as_str()].iter().filter(|v| !v.is_empty()).copied().collect::<Vec<_>>().join(" · "), format!("{BASE}{}/?place={}#mp-place", m.id, p.id))
+                });
                 format!(
-                    r#"<li class="cl-item{cls}"><span class="mp-dot" style="--c:{hex}"></span><a href="{BASE}{map}/?place={id}#mp-place"><b>{title}</b><small class="muted">{detail}</small></a><span class="mp-moves">{up}{down}</span><form method="post" action="{BASE}{map}/places/{id}/delete/" data-confirm="Remove this place|“{title}” comes off the map."><button class="icon-btn" type="submit" title="Remove">{del}</button></form></li>"#,
+                    r#"<li class="cl-item{cls}"><span class="mp-dot" style="--c:{hex}"></span><a href="{href}"><b>{title}</b><small class="muted">{detail}</small></a><span class="mp-moves">{up}{down}</span><form method="post" action="{BASE}{map}/places/{id}/delete/" data-confirm="Remove this place|“{title}” comes off the map."><button class="icon-btn" type="submit" title="Remove">{del}</button></form></li>"#,
                     cls = if on { " on" } else { "" },
                     hex = rules::tint_hex(if p.tint.is_empty() { if m.pin_tint.is_empty() { &s.pin } else { &m.pin_tint } } else { &p.tint }),
                     map = esc(&m.id),
                     id = esc(&p.id),
                     title = esc(&p.title),
-                    detail = esc(&[p.address.as_str(), p.category.as_str()].iter().filter(|v| !v.is_empty()).copied().collect::<Vec<_>>().join(" · ")),
+                    href = esc(&href),
+                    detail = esc(&detail),
                     up = if n > 0 { format!(r#"<form method="post" action="{BASE}{}/places/{}/move/?dir=up"><button class="icon-btn" type="submit" title="Move up">↑</button></form>"#, esc(&m.id), esc(&p.id)) } else { String::new() },
                     down = if n + 1 < places.len() { format!(r#"<form method="post" action="{BASE}{}/places/{}/move/?dir=down"><button class="icon-btn" type="submit" title="Move down">↓</button></form>"#, esc(&m.id), esc(&p.id)) } else { String::new() },
                     del = svg("delete"),
@@ -220,24 +351,48 @@ pub(crate) async fn map_page(State(state): State<AppState>, headers: HeaderMap, 
             r#"<div class="section">Places <span class="muted">{n}</span></div>{list}{form}{script}"#,
             n = places.len(),
             list = if places.is_empty() { r#"<p class="muted cl-none">No places yet. Add the first with the form below.</p>"#.to_string() } else { format!(r#"<ul class="cl-items card">{items}</ul>"#) },
-            form = place_form(&m, editing.as_ref().unwrap_or(&blank), style, &places.iter().find_map(|p| vuuut_core::maps::coords(&p.latitude, &p.longitude)).map(|(a, b)| format!("{a},{b}")).unwrap_or_default()),
+            form = match &item_open {
+                Some((app, r)) => item_form(&m, app, r, style),
+                None => place_form(&m, editing.as_ref().unwrap_or(&blank), style, &places.iter().find_map(|p| vuuut_core::maps::coords(&p.latitude, &p.longitude)).map(|(a, b)| format!("{a},{b}")).unwrap_or_default()),
+            },
             script = PLACE_SCRIPT,
         )
     } else {
-        let pins = vuuut_front::maps::pins(&state, &m).await;
-        let items: String = pins.iter().take(200).map(|p| format!(r#"<li class="cl-item"><span class="mp-dot" style="--c:{}"></span><span><b>{}</b><small class="muted">{}</small></span></li>"#, rules::tint_hex(if m.pin_tint.is_empty() { &s.pin } else { &m.pin_tint }), esc(&p.title), esc(&p.address))).collect();
+        // Every located listing, property or venue — each opens here to be
+        // moved; those with no position yet are offered to place.
+        let rows = repo::source_rows(&state.db, &m.source, &m.source_filter).await;
+        let unplaced = repo::unplaced_rows(&state.db, &m.source).await;
+        let hex = rules::tint_hex(if m.pin_tint.is_empty() { &s.pin } else { &m.pin_tint });
+        let row_li = |r: &repo::SourceRow, placed: bool| {
+            let on = item_open.as_ref().is_some_and(|(_, o)| o.id == r.id);
+            format!(
+                r#"<li class="cl-item{cls}"><span class="mp-dot" style="--c:{c}"></span><a href="{BASE}{map}/?item={src}:{id}#mp-place"><b>{title}</b><small class="muted">{detail}</small></a></li>"#,
+                cls = if on { " on" } else { "" },
+                c = if placed { hex } else { "#9aa0a6" },
+                map = esc(&m.id),
+                src = esc(&m.source),
+                id = esc(&r.id),
+                title = esc(&r.title),
+                detail = esc(&if placed { if r.hidden != 0 { format!("{} · address hidden by the owner", r.town) } else { r.address() } } else { "No position yet — open it to place it".to_string() }),
+            )
+        };
+        let items: String = rows.iter().take(300).map(|r| row_li(r, true)).collect();
+        let waiting: String = unplaced.iter().map(|r| row_li(r, false)).collect();
         let (app, href) = match m.source.as_str() {
             "listings" => ("Directories", "/vuuut/directories/"),
             "properties" => ("Real Estate & Property", "/vuuut/properties/"),
             _ => ("Events → Venues", "/vuuut/events/venues/"),
         };
         format!(
-            r#"<div class="banner info">{info}<span class="msg">The pins are every {what} with a location, kept in step with <a href="{href}">{app}</a>. Choose which in <a href="{BASE}{id}/settings/">Settings</a>.</span></div><div class="section">Pins <span class="muted">{n}</span></div>{list}"#,
+            r#"<div class="banner info">{info}<span class="msg">The pins are every {what} with a location, from <a href="{href}">{app}</a>. Open one to move it — it moves there too. Choose which in <a href="{BASE}{id}/settings/">Settings</a>.</span></div><div class="section">Pins <span class="muted">{n}</span></div>{list}{waiting}{form}{script}"#,
             info = svg("info"),
-            what = source_label(&m.source).to_lowercase().trim_end_matches('s').to_string() + "",
+            what = source_label(&m.source).to_lowercase().trim_end_matches('s').to_string(),
             id = esc(&m.id),
-            n = pins.len(),
-            list = if pins.is_empty() { format!(r#"<p class="muted cl-none">Nothing has a location yet. Give them a latitude and longitude in {app}.</p>"#) } else { format!(r#"<ul class="cl-items card">{items}</ul>"#) },
+            n = rows.len(),
+            list = if rows.is_empty() { r#"<p class="muted cl-none">Nothing has a position yet.</p>"#.to_string() } else { format!(r#"<ul class="cl-items card">{items}</ul>"#) },
+            waiting = if waiting.is_empty() { String::new() } else { format!(r#"<div class="section">Not on the map yet <span class="muted">{}</span></div><ul class="cl-items card">{waiting}</ul>"#, unplaced.len()) },
+            form = item_open.as_ref().map(|(app, r)| item_form(&m, app, r, style)).unwrap_or_default(),
+            script = if item_open.is_some() { PLACE_SCRIPT } else { "" },
         )
     };
     let body = format!(
@@ -262,7 +417,7 @@ pub(crate) async fn place_save(State(state): State<AppState>, headers: HeaderMap
     let back = format!("{BASE}{}/", m.id);
     let place_id = f.get("place_id").filter(|v| is_id(v)).cloned();
     if let Some(pid) = &place_id {
-        if !repo::place(&state.db, pid).await.is_some_and(|p| p.map_id == m.id) {
+        if !repo::place(&state.db, pid).await.is_some_and(|p| p.map_id == m.id && !p.is_linked()) {
             return flash_to(&back, "error", "That place could not be found.");
         }
     }

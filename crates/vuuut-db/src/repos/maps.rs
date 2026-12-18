@@ -55,9 +55,18 @@ pub struct Place {
     pub tint: String,
     pub category: String,
     pub sort_order: i64,
+    /// '' for a place of the map's own, else the app it points at
+    /// (`listings`, `properties`, `venues`) — migration 0085.
+    pub app: String,
+    pub item_id: String,
 }
 
 impl Place {
+    /// A place that is an app's listing, property or venue.
+    pub fn is_linked(&self) -> bool {
+        !self.app.is_empty()
+    }
+
     pub fn pin(&self) -> Option<rules::Pin> {
         let (lat, lng) = rules::coords(&self.latitude, &self.longitude)?;
         Some(rules::Pin {
@@ -77,7 +86,7 @@ impl Place {
 }
 
 const MAP_COLS: &str = "id, name, slug, status, style, height, zoom, center_lat, center_lng, source, source_filter, show_list, search, scroll_zoom, pin_tint, created_at, updated_at";
-const PLACE_COLS: &str = "id, map_id, title, latitude, longitude, address, description, url, phone, image, tint, category, sort_order";
+const PLACE_COLS: &str = "id, map_id, title, latitude, longitude, address, description, url, phone, image, tint, category, sort_order, app, item_id";
 
 pub async fn list(pool: &Db) -> Result<Vec<Map>> {
     sqlx::query_as::<_, Map>(&format!("SELECT {MAP_COLS} FROM maps ORDER BY updated_at DESC")).fetch_all(pool).await.map_err(dberr)
@@ -162,11 +171,15 @@ pub async fn duplicate(pool: &Db, id: &str) -> Result<Option<String>> {
     };
     let new_id = create(pool, &input).await?;
     for p in places(pool, id).await {
+        let link = (p.app.clone(), p.item_id.clone());
         let pi = PlaceInput {
             title: p.title, latitude: p.latitude, longitude: p.longitude, address: p.address, description: p.description,
             url: p.url, phone: p.phone, image: p.image, tint: p.tint, category: p.category,
         };
-        save_place(pool, None, &new_id, &pi).await?;
+        let pid = save_place(pool, None, &new_id, &pi).await?;
+        if !link.0.is_empty() {
+            sqlx::query("UPDATE map_places SET app = ?, item_id = ? WHERE id = ?").bind(&link.0).bind(&link.1).bind(&pid).execute(pool).await.map_err(dberr)?;
+        }
     }
     Ok(Some(new_id))
 }
@@ -203,7 +216,7 @@ pub async fn save_place(pool: &Db, id: Option<&str>, map_id: &str, i: &PlaceInpu
         None => {
             let id = ids::new_id();
             let next: i64 = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM map_places WHERE map_id = ?").bind(map_id).fetch_one(pool).await.unwrap_or(0);
-            sqlx::query(&format!("INSERT INTO map_places ({PLACE_COLS}, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"))
+            sqlx::query(&format!("INSERT INTO map_places ({PLACE_COLS}, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'','',?,?)"))
                 .bind(&id).bind(map_id).bind(&i.title).bind(&i.latitude).bind(&i.longitude).bind(&i.address).bind(&i.description).bind(&i.url).bind(&i.phone)
                 .bind(&i.image).bind(&i.tint).bind(&i.category).bind(next).bind(&now).bind(&now)
                 .execute(pool)
@@ -246,6 +259,8 @@ pub async fn move_place(pool: &Db, map_id: &str, id: &str, up: bool) -> Result<(
 /// address on the site.
 #[derive(Debug, Clone, Default, sqlx::FromRow)]
 pub struct SourceRow {
+    /// The app's own row id.
+    pub id: String,
     pub title: String,
     pub slug: String,
     pub latitude: String,
@@ -283,21 +298,21 @@ impl SourceRow {
 pub async fn source_rows(pool: &Db, source: &str, filter: &str) -> Vec<SourceRow> {
     let (sql, binds): (&str, usize) = match source {
         "listings" => (
-            "SELECT l.title, l.slug, l.latitude, l.longitude, COALESCE(l.address, '') AS street, COALESCE(l.location, '') AS town, \
+            "SELECT l.id, l.title, l.slug, l.latitude, l.longitude, COALESCE(l.address, '') AS street, COALESCE(l.location, '') AS town, \
              COALESCE(l.phone, '') AS phone, COALESCE(l.image, '') AS image, COALESCE(c.name, '') AS category, 0 AS hidden \
              FROM directory_listings l LEFT JOIN directory_categories c ON c.id = l.category_id \
              WHERE l.status = 'published' AND l.latitude <> '' AND l.longitude <> '' AND (? = '' OR c.slug = ?) ORDER BY l.featured DESC, l.title LIMIT 500",
             2,
         ),
         "properties" => (
-            "SELECT p.title, p.slug, p.latitude, p.longitude, p.address AS street, p.city AS town, \
+            "SELECT p.id, p.title, p.slug, p.latitude, p.longitude, p.address AS street, p.city AS town, \
              '' AS phone, COALESCE(p.image, '') AS image, COALESCE(t.name, '') AS category, p.hide_address AS hidden \
              FROM properties p LEFT JOIN property_types t ON t.id = p.type_id \
              WHERE p.status = 'published' AND p.latitude <> '' AND p.longitude <> '' AND (? = '' OR t.slug = ? OR LOWER(p.city) = ?) ORDER BY p.featured DESC, p.title LIMIT 500",
             3,
         ),
         "venues" => (
-            "SELECT name AS title, slug, latitude, longitude, address AS street, city AS town, \
+            "SELECT id, name AS title, slug, latitude, longitude, address AS street, city AS town, \
              '' AS phone, '' AS image, city AS category, 0 AS hidden FROM event_venues \
              WHERE latitude <> '' AND longitude <> '' AND (? = '' OR LOWER(city) = ?) ORDER BY name LIMIT 500",
             2,
@@ -324,4 +339,136 @@ pub async fn source_filters(pool: &Db, source: &str) -> Vec<(String, String)> {
         _ => return Vec::new(),
     };
     sqlx::query_as::<_, (String, String)>(sql).fetch_all(pool).await.unwrap_or_default()
+}
+
+// ---------------------------------------------------------------------------
+// an app's listing, property or venue on a chosen map (0085)
+// ---------------------------------------------------------------------------
+
+/// The apps a map place can point at, by the name maps use for them.
+pub const LINKED_APPS: &[&str] = &["listings", "properties", "venues"];
+
+/// The map an app's row is on ('' for none).
+pub async fn item_map(pool: &Db, app: &str, item_id: &str) -> String {
+    sqlx::query_scalar::<_, String>("SELECT map_id FROM map_places WHERE app = ? AND item_id = ? LIMIT 1")
+        .bind(app)
+        .bind(item_id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_default()
+}
+
+/// Put an app's row on `map_id` ('' = on no map), at the end of its list.
+/// `title` is kept for the admin's list; the pin is read from the app.
+pub async fn set_item_map(pool: &Db, app: &str, item_id: &str, map_id: &str, title: &str) -> Result<()> {
+    let now = dates::now_db();
+    let current = item_map(pool, app, item_id).await;
+    if !current.is_empty() && current == map_id {
+        sqlx::query("UPDATE map_places SET title = ?, updated_at = ? WHERE app = ? AND item_id = ?").bind(title).bind(&now).bind(app).bind(item_id).execute(pool).await.map_err(dberr)?;
+        crate::content::touch();
+        return Ok(());
+    }
+    sqlx::query("DELETE FROM map_places WHERE app = ? AND item_id = ?").bind(app).bind(item_id).execute(pool).await.map_err(dberr)?;
+    if !map_id.is_empty() {
+        let next: i64 = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM map_places WHERE map_id = ?").bind(map_id).fetch_one(pool).await.unwrap_or(0);
+        sqlx::query(&format!("INSERT INTO map_places ({PLACE_COLS}, created_at, updated_at) VALUES (?,?,?,'','','','','','','','','',?,?,?,?,?)"))
+            .bind(ids::new_id()).bind(map_id).bind(title).bind(next).bind(app).bind(item_id).bind(&now).bind(&now)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
+        sqlx::query("UPDATE maps SET updated_at = ? WHERE id = ?").bind(&now).bind(map_id).execute(pool).await.map_err(dberr)?;
+    }
+    crate::content::touch();
+    Ok(())
+}
+
+/// One app row as a map shows it — `None` unless it is published (listings,
+/// properties) and has a position.
+pub async fn linked_row(pool: &Db, app: &str, item_id: &str) -> Option<SourceRow> {
+    let sql = match app {
+        "listings" => {
+            "SELECT l.id, l.title, l.slug, l.latitude, l.longitude, COALESCE(l.address, '') AS street, COALESCE(l.location, '') AS town, \
+             COALESCE(l.phone, '') AS phone, COALESCE(l.image, '') AS image, COALESCE(c.name, '') AS category, 0 AS hidden \
+             FROM directory_listings l LEFT JOIN directory_categories c ON c.id = l.category_id \
+             WHERE l.id = ? AND l.status = 'published' AND l.latitude <> '' AND l.longitude <> ''"
+        }
+        "properties" => {
+            "SELECT p.id, p.title, p.slug, p.latitude, p.longitude, p.address AS street, p.city AS town, \
+             '' AS phone, COALESCE(p.image, '') AS image, COALESCE(t.name, '') AS category, p.hide_address AS hidden \
+             FROM properties p LEFT JOIN property_types t ON t.id = p.type_id \
+             WHERE p.id = ? AND p.status = 'published' AND p.latitude <> '' AND p.longitude <> ''"
+        }
+        "venues" => {
+            "SELECT id, name AS title, slug, latitude, longitude, address AS street, city AS town, \
+             '' AS phone, '' AS image, city AS category, 0 AS hidden FROM event_venues \
+             WHERE id = ? AND latitude <> '' AND longitude <> ''"
+        }
+        _ => return None,
+    };
+    sqlx::query_as::<_, SourceRow>(sql).bind(item_id).fetch_optional(pool).await.ok().flatten()
+}
+
+/// A listing's, property's or venue's row as Maps & Places edits it: its
+/// location, whatever its status (unlike [`linked_row`]).
+pub async fn app_row(pool: &Db, app: &str, item_id: &str) -> Option<SourceRow> {
+    let sql = match app {
+        "listings" => "SELECT id, title, slug, latitude, longitude, COALESCE(address, '') AS street, COALESCE(location, '') AS town, COALESCE(phone, '') AS phone, COALESCE(image, '') AS image, '' AS category, 0 AS hidden FROM directory_listings WHERE id = ?",
+        "properties" => "SELECT id, title, slug, latitude, longitude, address AS street, city AS town, '' AS phone, COALESCE(image, '') AS image, '' AS category, hide_address AS hidden FROM properties WHERE id = ?",
+        "venues" => "SELECT id, name AS title, slug, latitude, longitude, address AS street, city AS town, '' AS phone, '' AS image, '' AS category, 0 AS hidden FROM event_venues WHERE id = ?",
+        _ => return None,
+    };
+    sqlx::query_as::<_, SourceRow>(sql).bind(item_id).fetch_optional(pool).await.ok().flatten()
+}
+
+/// An app's rows with no position yet — what Maps & Places offers to place.
+pub async fn unplaced_rows(pool: &Db, app: &str) -> Vec<SourceRow> {
+    let sql = match app {
+        "listings" => "SELECT id, title, slug, latitude, longitude, COALESCE(address, '') AS street, COALESCE(location, '') AS town, '' AS phone, '' AS image, '' AS category, 0 AS hidden FROM directory_listings WHERE status = 'published' AND (latitude = '' OR longitude = '') ORDER BY title LIMIT 200",
+        "properties" => "SELECT id, title, slug, latitude, longitude, address AS street, city AS town, '' AS phone, '' AS image, '' AS category, hide_address AS hidden FROM properties WHERE status = 'published' AND (latitude = '' OR longitude = '') ORDER BY title LIMIT 200",
+        "venues" => "SELECT id, name AS title, slug, latitude, longitude, address AS street, city AS town, '' AS phone, '' AS image, '' AS category, 0 AS hidden FROM event_venues WHERE latitude = '' OR longitude = '' ORDER BY name LIMIT 200",
+        _ => return Vec::new(),
+    };
+    sqlx::query_as::<_, SourceRow>(sql).fetch_all(pool).await.unwrap_or_default()
+}
+
+/// Move a listing, property or venue: its street, town and position, in the
+/// app's own row — the app and every map read it from there.
+pub async fn set_app_location(pool: &Db, app: &str, item_id: &str, street: &str, town: &str, lat: &str, lng: &str) -> Result<()> {
+    let sql = match app {
+        "listings" => "UPDATE directory_listings SET address = ?, location = ?, latitude = ?, longitude = ?, updated_at = ? WHERE id = ?",
+        "properties" => "UPDATE properties SET address = ?, city = ?, latitude = ?, longitude = ?, updated_at = ? WHERE id = ?",
+        "venues" => {
+            sqlx::query("UPDATE event_venues SET address = ?, city = ?, latitude = ?, longitude = ? WHERE id = ?").bind(street).bind(town).bind(lat).bind(lng).bind(item_id).execute(pool).await.map_err(dberr)?;
+            crate::content::touch();
+            return Ok(());
+        }
+        _ => return Err(vuuut_core::GhostError::BadRequest("Not an app with places.".into())),
+    };
+    sqlx::query(sql).bind(street).bind(town).bind(lat).bind(lng).bind(dates::now_db()).bind(item_id).execute(pool).await.map_err(dberr)?;
+    crate::content::touch();
+    Ok(())
+}
+
+/// Every map's linked places of one app: `item id → map id`.
+pub async fn items_on_maps(pool: &Db, app: &str) -> std::collections::HashMap<String, String> {
+    sqlx::query_as::<_, (String, String)>("SELECT item_id, map_id FROM map_places WHERE app = ?").bind(app).fetch_all(pool).await.unwrap_or_default().into_iter().collect()
+}
+
+/// A new map named from an app's editor ("New map…"): live, its own places.
+pub async fn create_named(pool: &Db, name: &str) -> Result<String> {
+    let mut form = std::collections::HashMap::new();
+    form.insert("name".to_string(), name.to_string());
+    form.insert("status".to_string(), "active".to_string());
+    form.insert("source".to_string(), "places".to_string());
+    let i = MapInput::from_form(&form).map_err(vuuut_core::GhostError::BadRequest)?;
+    create(pool, &i).await
+}
+
+/// An app row was deleted: off every map.
+pub async fn forget_item(pool: &Db, app: &str, item_id: &str) -> Result<()> {
+    sqlx::query("DELETE FROM map_places WHERE app = ? AND item_id = ?").bind(app).bind(item_id).execute(pool).await.map_err(dberr)?;
+    crate::content::touch();
+    Ok(())
 }

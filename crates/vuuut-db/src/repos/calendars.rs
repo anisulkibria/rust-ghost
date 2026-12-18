@@ -56,6 +56,9 @@ pub struct EntryRow {
     pub summary: String,
     pub recur: String,
     pub recur_until: String,
+    pub recurrence: String,
+    pub exdates: String,
+    pub timezone: String,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -77,12 +80,15 @@ impl EntryRow {
             summary: self.summary.clone(),
             recur: Recur::from_key(&self.recur),
             recur_until: rules::date(&self.recur_until),
+            rule: vuuut_core::events::Recurrence::from_json(&self.recurrence),
+            exdates: vuuut_core::events::exdates_from_json(&self.exdates),
+            timezone: self.timezone.clone(),
         })
     }
 }
 
 const CAL_COLS: &str = "id, name, slug, description, tint, public, default_view, week_start, events, app, sort_order, created_at, updated_at";
-const ENTRY_COLS: &str = "id, calendar_id, title, kind, starts_on, ends_on, start_time, end_time, location, url, summary, recur, recur_until, created_at, updated_at";
+const ENTRY_COLS: &str = "id, calendar_id, title, kind, starts_on, ends_on, start_time, end_time, location, url, summary, recur, recur_until, recurrence, exdates, timezone, created_at, updated_at";
 
 pub async fn list(pool: &Db) -> Result<Vec<Calendar>> {
     sqlx::query_as::<_, Calendar>(&format!("SELECT {CAL_COLS} FROM calendars ORDER BY sort_order, name")).fetch_all(pool).await.map_err(dberr)
@@ -173,10 +179,105 @@ pub async fn delete(pool: &Db, id: &str) -> Result<bool> {
     if !c.app.is_empty() {
         return Ok(false);
     }
+    // What the apps filed in it is kept, just no longer filed anywhere.
+    sqlx::query("UPDATE events SET calendar_id = NULL WHERE calendar_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE booking_bookings SET calendar_id = '' WHERE calendar_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE booking_services SET calendar_id = '' WHERE calendar_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     sqlx::query("DELETE FROM calendar_entries WHERE calendar_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     sqlx::query("DELETE FROM calendars WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     crate::content::touch();
     Ok(true)
+}
+
+/// What the apps have filed in each calendar: `calendar id → Uses`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Uses {
+    pub events: i64,
+    pub bookings: i64,
+    pub services: i64,
+}
+
+impl Uses {
+    pub fn total(&self) -> i64 {
+        self.events + self.bookings + self.services
+    }
+}
+
+pub async fn uses(pool: &Db) -> std::collections::HashMap<String, Uses> {
+    let mut out: std::collections::HashMap<String, Uses> = std::collections::HashMap::new();
+    let count = |sql: &'static str| async move { sqlx::query_as::<_, (String, i64)>(sql).fetch_all(pool).await.unwrap_or_default() };
+    for (id, n) in count("SELECT calendar_id, COUNT(*) FROM events WHERE calendar_id IS NOT NULL AND calendar_id <> '' GROUP BY calendar_id").await {
+        out.entry(id).or_default().events = n;
+    }
+    for (id, n) in count("SELECT calendar_id, COUNT(*) FROM booking_bookings WHERE calendar_id <> '' AND status <> 'cancelled' GROUP BY calendar_id").await {
+        out.entry(id).or_default().bookings = n;
+    }
+    for (id, n) in count("SELECT calendar_id, COUNT(*) FROM booking_services WHERE calendar_id <> '' GROUP BY calendar_id").await {
+        out.entry(id).or_default().services = n;
+    }
+    out
+}
+
+/// A booking as a calendar shows it: the service and the time, nothing about
+/// the customer. Times are UTC as stored.
+#[derive(Debug, Clone, Default, sqlx::FromRow)]
+pub struct BookedSlot {
+    pub id: String,
+    pub service: String,
+    pub starts_at: String,
+    pub ends_at: String,
+}
+
+/// The bookings filed in a calendar that overlap `from..to` (UTC, stored
+/// form), cancelled ones left out.
+pub async fn booked_slots(pool: &Db, calendar_id: &str, from: &str, to: &str) -> Vec<BookedSlot> {
+    sqlx::query_as::<_, BookedSlot>(
+        "SELECT b.id, s.name AS service, b.starts_at, b.ends_at FROM booking_bookings b JOIN booking_services s ON s.id = b.service_id \
+         WHERE b.calendar_id = ? AND b.status IN ('pending', 'confirmed', 'completed', 'no_show') AND b.starts_at < ? AND b.ends_at > ? ORDER BY b.starts_at LIMIT 2000",
+    )
+    .bind(calendar_id)
+    .bind(to)
+    .bind(from)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
+}
+
+/// `booking id → calendar id`, for the bookings filed in one.
+pub async fn booking_calendars(pool: &Db) -> std::collections::HashMap<String, String> {
+    sqlx::query_as::<_, (String, String)>("SELECT id, calendar_id FROM booking_bookings WHERE calendar_id <> ''").fetch_all(pool).await.unwrap_or_default().into_iter().collect()
+}
+
+/// The calendar a booking is filed in ('' for none).
+pub async fn booking_calendar(pool: &Db, booking_id: &str) -> String {
+    sqlx::query_scalar::<_, String>("SELECT calendar_id FROM booking_bookings WHERE id = ?").bind(booking_id).fetch_optional(pool).await.ok().flatten().unwrap_or_default()
+}
+
+pub async fn set_booking_calendar(pool: &Db, booking_id: &str, calendar_id: &str) -> Result<()> {
+    sqlx::query("UPDATE booking_bookings SET calendar_id = ? WHERE id = ?").bind(calendar_id).bind(booking_id).execute(pool).await.map_err(dberr)?;
+    crate::content::touch();
+    Ok(())
+}
+
+/// The calendar a service's bookings go in by default ('' for none).
+pub async fn service_calendar(pool: &Db, service_id: &str) -> String {
+    sqlx::query_scalar::<_, String>("SELECT calendar_id FROM booking_services WHERE id = ?").bind(service_id).fetch_optional(pool).await.ok().flatten().unwrap_or_default()
+}
+
+pub async fn set_service_calendar(pool: &Db, service_id: &str, calendar_id: &str) -> Result<()> {
+    sqlx::query("UPDATE booking_services SET calendar_id = ? WHERE id = ?").bind(calendar_id).bind(service_id).execute(pool).await.map_err(dberr)?;
+    crate::content::touch();
+    Ok(())
+}
+
+/// A new calendar named from an app's editor ("New calendar…"): public,
+/// month view, everything else as the tool's own New calendar makes it.
+pub async fn create_named(pool: &Db, name: &str) -> Result<String> {
+    let mut form = std::collections::HashMap::new();
+    form.insert("name".to_string(), name.to_string());
+    form.insert("public".to_string(), "1".to_string());
+    let i = CalendarInput::from_form(&form).map_err(vuuut_core::GhostError::BadRequest)?;
+    create(pool, &i).await
 }
 
 /// `calendar id → number of entries`.
@@ -200,9 +301,9 @@ pub async fn save_entry(pool: &Db, id: Option<&str>, calendar_id: &str, i: &Entr
     let now = dates::now_db();
     let id = match id {
         Some(id) => {
-            sqlx::query("UPDATE calendar_entries SET calendar_id = ?, title = ?, kind = ?, starts_on = ?, ends_on = ?, start_time = ?, end_time = ?, location = ?, url = ?, summary = ?, recur = ?, recur_until = ?, updated_at = ? WHERE id = ?")
+            sqlx::query("UPDATE calendar_entries SET calendar_id = ?, title = ?, kind = ?, starts_on = ?, ends_on = ?, start_time = ?, end_time = ?, location = ?, url = ?, summary = ?, recur = ?, recur_until = ?, recurrence = ?, exdates = ?, timezone = ?, updated_at = ? WHERE id = ?")
                 .bind(calendar_id).bind(&i.title).bind(&i.kind).bind(&i.starts_on).bind(&i.ends_on).bind(&i.start_time).bind(&i.end_time).bind(&i.location).bind(&i.url)
-                .bind(&i.summary).bind(&i.recur).bind(&i.recur_until).bind(&now).bind(id)
+                .bind(&i.summary).bind(&i.recur).bind(&i.recur_until).bind(&i.recurrence).bind(&i.exdates).bind(&i.timezone).bind(&now).bind(id)
                 .execute(pool)
                 .await
                 .map_err(dberr)?;
@@ -210,9 +311,9 @@ pub async fn save_entry(pool: &Db, id: Option<&str>, calendar_id: &str, i: &Entr
         }
         None => {
             let id = ids::new_id();
-            sqlx::query(&format!("INSERT INTO calendar_entries ({ENTRY_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"))
+            sqlx::query(&format!("INSERT INTO calendar_entries ({ENTRY_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"))
                 .bind(&id).bind(calendar_id).bind(&i.title).bind(&i.kind).bind(&i.starts_on).bind(&i.ends_on).bind(&i.start_time).bind(&i.end_time).bind(&i.location)
-                .bind(&i.url).bind(&i.summary).bind(&i.recur).bind(&i.recur_until).bind(&now).bind(&now)
+                .bind(&i.url).bind(&i.summary).bind(&i.recur).bind(&i.recur_until).bind(&i.recurrence).bind(&i.exdates).bind(&i.timezone).bind(&now).bind(&now)
                 .execute(pool)
                 .await
                 .map_err(dberr)?;
@@ -231,12 +332,20 @@ pub async fn delete_entry(pool: &Db, id: &str) -> Result<()> {
 
 /// The occurrences of a calendar's own entries that touch `from..=to`,
 /// soonest first.
-pub async fn items(pool: &Db, cal: &Calendar, from: NaiveDate, to: NaiveDate) -> Vec<Item> {
+///
+/// `site_zone` is the site's time zone name: a date written in another
+/// zone is moved to its clock.
+pub async fn items(pool: &Db, cal: &Calendar, from: NaiveDate, to: NaiveDate, site_zone: &str) -> Vec<Item> {
     let mut out: Vec<Item> = Vec::new();
     for row in entries(pool, &cal.id).await {
         let Some(e) = row.entry() else { continue };
-        for start in e.occurrences(from, to) {
-            out.push(Item::from_entry(&e, start, &cal.name, &cal.slug));
+        // A day either side, for a time that moves across midnight.
+        for start in e.occurrences(from - chrono::Duration::days(1), to + chrono::Duration::days(1)) {
+            let i = Item::from_entry_in(&e, start, &cal.name, &cal.slug, site_zone);
+            if i.end < from || i.start > to {
+                continue;
+            }
+            out.push(i);
         }
     }
     out.sort_by(|a, b| (a.start, a.time.is_empty() == false, &a.time).cmp(&(b.start, b.time.is_empty() == false, &b.time)));

@@ -195,3 +195,41 @@ mod tests {
         assert_eq!(checked_query(KEY, q, 6), None);
     }
 }
+
+/// `?return_to=/vuuut/…` on a form's action: the app's handler runs as
+/// usual (its checks, emails, moves), and its answer comes back to the page
+/// the form was on, with the outcome. This is how a Tool's page edits what
+/// an app filed in it without sending anyone to the app. Only POSTs, only
+/// admin paths, and only `ok` / `error` are carried over (then signed by
+/// [`guard`], which runs outside this).
+pub(crate) async fn return_to(req: Request, next: Next) -> Response {
+    let target = (req.method() == axum::http::Method::POST)
+        .then(|| req.uri().query().map(str::to_string))
+        .flatten()
+        .and_then(|q| form_urlencoded::parse(q.as_bytes()).find(|(k, _)| k == "return_to").map(|(_, v)| v.into_owned()))
+        .filter(|t| t.starts_with("/vuuut/") && !t.contains("//") && !t.contains('\\') && t.len() < 400 && !t.chars().any(|c| c.is_control()));
+    let mut res = next.run(req).await;
+    let Some(target) = target else { return res };
+    if !res.status().is_redirection() {
+        return res;
+    }
+    let Some(loc) = res.headers().get(header::LOCATION).and_then(|v| v.to_str().ok()).map(str::to_string) else { return res };
+    let query = loc.split_once('?').map(|(_, q)| q.split('#').next().unwrap_or("")).unwrap_or("");
+    let mut keep = form_urlencoded::Serializer::new(String::new());
+    let mut any = false;
+    for (k, v) in form_urlencoded::parse(query.as_bytes()) {
+        if k == "ok" || k == "error" {
+            keep.append_pair(&k, &v);
+            any = true;
+        }
+    }
+    let (path, frag) = match target.split_once('#') {
+        Some((p, f)) => (p.to_string(), format!("#{f}")),
+        None => (target.clone(), String::new()),
+    };
+    let new = if any { format!("{path}{}{}{frag}", if path.contains('?') { '&' } else { '?' }, keep.finish()) } else { format!("{path}{frag}") };
+    if let Ok(v) = HeaderValue::from_str(&new) {
+        res.headers_mut().insert(header::LOCATION, v);
+    }
+    res
+}

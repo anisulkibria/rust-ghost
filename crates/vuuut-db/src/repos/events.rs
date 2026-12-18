@@ -72,16 +72,30 @@ pub struct Calendar {
 
 const CAL_COLS: &str = "id, name, slug, description, tint, public, sort_order";
 
+/// The calendars events are filed in. Since 0084 these are the rows of
+/// Tools → Calendars & Schedules (`calendars`) that hold at least one event —
+/// the Events app has no calendars of its own. [`all_calendars`] is every
+/// calendar, for choosing one.
 pub async fn calendars(pool: &Db) -> Vec<Calendar> {
-    sqlx::query_as::<_, Calendar>(&format!("SELECT {CAL_COLS} FROM event_calendars ORDER BY sort_order, name")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Calendar>(&format!(
+        "SELECT {CAL_COLS} FROM calendars WHERE id IN (SELECT calendar_id FROM events WHERE calendar_id IS NOT NULL) ORDER BY sort_order, name"
+    ))
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
+}
+
+/// Every calendar in Calendars & Schedules, whether or not it holds events.
+pub async fn all_calendars(pool: &Db) -> Vec<Calendar> {
+    sqlx::query_as::<_, Calendar>(&format!("SELECT {CAL_COLS} FROM calendars ORDER BY sort_order, name")).fetch_all(pool).await.unwrap_or_default()
 }
 
 pub async fn find_calendar(pool: &Db, id: &str) -> Option<Calendar> {
-    sqlx::query_as::<_, Calendar>(&format!("SELECT {CAL_COLS} FROM event_calendars WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Calendar>(&format!("SELECT {CAL_COLS} FROM calendars WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
 }
 
 pub async fn calendar_by_slug(pool: &Db, slug: &str) -> Option<Calendar> {
-    sqlx::query_as::<_, Calendar>(&format!("SELECT {CAL_COLS} FROM event_calendars WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Calendar>(&format!("SELECT {CAL_COLS} FROM calendars WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
 }
 
 pub async fn save_calendar(pool: &Db, id: Option<&str>, name: &str, slug: &str, description: &str, tint: &str, public: bool, sort: i64) -> Result<String> {
@@ -91,13 +105,13 @@ pub async fn save_calendar(pool: &Db, id: Option<&str>, name: &str, slug: &str, 
         Some(id) => id.to_string(),
         None => {
             let id = ids::new_id();
-            sqlx::query("INSERT INTO event_calendars (id, name, slug, created_at, updated_at) VALUES (?,?,?,?,?)")
+            sqlx::query("INSERT INTO calendars (id, name, slug, created_at, updated_at) VALUES (?,?,?,?,?)")
                 .bind(&id).bind(name).bind(ids::new_id()).bind(&now).bind(&now).execute(pool).await.map_err(dberr)?;
             id
         }
     };
-    let slug = unique_slug(pool, "event_calendars", slug, name, &id).await;
-    sqlx::query("UPDATE event_calendars SET name = ?, slug = ?, description = ?, tint = ?, public = ?, sort_order = ?, updated_at = ? WHERE id = ?")
+    let slug = unique_slug(pool, "calendars", slug, name, &id).await;
+    sqlx::query("UPDATE calendars SET name = ?, slug = ?, description = ?, tint = ?, public = ?, sort_order = ?, updated_at = ? WHERE id = ?")
         .bind(name).bind(&slug).bind(description).bind(tint).bind(i64::from(public)).bind(sort).bind(&now).bind(&id)
         .execute(pool).await.map_err(dberr)?;
     Ok(id)
@@ -106,7 +120,7 @@ pub async fn save_calendar(pool: &Db, id: Option<&str>, name: &str, slug: &str, 
 pub async fn delete_calendar(pool: &Db, id: &str) -> Result<()> {
     touch();
     sqlx::query("UPDATE events SET calendar_id = NULL WHERE calendar_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM event_calendars WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM calendars WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 
@@ -340,6 +354,28 @@ pub async fn event_by_slug(pool: &Db, slug: &str) -> Option<Event> {
 
 fn opt_time(d: Option<DateTime<Utc>>) -> Option<String> {
     d.map(db_time)
+}
+
+/// Just the title, summary and "When" of an event — what Calendars &
+/// Schedules edits in place. Everything else (tickets, venue, description,
+/// questions) is left as the Events editor saved it.
+pub async fn set_schedule(pool: &Db, id: &str, i: &EventInput) -> Result<()> {
+    touch();
+    let recurrence = i.recurrence.as_ref().map(|r| r.to_json()).unwrap_or_default();
+    sqlx::query("UPDATE events SET title = ?, summary = ?, starts_at = ?, ends_at = ?, all_day = ?, timezone = ?, recurrence = ?, exdates = ?, updated_at = ? WHERE id = ?")
+        .bind(&i.title).bind(&i.summary).bind(db_time(i.starts_at)).bind(db_time(i.ends_at)).bind(i64::from(i.all_day)).bind(&i.timezone).bind(recurrence)
+        .bind(rules::exdates_to_json(&i.exdates)).bind(dates::now_db()).bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    Ok(())
+}
+
+/// Take an event out of its calendar (it stays in Events).
+pub async fn unfile(pool: &Db, id: &str) -> Result<()> {
+    touch();
+    sqlx::query("UPDATE events SET calendar_id = NULL, updated_at = ? WHERE id = ?").bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    Ok(())
 }
 
 pub async fn save_event(pool: &Db, id: Option<&str>, i: &EventInput) -> Result<String> {

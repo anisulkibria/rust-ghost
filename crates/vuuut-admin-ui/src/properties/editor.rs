@@ -171,7 +171,8 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Property>, q: &
 {hide}
 <div class="pr-map-wrap"><div class="ec-grid2">{lat}{lng}</div>
 <p class="muted ec-hint">The pin on the map. <a href="https://www.openstreetmap.org/" id="pr-find-coords" target="_blank" rel="noopener">Find the address on OpenStreetMap</a>, right-click the spot, choose “Show address”, and copy the two numbers here.</p>
-<div class="pr-map" id="pr-map">{map}</div></div>"#,
+<div class="pr-map" id="pr-map">{map}</div></div>{on_map}"#,
+        on_map = crate::pick::map_field(state, "map_id", &match &p { Some(p) => vuuut_db::repos::maps::item_map(&state.db, "properties", &p.id).await, None => String::new() }).await,
         addr = field("address", "Street address", &get(|p| &p.address), "text", r#" maxlength="120" id="pr-address""#),
         hood = field("neighborhood", "Neighbourhood / area", &get(|p| &p.neighborhood), "text", r#" maxlength="80""#),
         city = field("city", "Town or city", &get(|p| &p.city), "text", r#" maxlength="80" id="pr-city" list="pr-cities""#),
@@ -344,7 +345,8 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Property>, q: &
         media = card("Video, virtual tour & brochure", "play", "amber", &media, "pr-media-card"),
         seo = card("Search engine listing", "search", "slate", &seo, "pr-seo"),
     );
-    let side = format!("{status_card}{price}{org}{numbers}{actions}");
+    let reviews = crate::reviews::about_card(state, "property", p.as_ref().map(|x| x.id.as_str()), &p.as_ref().map(|x| format!("/vuuut/properties/listings/{}/", x.id)).unwrap_or_default()).await;
+    let side = format!("{status_card}{price}{org}{reviews}{numbers}{actions}");
 
     let forms = match &p {
         Some(prop) => format!(
@@ -436,8 +438,15 @@ pub(crate) async fn listing_create(State(state): State<AppState>, headers: Heade
         Ok(i) => i,
         Err(m) => return flash_to(&format!("{LISTINGS}new/"), "error", &m),
     };
+    let map = match crate::pick::map_id(&state, crate::pick::from_pairs(&form), "map_id").await {
+        Ok(m) => m,
+        Err(m) => return flash_to(&format!("{LISTINGS}new/"), "error", &m),
+    };
     match repo::insert(&state.db, &input).await {
-        Ok(id) => flash_to(&format!("{LISTINGS}{id}/"), "ok", if input.status == "published" { "Property created and published." } else { "Property created as a draft." }),
+        Ok(id) => {
+            if let Err(e) = vuuut_db::repos::maps::set_item_map(&state.db, "properties", &id, &map, &input.title).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
+            flash_to(&format!("{LISTINGS}{id}/"), "ok", if input.status == "published" { "Property created and published." } else { "Property created as a draft." })
+        }
         Err(e) => {
             tracing::error!("properties: creating a property failed: {}", e.message());
             flash_to(&format!("{LISTINGS}new/"), "error", "The property could not be saved.")
@@ -457,8 +466,15 @@ pub(crate) async fn listing_save(State(state): State<AppState>, headers: HeaderM
         Ok(i) => i,
         Err(m) => return flash_to(&back, "error", &m),
     };
+    let map = match crate::pick::map_id(&state, crate::pick::from_pairs(&form), "map_id").await {
+        Ok(m) => m,
+        Err(m) => return flash_to(&back, "error", &m),
+    };
     match repo::update(&state.db, &id, &input).await {
-        Ok(()) => flash_to(&back, "ok", "Saved."),
+        Ok(()) => {
+            if let Err(e) = vuuut_db::repos::maps::set_item_map(&state.db, "properties", &id, &map, &input.title).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
+            flash_to(&back, "ok", "Saved.")
+        }
         Err(e) => {
             tracing::error!("properties: saving {id} failed: {}", e.message());
             flash_to(&back, "error", "The property could not be saved.")
@@ -474,7 +490,10 @@ pub(crate) async fn listing_delete(State(state): State<AppState>, headers: Heade
         return flash_to(LISTINGS, "error", "That property could not be found.");
     }
     match repo::delete(&state.db, &id).await {
-        Ok(()) => flash_to(LISTINGS, "ok", "Property deleted."),
+        Ok(()) => {
+            if let Err(e) = vuuut_db::repos::maps::forget_item(&state.db, "properties", &id).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
+            flash_to(LISTINGS, "ok", "Property deleted.")
+        }
         Err(_) => flash_to(LISTINGS, "error", "That could not be deleted."),
     }
 }

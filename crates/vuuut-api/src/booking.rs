@@ -186,6 +186,13 @@ pub async fn book(
         tracing::error!("booking: saving failed: {}", e.message());
         "Your booking could not be saved. Please try again.".to_string()
     })?;
+    // Filed in the service's calendar (Calendars & Schedules), if it names one.
+    let cal = vuuut_db::repos::calendars::service_calendar(&state.db, &service.id).await;
+    if !cal.is_empty() {
+        if let Err(e) = vuuut_db::repos::calendars::set_booking_calendar(&state.db, &b.id, &cal).await {
+            tracing::warn!("booking: filing {} in its service's calendar failed: {}", b.id, e.message());
+        }
+    }
     if pay_online {
         return match start_payment(state, service, &b).await {
             Some(url) => Ok(Booked::Pay(b, url)),

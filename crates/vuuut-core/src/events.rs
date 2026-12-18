@@ -371,14 +371,14 @@ pub fn local_to_utc(tz: chrono_tz::Tz, dt: NaiveDateTime) -> DateTime<Utc> {
     }
 }
 
-fn add_months(d: NaiveDate, months: i64) -> Option<NaiveDate> {
+pub(crate) fn add_months(d: NaiveDate, months: i64) -> Option<NaiveDate> {
     let total = d.year() as i64 * 12 + d.month0() as i64 + months;
     let (y, m) = ((total.div_euclid(12)) as i32, (total.rem_euclid(12)) as u32 + 1);
     NaiveDate::from_ymd_opt(y, m, d.day())
 }
 
 /// The `nth` (1-based; 5 = last) `weekday` of the month `y`-`m`.
-fn nth_weekday(y: i32, m: u32, weekday: chrono::Weekday, nth: u32) -> Option<NaiveDate> {
+pub(crate) fn nth_weekday(y: i32, m: u32, weekday: chrono::Weekday, nth: u32) -> Option<NaiveDate> {
     if nth >= 5 {
         let next = if m == 12 { NaiveDate::from_ymd_opt(y + 1, 1, 1)? } else { NaiveDate::from_ymd_opt(y, m + 1, 1)? };
         let mut d = next.pred_opt()?;

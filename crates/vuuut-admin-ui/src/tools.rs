@@ -48,8 +48,8 @@ pub(crate) const TOOLS: &[Tool] = &[
     Tool { key: "booking", title: "Booking & Appointment", href: "/vuuut/booking/", icon: "calendar", tint: "teal",
         description: "Take appointments and class bookings online: services, staff hours, time off, payments, reminders and a calendar." },
     // Caching became a Settings group on 2026-12-10; its screens keep /vuuut/caching/.
-    Tool { key: "calendars", title: "Calendars", href: "/vuuut/calendars/", icon: "calendar", tint: "blue",
-        description: "Holidays, term dates, opening hours and closures as calendars with their own page, month, list and coming-up views, and a feed phones subscribe to." },
+    Tool { key: "calendars", title: "Calendars & Schedules", href: "/vuuut/calendars/", icon: "calendar", tint: "blue",
+        description: "Every calendar and schedule on the site — holidays, term dates, opening hours, event and booking calendars — each with its own page, views and a feed phones subscribe to. Apps file their events and bookings in them." },
     Tool { key: "comments", title: "Comments", href: "/vuuut/comments/", icon: "comment", tint: "purple",
         description: "Moderate discussions, switch comments on or off, and choose who can comment and who can read them." },
     // Cookie Consent & Privacy became a Settings group on 2026-12-10; its screens keep /vuuut/cookies/.
@@ -99,7 +99,7 @@ pub(crate) const TOOLS: &[Tool] = &[
     // as a stored exception, never offered again.
     Tool { key: "maintenance", title: "Maintenance & Coming soon", href: "/vuuut/maintenance/", icon: "lock", tint: "amber",
         description: "Close the site behind a beautiful coming-soon or maintenance page, designed in the page builder, with a countdown and a preview link." },
-    Tool { key: "maps", title: "Maps", href: "/vuuut/maps/", icon: "map", tint: "teal",
+    Tool { key: "maps", title: "Maps & Places", href: "/vuuut/maps/", icon: "map", tint: "teal",
         description: "Maps with your places — or every listing, property or venue — pinned, a list and search beside them, directions, and no API key." },
     Tool { key: "media", title: "Media", href: "/vuuut/media/", icon: "library", tint: "pink",
         description: "Upload and manage every image, video and file on your site." },

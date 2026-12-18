@@ -196,25 +196,31 @@ async fn an_event_is_built_sold_out_waitlisted_checked_in_and_exported() {
     let cookie = f.session().await;
 
     // Every screen renders on an empty tool.
-    for uri in ["/events/", "/events/calendar/", "/events/all/", "/events/new/", "/events/registrations/", "/events/calendars/", "/events/venues/", "/events/settings/"] {
+    for uri in ["/events/", "/events/all/", "/events/new/", "/events/registrations/", "/events/venues/", "/events/settings/"] {
         assert_eq!(get(&f.state, uri, &cookie).await.status, StatusCode::OK, "{uri}");
     }
+    // The month is Calendars & Schedules' All calendars since 0084.
+    assert_eq!(get(&f.state, "/events/calendar/?month=2030-01", &cookie).await.location, "/vuuut/calendars/all/?app=events&month=2030-01");
+    // The app's calendars are Calendars & Schedules' since 0084.
+    assert_eq!(get(&f.state, "/events/calendars/", &cookie).await.location, "/vuuut/calendars/?app=events");
 
-    // A calendar, a venue, then the event.
-    assert!(post(&f.state, "/events/calendars/", &cookie, &[("name", "Workshops"), ("tint", "amber"), ("public", "1")]).await.flash().contains("saved"));
+    // A venue, then the event — filed in a calendar named in its editor
+    // ("New calendar…"), which is made in Calendars & Schedules.
     assert!(post(&f.state, "/events/venues/", &cookie, &[("name", "The Hall"), ("address", "1 Main St"), ("city", "Bath")]).await.flash().contains("added"));
-    let cal = repo::calendars(&f.state.db).await.remove(0).id;
+    let cal = "__new";
     let venue = repo::venues(&f.state.db).await.remove(0).id;
     let day = (chrono::Utc::now() + chrono::Duration::days(10)).format("%Y-%m-%d").to_string();
     let made = post(&f.state, "/events/new/", &cookie, &[
         ("title", "Clay <script>alert(1)</script> night"), ("summary", "Make a bowl"), ("start_date", &day), ("start_time", "18:00"), ("end_time", "20:00"),
-        ("calendar_id", &cal), ("venue_id", &venue), ("mode", "in_person"), ("registration", "tickets"), ("capacity", "3"), ("max_per_order", "4"), ("waitlist", "1"),
+        ("calendar_id", cal), ("calendar_id__name", "Workshops"), ("venue_id", &venue), ("mode", "in_person"), ("registration", "tickets"), ("capacity", "3"), ("max_per_order", "4"), ("waitlist", "1"),
         ("t_id", ""), ("t_name", "Standard"), ("t_price", ""), ("t_qty", ""), ("status", "published"), ("visibility", "public"),
         ("questions", r#"[{"label":"Dietary needs?","kind":"text","required":true}]"#),
     ]).await;
     assert_eq!(made.flash(), "Event published.", "{}", made.location);
     let id = id_from(&made.location, "/vuuut/events/");
     let e = repo::find_event(&f.state.db, &id).await.unwrap();
+    let workshops = vuuut_db::repos::calendars::list(&f.state.db).await.unwrap().into_iter().find(|c| c.name == "Workshops").expect("the new calendar is in the tool");
+    assert_eq!(e.calendar_id.as_deref(), Some(workshops.id.as_str()));
     let ticket = repo::tickets(&f.state.db, &id).await.remove(0).id;
     let qty = format!("qty_{ticket}");
     assert_eq!(get(&f.state, &format!("/events/{id}/"), &cookie).await.status, StatusCode::OK);
@@ -288,7 +294,7 @@ async fn an_event_is_built_sold_out_waitlisted_checked_in_and_exported() {
     assert!(site(&f.state, "GET", "/events/calendar/workshops/feed.ics", &[], None).await.body.contains("BEGIN:VEVENT"));
 
     // Overview, calendar, registrations and one registration all render.
-    for uri in ["/events/".to_string(), "/events/calendar/".to_string(), "/events/registrations/".to_string(), format!("/events/registrations/{}/", cat.id)] {
+    for uri in ["/events/".to_string(), "/calendars/all/?app=events".to_string(), "/events/registrations/".to_string(), format!("/events/registrations/{}/", cat.id)] {
         assert_eq!(get(&f.state, &uri, &cookie).await.status, StatusCode::OK, "{uri}");
     }
 

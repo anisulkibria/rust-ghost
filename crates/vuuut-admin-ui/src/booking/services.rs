@@ -177,8 +177,10 @@ async fn editor(state: &AppState, actor: &Actor, v: Option<repo::Service>, q: &H
     let staff = repo::staff(&state.db, false).await;
     let linked = match &v { Some(v) => repo::staff_ids_for(&state.db, &v.id).await, None => Vec::new() };
     let staff_boxes: String = staff.iter().map(|p| check("staff", &p.id, &format!("{}{}", p.name, if p.title.is_empty() { String::new() } else { format!(" — {}", p.title) }), linked.contains(&p.id))).collect();
+    let svc_cal = match &v { Some(v) => vuuut_db::repos::calendars::service_calendar(&state.db, &v.id).await, None => String::new() };
     let org = format!(
-        r#"{cat}{tint}{ord}<div class="ec-sublabel">Given by</div><div class="dr-checks bk-checks">{staff}</div><p class="muted ec-hint">None ticked: anyone on the team.</p>{feat}"#,
+        r#"{cal}<p class="muted ec-hint" style="margin:-6px 0 18px">Its bookings are filed in this calendar, showing the service and the time.</p>{cat}{tint}{ord}<div class="ec-sublabel">Given by</div><div class="dr-checks bk-checks">{staff}</div><p class="muted ec-hint">None ticked: anyone on the team.</p>{feat}"#,
+        cal = crate::pick::calendar_field(state, "calendar_id", "Bookings go in", &svc_cal).await,
         cat = select("category_id", "Category", &cat_opts, &v.as_ref().and_then(|v| v.category_id.clone()).unwrap_or_default()),
         tint = select("tint", "Colour in the calendar", &tints, v.as_ref().map(|v| v.tint.as_str()).unwrap_or("blue")),
         ord = field("sort_order", "Order", &num(|v| v.sort_order, 0).to_string(), "number", r#" min="0" max="999""#),
@@ -204,7 +206,8 @@ async fn editor(state: &AppState, actor: &Actor, v: Option<repo::Service>, q: &H
         seo = card("Search engine listing", "search", "slate", &seo, "bk-seo"),
     );
     let side = format!(
-        "{st}{pr}{org}{actions}",
+        "{st}{pr}{org}{reviews}{actions}",
+        reviews = crate::reviews::about_card(state, "service", v.as_ref().map(|x| x.id.as_str()), &v.as_ref().map(|x| format!("/vuuut/booking/services/{}/", x.id)).unwrap_or_default()).await,
         st = card("Status", "eye", "green", &format!("{status}{view}"), "bk-status"),
         pr = card("Price & payment", "sell", "amber", &pricing, "bk-price"),
         org = card("Organisation", "folder", "purple", &org, "bk-org"),
@@ -267,8 +270,15 @@ pub(crate) async fn service_create(State(state): State<AppState>, headers: Heade
         Ok(i) => i,
         Err(m) => return flash_to(&format!("{SERVICES}new/"), "error", &m),
     };
+    let cal = match crate::pick::calendar_id(&state, crate::pick::from_pairs(&form), "calendar_id").await {
+        Ok(c) => c,
+        Err(m) => return flash_to(&format!("{SERVICES}new/"), "error", &m),
+    };
     match repo::save_service(&state.db, None, &input).await {
-        Ok(id) => flash_to(&format!("{SERVICES}{id}/"), "ok", "Service created."),
+        Ok(id) => {
+            if let Err(e) = vuuut_db::repos::calendars::set_service_calendar(&state.db, &id, &cal).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
+            flash_to(&format!("{SERVICES}{id}/"), "ok", "Service created.")
+        }
         Err(_) => flash_to(&format!("{SERVICES}new/"), "error", "The service could not be saved."),
     }
 }
@@ -285,8 +295,15 @@ pub(crate) async fn service_save(State(state): State<AppState>, headers: HeaderM
         Ok(i) => i,
         Err(m) => return flash_to(&back, "error", &m),
     };
+    let cal = match crate::pick::calendar_id(&state, crate::pick::from_pairs(&form), "calendar_id").await {
+        Ok(c) => c,
+        Err(m) => return flash_to(&back, "error", &m),
+    };
     match repo::save_service(&state.db, Some(&id), &input).await {
-        Ok(_) => flash_to(&back, "ok", "Saved."),
+        Ok(_) => {
+            if let Err(e) = vuuut_db::repos::calendars::set_service_calendar(&state.db, &id, &cal).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
+            flash_to(&back, "ok", "Saved.")
+        }
         Err(_) => flash_to(&back, "error", "The service could not be saved."),
     }
 }

@@ -1,7 +1,8 @@
 //! The academic calendar moved to Tools → Calendars in migration 0079: it is
 //! the calendar there with `app = 'ims'`, edited like any other and shown on
 //! `/institute/calendar/`, in the portal and on the IMS dashboard. This tab
-//! opens it (making it the first time).
+//! makes it the first time, then opens Calendars & Schedules' All calendars
+//! on the Institute's dates.
 
 use super::*;
 
@@ -10,7 +11,7 @@ pub(crate) async fn calendar_page(State(state): State<AppState>, headers: Header
         return r;
     }
     match repo::academic_calendar(&state.db).await {
-        Ok(cal) => Redirect::to(&format!("{}{}/", crate::calendars::BASE, cal.id)).into_response(),
+        Ok(_) => Redirect::to("/vuuut/calendars/all/?app=ims").into_response(),
         Err(_) => Redirect::to(crate::calendars::BASE).into_response(),
     }
 }

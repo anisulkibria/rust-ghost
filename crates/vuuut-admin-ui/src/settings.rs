@@ -11,6 +11,7 @@ mod features;
 mod membership;
 mod growth;
 mod advanced;
+mod danger;
 mod backups;
 mod site_history;
 
@@ -21,6 +22,7 @@ pub(crate) use features::*;
 pub(crate) use membership::*;
 pub(crate) use growth::*;
 pub(crate) use advanced::*;
+pub(crate) use danger::*;
 pub(crate) use backups::*;
 pub(crate) use site_history::*;
 

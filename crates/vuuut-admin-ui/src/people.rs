@@ -50,11 +50,6 @@ fn app_href(app: &str, row: &str) -> String {
     format!("{base}{row}/")
 }
 
-fn app_new_href(app: &str, person: &str) -> String {
-    let base = APPS.iter().find(|(k, ..)| *k == app).map(|(.., h)| *h).unwrap_or("/vuuut/");
-    format!("{base}new/?person={person}")
-}
-
 fn app_chip(app: &str) -> String {
     format!(r#"<span class="chip pp-app pp-app-{app}">{}</span>"#, esc(short_app(app)))
 }
@@ -219,25 +214,45 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<Person>, q: &HashMap<
     );
     // The apps: the ones they are in, each with a way to its own settings;
     // the rest, with a way to add them.
+    // Added and removed right here: each button submits a small form (kept
+    // outside the profile form) to the app's own handler, which comes back
+    // to this page (`?return_to=`, see flash::return_to).
     let mut in_apps = String::new();
+    let mut app_forms = String::new();
     if let Some(p) = &p {
         let rows = repo::memberships(&state.db, &p.id).await;
-        for (key, label, role, _) in APPS {
+        let here: String = form_urlencoded::byte_serialize(format!("{BASE}{}/#pp-apps", p.id).as_bytes()).collect();
+        for (key, label, role, base) in APPS {
             match rows.iter().find(|(a, _)| a == key) {
-                Some((_, row)) => in_apps.push_str(&format!(
-                    r#"<a class="pp-in on" href="{href}"><b>{label}</b><small>{role} · their settings there</small>{chev}</a>"#,
-                    href = esc(&app_href(key, row)),
-                    label = esc(label),
-                    role = esc(role),
-                    chev = svg("chevron"),
-                )),
-                None => in_apps.push_str(&format!(
-                    r#"<a class="pp-in" href="{href}"><b>{label}</b><small>Add as {role}</small>{add}</a>"#,
-                    href = esc(&app_new_href(key, &p.id)),
-                    label = esc(label),
-                    role = esc(&role.to_lowercase()),
-                    add = svg("add"),
-                )),
+                Some((_, row)) => {
+                    app_forms.push_str(&format!(
+                        r#"<form method="post" action="{base}{row}/delete/?return_to={here}" id="pp-out-{key}" data-confirm="Take {name} out of {label}?|Their profile stays in Team & People; {label} forgets its own settings for them."></form>"#,
+                        row = esc(row),
+                        name = esc(&p.name),
+                        label = esc(label),
+                    ));
+                    in_apps.push_str(&format!(
+                        r#"<div class="pp-in on"><a href="{href}"><b>{label}</b><small>{role} · their settings there</small></a><button class="icon-btn" type="submit" form="pp-out-{key}" title="Take out of {label}">{x}</button></div>"#,
+                        href = esc(&app_href(key, row)),
+                        label = esc(label),
+                        role = esc(role),
+                        x = svg("close"),
+                    ));
+                }
+                None => {
+                    app_forms.push_str(&format!(
+                        r#"<form method="post" action="{base}new/?return_to={here}" id="pp-add-{key}"><input type="hidden" name="person_id" value="{pid}"><input type="hidden" name="status" value="active"><input type="hidden" name="sort_order" value="0">{extra}</form>"#,
+                        pid = esc(&p.id),
+                        // What an app needs beyond the profile, at its usual default.
+                        extra = if *key == "ims" { r#"<input type="hidden" name="kind" value="teaching">"# } else { "" },
+                    ));
+                    in_apps.push_str(&format!(
+                        r#"<button class="pp-in" type="submit" form="pp-add-{key}"><b>{label}</b><small>Add as {role}</small>{add}</button>"#,
+                        label = esc(label),
+                        role = esc(&role.to_lowercase()),
+                        add = svg("add"),
+                    ));
+                }
             }
         }
     }
@@ -279,7 +294,7 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<Person>, q: &HashMap<
         check = svg("check"),
         save = if p.is_none() { "Create" } else { "Save" },
         banner = flash_banner(q),
-        del = p.as_ref().map(|p| format!(r#"<form method="post" action="{BASE}{}/delete/" id="pp-delete" data-confirm="Delete {}|Their profile is deleted. Someone still in an app can't be — remove them there first."></form>"#, esc(&p.id), esc(&p.name))).unwrap_or_default(),
+        del = p.as_ref().map(|p| format!(r#"<form method="post" action="{BASE}{}/delete/" id="pp-delete" data-confirm="Delete {}|Their profile is deleted. Someone still in an app can't be — take them out of it first, under “In the apps”."></form>{app_forms}"#, esc(&p.id), esc(&p.name))).unwrap_or_default(),
     );
     page_for_role(actor.role, &heading, "people", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true).into_response()
 }
@@ -387,13 +402,16 @@ pub(crate) async fn profile_card(state: &AppState, app: &str, row: Option<&str>,
                 .filter(|p| !taken.contains(&p.id))
                 .map(|p| format!(r#"<option value="{}">{}{}</option>"#, esc(&p.id), esc(&p.name), if p.title.is_empty() { String::new() } else { format!(" — {}", esc(&p.title)) }))
                 .collect();
+            // The same "pick one, or make a new one" field the other tools
+            // give an app's editor (crate::pick), with no "none": an app's
+            // person is always someone.
             format!(
                 r#"<section class="card padded ec-card pp-profile" id="pp-profile"><h2 class="ec-card-title"><span class="ic tint-blue">{ic}</span>Who</h2>
-<label class="field fixed"><select name="person_id" data-pp-pick><option value="new">Someone new…</option>{opts}</select><span>Person</span>{SELECT_CARET}</label>
-<div data-pp-new>{name}<p class="muted ec-hint">Just the name for now — add their photo, bio and contact in Team & People after.</p></div>
-<script>(()=>{{const s=document.querySelector('[data-pp-pick]'),n=document.querySelector('[data-pp-new]');const sync=()=>{{n.hidden=s.value!=='new';const i=n.querySelector('input');i.required=s.value==='new';}};s.addEventListener('change',sync);sync();}})();</script></section>"#,
+<div class="pick"><label class="field fixed"><select name="person_id" required><option value="" disabled selected>Choose someone…</option>{opts}<option value="{new}">New person…</option></select><span>Person</span>{SELECT_CARET}</label>
+<label class="field pick-name"><input name="person_id__name" maxlength="120" placeholder=" "><span>Their name</span></label>
+<p class="muted ec-hint pick-hint">Pick someone already in <a href="{BASE}">Team & People</a>, or add someone new by name — their photo, bio and contact go in Team & People after.</p></div></section>"#,
                 ic = svg("person"),
-                name = field("person_name", "Name", "", "text", r#" maxlength="120""#),
+                new = crate::pick::NEW,
             )
         }
     }
@@ -452,7 +470,8 @@ async fn resolve(state: &AppState, app: &str, row: Option<&str>, form: &[(String
     }
     let get = |k: &str| form.iter().find(|(n, _)| n == k).map(|(_, v)| v.trim().to_string()).unwrap_or_default();
     let pid = get("person_id");
-    if !pid.is_empty() && pid != "new" {
+    let is_new = pid == "new" || pid == crate::pick::NEW;
+    if !pid.is_empty() && !is_new {
         let p = repo::find(&state.db, &pid).await.ok_or("That person could not be found.")?;
         if repo::app_row(&state.db, app, &p.id).await.is_some() {
             return Err(format!("{} is already here.", p.name));
@@ -460,7 +479,8 @@ async fn resolve(state: &AppState, app: &str, row: Option<&str>, form: &[(String
         return Ok((p, false));
     }
     let mut f = HashMap::new();
-    f.insert("name".to_string(), get("person_name"));
+    let name = if get("person_id__name").is_empty() { get("person_name") } else { get("person_id__name") };
+    f.insert("name".to_string(), name);
     let input = PersonInput::from_form(&f).map_err(|_| "Give the new person a name.".to_string())?;
     let id = repo::save(&state.db, None, &input).await.map_err(|e| e.message())?;
     let p = repo::find(&state.db, &id).await.ok_or_else(|| "That person could not be saved.".to_string())?;
@@ -470,7 +490,7 @@ async fn resolve(state: &AppState, app: &str, row: Option<&str>, form: &[(String
 /// An app's form with the profile fields replaced by the person's.
 fn with_profile(form: &[(String, String)], p: &Person, names: [&str; 9]) -> Vec<(String, String)> {
     let vals = [&p.name, &p.title, &p.email, &p.phone, &p.bio, &p.photo, &p.website, &p.links, &p.slug];
-    let mut out: Vec<(String, String)> = form.iter().filter(|(k, _)| !names.contains(&k.as_str()) && k != "person_id" && k != "person_name").cloned().collect();
+    let mut out: Vec<(String, String)> = form.iter().filter(|(k, _)| !names.contains(&k.as_str()) && k != "person_id" && k != "person_name" && k != "person_id__name").cloned().collect();
     out.extend(names.iter().zip(vals).filter(|(n, _)| !n.is_empty()).map(|(n, v)| (n.to_string(), v.clone())));
     out
 }

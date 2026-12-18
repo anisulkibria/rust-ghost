@@ -73,25 +73,49 @@ pub fn asset_tags() -> String {
 }
 
 /// The pins of a saved map: its own places, or an app's located things.
-pub async fn pins(state: &AppState, map: &Map) -> Vec<Pin> {
+/// The public address of an app's located thing, by the map source name.
+fn url_maker(state: &AppState, source: &str) -> Box<dyn Fn(&str) -> String + Send + Sync> {
     let get = |k: &str| state.settings.get_str(k);
+    match source {
+        "listings" => {
+            let s = vuuut_core::directory::Settings::read(get);
+            Box::new(move |slug| vuuut_core::url::base(&s.paths.public_path(&format!("/directory/{slug}/"))))
+        }
+        "properties" => {
+            let s = vuuut_core::properties::Settings::read(get);
+            Box::new(move |slug| vuuut_core::url::base(&s.paths.public_path(&format!("/properties/{slug}/"))))
+        }
+        _ => {
+            let s = vuuut_core::events::Settings::read(get);
+            Box::new(move |slug| vuuut_core::url::base(&s.paths.public_path(&format!("/events/venue/{slug}/"))))
+        }
+    }
+}
+
+pub async fn pins(state: &AppState, map: &Map) -> Vec<Pin> {
     match map.source.as_str() {
-        "places" => repo::places(&state.db, &map.id).await.iter().filter_map(repo::Place::pin).collect(),
+        "places" => {
+            // Its own places, and the apps' listings, properties and venues
+            // put on it from their editors — those read live (0085).
+            let mut out = Vec::new();
+            for p in repo::places(&state.db, &map.id).await {
+                if !p.is_linked() {
+                    out.extend(p.pin());
+                    continue;
+                }
+                let Some(row) = repo::linked_row(&state.db, &p.app, &p.item_id).await else { continue };
+                if let Some(mut pin) = row.pin() {
+                    pin.url = url_maker(state, &p.app)(&row.slug);
+                    if !p.tint.is_empty() {
+                        pin.tint = p.tint.clone();
+                    }
+                    out.push(pin);
+                }
+            }
+            out
+        }
         source => {
-            let url_of: Box<dyn Fn(&str) -> String + Send + Sync> = match source {
-                "listings" => {
-                    let s = vuuut_core::directory::Settings::read(get);
-                    Box::new(move |slug| vuuut_core::url::base(&s.paths.public_path(&format!("/directory/{slug}/"))))
-                }
-                "properties" => {
-                    let s = vuuut_core::properties::Settings::read(get);
-                    Box::new(move |slug| vuuut_core::url::base(&s.paths.public_path(&format!("/properties/{slug}/"))))
-                }
-                _ => {
-                    let s = vuuut_core::events::Settings::read(get);
-                    Box::new(move |slug| vuuut_core::url::base(&s.paths.public_path(&format!("/events/venue/{slug}/"))))
-                }
-            };
+            let url_of = url_maker(state, source);
             repo::source_rows(&state.db, source, &map.source_filter)
                 .await
                 .iter()

@@ -336,7 +336,8 @@ async fn editor(state: &AppState, actor: &Actor, c: Option<repo::Course>, q: &Ha
         promises = card("What students get", "star", "amber", &promises, "lm-promises"),
         seo = card("Search engine listing", "search", "slate", &seo, "lm-seo"),
     );
-    let side = format!("{status_card}{pricing}{org}{settings_card}{numbers}{actions}");
+    let reviews = crate::reviews::about_card(state, "course", c.as_ref().map(|x| x.id.as_str()), &c.as_ref().map(|x| format!("/vuuut/lms/courses/{}/", x.id)).unwrap_or_default()).await;
+    let side = format!("{status_card}{pricing}{org}{settings_card}{reviews}{numbers}{actions}");
 
     let forms = match &c {
         Some(course) => {

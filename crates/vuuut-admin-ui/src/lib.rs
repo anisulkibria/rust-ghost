@@ -122,6 +122,12 @@ pub mod notices;
 pub mod polls;
 pub mod reviews;
 pub mod people;
+/// Pick-or-create fields for what a Tool owns (calendars…), in app editors.
+pub(crate) mod pick;
+pub(crate) mod when;
+pub(crate) mod calendar_apps;
+/// Calendars & Schedules → All calendars.
+pub(crate) mod calendar_all;
 pub mod moderation;
 pub mod enquiries;
 pub mod calendars;
@@ -766,16 +772,15 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/events", get(|| async { Redirect::permanent("/vuuut/events/") }))
         .route("/events/export.csv", get(events::export_csv))
         .route("/events/sample/", post(events::events_sample_load))
-        .route("/events/calendar/", get(events::calendar_page))
+        .route("/events/calendar/", get(calendar_all::from_events))
         .route("/events/all/", get(events::all_events_page))
         .route("/events/new/", get(events::event_new).post(events::event_create).layer(axum::extract::DefaultBodyLimit::max(ECOM_FORM_BYTES)))
         .route("/events/registrations/", get(events::registrations_page))
         .route("/events/registrations/{id}/", get(events::registration_detail).post(events::registration_save))
         .route("/events/registrations/{id}/action/", post(events::registration_action))
         .route("/events/registrations/{id}/delete/", post(events::registration_delete))
-        .route("/events/calendars/", get(events::calendars_page).post(events::calendar_create))
-        .route("/events/calendars/{id}/", post(events::calendar_save))
-        .route("/events/calendars/{id}/delete/", post(events::calendar_delete))
+        // Calendars & Schedules holds the events' calendars since 0084.
+        .route("/events/calendars/", get(events::calendars_page))
         .route("/events/venues/", get(events::venues_page).post(events::venue_create))
         .route("/events/venues/{id}/", post(events::venue_save))
         .route("/events/venues/{id}/delete/", post(events::venue_delete))
@@ -793,7 +798,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/booking", get(|| async { Redirect::permanent("/vuuut/booking/") }))
         .route("/booking/export.csv", get(booking::export_csv))
         .route("/booking/sample/", post(booking::sample_load))
-        .route("/booking/calendar/", get(booking::calendar_page))
+        .route("/booking/calendar/", get(calendar_all::from_booking))
         .route("/booking/bookings/", get(booking::bookings_page))
         .route("/booking/bookings/new/", get(booking::booking_new).post(booking::booking_create))
         .route("/booking/bookings/{id}/", get(booking::booking_detail).post(booking::booking_save))
@@ -1143,14 +1148,21 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/reviews/settings/", get(reviews::settings_page).post(reviews::settings_save))
         .route("/reviews/{id}/", get(reviews::review_edit).post(reviews::review_save))
         .route("/reviews/{id}/feature/", post(reviews::review_feature))
+        // Choosing mode's Add, from an app's editor.
+        .route("/reviews/{id}/attach/", post(reviews::review_attach))
         .route("/reviews/{id}/delete/", post(reviews::review_delete))
         .route("/calendars/", get(calendars::calendars_page))
+        // One calendar of everything dated; the apps' Calendar tabs lead here.
+        .route("/calendars/all/", get(calendar_all::all_page))
         .route("/calendars/new/", post(calendars::calendar_create))
         .route("/calendars/{id}/", get(calendars::calendar_page))
         .route("/calendars/{id}/preview/", get(calendars::calendar_preview))
         .route("/calendars/{id}/settings/", get(calendars::calendar_settings).post(calendars::calendar_settings_save))
         .route("/calendars/{id}/delete/", post(calendars::calendar_delete))
         .route("/calendars/{id}/entries/", post(calendars::entry_save))
+        .route("/calendars/{id}/events/new/", post(calendar_apps::event_create))
+        .route("/calendars/{id}/events/{event}/", post(calendar_apps::event_save))
+        .route("/calendars/{id}/events/{event}/unfile/", post(calendar_apps::event_unfile))
         .route("/calendars/{id}/entries/{entry}/delete/", post(calendars::entry_delete))
         .route("/maps/", get(maps::maps_page))
         .route("/maps/new/", post(maps::map_create))
@@ -1161,6 +1173,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/maps/{id}/duplicate/", post(maps::map_duplicate))
         .route("/maps/{id}/delete/", post(maps::map_delete))
         .route("/maps/{id}/places/", post(maps::place_save))
+        .route("/maps/{id}/items/{app}/{item}/", post(maps::item_save))
         .route("/maps/{id}/places/{place}/delete/", post(maps::place_delete))
         .route("/maps/{id}/places/{place}/move/", post(maps::place_move))
         .route("/polls/", get(polls::polls_page))
@@ -1381,6 +1394,9 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/danger/site/", post(danger_delete_site))
         .route("/danger/auth/", post(danger_reset_auth))
         .route("/danger/gifts/", post(danger_reset_gifts))
+        .route("/danger/files/", post(danger_delete_files))
+        .route("/danger/members/", post(danger_delete_members))
+        .route("/danger/staff/", post(danger_delete_staff))
         .route("/about/", get(about_page))
         // Backup & Migration: one tool since 2026-12. Migrations and the
         // old Settings → Migration tools URLs land on its Import tab.
@@ -1493,6 +1509,8 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         // binary and cached hard behind the version in the path
         .route("/assets/{version}/{file}", get(admin_asset))
         .merge(legacy_tool_settings_routes())
+        // A tool's page posting an app's form comes back to itself.
+        .layer(axum::middleware::from_fn(flash::return_to))
         // Innermost: ?ok= / ?error= messages are signed on the way out and
         // dropped on the way in unless the admin itself wrote them.
         .layer(axum::middleware::from_fn_with_state(state.clone(), flash::guard))

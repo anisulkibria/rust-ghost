@@ -176,7 +176,8 @@ async fn editor(state: &AppState, actor: &Actor, sh: Option<repo::Show>, q: &Has
     );
     let findings = match &sh { Some(x) => Some(rules::check(&facts(state, x).await)), None => None };
     let side = format!(
-        "{status}{art}{hosts}{feed}{del}",
+        "{status}{art}{hosts}{reviews}{feed}{del}",
+        reviews = crate::reviews::about_card(state, "show", sh.as_ref().map(|x| x.id.as_str()), &sh.as_ref().map(|x| format!("/vuuut/podcast/shows/{}/", x.id)).unwrap_or_default()).await,
         status = card("Status", "eye", "green", &format!("{}{}{}",
             select("status", "Status", &rules::ShowStatus::options(), sh.as_ref().map(|x| x.status.as_str()).unwrap_or("active")),
             select("tint", "Colour", &tints, sh.as_ref().map(|x| x.tint.as_str()).unwrap_or("purple")),

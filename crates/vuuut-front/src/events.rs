@@ -210,14 +210,15 @@ impl Catalog {
 /// The listed sessions that touch `from..=to` (local dates), as items a
 /// calendar in Tools → Calendars draws beside its own entries. Empty while
 /// the Events app is off.
-pub async fn calendar_items(state: &AppState, from: NaiveDate, to: NaiveDate) -> Vec<vuuut_core::calendars::Item> {
+/// `only`: just the events filed in that calendar (Calendars & Schedules).
+pub async fn calendar_items(state: &AppState, from: NaiveDate, to: NaiveDate, only: Option<&str>) -> Vec<vuuut_core::calendars::Item> {
     let s = settings(state);
     if !s.enabled {
         return Vec::new();
     }
     let zone = site_tz(state, &s);
     let c = Catalog::load(state).await;
-    let listed = c.listed();
+    let listed: Vec<repo::Event> = c.listed().into_iter().filter(|e| only.is_none_or(|id| e.calendar_id.as_deref() == Some(id))).collect();
     let a = rules::local_to_utc(zone, from.and_hms_opt(0, 0, 0).unwrap_or_default());
     let b = rules::local_to_utc(zone, (to + Duration::days(1)).and_hms_opt(0, 0, 0).unwrap_or_default());
     vuuut_api::events::sessions(&listed, zone, a, b)

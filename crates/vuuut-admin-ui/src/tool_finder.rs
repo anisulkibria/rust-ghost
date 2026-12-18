@@ -64,8 +64,8 @@ pub(crate) const CONTENT: &[(&str, &[&str])] = &[
     ("moderation", &["Moderation", "Reports", "Reported posts", "Flagged", "Abuse", "Spam reports", "Report queue", "Reported comments", "Forum reports", "Community reports", "Suspend a member", "Trust and safety"]),
     ("people", &["Team", "People", "Staff", "Team members", "Our team", "Staff profiles", "Bios", "Agents", "Hosts", "Guests", "Teachers", "Profile photo", "Who we are"]),
     ("reviews", &["Reviews", "Testimonials", "Star rating", "Ratings", "Customer reviews", "Google reviews", "Trustpilot", "Review form", "Approve reviews", "Reply to a review", "Featured reviews", "Course reviews", "Podcast reviews", "Client quotes", "Social proof", "Review badge"]),
-    ("calendars", &["Calendar", "Calendars", "Holidays", "Term dates", "Academic calendar", "Opening hours", "Closures", "Exam dates", "Deadlines", "Month view", "Agenda", "Subscribe", "iCal", ".ics feed", "Google Calendar", "Outlook", "Recurring dates"]),
-    ("maps", &["Map", "Maps", "Google Maps", "Store locator", "Find us", "Locations", "Pins", "Markers", "Directions", "Address look-up", "OpenStreetMap", "Leaflet", "Satellite", "Dark map", "Venue map", "Listing map"]),
+    ("calendars", &["Calendar", "Calendars", "Schedules", "Schedule", "Calendars & Schedules", "Booking calendar", "Event calendars", "Rota", "Holidays", "Term dates", "Academic calendar", "Opening hours", "Closures", "Exam dates", "Deadlines", "Month view", "Agenda", "Subscribe", "iCal", ".ics feed", "Google Calendar", "Outlook", "Recurring dates"]),
+    ("maps", &["Map", "Maps", "Places", "Maps & Places", "Google Maps", "Store locator", "Find us", "Locations", "Pins", "Markers", "Directions", "Address look-up", "OpenStreetMap", "Leaflet", "Satellite", "Dark map", "Venue map", "Listing map"]),
     ("sliders", &["Slider", "Carousel", "Hero slider", "Slideshow", "Banner", "Testimonials", "Logo ticker", "Marquee", "Gallery", "Thumbnails", "Coverflow", "Card stack", "Ken Burns", "Fade", "Autoplay", "Arrows", "Dots", "Slides", "Latest posts slider", "{{slider}}"]),
 ];
 

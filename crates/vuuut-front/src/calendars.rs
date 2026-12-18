@@ -89,10 +89,44 @@ pub fn feed_url(state: &AppState, cal: &Calendar) -> String {
 /// Every occurrence a calendar shows in `from..=to`: its entries, and the
 /// Events app's sessions when it is set to show them.
 pub async fn items(state: &AppState, cal: &Calendar, from: NaiveDate, to: NaiveDate) -> Vec<Item> {
-    let mut out = repo::items(&state.db, cal, from, to).await;
-    if cal.shows_events() {
-        out.extend(crate::events::calendar_items(state, from, to).await);
+    let mut out = repo::items(&state.db, cal, from, to, site_tz(state).name()).await;
+    let apps = app_items(state, cal, from, to).await;
+    if !apps.is_empty() {
+        out.extend(apps);
         out.sort_by(|a, b| (a.start, !a.time.is_empty(), a.time.clone()).cmp(&(b.start, !b.time.is_empty(), b.time.clone())));
+    }
+    out
+}
+
+/// What the apps put on a calendar in `from..=to`: the Events app's sessions
+/// (all of them when the calendar is set to show them, otherwise those of
+/// the events filed in it) and the bookings filed in it — the service and
+/// the time only, never who booked.
+pub async fn app_items(state: &AppState, cal: &Calendar, from: NaiveDate, to: NaiveDate) -> Vec<Item> {
+    let mut out = crate::events::calendar_items(state, from, to, if cal.shows_events() { None } else { Some(cal.id.as_str()) }).await;
+    let tz = site_tz(state);
+    let a = to_utc(tz, from, None);
+    let b = to_utc(tz, to + Duration::days(1), None);
+    let db = |d: chrono::DateTime<chrono::Utc>| vuuut_db::repos::booking::db_time(d);
+    for slot in repo::booked_slots(&state.db, &cal.id, &db(a), &db(b)).await {
+        let (Some(s), Some(e)) = (vuuut_db::repos::booking::parse_time(&slot.starts_at), vuuut_db::repos::booking::parse_time(&slot.ends_at)) else { continue };
+        let (s, e) = (s.with_timezone(&tz), e.with_timezone(&tz));
+        let start = s.date_naive();
+        out.push(Item {
+            id: format!("booking-{}", slot.id),
+            title: slot.service.clone(),
+            kind: "booking".into(),
+            tint: rules::kind_tint("booking").into(),
+            start,
+            end: (e - Duration::seconds(1)).date_naive().max(start),
+            time: format!("{} – {}", rules::clock_label(s.time()), rules::clock_label(e.time())),
+            location: String::new(),
+            url: String::new(),
+            summary: "Booked".into(),
+            calendar: cal.name.clone(),
+            calendar_slug: cal.slug.clone(),
+            session: true,
+        });
     }
     out
 }
@@ -237,9 +271,11 @@ pub async fn ics(state: &AppState, cal: &Calendar) -> String {
             let (s, en) = if all_day {
                 (to_utc(tz, start, None), to_utc(tz, last + Duration::days(1), None))
             } else {
-                let s = to_utc(tz, start, e.start_time);
+                // A time written in its own zone is that zone's clock.
+                let etz: chrono_tz::Tz = e.timezone.parse().unwrap_or(tz);
+                let s = to_utc(etz, start, e.start_time);
                 let en = match e.end_time {
-                    Some(et) => to_utc(tz, last, Some(et)),
+                    Some(et) => to_utc(etz, last, Some(et)),
                     None => s + Duration::hours(1),
                 };
                 (s, en.max(s))
@@ -260,8 +296,8 @@ pub async fn ics(state: &AppState, cal: &Calendar) -> String {
             });
         }
     }
-    if cal.shows_events() {
-        for i in crate::events::calendar_items(state, t - Duration::days(92), t + Duration::days(366)).await {
+    {
+        for i in app_items(state, cal, t - Duration::days(92), t + Duration::days(366)).await {
             out.push(IcsEvent {
                 uid: format!("{}@{host}", i.id),
                 start: Some(to_utc(tz, i.start, None)),

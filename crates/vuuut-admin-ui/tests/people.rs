@@ -180,7 +180,7 @@ async fn one_profile_reaches_every_app() {
 
     // Booking picks her from its own picker; its own settings stay its own.
     let picker = get(&f.state, "/booking/staff/new/", &cookie).await;
-    assert!(picker.body.contains("data-pp-pick") && picker.body.contains(&ana), "the booking editor lists her");
+    assert!(picker.body.contains(r#"name="person_id__name""#) && picker.body.contains("New person…") && picker.body.contains(&ana), "the booking editor lists her");
     let staff = post(&f.state, "/booking/staff/new/", &cookie, &[("person_id", &ana), ("status", "active"), ("tint", "teal"), ("sort_order", "2")]).await;
     assert_eq!(staff.status, StatusCode::SEE_OTHER, "{}", staff.flash());
     let row = id_from(&staff.location, "/booking/staff/");
@@ -273,4 +273,32 @@ async fn someone_new_from_an_app_and_older_forms() {
     let list = get(&f.state, "/people/", &cookie).await;
     assert!(list.body.contains("Raw Row"), "adopted on sight");
     assert!(!scalar(&f, "SELECT person_id FROM booking_staff WHERE id = ?", "aaaaaaaaaaaaaaaaaaaaaaaa").await.is_empty());
+}
+
+#[tokio::test]
+async fn a_person_is_added_to_and_taken_out_of_every_app_from_their_page() {
+    let f = fixture().await;
+    let cookie = f.session().await;
+    let made = post(&f.state, "/people/new/", &cookie, &[("name", "Mo Field"), ("email", "mo@example.test"), ("status", "active")]).await;
+    let pid = id_from(&made.location, "/people/");
+    let page = get(&f.state, &format!("/people/{pid}/"), &cookie).await;
+    let here = format!("/vuuut/people/{pid}/");
+    let ret: String = form_urlencoded::byte_serialize(format!("{here}#pp-apps").as_bytes()).collect();
+    for (key, base, table) in [("booking", "/booking/staff/", "booking_staff"), ("properties", "/properties/agents/", "property_agents"), ("podcast", "/podcast/people/", "podcast_people"), ("portfolio", "/portfolio/team/", "portfolio_team"), ("ims", "/ims/staff/", "ims_staff")] {
+        // The page's own add form for the app, posted as the button would.
+        assert!(page.body.contains(&format!(r#"id="pp-add-{key}""#)), "{key}: offered");
+        let mut pairs = vec![("person_id", pid.as_str()), ("status", "active"), ("sort_order", "0")];
+        if key == "ims" {
+            pairs.push(("kind", "teaching"));
+        }
+        let added = post(&f.state, &format!("{base}new/?return_to={ret}"), &cookie, &pairs).await;
+        assert!(added.location.starts_with(&here), "{key}: back on their page, got {} ({})", added.location, added.flash());
+        let row = scalar(&f, &format!("SELECT id FROM {table} WHERE person_id = ?"), &pid).await;
+        assert!(!row.is_empty(), "{key}: added");
+        let out = post(&f.state, &format!("{base}{row}/delete/?return_to={ret}"), &cookie, &[]).await;
+        assert!(out.location.starts_with(&here), "{key}: back after removing, got {}", out.location);
+        assert!(scalar(&f, &format!("SELECT id FROM {table} WHERE person_id = ?"), &pid).await.is_empty(), "{key}: taken out");
+    }
+    // The person stays.
+    assert_eq!(scalar(&f, "SELECT name FROM people WHERE id = ?", &pid).await, "Mo Field");
 }

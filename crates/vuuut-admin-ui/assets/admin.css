@@ -7345,7 +7345,6 @@ html.dark .ims-period { background: hsl(var(--h, 330) 30% 20%); }
 .pp-profile .pp-who b { display: block; font-size: 17px; }
 .pp-profile .pp-who small { display: block; margin-top: 2px; }
 .pp-profile .ec-hint { margin: 4px 0 12px; }
-.pp-profile [data-pp-new][hidden] { display: none; }
 /* Inside a form that is itself a card (Real Estate's agent form), the
    profile sits as an inset panel rather than a card in a card. */
 .card .pp-profile { box-shadow: none; background: color-mix(in srgb, currentColor 4%, transparent); border-radius: 14px; margin-bottom: 14px; }
@@ -7387,3 +7386,37 @@ html.dark .ims-period { background: hsl(var(--h, 330) 30% 20%); }
 
 /* an App's Sidebar card (settings page): its own form, styled as rows */
 form.sb-pin { margin: 0; }
+
+/* ---- pick one, or name a new one (crate::pick) ---- */
+.pick .pick-name { display: none; }
+.pick:has(select option[value="__new"]:checked) .pick-name { display: block; }
+.pick .pick-hint { margin: 0 0 14px; }
+
+/* ---- Calendars & Schedules → All calendars ---- */
+.ca-views { margin-left: 8px; }
+.ca-legend { margin: 0 0 12px; }
+.ca-dated { display: grid; gap: 3px; padding: 4px; min-height: 8px; border-bottom: 1px solid var(--outline-variant); }
+.ca-dated:empty { padding: 0; min-height: 0; border-bottom: 0; }
+.ca-more { font-size: 12px; font-weight: 600; padding: 2px 7px; color: var(--on-surface-variant); text-decoration: none; }
+.ca-more:hover { color: var(--primary); }
+
+/* ---- Reviews: choosing for an app's entry, and the editor card ---- */
+.rv-choosing { display: flex; gap: 16px; align-items: center; justify-content: space-between; margin: 12px 0 4px; border: 2px solid var(--primary); flex-wrap: wrap; }
+.rv-choosing p { margin: 4px 0 0; }
+.rv-choosing-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.rv-about-sum { margin: 0 0 8px; font-weight: 600; }
+.rv-mini { display: grid; gap: 2px; padding: 8px 10px; margin: 0 -10px; border-radius: 12px; text-decoration: none; color: inherit; font-size: 13px; }
+.rv-mini:hover { background: var(--hover-quiet); }
+.rv-about-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.bk-ev.ca-ev { left: calc(3px + (100% - 6px) * var(--lane) / var(--lanes)); right: auto; width: calc((100% - 6px) / var(--lanes) - 2px); }
+.bk-ev.ca-ev.ca-tight { padding: 2px 5px; font-size: .8em; }
+.bk-ev.ca-ev.ca-tight span { display: none; }
+.cl-app-add { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 18px; }
+.rv-open { margin: -6px 0 14px; } .rv-open a { display: inline-flex; align-items: center; gap: 6px; } .rv-open svg { width: 16px; height: 16px; }
+.cl-kinds { margin: 0 0 12px; }
+.cl-from { margin: -2px 0 14px; }
+.cl-danger { justify-content: flex-end; }
+.cl-danger form { margin: 0; }
+button.pp-in { font: inherit; text-align: left; background: none; cursor: pointer; width: 100%; }
+div.pp-in a { display: grid; color: inherit; text-decoration: none; }
+div.pp-in .icon-btn svg { opacity: .7; }

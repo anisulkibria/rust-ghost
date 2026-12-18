@@ -17,6 +17,7 @@
 use chrono::{DateTime, Datelike, Duration, NaiveDate, NaiveTime, Timelike, Utc};
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use crate::events::Recurrence;
 
 pub use crate::sliders::esc;
 
@@ -172,6 +173,9 @@ pub const KINDS: &[(&str, &str, &str)] = &[
     ("admission", "Admissions", "amber"),
     ("deadline", "Deadline", "pink"),
     ("meeting", "Meeting", "teal"),
+    // A booking filed in the calendar from the Booking app, or a slot
+    // marked taken by hand.
+    ("booking", "Booked", "teal"),
     ("other", "Other", "slate"),
 ];
 
@@ -297,17 +301,35 @@ pub struct EntryInput {
     pub summary: String,
     pub recur: String,
     pub recur_until: String,
+    /// The full repeat rule, as the Events app stores it (JSON); empty for
+    /// a one-off.
+    pub recurrence: String,
+    /// Days a repeat skips, JSON `["2027-01-05", …]`; empty for none.
+    pub exdates: String,
+    /// The zone its times are in; empty for the site's.
+    pub timezone: String,
 }
 
 impl EntryInput {
     pub fn from_form(form: &HashMap<String, String>) -> Result<EntryInput, String> {
-        let get = |k: &str| form.get(k).map(String::as_str).unwrap_or("");
+        let pairs: Vec<(String, String)> = form.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+        EntryInput::from_pairs(&pairs)
+    }
+
+    /// The same "When" fields as an event (`start_date`, `start_time`,
+    /// `end_date`, `end_time`, `all_day`, `timezone`, `repeat` …, `exdates`).
+    /// The older names (`starts_on`, `ends_on`, `recur`, `recur_until`) are
+    /// still read, so demo content written for them keeps loading.
+    pub fn from_pairs(pairs: &[(String, String)]) -> Result<EntryInput, String> {
+        let get = |k: &str| pairs.iter().find(|(n, _)| n == k).map(|(_, v)| v.as_str()).unwrap_or("");
+        let all = |k: &str| pairs.iter().filter(|(n, _)| n == k).map(|(_, v)| v.as_str()).collect::<Vec<_>>();
+        let either = |a: &str, b: &str| if get(a).trim().is_empty() { get(b) } else { get(a) };
         let title = line(get("title"), 200);
         if title.is_empty() {
             return Err("Give the entry a title.".into());
         }
-        let Some(start) = date(get("starts_on")) else { return Err("Choose the day it starts.".into()) };
-        let end = match get("ends_on").trim() {
+        let Some(start) = date(either("start_date", "starts_on")) else { return Err("Choose the day it starts.".into()) };
+        let end = match either("end_date", "ends_on").trim() {
             "" => None,
             v => match date(v) {
                 Some(d) if d < start => return Err("It can't end before it starts.".into()),
@@ -332,14 +354,44 @@ impl EntryInput {
             };
             (s.format("%H:%M").to_string(), e.map(|e| e.format("%H:%M").to_string()).unwrap_or_default())
         };
-        let recur = Recur::from_key(get("recur"));
-        let until = match (recur, get("recur_until").trim()) {
-            (Recur::None, _) | (_, "") => String::new(),
-            (_, v) => match date(v) {
-                Some(d) if d >= start => d.format("%Y-%m-%d").to_string(),
-                _ => return Err("Repeat until a day after it starts.".into()),
-            },
+        let rule = if pairs.iter().any(|(k, _)| k == "repeat") {
+            let r = Recurrence {
+                freq: get("repeat").to_string(),
+                interval: get("repeat_interval").trim().parse().unwrap_or(1),
+                days: all("repeat_days").iter().filter_map(|d| d.trim().parse::<u8>().ok()).collect(),
+                until: if get("repeat_end") == "until" { date(get("repeat_until")) } else { None },
+                count: if get("repeat_end") == "count" { get("repeat_count").trim().parse().unwrap_or(0) } else { 0 },
+            }
+            .normalized();
+            if r.is_some() && get("repeat_end") == "until" && r.as_ref().is_some_and(|r| r.until.is_none()) {
+                return Err("Choose the day the repeats end, or let it repeat with no end.".into());
+            }
+            r
+        } else {
+            let until = match get("recur_until").trim() {
+                "" => None,
+                v => Some(date(v).ok_or("Repeat until a day after it starts.")?),
+            };
+            match Recur::from_key(get("recur")) {
+                Recur::None => None,
+                r => Recurrence { freq: r.key().into(), interval: 1, days: Vec::new(), until, count: 0 }.normalized(),
+            }
         };
+        if rule.as_ref().and_then(|r| r.until).is_some_and(|u| u < start) {
+            return Err("Repeat until a day after it starts.".into());
+        }
+        // The plain key older readers understand; the rule is the authority.
+        let recur = match &rule {
+            Some(r) => Recur::from_key(&r.freq),
+            None => Recur::None,
+        };
+        let until = rule.as_ref().and_then(|r| r.until).map(|d| d.format("%Y-%m-%d").to_string()).unwrap_or_default();
+        let mut skips: Vec<NaiveDate> = if rule.is_some() { get("exdates").split(|c: char| c == ',' || c.is_whitespace()).filter_map(date).collect() } else { Vec::new() };
+        skips.sort_unstable();
+        skips.dedup();
+        skips.truncate(crate::events::MAX_OCCURRENCES);
+        let tz_name = get("timezone").trim();
+        let timezone = if !tz_name.is_empty() && tz_name.parse::<chrono_tz::Tz>().is_ok() { tz_name.to_string() } else { String::new() };
         Ok(EntryInput {
             title,
             kind: if KINDS.iter().any(|(k, _, _)| *k == get("kind")) { get("kind").into() } else { "event".into() },
@@ -352,6 +404,9 @@ impl EntryInput {
             summary: text(get("summary"), 2000),
             recur: recur.key().into(),
             recur_until: until,
+            recurrence: rule.map(|r| r.to_json()).unwrap_or_default(),
+            exdates: crate::events::exdates_to_json(&skips),
+            timezone,
         })
     }
 }
@@ -372,37 +427,118 @@ pub struct Entry {
     pub summary: String,
     pub recur: Recur,
     pub recur_until: Option<NaiveDate>,
+    /// The full rule; when absent, `recur` / `recur_until` (older rows).
+    pub rule: Option<Recurrence>,
+    pub exdates: Vec<NaiveDate>,
+    /// Empty: the site's zone.
+    pub timezone: String,
 }
 
 impl Entry {
+    /// How it repeats, or `None` for a one-off.
+    pub fn rule(&self) -> Option<Recurrence> {
+        self.rule.clone().or_else(|| match self.recur {
+            Recur::None => None,
+            r => Recurrence { freq: r.key().into(), interval: 1, days: Vec::new(), until: self.recur_until, count: 0 }.normalized(),
+        })
+    }
+
+    /// "Every 2 weeks on Mon, Wed, until 30 Jun 2027", or empty.
+    pub fn repeat_label(&self) -> String {
+        self.rule().map(|r| r.describe(self.starts_on)).unwrap_or_default()
+    }
+
     pub fn days(&self) -> i64 {
         self.ends_on.map(|e| (e - self.starts_on).num_days()).unwrap_or(0).max(0)
     }
 
-    /// The first day of every occurrence that touches `from..=to`.
+    /// The first day of every occurrence that touches `from..=to`. The
+    /// same rules as an event's sessions (every N days / weeks on chosen
+    /// days / months / the nth weekday / years, until a day or N times,
+    /// skipping some days), on dates, with no horizon: a holiday set to
+    /// repeat every year in 2020 still shows in 2040.
     pub fn occurrences(&self, from: NaiveDate, to: NaiveDate) -> Vec<NaiveDate> {
+        use crate::events::{add_months, nth_weekday, Freq};
         let span = Duration::days(self.days());
+        let d0 = self.starts_on;
+        let Some(rec) = self.rule() else {
+            return if d0 <= to && d0 + span >= from { vec![d0] } else { Vec::new() };
+        };
+        let n = rec.interval.max(1) as i64;
+        let last = rec.until.map(|u| u.min(to)).unwrap_or(to);
         let mut out = Vec::new();
-        let mut n: u32 = 0;
-        loop {
-            let start = match self.recur {
-                Recur::None if n > 0 => break,
-                Recur::None => Some(self.starts_on),
-                Recur::Weekly => Some(self.starts_on + Duration::weeks(n as i64)),
-                Recur::Monthly => self.starts_on.checked_add_months(chrono::Months::new(n)),
-                Recur::Yearly => self.starts_on.checked_add_months(chrono::Months::new(12 * n)),
-            };
-            n += 1;
-            let Some(start) = start else { continue };
-            if start > to || self.recur_until.is_some_and(|u| start > u) || n > 2000 {
-                break;
+        let mut seen: u32 = 0;
+        let mut take = |d: NaiveDate| -> bool {
+            if d > last || seen >= 20_000 {
+                return false;
             }
-            // A monthly entry on the 31st skips the months that lack one.
-            if self.recur == Recur::Monthly && start.day() != self.starts_on.day() {
-                continue;
+            if d < d0 {
+                return true;
             }
-            if start + span >= from {
-                out.push(start);
+            seen += 1;
+            if rec.count > 0 && seen > rec.count {
+                return false;
+            }
+            if d + span >= from && !self.exdates.contains(&d) {
+                out.push(d);
+            }
+            true
+        };
+        let month1 = d0.with_day(1).unwrap_or(d0);
+        match rec.freq() {
+            Freq::Once => {
+                take(d0);
+            }
+            Freq::Daily => {
+                let mut d = d0;
+                while take(d) {
+                    d += Duration::days(n);
+                }
+            }
+            Freq::Weekly => {
+                let days: Vec<u8> = if rec.days.is_empty() { vec![d0.weekday().num_days_from_monday() as u8] } else { rec.days.clone() };
+                let mut monday = d0 - Duration::days(d0.weekday().num_days_from_monday() as i64);
+                'weeks: while monday <= last {
+                    for wd in &days {
+                        if !take(monday + Duration::days(*wd as i64)) {
+                            break 'weeks;
+                        }
+                    }
+                    monday += Duration::weeks(n);
+                }
+            }
+            Freq::Monthly | Freq::MonthlyNth => {
+                let nth = (d0.day() - 1) / 7 + 1;
+                let mut k = 0;
+                loop {
+                    let Some(m) = add_months(month1, k) else { break };
+                    if m > last {
+                        break;
+                    }
+                    // The 31st in a 30-day month: that month is skipped.
+                    let d = if rec.freq() == Freq::Monthly { add_months(d0, k) } else { nth_weekday(m.year(), m.month(), d0.weekday(), nth) };
+                    if let Some(d) = d {
+                        if !take(d) {
+                            break;
+                        }
+                    }
+                    k += n;
+                }
+            }
+            Freq::Yearly => {
+                let mut k = 0;
+                loop {
+                    let Some(m) = add_months(month1, 12 * k) else { break };
+                    if m > last {
+                        break;
+                    }
+                    if let Some(d) = add_months(d0, 12 * k) {
+                        if !take(d) {
+                            break;
+                        }
+                    }
+                    k += n;
+                }
             }
         }
         out
@@ -432,6 +568,28 @@ pub struct Item {
 
 impl Item {
     pub fn from_entry(e: &Entry, start: NaiveDate, calendar: &str, calendar_slug: &str) -> Item {
+        Item::from_entry_in(e, start, calendar, calendar_slug, "")
+    }
+
+    /// As [`Item::from_entry`], with a timed entry written in another zone
+    /// moved to `site_zone`'s clock (and day).
+    pub fn from_entry_in(e: &Entry, start: NaiveDate, calendar: &str, calendar_slug: &str, site_zone: &str) -> Item {
+        let own: Option<chrono_tz::Tz> = e.timezone.parse().ok();
+        let site: chrono_tz::Tz = site_zone.trim().trim_matches('"').parse().unwrap_or(chrono_tz::UTC);
+        if let (Some(z), Some(st)) = (own, e.start_time) {
+            if z != site {
+                let move_to = |d: NaiveDate, t: NaiveTime| crate::events::local_to_utc(z, d.and_time(t)).with_timezone(&site).naive_local();
+                let s = move_to(start, st);
+                let en = e.end_time.map(|et| move_to(start + Duration::days(e.days()), et));
+                let mut moved = e.clone();
+                moved.timezone = String::new();
+                moved.start_time = Some(s.time());
+                moved.end_time = en.map(|x| x.time());
+                moved.ends_on = en.map(|x| x.date()).filter(|d| *d > s.date());
+                moved.starts_on = s.date();
+                return Item::from_entry_in(&moved, s.date(), calendar, calendar_slug, "");
+            }
+        }
         let time = match (e.start_time, e.end_time) {
             (Some(s), Some(t)) => format!("{} – {}", clock_label(s), clock_label(t)),
             (Some(s), None) => clock_label(s),
@@ -784,6 +942,7 @@ mod tests {
             id: "e".into(), calendar_id: "c".into(), title: "T".into(), kind: "event".into(),
             starts_on: day(start), ends_on: end.map(day), start_time: None, end_time: None,
             location: String::new(), url: String::new(), summary: String::new(), recur, recur_until: until.map(day),
+            rule: None, exdates: Vec::new(), timezone: String::new(),
         }
     }
 
@@ -799,6 +958,35 @@ mod tests {
         // a multi-day entry that began before the window still shows
         let span = entry("2026-12-30", Some("2027-01-02"), Recur::None, None);
         assert_eq!(span.occurrences(day("2027-01-01"), day("2027-01-31")).len(), 1);
+    }
+
+    #[test]
+    fn dates_repeat_like_events() {
+        let p = |v: &[(&str, &str)]| v.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect::<Vec<_>>();
+        // Every 2 weeks on Mon and Wed, 5 times, skipping one day.
+        let i = EntryInput::from_pairs(&p(&[("title", "Clinic"), ("start_date", "2027-01-04"), ("start_time", "09:00"), ("end_time", "12:00"),
+            ("repeat", "weekly"), ("repeat_interval", "2"), ("repeat_days", "0"), ("repeat_days", "2"), ("repeat_end", "count"), ("repeat_count", "5"), ("exdates", "2027-01-18")])).unwrap();
+        let mut e = entry("2027-01-04", None, Recur::None, None);
+        e.rule = Recurrence::from_json(&i.recurrence);
+        e.exdates = crate::events::exdates_from_json(&i.exdates);
+        assert_eq!(e.occurrences(day("2027-01-01"), day("2027-12-31")), vec![day("2027-01-04"), day("2027-01-06"), day("2027-01-20"), day("2027-02-01")]);
+        assert_eq!(e.repeat_label(), "Every 2 weeks on Mon, Wed, 5 times");
+        // Old rows and old forms still mean what they meant.
+        let old = EntryInput::from_form(&form(&[("title", "x"), ("starts_on", "2027-01-04"), ("recur", "weekly"), ("recur_until", "2027-01-25")])).unwrap();
+        assert!(old.recurrence.contains("weekly") && old.recur == "weekly" && old.recur_until == "2027-01-25");
+        assert!(EntryInput::from_pairs(&p(&[("title", "x"), ("start_date", "2027-01-04"), ("repeat", "weekly"), ("repeat_end", "until")])).is_err());
+    }
+
+    #[test]
+    fn a_time_in_another_zone_shows_on_the_sites_clock() {
+        let mut e = entry("2027-01-05", None, Recur::None, None);
+        e.start_time = clock("23:00");
+        e.timezone = "Asia/Dhaka".into();
+        let i = Item::from_entry_in(&e, e.starts_on, "C", "c", "Europe/London");
+        assert_eq!((i.start, i.time.as_str()), (day("2027-01-05"), "5 pm"));
+        e.timezone = "America/New_York".into();
+        let i = Item::from_entry_in(&e, e.starts_on, "C", "c", "Europe/London");
+        assert_eq!(i.start, day("2027-01-06"));
     }
 
     #[test]

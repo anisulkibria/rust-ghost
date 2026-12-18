@@ -1135,10 +1135,23 @@ pub(crate) async fn danger_page(State(state): State<AppState>, headers: HeaderMa
 <div class="section">Danger zone</div>
 <div class="card rows rise" style="--i:1">
 <div class="row"><span class="ic tint-red">{posts}</span>
-<div class="body"><span class="title">Delete all content</span><span class="detail">Permanently remove every post, page, tag, member and every tool’s records (store, courses, forums, bookings…). Staff users and settings are kept.</span></div>
+<div class="body"><span class="title">Delete all content</span><span class="detail">Start again like a brand-new site: every post and page (the starter ones too), tag, member, menu and every tool’s records (store, courses, forums, bookings…). Staff, settings and uploaded files are kept.</span></div>
 <div class="trailing">
-<form method="post" action="/vuuut/danger/content/" data-confirm="Delete all content|Every post, page, tag, member and every tool’s records will be permanently deleted. Staff users and settings are kept. This cannot be undone.">
+<form method="post" action="/vuuut/danger/content/" data-confirm="Delete all content|Every post, page, tag, member and menu, and every tool’s records, will be permanently deleted — the site will be empty, like a new one. Staff users, settings and uploaded files are kept. This cannot be undone.">
 <button class="btn text danger" type="submit">Delete…</button></form></div></div>
+<div class="row"><span class="ic tint-red">{image}</span>
+<div class="body"><span class="title">Delete all files</span><span class="detail">Permanently remove every uploaded image, video, audio and file, the media library’s titles and alt text, product downloads and job applicants’ CVs. The logo, icon and other images set in Settings are cleared.</span></div>
+<div class="trailing">
+<form method="post" action="/vuuut/danger/files/" data-confirm="Delete all files|Every uploaded image, video and file will be permanently deleted. Posts and pages that show them will have broken images. Themes are not touched. This cannot be undone.">
+<button class="btn text danger" type="submit">Delete…</button></form></div></div>
+<div class="row"><span class="ic tint-red">{members}</span>
+<div class="body"><span class="title">Delete all members</span><span class="detail">Permanently remove every member with their subscriptions, labels, comments, forum and network posts and profiles. Bookings, reviews, form entries and CRM contacts stay, no longer linked to a member.</span></div>
+<div class="trailing">
+<form method="post" action="/vuuut/danger/members/" data-confirm="Delete all members|Every member will be permanently deleted, with their comments and community posts. Paid subscriptions in Stripe are not cancelled — do that in Stripe. This cannot be undone.">
+<button class="btn text danger" type="submit">Delete…</button></form></div></div>
+<div class="row"><span class="ic tint-red">{staff}</span>
+<div class="body"><span class="title">Delete all staff</span><span class="detail">Remove every staff user except the Owner, and cancel pending invitations. Their posts and records are handed to the Owner.{staff_note}</span></div>
+<div class="trailing">{staff_button}</div></div>
 <div class="row"><span class="ic tint-red">{lock}</span>
 <div class="body"><span class="title">Reset all authentication</span><span class="detail">Sign every staff member and member out everywhere, and invalidate every outstanding magic link. Nobody loses their account.</span></div>
 <div class="trailing">
@@ -1159,6 +1172,16 @@ pub(crate) async fn danger_page(State(state): State<AppState>, headers: HeaderMa
             head = group_head(group, None),
             banner = flash_banner(&q),
             posts = svg("delete"),
+            image = svg("image"),
+            members = svg("members"),
+            staff = svg("group"),
+            staff_note = if actor_role == Role::Owner { "" } else { " Only the Owner can do this." },
+            staff_button = if actor_role == Role::Owner {
+                r#"<form method="post" action="/vuuut/danger/staff/" data-confirm="Delete all staff|Every staff user except you will be permanently deleted and signed out, and their posts become yours. This cannot be undone.">
+<button class="btn text danger" type="submit">Delete…</button></form>"#
+            } else {
+                r#"<button class="btn text danger" type="button" disabled>Delete…</button>"#
+            },
             lock = svg("lock"),
             gift = svg("mail"),
             ghost = svg("ghost"),
@@ -1176,6 +1199,8 @@ pub(crate) async fn danger_delete_content(State(state): State<AppState>, headers
         Err(r) => return r,
     };
     let _ = wipe_all_except(&state.db, KEEP_ON_CONTENT_WIPE).await;
+    // A brand-new site has no menus either — not even Ghost's Home/About.
+    clear_menus(&state).await;
     let _ = repos::actions::record(&state.db, "db", "content", &user.id, "deleted").await;
     settings_flash("danger", "ok", "All content deleted.")
 }

@@ -416,3 +416,18 @@ pub async fn seed_sample(pool: &Db, kind: &str) -> Result<usize> {
     }
     Ok(rows.len())
 }
+
+/// Move a review onto `subject`/`subject_id` — what an app's editor does when
+/// it takes a review that exists (Tools → Reviews' "Add" in choosing mode).
+pub async fn set_subject(pool: &Db, id: &str, subject: &str, subject_id: &str) -> Result<()> {
+    sqlx::query("UPDATE reviews SET subject = ?, subject_id = ?, updated_at = ? WHERE id = ?")
+        .bind(subject)
+        .bind(subject_id)
+        .bind(vuuut_core::dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    crate::content::touch();
+    Ok(())
+}

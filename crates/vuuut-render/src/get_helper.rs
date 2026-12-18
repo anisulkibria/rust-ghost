@@ -1452,7 +1452,7 @@ async fn browse_tools(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_n
             let mut all: Vec<(vuuut_core::calendars::Item, String)> = Vec::new();
             for c in &cals {
                 let url = vuuut_core::url::base(&format!("/calendars/{}/", c.slug));
-                for i in cal_repo::items(&deps.pool, c, today, today + chrono::Duration::days(366)).await {
+                for i in cal_repo::items(&deps.pool, c, today, today + chrono::Duration::days(366), tz.name()).await {
                     all.push((i, url.clone()));
                 }
             }
@@ -1480,7 +1480,14 @@ async fn browse_tools(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_n
             let mut out = Vec::new();
             for m in map_repo::list(&deps.pool).await?.into_iter().filter(|m| m.is_active() && m.source == "places") {
                 for p in map_repo::places(&deps.pool, &m.id).await {
-                    let Some(pin) = p.pin() else { continue };
+                    // An app's listing, property or venue reads from the app (0085).
+                    let pin = if p.is_linked() { map_repo::linked_row(&deps.pool, &p.app, &p.item_id).await.and_then(|r| r.pin()) } else { p.pin() };
+                    let Some(pin) = pin else { continue };
+                    let p = if p.is_linked() {
+                        map_repo::Place { title: pin.title.clone(), address: pin.address.clone(), phone: pin.phone.clone(), image: pin.image.clone(), category: pin.category.clone(), ..p }
+                    } else {
+                        p
+                    };
                     out.push(serde_json::json!({
                         "id": p.id, "title": p.title, "address": p.address, "description": p.description, "url": p.url, "phone": p.phone,
                         "image": if p.image.is_empty() { Value::Null } else { Value::String(p.image.clone()) }, "category": p.category,

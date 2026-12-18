@@ -450,7 +450,8 @@ async fn product_editor(state: &AppState, actor: &Actor, p: Option<repo::Product
         "ec-preview-card",
     );
     let side = format!(
-        r#"{status}{preview}{org}{sales}{actions}"#,
+        r#"{status}{preview}{org}{reviews}{sales}{actions}"#,
+        reviews = crate::reviews::about_card(state, "product", p.as_ref().map(|x| x.id.as_str()), &p.as_ref().map(|x| format!("/vuuut/ecom/products/{}/", x.id)).unwrap_or_default()).await,
         status = card("Status", "eye", "green", &format!(r#"<label class="field fixed"><select name="status">{status_opts}</select><span>Status</span>{SELECT_CARET}</label>
 <p class="muted ec-hint">Only active products are in the store. Drafts are saved but hidden; archived ones are kept for your records.</p>{feat}"#, feat = check("featured", "Feature on the store's home", p.as_ref().is_some_and(|p| p.featured != 0), "")), "ec-status"),
         org = card("Product organization", "folder", "blue", &format!(

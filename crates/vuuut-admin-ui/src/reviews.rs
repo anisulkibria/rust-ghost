@@ -167,6 +167,26 @@ async fn about_options(state: &AppState, current: &str) -> String {
     out
 }
 
+/// The app editor a review's subject lives in, so a review links back to
+/// it the way the app's editor links to its reviews.
+pub(crate) fn subject_href(subject: &str, id: &str) -> Option<String> {
+    if id.is_empty() || !is_id(id) {
+        return None;
+    }
+    let base = match subject {
+        "listing" => "/vuuut/directories/listings/",
+        "service" => "/vuuut/booking/services/",
+        "course" => "/vuuut/lms/courses/",
+        "property" => "/vuuut/properties/listings/",
+        "project" => "/vuuut/portfolio/projects/",
+        "show" => "/vuuut/podcast/shows/",
+        "event" => "/vuuut/events/",
+        "product" => "/vuuut/ecom/products/",
+        _ => return None,
+    };
+    Some(format!("{base}{id}/"))
+}
+
 /// "Courses · Intro to Rust", or "The business".
 async fn about_label(state: &AppState, names: &mut HashMap<String, Vec<(String, String)>>, r: &Review) -> String {
     if r.subject == "site" {
@@ -260,6 +280,28 @@ pub(crate) async fn reviews_page(State(state): State<AppState>, headers: HeaderM
         rating = select("rating", "Stars", &rating_opts, &rating.map(|r| r.to_string()).unwrap_or_default()),
     );
 
+    // Choosing mode: an app's editor sent someone here to pick reviews for
+    // one of its entries (`?attach=course:{id}&back=…`).
+    let attach = match q.get("attach").and_then(|a| a.split_once(':')) {
+        Some((s, id)) if rules::is_subject(s) && s != "site" && is_id(id) => {
+            let name = repo::subject_name(&state.db, s, id).await;
+            (!name.is_empty()).then(|| (s.to_string(), id.to_string(), name))
+        }
+        _ => None,
+    };
+    let back = q.get("back").filter(|b| safe_back(b)).cloned();
+    let here = keep(&[], &[("page", page.to_string())]);
+    let choosing = attach.as_ref().map(|(s, id, name)| {
+        format!(
+            r#"<div class="card padded rv-choosing rise" style="--i:2"><div><b>Choosing reviews for {kind} “{name}”</b><p class="muted">Add the ones about it. A review is about one thing, so adding one moves it here from what it was about.</p></div>
+<div class="rv-choosing-actions"><a class="btn tonal" href="{new}">{add} Write a new one</a>{done}</div></div>"#,
+            kind = esc(&rules::subject_label(s).to_lowercase()),
+            name = esc(name),
+            new = esc(&format!("{BASE}new/?about={s}:{id}{}", back.as_ref().map(|b| format!("&back={}", vuuut_core::social_media::encode(b))).unwrap_or_default())),
+            add = svg("add"),
+            done = back.as_ref().map(|b| format!(r#"<a class="btn" href="{}">{} Done</a>"#, esc(b), svg("check"))).unwrap_or_default(),
+        )
+    });
     let mut names: HashMap<String, Vec<(String, String)>> = HashMap::new();
     let mut rows = String::new();
     for r in &list {
@@ -272,7 +314,25 @@ pub(crate) async fn reviews_page(State(state): State<AppState>, headers: HeaderM
 <td class="rv-who"><a href="{BASE}{id}/"><b>{author}</b></a><small class="muted">{who}</small>{member}</td>
 <td>{stars}{title}<div class="rv-excerpt">{excerpt}{more}</div>{reply}</td>
 <td class="rv-about"><small>{about}</small></td><td class="rv-from"><small>{source}</small><small class="muted">{date}</small></td>
-<td>{chip}</td><td><form method="post" action="{BASE}{id}/feature/"><button class="icon-btn rv-feature{fon}" type="submit" title="{ftitle}" aria-pressed="{fpress}">★</button></form></td></tr>"#,
+<td>{chip}</td><td>{pick}</td></tr>"#,
+            pick = match &attach {
+                Some((s, sid, _)) if &r.subject == s && &r.subject_id == sid => r#"<span class="chip published">Added</span>"#.to_string(),
+                Some((s, sid, _)) => format!(
+                    r#"<form method="post" action="{BASE}{id}/attach/"><input type="hidden" name="about" value="{s}:{sid}"><input type="hidden" name="next" value="{next}"><button class="btn tonal small" type="submit">{add} Add</button></form>"#,
+                    id = esc(&r.id),
+                    s = esc(s),
+                    sid = esc(sid),
+                    next = esc(&here),
+                    add = svg("add"),
+                ),
+                None => format!(
+                    r#"<form method="post" action="{BASE}{id}/feature/"><button class="icon-btn rv-feature{fon}" type="submit" title="{ftitle}" aria-pressed="{fpress}">★</button></form>"#,
+                    id = esc(&r.id),
+                    fon = if r.featured != 0 { " on" } else { "" },
+                    ftitle = if r.featured != 0 { "Featured — click to unfeature" } else { "Feature this review" },
+                    fpress = r.featured != 0,
+                ),
+            },
             id = esc(&r.id),
             author = esc(&r.author),
             member = if r.member_id.is_empty() { "" } else { r#"<span class="rv-member">Member</span>"# },
@@ -285,9 +345,6 @@ pub(crate) async fn reviews_page(State(state): State<AppState>, headers: HeaderM
             source = esc(rules::source_label(&r.source)),
             date = esc(&when(&r.created_at)),
             chip = status_chip(&r.status),
-            fon = if r.featured != 0 { " on" } else { "" },
-            ftitle = if r.featured != 0 { "Featured — click to unfeature" } else { "Feature this review" },
-            fpress = r.featured != 0,
         ));
     }
     let pages = (total + PER_PAGE - 1) / PER_PAGE;
@@ -312,11 +369,12 @@ pub(crate) async fn reviews_page(State(state): State<AppState>, headers: HeaderM
         r#"<div class="rv-empty"><p class="muted">Nothing matches.</p></div>"#.to_string()
     };
     let body = format!(
-        r#"{head}{tabs}{banner}<div class="dr-tiles rise" style="--i:2">{a}{b}{c}{d}</div>{filters}
+        r#"{head}{tabs}{banner}{choosing}<div class="dr-tiles rise" style="--i:2">{a}{b}{c}{d}</div>{filters}
 <div class="card ec-table-card rise" style="--i:4">{table}</div>{pager}{script}"#,
         head = crate::tools::tool_head("reviews", None, &format!(r#"<a class="btn" href="{BASE}new/">{} Add a review</a>"#, svg("add"))),
         tabs = tabs("reviews"),
         banner = flash_banner(&q),
+        choosing = choosing.unwrap_or_default(),
         a = tile("Average rating", &if site.count > 0 { format!("{} / 5", site.average_label()) } else { "—".into() }, &format!("from {}", rules::count_label(site.count)), "star", "amber"),
         b = tile("Waiting", &c("pending").to_string(), "for an editor to approve", "inbox", "blue"),
         c = tile("Published", &c("published").to_string(), "showing on the site", "check", "green"),
@@ -412,7 +470,7 @@ async fn editor(state: &AppState, r: &Review, action: &str) -> String {
 <div class="section">Who wrote it</div><div class="card padded"><div class="wf-two">{author}{email}</div><div class="wf-two">{role}{company}</div>{photo}</div>
 <div class="section">Your reply</div><div class="card padded">{reply}<p class="muted rv-hint">Shown under the review, as the business's answer. Leave blank for none.</p></div></div>
 <div><div class="section">Publish</div><div class="card padded">{status}<div class="nb-switch-row"><span><b>Featured</b><br><small class="muted">Featured reviews lead every block, and blocks set to “featured” show only these.</small></span>{featured}</div></div>
-<div class="section">About</div><div class="card padded"><label class="field fixed"><select name="about">{about}</select><span>What it's about</span>{SELECT_CARET}</label>{source}<label class="field fixed"><input type="date" name="written_on" value="{written}"><span>Written on</span></label>{order}</div></div></form>"#,
+<div class="section">About</div><div class="card padded"><label class="field fixed"><select name="about">{about}</select><span>What it's about</span>{SELECT_CARET}</label>{open_in}{source}<label class="field fixed"><input type="date" name="written_on" value="{written}"><span>Written on</span></label>{order}</div></div></form>"#,
         title = input("title", "Headline (optional)", &r.title, r#" maxlength="160""#),
         body = textarea("body", "The review", &r.body, 8, rules::MAX_BODY),
         author = input("author", "Name", &r.author, r#" required maxlength="120""#),
@@ -424,6 +482,9 @@ async fn editor(state: &AppState, r: &Review, action: &str) -> String {
         status = select("status", "Status", &pairs(rules::STATUSES), if r.status.is_empty() { "published" } else { &r.status }),
         featured = switch("featured", r.featured != 0),
         about = about_options(state, &about_now).await,
+        open_in = subject_href(&r.subject, &r.subject_id)
+            .map(|h| format!(r#"<p class="muted rv-hint rv-open"><a href="{}">{} Open the {} in its app</a></p>"#, esc(&h), svg("open"), esc(&rules::subject_label(&r.subject).trim_end_matches('s').to_lowercase())))
+            .unwrap_or_default(),
         source = select("source", "Where it was written", &pairs(rules::SOURCES), if r.source.is_empty() { "direct" } else { &r.source }),
         order = input("sort_order", "Order (lower first among featured)", &r.sort_order.to_string(), r#" type="number" min="-9999" max="9999""#),
     )
@@ -436,7 +497,12 @@ pub(crate) async fn review_new(State(state): State<AppState>, headers: HeaderMap
     };
     let (subject, subject_id) = q.get("about").and_then(|a| a.split_once(':')).map(|(s, i)| (s.to_string(), i.to_string())).unwrap_or(("site".into(), String::new()));
     let r = Review { subject, subject_id, status: "published".into(), source: "direct".into(), rating: 5, ..Default::default() };
-    let body = format!("{}{}{}", crate::tools::item_head("reviews", BASE, "Add a review", "One you've collected elsewhere — Google, email, a thank-you card.", Some("rv-review"), ""), flash_banner(&q), editor(&state, &r, &format!("{BASE}new/")).await);
+    // From an app's editor: back there once it is saved.
+    let action = match q.get("back").filter(|b| safe_back(b)) {
+        Some(b) => format!("{BASE}new/?back={}", vuuut_core::social_media::encode(b)),
+        None => format!("{BASE}new/"),
+    };
+    let body = format!("{}{}{}", crate::tools::item_head("reviews", BASE, "Add a review", "One you've collected elsewhere — Google, email, a thank-you card.", Some("rv-review"), ""), flash_banner(&q), editor(&state, &r, &action).await);
     screen(&actor, "Add a review", body)
 }
 
@@ -478,10 +544,11 @@ fn posted(f: &HashMap<String, String>) -> Result<ReviewInput, String> {
     ReviewInput::from_form(&form)
 }
 
-pub(crate) async fn review_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn review_create(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>, Form(f): Form<HashMap<String, String>>) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
+    let back = q.get("back").filter(|b| safe_back(b)).cloned();
     let i = match posted(&f) {
         Ok(i) => i,
         Err(e) => return flash_to(&format!("{BASE}new/"), "error", &e),
@@ -490,7 +557,7 @@ pub(crate) async fn review_create(State(state): State<AppState>, headers: Header
         return flash_to(&format!("{BASE}new/"), "error", "That item no longer exists.");
     }
     match repo::insert(&state.db, &i).await {
-        Ok(id) => flash_to(&format!("{BASE}{id}/"), "ok", "Review added."),
+        Ok(id) => flash_to(&back.unwrap_or_else(|| format!("{BASE}{id}/")), "ok", "Review added."),
         Err(e) => flash_to(&format!("{BASE}new/"), "error", &e.message()),
     }
 }
@@ -616,4 +683,70 @@ pub(crate) async fn editor_choices(state: &AppState) -> serde_json::Value {
         }
     }
     serde_json::Value::Array(out)
+}
+
+/// A return address inside the admin, and nothing else.
+fn safe_back(b: &str) -> bool {
+    b.starts_with("/vuuut/") && !b.contains("//") && !b.contains('\\') && b.len() < 400
+}
+
+/// POST `/vuuut/reviews/{id}/attach/` — choosing mode's Add: the review is now
+/// about the app's entry.
+pub(crate) async fn review_attach(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<HashMap<String, String>>) -> Response {
+    if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
+        return r;
+    }
+    let next = f.get("next").filter(|b| safe_back(b)).cloned().unwrap_or_else(|| BASE.to_string());
+    let Some((subject, subject_id)) = f.get("about").and_then(|a| a.split_once(':')).map(|(s, i)| (s.to_string(), i.to_string())) else {
+        return flash_to(&next, "error", "Choose what the review is about.");
+    };
+    if !rules::is_subject(&subject) || subject == "site" || repo::subject_name(&state.db, &subject, &subject_id).await.is_empty() {
+        return flash_to(&next, "error", "That item no longer exists.");
+    }
+    if !is_id(&id) || repo::find(&state.db, &id).await.ok().flatten().is_none() {
+        return flash_to(&next, "error", "That review could not be found.");
+    }
+    match repo::set_subject(&state.db, &id, &subject, &subject_id).await {
+        Ok(()) => flash_to(&next, "ok", "Review added."),
+        Err(e) => flash_to(&next, "error", &e.message()),
+    }
+}
+
+/// The "Reviews" card for an app's editor: what is said about this entry,
+/// and the way to add more — a review that exists (choosing mode in the
+/// tool) or a new one. `subject` is the reviews' name for the app's kind
+/// (`course`, `show`, `project`, `product`, `listing`, `property`,
+/// `service`, `event`); `here` is the editor's own address, to come back to.
+pub(crate) async fn about_card(state: &AppState, subject: &str, subject_id: Option<&str>, here: &str) -> String {
+    let title = format!(r#"<h2 class="ec-card-title"><span class="ic tint-amber">{}</span>Reviews</h2>"#, svg("star"));
+    let Some(id) = subject_id else {
+        return format!(r#"<section class="card padded ec-card">{title}<p class="muted ec-hint" style="margin:0">Save it first, then add reviews from Tools → Reviews &amp; Testimonials — ones you have, or new ones.</p></section>"#);
+    };
+    let sum = repo::summary(&state.db, Some(subject), Some(id)).await;
+    let latest = repo::list(&state.db, &Filter { subject: Some(subject.to_string()), subject_id: Some(id.to_string()), ..Default::default() }, 4, 0).await.unwrap_or_default();
+    let back = vuuut_core::social_media::encode(here);
+    let rows: String = latest
+        .iter()
+        .map(|r| {
+            let excerpt: String = r.body.chars().take(90).collect();
+            format!(
+                r#"<a class="rv-mini" href="{BASE}{id}/">{stars}<b>{who}</b><span class="muted">{excerpt}{more}</span>{chip}</a>"#,
+                id = esc(&r.id),
+                stars = stars_small(r.rating),
+                who = esc(if r.author.is_empty() { "Someone" } else { &r.author }),
+                excerpt = esc(&excerpt),
+                more = if r.body.chars().count() > 90 { "…" } else { "" },
+                chip = if r.status == "published" { String::new() } else { status_chip(&r.status) },
+            )
+        })
+        .collect();
+    format!(
+        r#"<section class="card padded ec-card rv-about-card">{title}<p class="rv-about-sum">{sum}</p>{rows}
+<div class="rv-about-actions"><a class="btn tonal small" href="{BASE}?attach={subject}:{id}&amp;back={back}">Add one that exists</a><a class="btn tonal small" href="{BASE}new/?about={subject}:{id}&amp;back={back}">{add} Write a new one</a>{all}</div></section>"#,
+        sum = if sum.count > 0 { format!("{} · {} / 5", esc(&rules::count_label(sum.count)), esc(&sum.average_label())) } else { "No reviews yet.".to_string() },
+        subject = esc(subject),
+        id = esc(id),
+        add = svg("add"),
+        all = if sum.count > 4 { format!(r#"<a class="btn text small" href="{BASE}?about={}:{}">See all</a>"#, esc(subject), esc(id)) } else { String::new() },
+    )
 }

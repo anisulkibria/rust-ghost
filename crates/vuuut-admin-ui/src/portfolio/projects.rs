@@ -198,7 +198,8 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Project>, q: &H
         seo = card("Search engine listing", "search", "slate", &seo, "pf-seo"),
     );
     let side = format!(
-        "{st}{org}{testimonial}{look}{actions}",
+        "{st}{org}{testimonial}{reviews}{look}{actions}",
+        reviews = crate::reviews::about_card(state, "project", p.as_ref().map(|x| x.id.as_str()), &p.as_ref().map(|x| format!("/vuuut/portfolio/projects/{}/", x.id)).unwrap_or_default()).await,
         st = card("Status", "eye", "green", &status_card, "pf-status"),
         org = card("Organisation", "folder", "purple", &org, "pf-org"),
         testimonial = card("Testimonial", "comment", "amber", &format!(r#"{}<p class="muted ec-hint"><a href="/vuuut/reviews/new/">Add a testimonial in Reviews</a></p>"#, select("testimonial_id", "Quote shown with this project", &t_opts, p.as_ref().and_then(|v| v.testimonial_id.as_deref()).unwrap_or(""))), "pf-testimonial"),

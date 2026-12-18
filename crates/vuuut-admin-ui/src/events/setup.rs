@@ -1,145 +1,28 @@
 //! Calendars, venues and the tool's settings.
 //!
-//! * **Calendars** — what events are filed in, each with a colour and a
-//!   subscribe feed; a staff-only calendar keeps its events off the site.
+//! * **Calendars** — moved to Tools → Calendars & Schedules (0084); the
+//!   old address redirects there.
 //! * **Venues** — saved places with an address, a map link and notes.
 //! * **Settings** (Administrator) — whether the events page is public and
 //!   where, its default view, time zone and currency, reminders, the
 //!   cancellation window, notices and terms.
 
-use super::editor::{check, select};
+use super::editor::select;
 use super::*;
 use vuuut_core::events as ev;
 
-const CALS: &str = "/vuuut/events/calendars/";
 const VENUES: &str = "/vuuut/events/venues/";
 const SETTINGS: &str = "/vuuut/events/settings/";
-
-fn tints() -> Vec<(String, String)> {
-    ev::TINTS.iter().map(|t| (t.to_string(), t[..1].to_uppercase() + &t[1..])).collect()
-}
 
 // ---------------------------------------------------------------------------
 // calendars
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn calendars_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
-    let actor = match guard(&state, &headers, Role::Editor, false).await {
-        Ok(a) => a,
-        Err(r) => return r,
-    };
-    let s = events_settings(&state);
-    let cals = repo::calendars(&state.db).await;
-    let events = repo::events(&state.db, false).await;
-    let site = state.site_url();
-    let rows: String = cals
-        .iter()
-        .map(|c| {
-            let n = events.iter().filter(|e| e.calendar_id.as_deref() == Some(c.id.as_str())).count();
-            let feed = vuuut_core::url::absolute(&site, &public_href(&s, &format!("/events/calendar/{}/feed.ics", c.slug)));
-            format!(
-                r#"<details class="dr-cat"><summary><span class="ic tint-{tint}">{ic}</span><b>{name}</b><span class="muted">{n}{priv_}</span>{chev}</summary>
-<form method="post" action="{CALS}{id}/" class="dr-cat-form"><div class="ec-grid2"><label class="field"><input name="name" value="{name}" required maxlength="120" placeholder=" "><span>Name</span></label>{tints}</div>
-<label class="field"><input name="description" value="{desc}" maxlength="400" placeholder=" "><span>Description (shown on its page)</span></label>
-{public}
-<p class="muted ec-hint">Page <a href="{page}" target="_blank" rel="noopener">{page_path}</a> · subscribe feed <code class="ev-mono">{feed}</code></p>
-<div class="dr-cat-actions"><button class="btn tonal small danger" type="submit" form="del-{id}">Delete</button><a class="btn text small" href="/vuuut/events/new/?calendar={id}">{add} Event in this calendar</a><button class="btn small" type="submit">Save</button></div></form>
-<form method="post" action="{CALS}{id}/delete/" id="del-{id}" data-confirm="Delete {name}?|Its events stay, without a calendar."></form></details>"#,
-                tint = esc(&c.tint),
-                ic = svg("event"),
-                name = esc(&c.name),
-                n = countable(n as i64, "event"),
-                priv_ = if c.public == 0 { " · staff only" } else { "" },
-                chev = svg("chevron"),
-                id = esc(&c.id),
-                tints = select("tint", "Colour", &tints(), &c.tint),
-                desc = esc(&c.description),
-                public = check("public", "1", "Public — list its events on the site and offer its feed", c.public != 0),
-                page = public_href(&s, &format!("/events/calendar/{}/", c.slug)),
-                page_path = esc(&s.paths.public_path(&format!("/events/calendar/{}/", c.slug))),
-                feed = esc(&feed),
-                add = svg("add"),
-            )
-        })
-        .collect();
-    page_for_role(
-        actor.role,
-        "Calendars",
-        "tools",
-        Some(&actor.user),
-        &format!(
-            r#"{head}{tabs}{banner}<p class="muted dr-lead" style="margin-top:16px">Calendars group events — Workshops, Talks, Community — each with its own colour, page and feed people can subscribe to. A staff-only calendar is for planning: its events never appear on the site.</p>
-<div class="dr-split dr-split-even rise" style="--i:3"><div class="card padded">{list}</div>
-<form class="card padded" method="post" action="{CALS}"><h2 class="ec-card-title" style="margin-top:0"><span class="ic tint-red">{ic}</span>New calendar</h2><div class="ec-grid2"><label class="field"><input name="name" required maxlength="120" placeholder=" "><span>Name</span></label>{new_tint}</div>
-<label class="field"><input name="description" maxlength="400" placeholder=" "><span>Description</span></label>{public}<div style="display:flex;justify-content:flex-end"><button class="btn" type="submit">{add} Add calendar</button></div></form></div>"#,
-            head = crate::tools::tool_head_back("events", BASE, None, ""),
-            tabs = tabs_for(&state, "calendars", &actor).await,
-            banner = flash_banner(&q),
-            list = if cals.is_empty() { r#"<p class="muted" style="margin:0">No calendars yet. Events without one still show on the main events page.</p>"#.to_string() } else { rows },
-            ic = svg("event"),
-            new_tint = select("tint", "Colour", &tints(), "blue"),
-            public = check("public", "1", "Public", true),
-            add = svg("add"),
-        ),
-        true,
-    )
-    .into_response()
-}
-
-#[derive(serde::Deserialize, Default)]
-#[serde(default)]
-pub(crate) struct CalendarForm {
-    name: String,
-    tint: String,
-    description: String,
-    public: String,
-}
-
-async fn save_calendar(state: &AppState, id: Option<&str>, f: &CalendarForm) -> Response {
-    let name = vuuut_core::directory::clean(&f.name, 120);
-    if name.is_empty() {
-        return flash_to(CALS, "error", "A calendar needs a name.");
-    }
-    let tint = if ev::TINTS.contains(&f.tint.as_str()) { f.tint.as_str() } else { "blue" };
-    let order = match id {
-        Some(id) => repo::find_calendar(&state.db, id).await.map(|c| c.sort_order).unwrap_or(0),
-        None => repo::calendars(&state.db).await.len() as i64,
-    };
-    let slug = vuuut_core::directory::slugify(&name);
-    match repo::save_calendar(&state.db, id, &name, &slug, &vuuut_core::directory::clean(&f.description, 400), tint, f.public == "1", order).await {
-        Ok(_) => flash_to(CALS, "ok", &format!("{name} saved.")),
-        Err(_) => flash_to(CALS, "error", "That could not be saved."),
-    }
-}
-
-pub(crate) async fn calendar_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<CalendarForm>) -> Response {
-    if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
-        return r;
-    }
-    save_calendar(&state, None, &f).await
-}
-
-pub(crate) async fn calendar_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<CalendarForm>) -> Response {
-    if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
-        return r;
-    }
-    if !vuuut_core::ids::is_objectid(&id) || repo::find_calendar(&state.db, &id).await.is_none() {
-        return flash_to(CALS, "error", "That calendar could not be found.");
-    }
-    save_calendar(&state, Some(&id), &f).await
-}
-
-pub(crate) async fn calendar_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
-    if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
-        return r;
-    }
-    if !vuuut_core::ids::is_objectid(&id) {
-        return flash_to(CALS, "error", "That calendar could not be found.");
-    }
-    match repo::delete_calendar(&state.db, &id).await {
-        Ok(()) => flash_to(CALS, "ok", "Calendar deleted."),
-        Err(_) => flash_to(CALS, "error", "That could not be deleted."),
-    }
+/// Events are filed in the calendars of Tools → Calendars & Schedules since
+/// migration 0084; the app's old Calendars screen leads there, showing the
+/// calendars that hold events.
+pub(crate) async fn calendars_page() -> Response {
+    Redirect::permanent("/vuuut/calendars/?app=events").into_response()
 }
 
 // ---------------------------------------------------------------------------
@@ -182,10 +65,12 @@ pub(crate) async fn venues_page(State(state): State<AppState>, headers: HeaderMa
 <div class="ec-grid2"><label class="field"><input name="city" value="{city}" maxlength="120" placeholder=" "><span>Town or city</span></label><label class="field"><input name="country" value="{country}" maxlength="120" placeholder=" "><span>Country</span></label></div>
 <div class="ec-grid2"><label class="field"><input name="capacity" type="number" min="0" value="{cap}" placeholder=" "><span>Holds (people, optional)</span></label><label class="field"><input name="website" type="url" value="{website}" maxlength="500" placeholder=" "><span>Website</span></label></div>
 <div class="ec-grid2"><label class="field"><input name="latitude" value="{lat}" inputmode="decimal" maxlength="24" placeholder=" "><span>Latitude (for the map)</span></label><label class="field"><input name="longitude" value="{lng}" inputmode="decimal" maxlength="24" placeholder=" "><span>Longitude</span></label></div>
-<p class="muted ec-hint" style="margin-top:-4px">With both, the venue's page shows a map from Tools → Maps. Find them by right-clicking the place on openstreetmap.org.</p>
+<p class="muted ec-hint" style="margin-top:-4px">With both, the venue's page shows a map from Tools → Maps & Places. Find them by right-clicking the place on openstreetmap.org.</p>
+{on_map}
 <label class="field"><input name="map_url" type="url" value="{map}" maxlength="500" placeholder=" "><span>Map link (blank: directions from the pin or the address)</span></label>
 <label class="field"><textarea name="notes" rows="3" maxlength="4000" placeholder=" ">{notes}</textarea><span>Getting there — parking, entrance, accessibility</span></label>
 <div style="display:flex;justify-content:space-between">{del}<span>{cancel}<button class="btn" type="submit">{check_ic} {save}</button></span></div></form>{del_form}"#,
+        on_map = crate::pick::map_field(&state, "map_id", &match editing { Some(v) => vuuut_db::repos::maps::item_map(&state.db, "venues", &v.id).await, None => String::new() }).await,
         action = editing.map(|v| format!("{VENUES}{}/", esc(&v.id))).unwrap_or_else(|| VENUES.to_string()),
         ic = svg("place"),
         heading = if editing.is_some() { "Edit venue" } else { "New venue" },
@@ -236,6 +121,20 @@ pub(crate) struct VenueForm {
     notes: String,
     latitude: String,
     longitude: String,
+    /// Tools → Maps: the map it is shown on ([`crate::pick`]).
+    map_id: String,
+    #[serde(rename = "map_id__name")]
+    map_name: String,
+}
+
+impl VenueForm {
+    fn pick(&self) -> impl Fn(&str) -> Option<String> + '_ {
+        move |k: &str| match k {
+            "map_id" => Some(self.map_id.clone()),
+            "map_id__name" => Some(self.map_name.clone()),
+            _ => None,
+        }
+    }
 }
 
 fn venue_input(f: &VenueForm) -> Result<repo::VenueInput, String> {
@@ -276,8 +175,15 @@ pub(crate) async fn venue_create(State(state): State<AppState>, headers: HeaderM
         Ok(i) => i,
         Err(m) => return flash_to(VENUES, "error", &m),
     };
+    let map = match crate::pick::map_id(&state, f.pick(), "map_id").await {
+        Ok(m) => m,
+        Err(m) => return flash_to(VENUES, "error", &m),
+    };
     match repo::save_venue(&state.db, None, &input).await {
-        Ok(_) => flash_to(VENUES, "ok", &format!("{} added.", input.name)),
+        Ok(id) => {
+            if let Err(e) = vuuut_db::repos::maps::set_item_map(&state.db, "venues", &id, &map, &input.name).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
+            flash_to(VENUES, "ok", &format!("{} added.", input.name))
+        }
         Err(_) => flash_to(VENUES, "error", "That could not be saved."),
     }
 }
@@ -294,8 +200,15 @@ pub(crate) async fn venue_save(State(state): State<AppState>, headers: HeaderMap
         Ok(i) => i,
         Err(m) => return flash_to(&back, "error", &m),
     };
+    let map = match crate::pick::map_id(&state, f.pick(), "map_id").await {
+        Ok(m) => m,
+        Err(m) => return flash_to(&back, "error", &m),
+    };
     match repo::save_venue(&state.db, Some(&id), &input).await {
-        Ok(_) => flash_to(VENUES, "ok", "Venue saved."),
+        Ok(_) => {
+            if let Err(e) = vuuut_db::repos::maps::set_item_map(&state.db, "venues", &id, &map, &input.name).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
+            flash_to(VENUES, "ok", "Venue saved.")
+        }
         Err(_) => flash_to(&back, "error", "That could not be saved."),
     }
 }
@@ -308,7 +221,10 @@ pub(crate) async fn venue_delete(State(state): State<AppState>, headers: HeaderM
         return flash_to(VENUES, "error", "That venue could not be found.");
     }
     match repo::delete_venue(&state.db, &id).await {
-        Ok(()) => flash_to(VENUES, "ok", "Venue deleted."),
+        Ok(()) => {
+            if let Err(e) = vuuut_db::repos::maps::forget_item(&state.db, "venues", &id).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
+            flash_to(VENUES, "ok", "Venue deleted.")
+        }
         Err(_) => flash_to(VENUES, "error", "That could not be deleted."),
     }
 }

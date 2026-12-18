@@ -224,9 +224,10 @@ async fn every_admin_screen_opens_on_the_sample_school() {
         let r = get(&f.state, p, &cookie).await;
         assert_eq!(r.status, StatusCode::OK, "{p}: {}", &r.body[..r.body.len().min(400)]);
     }
-    // The academic calendar is a calendar in Tools → Calendars (0079).
+    // The academic calendar is a calendar in Tools → Calendars (0079); the
+    // tab opens All calendars on the Institute's dates.
     let cal = get(&f.state, "/ims/calendar/", &cookie).await;
-    assert!(cal.location.starts_with("/vuuut/calendars/"), "{}", cal.location);
+    assert_eq!(cal.location, "/vuuut/calendars/all/?app=ims");
     assert_eq!(get(&f.state, &cal.location.replace("/vuuut", ""), &cookie).await.status, StatusCode::OK);
     for p in ["/ims/students/export.csv", "/ims/staff/export.csv", "/ims/admissions/export.csv", "/ims/fees/invoices/export.csv"] {
         let r = get(&f.state, p, &cookie).await;

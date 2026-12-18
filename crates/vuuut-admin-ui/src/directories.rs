@@ -419,7 +419,8 @@ async fn editor(state: &AppState, actor: &Actor, l: Option<repo::Listing>, q: &H
 <div class="ec-sublabel">On the map</div>
 <div class="ec-grid2">{lat}{lng}</div>
 <p class="muted ec-hint">Coordinates put a map and an exact pin on the listing. <a href="#" id="dr-find-coords" target="_blank" rel="noopener">Find them on OpenStreetMap</a> — right-click the spot, choose “Show address”, and copy the two numbers.</p>
-{map}"##,
+{map}{on_map}"##,
+        on_map = crate::pick::map_field(state, "map_id", &match &l { Some(l) => vuuut_db::repos::maps::item_map(&state.db, "listings", &l.id).await, None => String::new() }).await,
         address = field("address", "Street address", &get(|l| &l.address), "text", r#" maxlength="120" id="dr-address" autocomplete="off""#),
         town = field("location", "Town or city", &get(|l| &l.location), "text", r#" maxlength="80" id="dr-town" list="dr-towns""#),
         region = field("region", "State, province or region", &get(|l| &l.region), "text", r#" maxlength="80""#),
@@ -534,7 +535,8 @@ async fn editor(state: &AppState, actor: &Actor, l: Option<repo::Listing>, q: &H
     };
     let towns = repo::locations(&state.db, "9999").await;
     let side = format!(
-        r#"{status}{org}{numbers}{sent_by}{actions}"#,
+        r#"{status}{org}{reviews}{numbers}{sent_by}{actions}"#,
+        reviews = crate::reviews::about_card(state, "listing", l.as_ref().map(|x| x.id.as_str()), &l.as_ref().map(|x| format!("/vuuut/directories/listings/{}/", x.id)).unwrap_or_default()).await,
         status = card("Status", "eye", "green", &format!(
             r#"{status_extra}<label class="field fixed"><select name="status">{status_opts}</select><span>Status</span>{SELECT_CARET}</label>
 <p class="muted ec-hint">Only published listings are on the site{off}.</p>{feat}"#,
@@ -678,8 +680,13 @@ pub(crate) async fn listing_create(State(state): State<AppState>, headers: Heade
         Ok(i) => i,
         Err(m) => return flash_to(&format!("{LISTINGS}new/"), "error", &m),
     };
+    let map = match crate::pick::map_id(&state, crate::pick::from_pairs(&form), "map_id").await {
+        Ok(m) => m,
+        Err(m) => return flash_to(&format!("{LISTINGS}new/"), "error", &m),
+    };
     match repo::insert(&state.db, &input, "draft", None, None).await {
         Ok(id) => {
+            if let Err(e) = vuuut_db::repos::maps::set_item_map(&state.db, "listings", &id, &map, &input.title).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
             let wanted = wanted_status(&form).unwrap_or_else(|| "draft".into());
             if let Err(e) = apply_status(&state, &id, None, &wanted, &input.kind).await {
                 tracing::error!("directory: publishing {id} failed: {}", e.message());
@@ -709,6 +716,11 @@ pub(crate) async fn listing_save(State(state): State<AppState>, headers: HeaderM
         Ok(i) => i,
         Err(m) => return flash_to(&back, "error", &m),
     };
+    let map = match crate::pick::map_id(&state, crate::pick::from_pairs(&form), "map_id").await {
+        Ok(m) => m,
+        Err(m) => return flash_to(&back, "error", &m),
+    };
+    if let Err(e) = vuuut_db::repos::maps::set_item_map(&state.db, "listings", &id, &map, &input.title).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
     let saved = match repo::update(&state.db, &id, &input).await {
         Ok(()) => match wanted_status(&form) {
             Some(wanted) => apply_status(&state, &id, Some(&before), &wanted, &input.kind).await,
@@ -770,7 +782,10 @@ pub(crate) async fn listing_delete(State(state): State<AppState>, headers: Heade
         return flash_to(LISTINGS, "error", "That listing could not be found.");
     }
     match repo::delete(&state.db, &id).await {
-        Ok(()) => flash_to(LISTINGS, "ok", "Listing deleted."),
+        Ok(()) => {
+            if let Err(e) = vuuut_db::repos::maps::forget_item(&state.db, "listings", &id).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
+            flash_to(LISTINGS, "ok", "Listing deleted.")
+        }
         Err(_) => flash_to(LISTINGS, "error", "That could not be deleted."),
     }
 }

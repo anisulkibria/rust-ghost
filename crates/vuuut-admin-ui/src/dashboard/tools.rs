@@ -387,8 +387,8 @@ pub(super) fn agenda_card(entries: &[Agenda], role: Role) -> String {
         })
         .collect();
     let more = match (may(role, "booking"), may(role, "events")) {
-        (true, _) => format!(r#"<a class="dash-more" href="/vuuut/booking/calendar/">Calendar {}</a>"#, svg("chevron")),
-        (false, true) => format!(r#"<a class="dash-more" href="/vuuut/events/calendar/">Calendar {}</a>"#, svg("chevron")),
+        (true, _) => format!(r#"<a class="dash-more" href="/vuuut/calendars/all/?view=week&amp;app=booking">Calendar {}</a>"#, svg("chevron")),
+        (false, true) => format!(r#"<a class="dash-more" href="/vuuut/calendars/all/?app=events">Calendar {}</a>"#, svg("chevron")),
         _ => String::new(),
     };
     format!(
