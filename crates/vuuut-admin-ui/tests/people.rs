@@ -184,10 +184,11 @@ async fn one_profile_reaches_every_app() {
     let staff = post(&f.state, "/booking/staff/new/", &cookie, &[("person_id", &ana), ("status", "active"), ("tint", "teal"), ("sort_order", "2")]).await;
     assert_eq!(staff.status, StatusCode::SEE_OTHER, "{}", staff.flash());
     let row = id_from(&staff.location, "/booking/staff/");
-    assert_eq!(scalar(&f, "SELECT person_id FROM booking_staff WHERE id = ?", &row).await, ana);
-    assert_eq!(scalar(&f, "SELECT name FROM booking_staff WHERE id = ?", &row).await, "Dr Ana Marsh");
-    assert_eq!(scalar(&f, "SELECT email FROM booking_staff WHERE id = ?", &row).await, "ana@example.test");
-    assert_eq!(scalar(&f, "SELECT tint FROM booking_staff WHERE id = ?", &row).await, "teal");
+    assert_eq!(scalar(&f, "SELECT person_id FROM people_roles WHERE id = ?", &row).await, ana);
+    assert_eq!(scalar(&f, "SELECT p.name FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.id = ?", &row).await, "Dr Ana Marsh");
+    assert_eq!(scalar(&f, "SELECT p.email FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.id = ?", &row).await, "ana@example.test");
+    let data: serde_json::Value = serde_json::from_str(&scalar(&f, "SELECT data FROM people_roles WHERE id = ?", &row).await).unwrap();
+    assert_eq!(data["tint"], "teal", "booking's own field is the role's");
     assert_eq!(count(&f, "SELECT COUNT(*) FROM people").await, 1, "no second person was made");
     let edit = get(&f.state, &format!("/booking/staff/{row}/"), &cookie).await;
     assert!(edit.body.contains("Edit profile") && edit.body.contains(&format!("/vuuut/people/{ana}/?back=")), "the app shows the profile, edited in People");
@@ -200,16 +201,16 @@ async fn one_profile_reaches_every_app() {
     // ignored in favour of the profile.
     let ims = post(&f.state, "/ims/staff/new/", &cookie, &[("person_id", &ana), ("name", "Someone else"), ("kind", "teaching"), ("status", "active"), ("public", "1"), ("qualifications", "BDS")]).await;
     assert_eq!(ims.status, StatusCode::SEE_OTHER, "{}", ims.flash());
-    assert_eq!(scalar(&f, "SELECT name FROM ims_staff WHERE person_id = ?", &ana).await, "Dr Ana Marsh");
-    assert_eq!(scalar(&f, "SELECT designation FROM ims_staff WHERE person_id = ?", &ana).await, "Dentist");
+    assert_eq!(scalar(&f, "SELECT p.name FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'ims' AND r.person_id = ?", &ana).await, "Dr Ana Marsh");
+    assert_eq!(scalar(&f, "SELECT p.title FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'ims' AND r.person_id = ?", &ana).await, "Dentist");
 
     // One edit in People reaches both apps, and comes back where it began.
     let saved = post(&f.state, &format!("/people/{ana}/?back=%2Fvuuut%2Fbooking%2Fstaff%2F{row}%2F"), &cookie, &[("name", "Dr Ana Marsh-Lee"), ("title", "Lead dentist"), ("email", "ana@example.test"), ("status", "active")]).await;
     assert_eq!(saved.status, StatusCode::SEE_OTHER);
     assert!(saved.location.starts_with(&format!("/vuuut/booking/staff/{row}/")), "{}", saved.location);
-    assert_eq!(scalar(&f, "SELECT name FROM booking_staff WHERE id = ?", &row).await, "Dr Ana Marsh-Lee");
-    assert_eq!(scalar(&f, "SELECT title FROM booking_staff WHERE id = ?", &row).await, "Lead dentist");
-    assert_eq!(scalar(&f, "SELECT designation FROM ims_staff WHERE person_id = ?", &ana).await, "Lead dentist");
+    assert_eq!(scalar(&f, "SELECT p.name FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.id = ?", &row).await, "Dr Ana Marsh-Lee");
+    assert_eq!(scalar(&f, "SELECT p.title FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.id = ?", &row).await, "Lead dentist");
+    assert_eq!(scalar(&f, "SELECT p.title FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'ims' AND r.person_id = ?", &ana).await, "Lead dentist");
     // A `back` off the admin is not followed.
     let away = post(&f.state, &format!("/people/{ana}/?back=https%3A%2F%2Fevil.test%2F"), &cookie, &[("name", "Dr Ana Marsh-Lee"), ("status", "active")]).await;
     assert!(away.location.starts_with(&format!("/vuuut/people/{ana}/")), "{}", away.location);
@@ -222,7 +223,7 @@ async fn one_profile_reaches_every_app() {
     let refused = post(&f.state, &format!("/people/{ana}/delete/"), &cookie, &[]).await;
     assert!(refused.flash().contains("Still in"), "{}", refused.flash());
     post(&f.state, &format!("/booking/staff/{row}/delete/"), &cookie, &[]).await;
-    let ims_row = scalar(&f, "SELECT id FROM ims_staff WHERE person_id = ?", &ana).await;
+    let ims_row = scalar(&f, "SELECT id FROM people_roles WHERE app = 'ims' AND person_id = ?", &ana).await;
     post(&f.state, &format!("/ims/staff/{ims_row}/delete/"), &cookie, &[]).await;
     let gone = post(&f.state, &format!("/people/{ana}/delete/"), &cookie, &[]).await;
     assert!(gone.flash().contains("Deleted"), "{}", gone.flash());
@@ -239,7 +240,7 @@ async fn someone_new_from_an_app_and_older_forms() {
     assert_eq!(new.status, StatusCode::SEE_OTHER, "{}", new.flash());
     let kit = scalar(&f, "SELECT id FROM people WHERE name = ?", "Kit Doe").await;
     assert!(!kit.is_empty());
-    assert_eq!(scalar(&f, "SELECT person_id FROM portfolio_team WHERE name = ?", "Kit Doe").await, kit);
+    assert_eq!(scalar(&f, "SELECT r.person_id FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'portfolio' AND p.name = ?", "Kit Doe").await, kit);
     assert_eq!(count(&f, "SELECT COUNT(*) FROM people").await, 1);
     // …and with no name, nothing is made.
     let blank = post(&f.state, "/portfolio/team/new/", &cookie, &[("person_id", "new"), ("person_name", " ")]).await;
@@ -249,30 +250,24 @@ async fn someone_new_from_an_app_and_older_forms() {
     // An older form (no person_id) still works, and makes the person.
     let agent = post(&f.state, "/properties/agents/new/", &cookie, &[("name", "Ola Agent"), ("email", "ola@example.test"), ("title", "Negotiator")]).await;
     assert_eq!(agent.status, StatusCode::SEE_OTHER, "{}", agent.flash());
-    let ola = scalar(&f, "SELECT person_id FROM property_agents WHERE email = ?", "ola@example.test").await;
+    let ola = scalar(&f, "SELECT r.person_id FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'properties' AND p.email = ?", "ola@example.test").await;
     assert_eq!(scalar(&f, "SELECT name FROM people WHERE id = ?", &ola).await, "Ola Agent");
     // The same email from another app is the same person.
     post(&f.state, "/podcast/people/new/", &cookie, &[("name", "Ola Agent"), ("title", "Guest")]).await;
     let ims = post(&f.state, "/ims/staff/new/", &cookie, &[("name", "Ola Agent"), ("email", "ola@example.test"), ("kind", "teaching"), ("status", "active")]).await;
     assert_eq!(ims.status, StatusCode::SEE_OTHER, "{}", ims.flash());
-    assert_eq!(scalar(&f, "SELECT person_id FROM ims_staff WHERE email = ?", "ola@example.test").await, ola);
+    assert_eq!(scalar(&f, "SELECT r.person_id FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'ims' AND p.email = ?", "ola@example.test").await, ola);
     // An older edit renames them everywhere: the latest save wins.
-    let agent_id = scalar(&f, "SELECT id FROM property_agents WHERE email = ?", "ola@example.test").await;
+    let agent_id = scalar(&f, "SELECT r.id FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'properties' AND p.email = ?", "ola@example.test").await;
     let renamed = post(&f.state, &format!("/properties/agents/{agent_id}/"), &cookie, &[("name", "Ola Agentson"), ("email", "ola@example.test"), ("title", "Negotiator")]).await;
     assert_eq!(renamed.status, StatusCode::SEE_OTHER, "{}", renamed.flash());
     assert_eq!(scalar(&f, "SELECT name FROM people WHERE id = ?", &ola).await, "Ola Agentson");
-    assert_eq!(scalar(&f, "SELECT name FROM ims_staff WHERE person_id = ?", &ola).await, "Ola Agentson");
+    assert_eq!(scalar(&f, "SELECT p.name FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'ims' AND r.person_id = ?", &ola).await, "Ola Agentson");
 
     // Themes get no contact details through `people`.
     let views = vuuut_db::repos::people::views(&f.state.db).await;
     let json = serde_json::to_string(&views.iter().map(vuuut_core::people::person_json).collect::<Vec<_>>()).unwrap();
     assert!(json.contains("Ola Agentson") && !json.contains("ola@example.test"), "{json}");
-
-    // The People list adopts anyone an app added straight into its table.
-    sqlx::query("INSERT INTO booking_staff (id, slug, name, title, bio, photo, email, phone, tint, hours, status, sort_order, created_at, updated_at) VALUES ('aaaaaaaaaaaaaaaaaaaaaaaa', 'raw-row', 'Raw Row', '', '', '', '', '', 'blue', '{}', 'active', 0, '2026-12-01 00:00:00', '2026-12-01 00:00:00')").execute(&f.state.db).await.unwrap();
-    let list = get(&f.state, "/people/", &cookie).await;
-    assert!(list.body.contains("Raw Row"), "adopted on sight");
-    assert!(!scalar(&f, "SELECT person_id FROM booking_staff WHERE id = ?", "aaaaaaaaaaaaaaaaaaaaaaaa").await.is_empty());
 }
 
 #[tokio::test]
@@ -284,7 +279,7 @@ async fn a_person_is_added_to_and_taken_out_of_every_app_from_their_page() {
     let page = get(&f.state, &format!("/people/{pid}/"), &cookie).await;
     let here = format!("/vuuut/people/{pid}/");
     let ret: String = form_urlencoded::byte_serialize(format!("{here}#pp-apps").as_bytes()).collect();
-    for (key, base, table) in [("booking", "/booking/staff/", "booking_staff"), ("properties", "/properties/agents/", "property_agents"), ("podcast", "/podcast/people/", "podcast_people"), ("portfolio", "/portfolio/team/", "portfolio_team"), ("ims", "/ims/staff/", "ims_staff")] {
+    for (key, base) in [("booking", "/booking/staff/"), ("properties", "/properties/agents/"), ("podcast", "/podcast/people/"), ("portfolio", "/portfolio/team/"), ("ims", "/ims/staff/")] {
         // The page's own add form for the app, posted as the button would.
         assert!(page.body.contains(&format!(r#"id="pp-add-{key}""#)), "{key}: offered");
         let mut pairs = vec![("person_id", pid.as_str()), ("status", "active"), ("sort_order", "0")];
@@ -293,11 +288,11 @@ async fn a_person_is_added_to_and_taken_out_of_every_app_from_their_page() {
         }
         let added = post(&f.state, &format!("{base}new/?return_to={ret}"), &cookie, &pairs).await;
         assert!(added.location.starts_with(&here), "{key}: back on their page, got {} ({})", added.location, added.flash());
-        let row = scalar(&f, &format!("SELECT id FROM {table} WHERE person_id = ?"), &pid).await;
+        let row = scalar(&f, &format!("SELECT id FROM people_roles WHERE app = '{key}' AND person_id = ?"), &pid).await;
         assert!(!row.is_empty(), "{key}: added");
         let out = post(&f.state, &format!("{base}{row}/delete/?return_to={ret}"), &cookie, &[]).await;
         assert!(out.location.starts_with(&here), "{key}: back after removing, got {}", out.location);
-        assert!(scalar(&f, &format!("SELECT id FROM {table} WHERE person_id = ?"), &pid).await.is_empty(), "{key}: taken out");
+        assert!(scalar(&f, &format!("SELECT id FROM people_roles WHERE app = '{key}' AND person_id = ?"), &pid).await.is_empty(), "{key}: taken out");
     }
     // The person stays.
     assert_eq!(scalar(&f, "SELECT name FROM people WHERE id = ?", &pid).await, "Mo Field");

@@ -583,3 +583,56 @@ async fn m0102_merges_profiles_into_network_profiles_one_row_per_app() {
         assert!(sqlx::query(&format!("SELECT 1 FROM {old}")).fetch_optional(&db).await.is_err(), "{old} is gone");
     }
 }
+
+#[tokio::test]
+async fn m0103_moves_app_staff_into_people_roles_and_people_wins() {
+    let test = connect_test_at(102).await.unwrap();
+    let db = test.pool();
+    let t = "'2026-01-01 00:00:00'";
+    for sql in [
+        // A person, and a booking row that mirrors them but drifted.
+        format!("INSERT INTO people (id, slug, name, title, email, created_at, updated_at) VALUES ('p1', 'ana', 'Ana Marsh', 'Dentist', 'ana@x.test', {t}, {t})"),
+        format!("INSERT INTO booking_staff (id, slug, name, title, email, tint, hours, status, sort_order, person_id, created_at, updated_at) VALUES ('b1', 'ana', 'Ana OLD', 'Old title', 'old@x.test', 'teal', '{{}}', 'active', 2, 'p1', {t}, {t})"),
+        // An unlinked agent whose slug is taken by the person above.
+        format!("INSERT INTO property_agents (id, name, slug, title, agency, email, mobile, license, languages, status, sort_order, person_id, created_at, updated_at) VALUES ('a1', 'Ana Agent', 'ana', 'Agent', 'Acme', 'AA@X.TEST', '07', 'L1', 'en', 'active', 1, '', {t}, {t})"),
+        format!("INSERT INTO ims_staff (id, name, slug, designation, department_id, kind, qualifications, public, status, sort_order, person_id, created_at, updated_at) VALUES ('i1', 'Ana Marsh', 'ana-i', 'Teacher', 'd1', 'teaching', 'BDS', 0, 'active', 0, 'p1', {t}, {t})"),
+        format!("INSERT INTO podcast_people (id, slug, name, title, person_id, created_at, updated_at) VALUES ('c1', 'guest', 'Guest', '', 'gone', {t}, {t})"),
+        format!("INSERT INTO portfolio_team (id, slug, name, role, status, sort_order, person_id, created_at, updated_at) VALUES ('t1', 'ana', 'Ana', 'Lead', 'hidden', 3, 'p1', {t}, {t})"),
+    ] {
+        sqlx::query(&sql).execute(&db).await.unwrap();
+    }
+
+    migrate_to(&db, 103).await.unwrap();
+
+    let roles: Vec<(String, String, String, String, i64, Option<String>, String)> =
+        sqlx::query_as("SELECT id, person_id, app, status, sort_order, department_id, kind FROM people_roles ORDER BY id").fetch_all(&db).await.unwrap();
+    assert_eq!(
+        roles,
+        vec![
+            ("a1".into(), "a1".into(), "properties".into(), "active".into(), 1, None, "".into()),
+            ("b1".into(), "p1".into(), "booking".into(), "active".into(), 2, None, "".into()),
+            ("c1".into(), "c1".into(), "podcast".into(), "active".into(), 0, None, "".into()),
+            ("i1".into(), "p1".into(), "ims".into(), "active".into(), 0, Some("d1".into()), "teaching".into()),
+            ("t1".into(), "p1".into(), "portfolio".into(), "hidden".into(), 3, None, "".into()),
+        ],
+        "ids kept; unlinked rows (and one linked to a missing person) get a person of their own"
+    );
+    let people: Vec<(String, String, String, String)> = sqlx::query_as("SELECT id, slug, name, email FROM people ORDER BY id").fetch_all(&db).await.unwrap();
+    assert_eq!(
+        people,
+        vec![
+            ("a1".into(), "ana-a1".into(), "Ana Agent".into(), "aa@x.test".into()),
+            ("c1".into(), "guest".into(), "Guest".into(), "".into()),
+            ("p1".into(), "ana".into(), "Ana Marsh".into(), "ana@x.test".into()),
+        ],
+        "the person wins over a drifted copy; a clashing slug gets the id"
+    );
+    let data: Vec<(String, vuuut_db::types::Text)> = sqlx::query_as("SELECT id, data FROM people_roles WHERE app IN ('booking', 'properties', 'ims') ORDER BY id").fetch_all(&db).await.unwrap();
+    let v = |i: usize| serde_json::from_str::<serde_json::Value>(&data[i].1).unwrap();
+    assert_eq!((v(0)["agency"].as_str(), v(0)["license"].as_str()), (Some("Acme"), Some("L1")));
+    assert_eq!(v(1)["tint"].as_str(), Some("teal"));
+    assert_eq!((v(2)["qualifications"].as_str(), v(2)["public"].as_i64()), (Some("BDS"), Some(0)));
+    for old in ["booking_staff", "property_agents", "podcast_people", "portfolio_team", "ims_staff"] {
+        assert!(sqlx::query(&format!("SELECT 1 FROM {old}")).fetch_optional(&db).await.is_err(), "{old} is gone");
+    }
+}

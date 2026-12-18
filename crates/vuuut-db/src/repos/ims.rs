@@ -13,6 +13,7 @@
 //! a look-up and an update, so the same SQL runs on both engines.
 
 use super::dberr;
+use crate::types::Text;
 use crate::Db;
 use std::collections::HashMap;
 use vuuut_core::ims::{self as rules, Grade};
@@ -48,7 +49,14 @@ pub async fn unique_slug(pool: &Db, table: &str, wanted: &str, except: Option<&s
     let mut slug = base.clone();
     let mut n = 1;
     loop {
-        let taken: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table} WHERE slug = ? AND id <> ?"))
+        // Staff addresses are the people's (`people.slug`); `except` is the
+        // staff row, so its own person is not counted.
+        let sql = if table == "ims_staff" {
+            "SELECT COUNT(*) FROM people WHERE slug = ? AND id NOT IN (SELECT person_id FROM people_roles WHERE id = ?)".to_string()
+        } else {
+            format!("SELECT COUNT(*) FROM {table} WHERE slug = ? AND id <> ?")
+        };
+        let taken: i64 = sqlx::query_scalar(&sql)
             .bind(&slug)
             .bind(except.unwrap_or(""))
             .fetch_one(pool)
@@ -198,7 +206,7 @@ pub async fn save_department(pool: &Db, id: Option<&str>, d: &DepartmentInput) -
 
 pub async fn delete_department(pool: &Db, id: &str) -> Result<()> {
     touch();
-    for (t, c) in [("ims_departments", "parent_id"), ("ims_programs", "department_id"), ("ims_staff", "department_id")] {
+    for (t, c) in [("ims_departments", "parent_id"), ("ims_programs", "department_id"), ("people_roles", "department_id")] {
         sqlx::query(&format!("UPDATE {t} SET {c} = NULL WHERE {c} = ?")).bind(id).execute(pool).await.map_err(dberr)?;
     }
     sqlx::query("DELETE FROM ims_departments WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
@@ -434,8 +442,11 @@ pub struct Staff {
     pub phone: String,
     pub photo: String,
     pub bio: String,
+    #[sqlx(try_from = "Text")]
     pub qualifications: String,
+    #[sqlx(try_from = "Text")]
     pub specialisation: String,
+    #[sqlx(try_from = "Text")]
     pub joined_on: String,
     pub status: String,
     pub public: i64,
@@ -448,40 +459,31 @@ impl Staff {
     }
 }
 
-const STAFF_COLS: &str = "id, name, slug, designation, department_id, kind, email, phone, photo, COALESCE(bio, '') AS bio, qualifications, specialisation, joined_on, status, public, sort_order";
+/// Staff: a role in `people_roles` (app `ims`) with the person's profile;
+/// the person's title is the designation. Department and kind are columns
+/// (filtered on); the rest is the role's `data`.
+const STAFF_COLS: &str = "r.id AS id, p.name AS name, p.slug AS slug, p.title AS designation, r.department_id AS department_id, r.kind AS kind, p.email AS email, p.phone AS phone, \
+p.photo AS photo, p.bio AS bio, COALESCE(json_extract(r.data, '$.qualifications'), '') AS qualifications, COALESCE(json_extract(r.data, '$.specialisation'), '') AS specialisation, \
+COALESCE(json_extract(r.data, '$.joined_on'), '') AS joined_on, r.status AS status, CASE WHEN json_extract(r.data, '$.public') IN (0, '0') THEN 0 ELSE 1 END AS public, r.sort_order AS sort_order";
 
 pub async fn staff(pool: &Db) -> Vec<Staff> {
-    sqlx::query_as::<_, Staff>(&format!("SELECT {STAFF_COLS} FROM ims_staff ORDER BY sort_order, name")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Staff>(&crate::dialect::sql_owned(&format!("SELECT {STAFF_COLS} FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'ims' ORDER BY r.sort_order, p.name"))).fetch_all(pool).await.unwrap_or_default()
 }
 
 pub async fn find_staff(pool: &Db, id: &str) -> Option<Staff> {
-    sqlx::query_as::<_, Staff>(&format!("SELECT {STAFF_COLS} FROM ims_staff WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Staff>(&crate::dialect::sql_owned(&format!("SELECT {STAFF_COLS} FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'ims' AND r.id = ?"))).bind(id).fetch_optional(pool).await.ok().flatten()
 }
 
 pub async fn staff_by_slug(pool: &Db, slug: &str) -> Option<Staff> {
-    sqlx::query_as::<_, Staff>(&format!("SELECT {STAFF_COLS} FROM ims_staff WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Staff>(&crate::dialect::sql_owned(&format!("SELECT {STAFF_COLS} FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'ims' AND p.slug = ?"))).bind(slug).fetch_optional(pool).await.ok().flatten()
 }
 
 pub async fn save_staff(pool: &Db, id: Option<&str>, s: &Staff) -> Result<String> {
     touch();
-    let now = now();
-    match id {
-        Some(id) => {
-            sqlx::query("UPDATE ims_staff SET name = ?, slug = ?, designation = ?, department_id = ?, kind = ?, email = ?, phone = ?, photo = ?, bio = ?, qualifications = ?, specialisation = ?, joined_on = ?, status = ?, public = ?, sort_order = ?, updated_at = ? WHERE id = ?")
-                .bind(&s.name).bind(&s.slug).bind(&s.designation).bind(&s.department_id).bind(&s.kind).bind(&s.email).bind(&s.phone).bind(&s.photo).bind(&s.bio).bind(&s.qualifications).bind(&s.specialisation).bind(&s.joined_on).bind(&s.status).bind(s.public).bind(s.sort_order).bind(&now).bind(id)
-                .execute(pool).await.map_err(dberr)?;
-            super::people::after_app_save(pool, "ims", id).await;
-            Ok(id.into())
-        }
-        None => {
-            let id = ids::new_id();
-            sqlx::query("INSERT INTO ims_staff (id, name, slug, designation, department_id, kind, email, phone, photo, bio, qualifications, specialisation, joined_on, status, public, sort_order, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-                .bind(&id).bind(&s.name).bind(&s.slug).bind(&s.designation).bind(&s.department_id).bind(&s.kind).bind(&s.email).bind(&s.phone).bind(&s.photo).bind(&s.bio).bind(&s.qualifications).bind(&s.specialisation).bind(&s.joined_on).bind(&s.status).bind(s.public).bind(s.sort_order).bind(&now).bind(&now)
-                .execute(pool).await.map_err(dberr)?;
-            super::people::after_app_save(pool, "ims", &id).await;
-            Ok(id)
-        }
-    }
+    let profile = super::people::RoleProfile { name: &s.name, slug: &s.slug, title: &s.designation, bio: &s.bio, photo: &s.photo, email: Some(&s.email), phone: Some(&s.phone), ..Default::default() };
+    let data = serde_json::json!({"qualifications": s.qualifications, "specialisation": s.specialisation, "joined_on": s.joined_on, "public": s.public}).to_string();
+    let role = super::people::RoleFields { status: &s.status, sort_order: s.sort_order, department_id: s.department_id.as_deref().filter(|d| !d.is_empty()), kind: &s.kind, data };
+    super::people::save_role(pool, "ims", id, &profile, &role).await
 }
 
 /// The person goes; what they taught, headed or advised stays, unassigned.
@@ -490,7 +492,7 @@ pub async fn delete_staff(pool: &Db, id: &str) -> Result<()> {
     for (t, c) in [("ims_sections", "teacher_id"), ("ims_subjects", "teacher_id"), ("ims_timetable", "teacher_id"), ("ims_departments", "head_id")] {
         sqlx::query(&format!("UPDATE {t} SET {c} = NULL WHERE {c} = ?")).bind(id).execute(pool).await.map_err(dberr)?;
     }
-    sqlx::query("DELETE FROM ims_staff WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    super::people::delete_role(pool, "ims", id).await?;
     Ok(())
 }
 
@@ -1576,8 +1578,8 @@ pub async fn headline_counts(pool: &Db) -> HashMap<&'static str, i64> {
     let one = |sql: &'static str| async move { sqlx::query_scalar::<_, i64>(sql).fetch_one(pool).await.unwrap_or(0) };
     let mut m = HashMap::new();
     m.insert("students", one("SELECT COUNT(*) FROM ims_students WHERE status = 'active'").await);
-    m.insert("staff", one("SELECT COUNT(*) FROM ims_staff WHERE status = 'active'").await);
-    m.insert("teaching", one("SELECT COUNT(*) FROM ims_staff WHERE status = 'active' AND kind = 'teaching'").await);
+    m.insert("staff", one("SELECT COUNT(*) FROM people_roles WHERE app = 'ims' AND status = 'active'").await);
+    m.insert("teaching", one("SELECT COUNT(*) FROM people_roles WHERE app = 'ims' AND status = 'active' AND kind = 'teaching'").await);
     m.insert("programs", one("SELECT COUNT(*) FROM ims_programs").await);
     m.insert("departments", one("SELECT COUNT(*) FROM ims_departments").await);
     m.insert("graduates", one("SELECT COUNT(*) FROM ims_students WHERE status = 'graduated'").await);

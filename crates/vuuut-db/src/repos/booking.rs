@@ -7,6 +7,7 @@
 //! the database's usual `YYYY-MM-DD HH:MM:SS` form.
 
 use super::dberr;
+use crate::types::Text;
 use crate::Db;
 use chrono::{DateTime, Utc};
 use serde_json::{json, Value};
@@ -253,7 +254,9 @@ pub struct Staff {
     pub phone: String,
     pub bio: String,
     pub photo: String,
+    #[sqlx(try_from = "Text")]
     pub tint: String,
+    #[sqlx(try_from = "Text")]
     pub hours: String,
     pub status: String,
     pub sort_order: i64,
@@ -268,43 +271,33 @@ impl Staff {
     }
 }
 
-const STAFF_COLS: &str = "id, slug, name, title, email, phone, COALESCE(bio, '') AS bio, photo, tint, COALESCE(hours, '') AS hours, status, sort_order";
+/// Booking's staff: a role in `people_roles` (app `booking`) with the
+/// person's profile; tint and hours are the role's own (`data`).
+const STAFF_COLS: &str = "r.id AS id, p.slug AS slug, p.name AS name, p.title AS title, p.email AS email, p.phone AS phone, p.bio AS bio, p.photo AS photo, \
+COALESCE(json_extract(r.data, '$.tint'), 'blue') AS tint, COALESCE(json_extract(r.data, '$.hours'), '') AS hours, r.status AS status, r.sort_order AS sort_order";
 
 pub async fn staff(pool: &Db, active_only: bool) -> Vec<Staff> {
-    let filter = if active_only { " WHERE status = 'active'" } else { "" };
-    sqlx::query_as::<_, Staff>(&format!("SELECT {STAFF_COLS} FROM booking_staff{filter} ORDER BY sort_order, name")).fetch_all(pool).await.unwrap_or_default()
+    let filter = if active_only { " AND r.status = 'active'" } else { "" };
+    sqlx::query_as::<_, Staff>(&crate::dialect::sql_owned(&format!("SELECT {STAFF_COLS} FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'booking'{filter} ORDER BY r.sort_order, p.name"))).fetch_all(pool).await.unwrap_or_default()
 }
 
 pub async fn find_staff(pool: &Db, id: &str) -> Option<Staff> {
-    sqlx::query_as::<_, Staff>(&format!("SELECT {STAFF_COLS} FROM booking_staff WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Staff>(&crate::dialect::sql_owned(&format!("SELECT {STAFF_COLS} FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'booking' AND r.id = ?"))).bind(id).fetch_optional(pool).await.ok().flatten()
 }
 
 pub async fn staff_by_slug(pool: &Db, slug: &str) -> Option<Staff> {
-    sqlx::query_as::<_, Staff>(&format!("SELECT {STAFF_COLS} FROM booking_staff WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Staff>(&crate::dialect::sql_owned(&format!("SELECT {STAFF_COLS} FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'booking' AND p.slug = ?"))).bind(slug).fetch_optional(pool).await.ok().flatten()
 }
 
 pub async fn save_staff(pool: &Db, id: Option<&str>, i: &StaffInput) -> Result<String> {
     touch();
-    let now = dates::now_db();
-    let id = match id {
-        Some(id) => id.to_string(),
-        None => {
-            let id = ids::new_id();
-            sqlx::query("INSERT INTO booking_staff (id, slug, name, created_at, updated_at) VALUES (?,?,?,?,?)")
-                .bind(&id).bind(ids::new_id()).bind(&i.name).bind(&now).bind(&now).execute(pool).await.map_err(dberr)?;
-            id
-        }
-    };
-    let slug = unique_slug(pool, "booking_staff", &i.slug, "staff", Some(&id)).await;
-    sqlx::query("UPDATE booking_staff SET slug = ?, name = ?, title = ?, email = ?, phone = ?, bio = ?, photo = ?, tint = ?, hours = ?, status = ?, sort_order = ?, updated_at = ? WHERE id = ?")
-        .bind(&slug).bind(&i.name).bind(&i.title).bind(&i.email).bind(&i.phone).bind(&i.bio).bind(&i.photo).bind(&i.tint).bind(i.hours.to_json())
-        .bind(&i.status).bind(i.sort_order).bind(&now).bind(&id)
-        .execute(pool).await.map_err(dberr)?;
+    let profile = super::people::RoleProfile { name: &i.name, slug: &i.slug, title: &i.title, bio: &i.bio, photo: &i.photo, email: Some(&i.email), phone: Some(&i.phone), ..Default::default() };
+    let role = super::people::RoleFields { status: &i.status, sort_order: i.sort_order, data: serde_json::json!({"tint": i.tint, "hours": i.hours.to_json()}).to_string(), ..Default::default() };
+    let id = super::people::save_role(pool, "booking", id, &profile, &role).await?;
     sqlx::query("DELETE FROM booking_service_staff WHERE staff_id = ?").bind(&id).execute(pool).await.map_err(dberr)?;
     for s in &i.service_ids {
         sqlx::query("INSERT INTO booking_service_staff (service_id, staff_id) VALUES (?, ?)").bind(s).bind(&id).execute(pool).await.map_err(dberr)?;
     }
-    super::people::after_app_save(pool, "booking", &id).await;
     Ok(id)
 }
 
@@ -313,7 +306,7 @@ pub async fn delete_staff(pool: &Db, id: &str) -> Result<()> {
     sqlx::query("DELETE FROM booking_service_staff WHERE staff_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     sqlx::query("DELETE FROM booking_time_off WHERE staff_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     sqlx::query("UPDATE booking_bookings SET staff_id = NULL WHERE staff_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM booking_staff WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    super::people::delete_role(pool, "booking", id).await?;
     Ok(())
 }
 

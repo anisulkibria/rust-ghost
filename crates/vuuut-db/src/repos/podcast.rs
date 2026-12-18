@@ -493,43 +493,34 @@ impl Person {
     }
 }
 
-const PERSON_COLS: &str = "id, slug, name, title, COALESCE(bio, '') AS bio, photo, website, COALESCE(links, '') AS links";
+/// A host or guest: a role in `people_roles` (app `podcast`) with the
+/// person's profile.
+const PERSON_COLS: &str = "r.id AS id, p.slug AS slug, p.name AS name, p.title AS title, p.bio AS bio, p.photo AS photo, p.website AS website, p.links AS links";
 
 pub async fn people(pool: &Db) -> Vec<Person> {
-    sqlx::query_as::<_, Person>(&format!("SELECT {PERSON_COLS} FROM podcast_people ORDER BY name")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Person>(&format!("SELECT {PERSON_COLS} FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'podcast' ORDER BY p.name")).fetch_all(pool).await.unwrap_or_default()
 }
 
 pub async fn find_person(pool: &Db, id: &str) -> Option<Person> {
-    sqlx::query_as::<_, Person>(&format!("SELECT {PERSON_COLS} FROM podcast_people WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Person>(&format!("SELECT {PERSON_COLS} FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'podcast' AND r.id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
 }
 
 pub async fn person_by_slug(pool: &Db, slug: &str) -> Option<Person> {
-    sqlx::query_as::<_, Person>(&format!("SELECT {PERSON_COLS} FROM podcast_people WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Person>(&format!("SELECT {PERSON_COLS} FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'podcast' AND p.slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
 }
 
 pub async fn save_person(pool: &Db, id: Option<&str>, i: &PersonInput) -> Result<String> {
     touch();
-    let now = dates::now_db();
-    let id = match id {
-        Some(id) => id.to_string(),
-        None => {
-            let id = ids::new_id();
-            sqlx::query("INSERT INTO podcast_people (id, slug, name, created_at, updated_at) VALUES (?,?,?,?,?)").bind(&id).bind(ids::new_id()).bind(&i.name).bind(&now).bind(&now).execute(pool).await.map_err(dberr)?;
-            id
-        }
-    };
-    let slug = unique_slug(pool, "podcast_people", None, &i.slug, &i.name, &[], &id).await;
-    sqlx::query("UPDATE podcast_people SET slug = ?, name = ?, title = ?, bio = ?, photo = ?, website = ?, links = ?, updated_at = ? WHERE id = ?")
-        .bind(&slug).bind(&i.name).bind(&i.title).bind(&i.bio).bind(&i.photo).bind(&i.website).bind(i.links.join("\n")).bind(&now).bind(&id)
-        .execute(pool).await.map_err(dberr)?;
-    super::people::after_app_save(pool, "podcast", &id).await;
-    Ok(id)
+    let links = i.links.join("\n");
+    let profile = super::people::RoleProfile { name: &i.name, slug: &i.slug, title: &i.title, bio: &i.bio, photo: &i.photo, website: Some(&i.website), links: Some(&links), ..Default::default() };
+    let role = super::people::RoleFields { status: "active", data: "{}".into(), ..Default::default() };
+    super::people::save_role(pool, "podcast", id, &profile, &role).await
 }
 
 pub async fn delete_person(pool: &Db, id: &str) -> Result<()> {
     touch();
     sqlx::query("DELETE FROM podcast_credits WHERE person_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM podcast_people WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    super::people::delete_role(pool, "podcast", id).await?;
     Ok(())
 }
 

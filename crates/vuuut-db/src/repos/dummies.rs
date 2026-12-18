@@ -42,7 +42,7 @@ fn table(kind: Kind) -> Option<&'static str> {
         Kind::CourseCategories => Some("categories"),
         Kind::Services => Some("booking_services"),
         Kind::ServiceCategories => Some("categories"),
-        Kind::BookingStaff => Some("booking_staff"),
+        Kind::BookingStaff => Some("people_roles"),
         Kind::Navigation => None,
     }
 }
@@ -138,9 +138,11 @@ async fn current_fingerprint(pool: &Db, kind: Kind, id: &str) -> Result<Option<S
                 Kind::CourseCategories => ("categories", "name"),
                 Kind::Services => ("booking_services", "name"),
                 Kind::ServiceCategories => ("categories", "name"),
-                _ => ("booking_staff", "name"),
+                _ => ("people_roles r JOIN people p ON p.id = r.person_id", "p.name"),
             };
-            sqlx::query_as::<_, (String, String, String)>(&format!("SELECT updated_at, slug, {name} FROM {table} WHERE id = ?"))
+            let cols = if kind == Kind::BookingStaff { "r.updated_at, p.slug".to_string() } else { "updated_at, slug".to_string() };
+            let key = if kind == Kind::BookingStaff { "r.id" } else { "id" };
+            sqlx::query_as::<_, (String, String, String)>(&format!("SELECT {cols}, {name} FROM {table} WHERE {key} = ?"))
                 .bind(id).fetch_optional(pool).await.map_err(dberr)?.map(|row| json!([row.0, row.1, row.2]))
         }
         Kind::Navigation => None,

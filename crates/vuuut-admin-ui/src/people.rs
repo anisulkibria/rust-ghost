@@ -74,9 +74,6 @@ pub(crate) async fn people_page(State(state): State<AppState>, headers: HeaderMa
         Ok(a) => a,
         Err(r) => return r,
     };
-    // Anyone an app added without a person (an import, an old sample) gets
-    // one now, so the list is always everyone.
-    repo::adopt_all(&state.db).await;
     let all = repo::list(&state.db, true).await;
     let apps = repo::all_memberships(&state.db).await;
     let in_app = |p: &Person, a: &str| apps.get(&p.id).is_some_and(|v| v.iter().any(|x| x == a));
@@ -461,11 +458,6 @@ async fn resolve(state: &AppState, app: &str, row: Option<&str>, form: &[(String
     if let Some(r) = row {
         if let Some(p) = repo::person_of(&state.db, app, r).await {
             return Ok((p, false));
-        }
-        if let Ok(pid) = repo::ensure_for_app(&state.db, app, r).await {
-            if let Some(p) = repo::find(&state.db, &pid).await {
-                return Ok((p, false));
-            }
         }
     }
     let get = |k: &str| form.iter().find(|(n, _)| n == k).map(|(_, v)| v.trim().to_string()).unwrap_or_default();

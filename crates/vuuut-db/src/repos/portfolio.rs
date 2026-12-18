@@ -601,43 +601,34 @@ impl Member {
     }
 }
 
-const MEMBER_COLS: &str = "id, slug, name, role, COALESCE(bio, '') AS bio, photo, email, COALESCE(links, '') AS links, status, sort_order";
+/// A team member: a role in `people_roles` (app `portfolio`) with the
+/// person's profile; the person's title is their role here.
+const MEMBER_COLS: &str = "r.id AS id, p.slug AS slug, p.name AS name, p.title AS role, p.bio AS bio, p.photo AS photo, p.email AS email, p.links AS links, r.status AS status, r.sort_order AS sort_order";
 
 pub async fn team(pool: &Db, active_only: bool) -> Vec<Member> {
-    let f = if active_only { " WHERE status = 'active'" } else { "" };
-    sqlx::query_as::<_, Member>(&format!("SELECT {MEMBER_COLS} FROM portfolio_team{f} ORDER BY sort_order, name")).fetch_all(pool).await.unwrap_or_default()
+    let f = if active_only { " AND r.status = 'active'" } else { "" };
+    sqlx::query_as::<_, Member>(&format!("SELECT {MEMBER_COLS} FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'portfolio'{f} ORDER BY r.sort_order, p.name")).fetch_all(pool).await.unwrap_or_default()
 }
 
 pub async fn find_member(pool: &Db, id: &str) -> Option<Member> {
-    sqlx::query_as::<_, Member>(&format!("SELECT {MEMBER_COLS} FROM portfolio_team WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Member>(&format!("SELECT {MEMBER_COLS} FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'portfolio' AND r.id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
 }
 
 pub async fn member_by_slug(pool: &Db, slug: &str) -> Option<Member> {
-    sqlx::query_as::<_, Member>(&format!("SELECT {MEMBER_COLS} FROM portfolio_team WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Member>(&format!("SELECT {MEMBER_COLS} FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'portfolio' AND p.slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
 }
 
 pub async fn save_member(pool: &Db, id: Option<&str>, i: &MemberInput) -> Result<String> {
     touch();
-    let now = dates::now_db();
-    let id = match id {
-        Some(id) => id.to_string(),
-        None => {
-            let id = ids::new_id();
-            sqlx::query("INSERT INTO portfolio_team (id, slug, name, created_at, updated_at) VALUES (?,?,?,?,?)").bind(&id).bind(ids::new_id()).bind(&i.name).bind(&now).bind(&now).execute(pool).await.map_err(dberr)?;
-            id
-        }
-    };
-    let slug = unique_slug(pool, "portfolio_team", &i.slug, &i.name, &[], &id).await;
-    sqlx::query("UPDATE portfolio_team SET slug = ?, name = ?, role = ?, bio = ?, photo = ?, email = ?, links = ?, status = ?, sort_order = ?, updated_at = ? WHERE id = ?")
-        .bind(&slug).bind(&i.name).bind(&i.role).bind(&i.bio).bind(&i.photo).bind(&i.email).bind(i.links.join("\n")).bind(&i.status).bind(i.sort_order).bind(&now).bind(&id)
-        .execute(pool).await.map_err(dberr)?;
-    super::people::after_app_save(pool, "portfolio", &id).await;
-    Ok(id)
+    let links = i.links.join("\n");
+    let profile = super::people::RoleProfile { name: &i.name, slug: &i.slug, title: &i.role, bio: &i.bio, photo: &i.photo, email: Some(&i.email), links: Some(&links), ..Default::default() };
+    let role = super::people::RoleFields { status: &i.status, sort_order: i.sort_order, data: "{}".into(), ..Default::default() };
+    super::people::save_role(pool, "portfolio", id, &profile, &role).await
 }
 
 pub async fn delete_member(pool: &Db, id: &str) -> Result<()> {
     touch();
-    sqlx::query("DELETE FROM portfolio_team WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    super::people::delete_role(pool, "portfolio", id).await?;
     Ok(())
 }
 

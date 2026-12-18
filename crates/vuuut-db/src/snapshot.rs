@@ -322,6 +322,12 @@ pub const SHARED_ROWS: &[(&str, &str, &str, &str)] = &[
     ("forums", "network_notifications", "app", "forums"),
     ("community", "network_profiles", "app", "community"),
     ("forums", "network_profiles", "app", "forums"),
+    // An app's staff are its roles; their profiles travel with Team & People.
+    ("booking", "people_roles", "app", "booking"),
+    ("properties", "people_roles", "app", "properties"),
+    ("podcast", "people_roles", "app", "podcast"),
+    ("portfolio", "people_roles", "app", "portfolio"),
+    ("ims", "people_roles", "app", "ims"),
 ];
 
 /// The tables listed in [`SHARED_ROWS`], once each.

@@ -39,12 +39,12 @@ point and be picked up again from here alone.
 
 | | |
 |---|---|
-| **Current phase** | 2, the review (phases 0 and 1 done) |
-| **Next step** | 2.17: `people_roles` (the five app staff tables) |
-| **Tables now** | 270 (+ `_sqlx_migrations`) |
+| **Current phase** | 2 done (all steps); fix pass next, then phase 3 |
+| **Next step** | End-of-phase-2 fix pass (see § Known failures), then pause for the user |
+| **Tables now** | 266 (+ `_sqlx_migrations`) |
 | **Target** | about 266 (2.7, 2.14, 2.15 skipped after their checks) |
-| **Migration files now** | 102 per engine (0001–0102) |
-| **Next free migration number** | 0103 |
+| **Migration files now** | 103 per engine (0001–0103) |
+| **Next free migration number** | 0104 |
 | **Branch** | `table-consolidation` (one commit per step in phase 2) |
 | **Last updated** | 2026-12-18 |
 
@@ -115,6 +115,43 @@ repo don't travel:
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-18, **step 2.17 done** (270 → 266, migration 0103). **Phase 2
+  steps complete.**
+  - `people_roles(id, person_id, app, status, sort_order, department_id,
+    kind, data, created_at, updated_at)`. One row per app row, **with the
+    app row's old id**, so `booking_bookings.staff_id`,
+    `booking_service_staff`, `ims_*.teacher_id`, `ims_departments.head_id`,
+    `properties.agent_id`, `property_enquiries.agent_id` and
+    `podcast_credits.person_id` keep working untouched.
+  - The profile (name, slug, title, bio, photo, email, phone, website,
+    links) is read from `people` only. The app's title column was a mirror
+    of `people.title` (designation, portfolio role), so it is that.
+    App-only fields nothing filters on are in `data` (JSON): booking
+    tint/hours, properties agency/mobile/license/languages, ims
+    qualifications/specialisation/joined_on/public. IMS `department_id`
+    and `kind` are columns (filtered and counted). Reads use
+    `json_extract` through `dialect::sql_owned` and decode via `Text`.
+  - Migration: rows never linked (or linked to a missing person) got a
+    person first, with the row's id; a clashing slug gets `-<id>`. Where a
+    copy had drifted from its person, the person won. Demo ledger rows
+    `<table>:<id>` became `people_roles:<id>`.
+  - Code: `repos/people.rs` lost the mirror (`mirror`, `after_app_save`,
+    `ensure_for_app`, `adopt_all`); every app save calls
+    `people::save_role` (person takes the profile, role the rest; a new
+    row finds its person by email, then slug + name, else makes one) and
+    deletes call `people::delete_role`. A person's address (slug) is set
+    when they are made and changed in Team & People, as before (the mirror
+    used to overwrite app slugs with the person's).
+  - `snapshot::SHARED_ROWS` gives booking, properties, podcast, portfolio
+    and ims their slice of `people_roles`; the `people` group (prefix)
+    exports it whole with the profiles.
+  - Verified: m0103 on SQLite and MySQL; `table_budget`, `tool_export`,
+    `dialect_coverage` pass; vuuut-db 277 + fixed coverage test on SQLite;
+    admin-ui + front + render with fixture themes: 1011 passed, the same 7
+    known failures; admin-ui `people` 3/3.
+  - **Found (pre-existing, queued for the fix pass):** on MySQL,
+    `tests/property_idx.rs` both tests fail (a BLOB `description` decode
+    and a None at line 40); they fail the same on the previous commit.
 - 2026-12-18, **step 2.16 done** (271 → 270, migration 0102).
   - **Changed from the plan:** `network_profiles` holds **one row per app
     per member**, key `(app, member_id)`, unique `(app, handle)`; not one
@@ -948,7 +985,7 @@ issue found during phases 1 and 2: the deleted test themes, the
 `dummies` lantern/earshot test, `languages_nav`, `admin_branding`, the
 media SVG and site_search tests, `ghost_head`, the ecom address and cart
 badge tests, and the MySQL `tests/ims.rs` and `tests/community.rs`
-(comment_count) failures, and the admin-ui test that leaves `me-*.png`
+(comment_count) and `tests/property_idx.rs` failures, and the admin-ui test that leaves `me-*.png`
 uploads in `crates/vuuut-admin-ui/content/images/` (they were nearly
 committed twice). Then pause.
 

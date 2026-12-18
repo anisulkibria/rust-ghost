@@ -199,7 +199,7 @@ async fn every_admin_screen_opens_on_the_sample_school() {
     let f = fixture().await;
     let cookie = sample(&f).await;
     let student = one(&f, "SELECT id FROM ims_students ORDER BY admission_no LIMIT 1").await;
-    let staff = one(&f, "SELECT id FROM ims_staff LIMIT 1").await;
+    let staff = one(&f, "SELECT id FROM people_roles WHERE app = 'ims' LIMIT 1").await;
     let program = one(&f, "SELECT id FROM ims_programs LIMIT 1").await;
     let dept = one(&f, "SELECT id FROM ims_departments LIMIT 1").await;
     let section = one(&f, "SELECT id FROM ims_sections LIMIT 1").await;

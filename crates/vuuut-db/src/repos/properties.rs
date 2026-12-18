@@ -8,6 +8,7 @@
 //! cache empties. The rules for every column are `vuuut_core::properties`.
 
 use super::dberr;
+use crate::types::Text;
 use crate::Db;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -105,14 +106,18 @@ pub struct Agent {
     pub name: String,
     pub slug: String,
     pub title: String,
+    #[sqlx(try_from = "Text")]
     pub agency: String,
     pub email: String,
     pub phone: String,
+    #[sqlx(try_from = "Text")]
     pub mobile: String,
     pub photo: String,
     pub bio: String,
     pub website: String,
+    #[sqlx(try_from = "Text")]
     pub license: String,
+    #[sqlx(try_from = "Text")]
     pub languages: String,
     pub status: String,
     pub sort_order: i64,
@@ -127,63 +132,43 @@ impl Agent {
     }
 }
 
-const AGENT_COLS: &str = "id, name, slug, title, agency, email, phone, mobile, photo, COALESCE(bio, '') AS bio, website, license, languages, status, sort_order";
+/// An agent: a role in `people_roles` (app `properties`) with the person's
+/// profile; agency, mobile, license and languages are the role's (`data`).
+const AGENT_COLS: &str = "r.id AS id, p.name AS name, p.slug AS slug, p.title AS title, COALESCE(json_extract(r.data, '$.agency'), '') AS agency, p.email AS email, p.phone AS phone, \
+COALESCE(json_extract(r.data, '$.mobile'), '') AS mobile, p.photo AS photo, p.bio AS bio, p.website AS website, COALESCE(json_extract(r.data, '$.license'), '') AS license, \
+COALESCE(json_extract(r.data, '$.languages'), '') AS languages, r.status AS status, r.sort_order AS sort_order";
 
 pub async fn agents(pool: &Db, active_only: bool) -> Vec<Agent> {
-    let filter = if active_only { " WHERE status = 'active'" } else { "" };
-    sqlx::query_as::<_, Agent>(&format!("SELECT {AGENT_COLS} FROM property_agents{filter} ORDER BY sort_order, name")).fetch_all(pool).await.unwrap_or_default()
+    let filter = if active_only { " AND r.status = 'active'" } else { "" };
+    sqlx::query_as::<_, Agent>(&crate::dialect::sql_owned(&format!("SELECT {AGENT_COLS} FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'properties'{filter} ORDER BY r.sort_order, p.name"))).fetch_all(pool).await.unwrap_or_default()
 }
 
 pub async fn find_agent(pool: &Db, id: &str) -> Option<Agent> {
-    sqlx::query_as::<_, Agent>(&format!("SELECT {AGENT_COLS} FROM property_agents WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Agent>(&crate::dialect::sql_owned(&format!("SELECT {AGENT_COLS} FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'properties' AND r.id = ?"))).bind(id).fetch_optional(pool).await.ok().flatten()
 }
 
 pub async fn agent_by_slug(pool: &Db, slug: &str) -> Option<Agent> {
-    sqlx::query_as::<_, Agent>(&format!("SELECT {AGENT_COLS} FROM property_agents WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
-}
-
-async fn unique_agent_slug(pool: &Db, wanted: &str, except: Option<&str>) -> String {
-    let base = if wanted.is_empty() { "agent".to_string() } else { wanted.to_string() };
-    let mut candidate = base.clone();
-    for n in 2..500 {
-        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM property_agents WHERE slug = ? AND id <> ?").bind(&candidate).bind(except.unwrap_or("")).fetch_one(pool).await.unwrap_or(0);
-        if taken == 0 {
-            return candidate;
-        }
-        candidate = format!("{base}-{n}");
-    }
-    format!("{base}-{}", ids::new_id())
+    sqlx::query_as::<_, Agent>(&crate::dialect::sql_owned(&format!("SELECT {AGENT_COLS} FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'properties' AND p.slug = ?"))).bind(slug).fetch_optional(pool).await.ok().flatten()
 }
 
 pub async fn save_agent(pool: &Db, id: Option<&str>, a: &AgentInput) -> Result<String> {
     touch();
-    let now = dates::now_db();
-    let slug = unique_agent_slug(pool, &a.slug, id).await;
-    match id {
-        Some(id) => {
-            sqlx::query("UPDATE property_agents SET name = ?, slug = ?, title = ?, agency = ?, email = ?, phone = ?, mobile = ?, photo = ?, bio = ?, website = ?, license = ?, languages = ?, status = ?, updated_at = ? WHERE id = ?")
-                .bind(&a.name).bind(&slug).bind(&a.title).bind(&a.agency).bind(&a.email).bind(&a.phone).bind(&a.mobile).bind(&a.photo).bind(&a.bio).bind(&a.website).bind(&a.license).bind(&a.languages).bind(&a.status).bind(&now).bind(id)
-                .execute(pool).await.map_err(dberr)?;
-            super::people::after_app_save(pool, "properties", id).await;
-            Ok(id.into())
-        }
-        None => {
-            let id = ids::new_id();
-            let sort: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM property_agents").fetch_one(pool).await.unwrap_or(0);
-            sqlx::query("INSERT INTO property_agents (id, name, slug, title, agency, email, phone, mobile, photo, bio, website, license, languages, status, sort_order, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-                .bind(&id).bind(&a.name).bind(&slug).bind(&a.title).bind(&a.agency).bind(&a.email).bind(&a.phone).bind(&a.mobile).bind(&a.photo).bind(&a.bio).bind(&a.website).bind(&a.license).bind(&a.languages).bind(&a.status).bind(sort).bind(&now).bind(&now)
-                .execute(pool).await.map_err(dberr)?;
-            super::people::after_app_save(pool, "properties", &id).await;
-            Ok(id)
-        }
-    }
+    // A new agent goes last; an edit keeps their place.
+    let sort = match id {
+        Some(id) => find_agent(pool, id).await.map(|x| x.sort_order).unwrap_or(0),
+        None => sqlx::query_scalar("SELECT COUNT(*) FROM people_roles WHERE app = 'properties'").fetch_one(pool).await.unwrap_or(0),
+    };
+    let profile = super::people::RoleProfile { name: &a.name, slug: &a.slug, title: &a.title, bio: &a.bio, photo: &a.photo, email: Some(&a.email), phone: Some(&a.phone), website: Some(&a.website), links: None };
+    let data = serde_json::json!({"agency": a.agency, "mobile": a.mobile, "license": a.license, "languages": a.languages}).to_string();
+    let role = super::people::RoleFields { status: &a.status, sort_order: sort, data, ..Default::default() };
+    super::people::save_role(pool, "properties", id, &profile, &role).await
 }
 
 /// The agent goes; their properties stay, unassigned.
 pub async fn delete_agent(pool: &Db, id: &str) -> Result<()> {
     touch();
     sqlx::query("UPDATE properties SET agent_id = NULL WHERE agent_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM property_agents WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    super::people::delete_role(pool, "properties", id).await?;
     Ok(())
 }
 
