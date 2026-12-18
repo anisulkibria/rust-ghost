@@ -186,6 +186,9 @@ pub(crate) async fn dummies_page(
                 if b.tool_rows > 0 {
                     left.push(format!("{} tool {}", b.tool_rows, if b.tool_rows == 1 { "record" } else { "records" }));
                 }
+                if b.settings > 0 {
+                    left.push(format!("{} changed {}", b.settings, if b.settings == 1 { "setting" } else { "settings" }));
+                }
                 let (tint, icon) = if b.label == "full" {
                     ("purple", "layout")
                 } else if let Some(card) = b.label.strip_prefix("tool:").and_then(|k| TOOL_CARDS.iter().find(|c| c.key == k)) {
@@ -477,10 +480,14 @@ pub(crate) async fn generate_tool(State(state): State<AppState>, headers: Header
 /// installed afresh.
 async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, files_dir: &std::path::Path, user_id: &str, key: &str) -> Result<String, String> {
     let before = repo::tool_rows_before(db).await.ok();
+    let settings_before = repo::settings_before(db).await.ok();
     let outcome = run_sample(db, settings, files_dir, key).await;
-    if let (Ok(_), Some(before)) = (&outcome, before) {
+    if let (Ok(_), Some(before), Some(settings_before)) = (&outcome, before, settings_before) {
         let recorded = match repo::create_batch(db, &format!("tool:{key}"), "", user_id).await {
-            Ok(batch) => repo::record_tool_rows(db, &batch, &before).await,
+            Ok(batch) => match repo::record_tool_rows(db, &batch, &before).await {
+                Ok(n) => repo::record_settings(db, &batch, &settings_before).await.map(|m| n + m),
+                Err(e) => Err(e),
+            },
             Err(e) => Err(e),
         };
         if let Err(e) = recorded {
@@ -651,6 +658,9 @@ async fn finish(state: &AppState, actor: &Actor, plan: &Plan, label: &str, theme
 /// Returns what was made, in words.
 pub(crate) async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, user_id: &str, plan: &Plan, label: &str, theme: Option<&ThemeDemo>) -> vuuut_core::Result<Vec<String>> {
     let batch = repo::create_batch(db, label, &plan.summary(), user_id).await?;
+    // Settings the demo changes (the directory switched on, a theme's mega
+    // menu and extra menus, its custom settings) are put back on removal.
+    let settings_before = repo::settings_before(db).await?;
     let seed = u64::from_str_radix(&batch[batch.len().saturating_sub(16)..], 16).unwrap_or(1);
     let mut g = Generator::new(seed);
     let mut made: Vec<(Kind, i64)> = Vec::new();
@@ -884,7 +894,8 @@ pub(crate) async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCac
         note(Kind::Navigation, n);
     }
 
-    if made.is_empty() {
+    let changed = repo::record_settings(db, &batch, &settings_before).await?;
+    if made.is_empty() && changed == 0 {
         // Nothing to track: leave no empty batch behind.
         let _ = repo::remove(db, &settings, Some(&batch)).await;
     }

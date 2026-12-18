@@ -1,1 +1,0 @@
-{{!-- The average rating from Tools → Reviews; the theme setting until there are reviews. --}}{{#get "review_summary" limit="1"}}{{#foreach review_summary}}{{#if count}}{{average}}{{else}}{{@custom.rating}}{{/if}}{{/foreach}}{{/get}}

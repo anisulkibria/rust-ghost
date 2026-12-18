@@ -1,0 +1,29 @@
+{{!< default}}
+{{!-- A tag archive. The changelog tag gets a dated timeline instead of cards. --}}
+<main id="main" class="hy-list">
+    {{#tag}}
+    <header class="hy-wrap hy-list-head">
+        <p class="hy-eyebrow">{{#match slug "changelog"}}Changelog{{else}}Topic{{/match}}</p>
+        <h1 class="hy-h1 hy-h1-sm">{{name}}</h1>
+        {{#if description}}<p class="hy-lede">{{description}}</p>{{/if}}
+        {{#match slug "changelog"}}<p class="hy-list-tags"><a class="hy-chip" href="{{@site.url}}/rss/">{{> "icons/rss"}} Subscribe by RSS</a></p>{{/match}}
+    </header>
+    {{/tag}}
+    {{#match tag.slug "changelog"}}
+    <ol class="hy-wrap hy-timeline">
+        {{#foreach posts}}
+        <li class="hy-tl-item">
+            <time datetime="{{date format="YYYY-MM-DD"}}">{{date format="MMM D, YYYY"}}</time>
+            <article>
+                <h2><a href="{{url}}">{{title}}</a></h2>
+                {{#if feature_image}}<figure><img src="{{img_url feature_image size="l"}}" alt="" loading="lazy"></figure>{{/if}}
+                <div class="hy-prose">{{content}}</div>
+            </article>
+        </li>
+        {{/foreach}}
+    </ol>
+    {{else}}
+    <div class="hy-wrap hy-post-grid">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+    {{/match}}
+    <div class="hy-wrap">{{pagination}}</div>
+</main>

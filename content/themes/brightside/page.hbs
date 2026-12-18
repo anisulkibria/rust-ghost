@@ -1,0 +1,17 @@
+{{!< default}}
+{{!-- A page: a centred title and intro, the photo, the text. --}}
+{{#post}}
+<main id="main" class="bs-article bs-page">
+    {{#match @page.show_title_and_feature_image}}
+    <header class="bs-wrap bs-art-head">
+        <p class="bs-kicker">{{@site.title}}</p>
+        <h1 class="bs-art-title">{{title}}</h1>
+        {{#if custom_excerpt}}<p class="bs-lede">{{custom_excerpt}}</p>{{/if}}
+    </header>
+    {{#if feature_image}}
+    <figure class="bs-wrap bs-art-img"><img src="{{img_url feature_image size="xl"}}" srcset="{{img_url feature_image size="m"}} 860w, {{img_url feature_image size="l"}} 1400w, {{img_url feature_image size="xl"}} 2000w" sizes="(max-width: 1340px) 94vw, 1260px" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}"></figure>
+    {{/if}}
+    {{/match}}
+    <div class="bs-art-body"><div class="bs-prose gh-content">{{content}}</div></div>
+</main>
+{{/post}}

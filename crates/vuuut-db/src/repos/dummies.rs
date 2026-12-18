@@ -227,6 +227,201 @@ pub async fn record_tool_rows(pool: &Db, batch_id: &str, before: &ToolRowsBefore
     Ok(n)
 }
 
+// ---------------------------------------------------------------------------
+// Settings a demo changed
+// ---------------------------------------------------------------------------
+
+/// The `kind` of a [`dummy_items`] row that is one setting (or one part of
+/// an object or menu-list setting) a demo changed. Its `item_id` is the path
+/// (`mega_menu_primary`, `custom_theme_settings|halyard|logos`,
+/// `navigation_extra|footer`) and its `detail` holds the value before and
+/// after as `{"had": bool, "before": …, "after": …}`.
+pub const SETTING: &str = "setting";
+
+/// Kept link by link as [`Kind::Navigation`] items instead: a site's own
+/// links added in between must survive the removal.
+const PER_LINK_SETTINGS: &[&str] = &["navigation", "secondary_navigation"];
+
+/// Every setting as it was before a demo ran.
+pub struct SettingsBefore(HashMap<String, Value>);
+
+async fn all_settings(pool: &Db) -> Result<HashMap<String, Value>> {
+    let rows = sqlx::query_as::<_, (String, crate::types::Text, String)>("SELECT `key`, value, type FROM settings")
+        .fetch_all(pool)
+        .await
+        .map_err(dberr)?;
+    Ok(rows
+        .into_iter()
+        .map(|(key, value, typ)| {
+            let value = value.0;
+            let typed = match typ.as_str() {
+                "boolean" => Value::Bool(matches!(value.as_str(), "true" | "1")),
+                "number" => value.parse::<i64>().map(Value::from).or_else(|_| value.parse::<f64>().map(Value::from)).unwrap_or(Value::String(value)),
+                "array" | "object" => serde_json::from_str(&value).unwrap_or(Value::String(value)),
+                _ => Value::String(value),
+            };
+            (key, typed)
+        })
+        .collect())
+}
+
+pub async fn settings_before(pool: &Db) -> Result<SettingsBefore> {
+    Ok(SettingsBefore(all_settings(pool).await?))
+}
+
+/// One change: its path, whether the part existed before, and both values.
+type Change = (String, bool, Value, Value);
+
+/// The changes between two values of one setting, as narrowly as possible:
+/// object settings key by key, lists of `{slug, …}` (extra menus) entry by
+/// entry, anything else whole.
+fn diff_value(path: &str, before: Option<&Value>, after: Option<&Value>, depth: u8, out: &mut Vec<Change>) {
+    if before == after {
+        return;
+    }
+    match (before, after) {
+        (Some(Value::Object(b)), Some(Value::Object(a))) if depth < 3 => {
+            for key in b.keys().chain(a.keys().filter(|k| !b.contains_key(*k))) {
+                diff_value(&format!("{path}|{key}"), b.get(key), a.get(key), depth + 1, out);
+            }
+        }
+        (Some(b), Some(a)) if depth == 0 && slug_list(a).is_some() && slug_list(b).is_some() && !(slug_list(a).unwrap().is_empty() && slug_list(b).unwrap().is_empty()) => {
+            let (b, a) = (slug_list(b).unwrap(), slug_list(a).unwrap());
+            let find = |list: &[Value], slug: &str| list.iter().find(|e| e["slug"].as_str() == Some(slug)).cloned();
+            let mut all: Vec<String> = b.iter().chain(a.iter()).filter_map(|e| e["slug"].as_str().map(str::to_string)).collect();
+            all.dedup();
+            let mut seen = HashSet::new();
+            for slug in all.into_iter().filter(|s| seen.insert(s.clone())) {
+                let (was, now) = (find(&b, &slug), find(&a, &slug));
+                if was != now {
+                    out.push((format!("{path}|=#{slug}"), was.is_some(), was.unwrap_or(Value::Null), now.unwrap_or(Value::Null)));
+                }
+            }
+        }
+        _ => out.push((path.to_string(), before.is_some(), before.cloned().unwrap_or(Value::Null), after.cloned().unwrap_or(Value::Null))),
+    }
+}
+
+/// A list of `{slug, …}` entries (extra menus); an empty or unset value
+/// counts as an empty list. `None` for anything else.
+fn slug_list(v: &Value) -> Option<Vec<Value>> {
+    match v {
+        Value::Null => Some(Vec::new()),
+        Value::String(s) if s.trim().is_empty() || s.trim() == "[]" => Some(Vec::new()),
+        Value::Array(list) if list.iter().all(|e| e.get("slug").and_then(Value::as_str).is_some()) => Some(list.clone()),
+        _ => None,
+    }
+}
+
+/// Record every setting that changed since `before` in `batch_id`, so
+/// removing the batch puts it back. Returns how many were recorded.
+pub async fn record_settings(pool: &Db, batch_id: &str, before: &SettingsBefore) -> Result<usize> {
+    let after = all_settings(pool).await?;
+    let mut changes = Vec::new();
+    for (key, now) in &after {
+        if PER_LINK_SETTINGS.contains(&key.as_str()) {
+            continue;
+        }
+        diff_value(key, before.0.get(key), Some(now), 0, &mut changes);
+    }
+    for (path, had, was, now) in &changes {
+        sqlx::query("INSERT INTO dummy_items (id, batch_id, kind, item_id, fingerprint, detail, created_at) VALUES (?, ?, ?, ?, '', ?, ?)")
+            .bind(ids::new_id())
+            .bind(batch_id)
+            .bind(SETTING)
+            .bind(path)
+            .bind(json!({ "had": had, "before": was, "after": now }).to_string())
+            .bind(dates::now_db())
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
+    }
+    Ok(changes.len())
+}
+
+/// Put one recorded setting back, if it still holds what the demo wrote.
+async fn restore_setting(pool: &Db, settings: &SettingsCache, path: &str, detail: &str) -> Result<Outcome> {
+    let Ok(detail) = serde_json::from_str::<Value>(detail) else { return Ok(Outcome::Gone) };
+    let had = detail["had"].as_bool().unwrap_or(true);
+    let (before, after) = (&detail["before"], &detail["after"]);
+    let mut parts = path.split('|');
+    let Some(key) = parts.next() else { return Ok(Outcome::Gone) };
+    let rest: Vec<&str> = parts.collect();
+    let Some(mut root) = settings.get(key) else { return Ok(Outcome::Gone) };
+
+    let outcome = if rest.is_empty() {
+        if &root != after {
+            return Ok(if root == *before { Outcome::Gone } else { Outcome::Kept });
+        }
+        root = before.clone();
+        Outcome::Deleted
+    } else if let Some(slug) = rest.last().and_then(|p| p.strip_prefix("=#")) {
+        let Some(mut list) = slug_list(&root) else { return Ok(Outcome::Gone) };
+        let at = list.iter().position(|e| e["slug"].as_str() == Some(slug));
+        let done = match at {
+            None => return Ok(Outcome::Gone),
+            Some(i) if list[i] == *after => {
+                if had {
+                    list[i] = before.clone();
+                } else {
+                    list.remove(i);
+                }
+                Outcome::Deleted
+            }
+            Some(_) => return Ok(Outcome::Kept),
+        };
+        root = Value::Array(list);
+        done
+    } else {
+        // an object path: walk to the parent of the leaf
+        let (leaf, parents) = rest.split_last().expect("not empty");
+        let mut node = &mut root;
+        for p in parents {
+            match node.get_mut(*p) {
+                Some(next) => node = next,
+                None => return Ok(Outcome::Gone),
+            }
+        }
+        let Some(obj) = node.as_object_mut() else { return Ok(Outcome::Gone) };
+        match obj.get(*leaf) {
+            Some(v) if v == after => {
+                if had {
+                    obj.insert(leaf.to_string(), before.clone());
+                } else {
+                    obj.remove(*leaf);
+                }
+                Outcome::Deleted
+            }
+            None => return Ok(Outcome::Gone),
+            Some(_) => return Ok(Outcome::Kept),
+        }
+    };
+    if let Err(e) = settings.set(pool, key, &root).await {
+        tracing::warn!("dummy content: could not put the setting {key} back: {e}");
+        return Ok(Outcome::Kept);
+    }
+    Ok(outcome)
+}
+
+/// Core tables a demo may add rows to that no [`Kind`] covers: membership
+/// tiers, their benefits and the links between them. Recorded as tool rows.
+const CORE_ROW_TABLES: &[&str] = &["products_benefits", "benefits", "products"];
+
+/// Record one row a demo made in a table of [`CORE_ROW_TABLES`].
+pub async fn record_row(pool: &Db, batch_id: &str, table: &str, id: &str) -> Result<()> {
+    debug_assert!(CORE_ROW_TABLES.contains(&table));
+    sqlx::query("INSERT INTO dummy_items (id, batch_id, kind, item_id, fingerprint, created_at) VALUES (?, ?, ?, ?, '', ?)")
+        .bind(ids::new_id())
+        .bind(batch_id)
+        .bind(TOOL_ROW)
+        .bind(format!("{table}:{id}"))
+        .bind(dates::now_db())
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    Ok(())
+}
+
 /// Delete the recorded tool rows: first the rows of id-less link tables that
 /// point at them (any `*_id` column), then the rows themselves, in passes so
 /// a child is gone before its parent whatever order they were recorded in.
@@ -235,7 +430,8 @@ async fn remove_tool_rows(pool: &Db, rows: &[(String, String)]) -> Result<i64> {
         return Ok(0);
     }
     let shapes = crate::snapshot::tool_table_shapes(pool).await?;
-    let known: HashSet<&str> = shapes.iter().filter(|(_, has_id, _)| *has_id).map(|(t, _, _)| t.as_str()).collect();
+    let mut known: HashSet<&str> = shapes.iter().filter(|(_, has_id, _)| *has_id).map(|(t, _, _)| t.as_str()).collect();
+    known.extend(CORE_ROW_TABLES);
     let all_ids: Vec<&str> = rows.iter().map(|(_, id)| id.as_str()).collect();
     for (table, has_id, refs) in &shapes {
         if *has_id {
@@ -354,11 +550,13 @@ pub struct Batch {
     /// Records a tool's own sample loader made (an institute, an events
     /// programme…), tracked row by row; see [`record_tool_rows`].
     pub tool_rows: i64,
+    /// Settings it changed (see [`record_settings`]), put back on removal.
+    pub settings: i64,
 }
 
 impl Batch {
     pub fn total(&self) -> i64 {
-        self.remaining.iter().map(|(_, n)| n).sum::<i64>() + self.tool_rows
+        self.remaining.iter().map(|(_, n)| n).sum::<i64>() + self.tool_rows + self.settings
     }
 }
 
@@ -385,7 +583,8 @@ pub async fn batches(pool: &Db) -> Vec<Batch> {
                 .collect();
             remaining.sort_by_key(|(k, _)| *k);
             let tool_rows = counts.iter().filter(|(b, k, _)| *b == id && k == TOOL_ROW).map(|(_, _, n)| *n).sum();
-            Batch { id, label, summary, created_by, created_at, remaining, tool_rows }
+            let settings = counts.iter().filter(|(b, k, _)| *b == id && k == SETTING).map(|(_, _, n)| *n).sum();
+            Batch { id, label, summary, created_by, created_at, remaining, tool_rows, settings }
         })
         .filter(|b| b.total() > 0)
         .collect()
@@ -458,23 +657,30 @@ const REMOVAL_ORDER: [Kind; vuuut_core::dummies::KINDS] = [
 /// Remove one batch's dummies, or every batch's when `batch` is `None`.
 pub async fn remove(pool: &Db, settings: &SettingsCache, batch: Option<&str>) -> Result<Removal> {
     let rows = match batch {
-        Some(b) => sqlx::query_as::<_, (String, String, String, String)>("SELECT id, kind, item_id, fingerprint FROM dummy_items WHERE batch_id = ?")
+        Some(b) => sqlx::query_as::<_, (String, String, String, String, Option<String>)>("SELECT id, kind, item_id, fingerprint, detail FROM dummy_items WHERE batch_id = ? ORDER BY created_at DESC")
             .bind(b)
             .fetch_all(pool)
             .await,
-        None => sqlx::query_as::<_, (String, String, String, String)>("SELECT id, kind, item_id, fingerprint FROM dummy_items")
+        None => sqlx::query_as::<_, (String, String, String, String, Option<String>)>("SELECT id, kind, item_id, fingerprint, detail FROM dummy_items ORDER BY created_at DESC")
             .fetch_all(pool)
             .await,
     }
     .map_err(dberr)?;
     let tool_rows: Vec<(String, (String, String))> = rows
         .iter()
-        .filter(|(_, kind, _, _)| kind == TOOL_ROW)
-        .filter_map(|(id, _, item_id, _)| item_id.split_once(':').map(|(t, r)| (id.clone(), (t.to_string(), r.to_string()))))
+        .filter(|(_, kind, _, _, _)| kind == TOOL_ROW)
+        .filter_map(|(id, _, item_id, _, _)| item_id.split_once(':').map(|(t, r)| (id.clone(), (t.to_string(), r.to_string()))))
+        .collect();
+    // Newest first, so two demos that changed the same setting unwind in
+    // reverse and the site ends up as it was before the first.
+    let changed_settings: Vec<(String, String, String)> = rows
+        .iter()
+        .filter(|(_, kind, _, _, _)| kind == SETTING)
+        .map(|(id, _, path, _, detail)| (id.clone(), path.clone(), detail.clone().unwrap_or_default()))
         .collect();
     let items: Vec<Item> = rows
         .into_iter()
-        .filter_map(|(id, kind, item_id, fingerprint)| Kind::from_key(&kind).map(|kind| Item { id, kind, item_id, fingerprint }))
+        .filter_map(|(id, kind, item_id, fingerprint, _)| Kind::from_key(&kind).map(|kind| Item { id, kind, item_id, fingerprint }))
         .collect();
 
     let mut out = Removal::default();
@@ -500,6 +706,14 @@ pub async fn remove(pool: &Db, settings: &SettingsCache, batch: Option<&str>) ->
             // Deleted, kept or gone, it is no longer a dummy to track.
             sqlx::query("DELETE FROM dummy_items WHERE id = ?").bind(&item.id).execute(pool).await.map_err(dberr)?;
         }
+    }
+    for (id, path, detail) in &changed_settings {
+        match restore_setting(pool, settings, path, detail).await? {
+            Outcome::Deleted => out.deleted += 1,
+            Outcome::Kept => out.kept += 1,
+            Outcome::Gone => out.gone += 1,
+        }
+        sqlx::query("DELETE FROM dummy_items WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     }
     sqlx::query("DELETE FROM dummy_batches WHERE id NOT IN (SELECT DISTINCT batch_id FROM dummy_items)")
         .execute(pool)

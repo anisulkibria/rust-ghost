@@ -1,0 +1,66 @@
+{{!-- Capabilities as a bento grid: each tile carries a small drawing. --}}
+<section class="hy-section" id="platform" aria-labelledby="hy-bento-h">
+    <div class="hy-wrap">
+        <header class="hy-sec-head hy-split">
+            <div>
+                <p class="hy-eyebrow">Built for the long haul</p>
+                <h2 class="hy-h2" id="hy-bento-h">Enterprise-grade underneath. <span class="hy-mute">Pleasant on top.</span></h2>
+            </div>
+            <p class="hy-lede">The boring parts are done properly, so your team never has to think about them: security reviews, uptime, APIs and the tools you already pay for.</p>
+        </header>
+        <div class="hy-bento">
+            <article class="hy-tile t-sec">
+                <div class="hy-tile-art hy-shield-art" aria-hidden="true">
+                    <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+                    <span class="core">{{> "icons/shield"}}</span>
+                </div>
+                <h3>Security you can show an auditor</h3>
+                <ul class="hy-ticks"><li>SOC 2 Type II and GDPR</li><li>SSO, SAML and SCIM</li><li>Audit log for every change</li><li>Data stays in your region</li></ul>
+            </article>
+            <article class="hy-tile t-api">
+                <h3>An API for everything you can click</h3>
+                <p>REST and webhooks, typed SDKs and a sandbox per workspace.</p>
+                <pre class="hy-code" aria-label="Example API call"><code><span class="c">// create a run from anywhere</span>
+<span class="k">const</span> run = <span class="k">await</span> client.runs.<span class="f">create</span>({
+  workflow: <span class="s">"renewal-rescue"</span>,
+  account:  <span class="s">"acct_8F2kq"</span>,
+  approve:  <span class="b">true</span>,
+});
+<span class="c">// → { status: "waiting_for_approval" }</span></code></pre>
+            </article>
+            <article class="hy-tile t-up">
+                <h3>99.99% uptime</h3>
+                <p>The last 90 days, minute by minute.</p>
+                <div class="hy-uptime" aria-hidden="true">
+                    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="warn"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="warn"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                </div>
+                <p class="hy-uptime-k"><span>90 days ago</span><span>Today</span></p>
+            </article>
+            <article class="hy-tile t-int">
+                <div class="hy-orbit" aria-hidden="true">
+                    <span class="hy-orbit-core">{{> "icons/plug"}}</span>
+                    <div class="o o1"><b>Slack</b><b>Stripe</b><b>Gmail</b></div>
+                    <div class="o o2"><b>Salesforce</b><b>Notion</b><b>Zendesk</b><b>Jira</b></div>
+                </div>
+                <h3>Plugs into your stack</h3>
+                <p>140 native integrations, two-way sync, and Zapier for the rest.</p>
+            </article>
+            <article class="hy-tile t-fast">
+                <h3>Fast, everywhere</h3>
+                <div class="hy-gauge" aria-hidden="true">
+                    <svg viewBox="0 0 120 70"><path class="track" d="M10 62a50 50 0 0 1 100 0"/><path class="val" pathLength="100" d="M10 62a50 50 0 0 1 100 0"/></svg>
+                    <p><b>38</b> ms</p>
+                </div>
+                <p>Median response, served from 14 regions.</p>
+            </article>
+            <article class="hy-tile t-ai">
+                <h3>AI that shows its work</h3>
+                <p>Every suggestion cites the records it used. Nothing is trained on your data.</p>
+                <div class="hy-cite" aria-hidden="true">
+                    <p>“Halcyon is likely to churn: logins fell 30% and two tickets are open.”</p>
+                    <span>Usage · Mar 2–9</span><span>Ticket #4821</span><span>Ticket #4830</span>
+                </div>
+            </article>
+        </div>
+    </div>
+</section>

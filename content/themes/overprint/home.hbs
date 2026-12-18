@@ -1,0 +1,211 @@
+{{!< default}}
+{{!-- Overprint's homepage, top to bottom: the two-ink hero, client names,
+      the studio (the page with slug about), services (pages tagged
+      #service), figures, the featured case study (a featured post tagged
+      work), more work (posts tagged work), the process, the team (your
+      staff), kind words (pages tagged #testimonial), the journal, and the
+      closing brief. --}}
+<main id="main" class="op-home">
+
+    {{> "hero"}}
+
+    {{#if @custom.clients}}
+    <section class="op-clients" aria-label="Clients">
+        <p class="op-clients-k">Printed for</p>
+        <div class="op-marquee">
+            <ul class="op-marquee-track">{{#split @custom.clients separator="," trim=true}}<li class="w{{@number}}">{{this}}</li>{{/split}}</ul>
+            <ul class="op-marquee-track" aria-hidden="true">{{#split @custom.clients separator="," trim=true}}<li class="w{{@number}}">{{this}}</li>{{/split}}</ul>
+        </div>
+    </section>
+    {{/if}}
+
+    {{#get "pages" filter="slug:[studio,about]" order="slug desc" limit="1" as |about|}}
+    {{#foreach about}}
+    <section class="op-section op-studio" id="studio" aria-labelledby="op-studio-h">
+        <div class="op-wrap op-studio-grid">
+            <figure class="op-studio-pic op-reveal">
+                {{#if feature_image}}<div class="op-duo"><img src="{{img_url feature_image size="l"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}" loading="lazy"></div>{{/if}}
+                <span class="op-studio-stamp" aria-hidden="true">Est.<b>{{@site.title}}</b>Independent</span>
+            </figure>
+            <div class="op-studio-card op-reveal" style="--rd:120ms">
+                <p class="op-eyebrow">The studio</p>
+                <h2 class="op-h2" id="op-studio-h">{{title}}</h2>
+                {{#if custom_excerpt}}<p class="op-lede">{{custom_excerpt}}</p>{{/if}}
+                <a class="op-btn op-btn-line" href="{{url}}">Meet the studio {{> "icons/arrow"}}</a>
+            </div>
+        </div>
+    </section>
+    {{/foreach}}
+    {{/get}}
+
+    {{#get "pages" filter="tag:hash-service" limit="8" order="published_at asc" as |services|}}
+    {{#if services}}
+    <section class="op-section op-services" id="services" aria-labelledby="op-services-h">
+        <div class="op-wrap">
+            <header class="op-sec-head">
+                <p class="op-eyebrow">What we do</p>
+                <h2 class="op-h2" id="op-services-h">Four inks, <span class="op-mute">one press.</span></h2>
+                <p class="op-lede">Strategy, design, engineering and campaigns under one roof, so the idea survives all the way to launch.</p>
+            </header>
+            <ol class="op-svc-list" data-op-svc>
+                {{#foreach services}}
+                <li class="op-svc op-reveal" style="--rd:{{@index}}00ms">
+                    <a href="{{url}}">
+                        <span class="op-svc-n">0{{@number}}</span>
+                        <h3 class="op-svc-t">{{title}}</h3>
+                        <p class="op-svc-ex">{{#if custom_excerpt}}{{custom_excerpt}}{{else}}{{excerpt words="22"}}{{/if}}</p>
+                        <span class="op-svc-go" aria-hidden="true">{{> "icons/arrow-ne"}}</span>
+                        {{#if feature_image}}<span class="op-svc-peek op-duo{{#if @odd}} op-duo-b{{/if}}" aria-hidden="true"><img src="{{img_url feature_image size="s"}}" alt="" loading="lazy"></span>{{/if}}
+                    </a>
+                </li>
+                {{/foreach}}
+            </ol>
+        </div>
+    </section>
+    {{/if}}
+    {{/get}}
+
+    {{#if @custom.stats}}
+    <section class="op-wrap op-stats" aria-label="{{@site.title}} in numbers">
+        {{#split @custom.stats separator=";" trim=true}}
+        <div class="op-stat op-reveal" style="--rd:{{@index}}00ms">{{#split this separator="|" trim=true}}{{#if @first}}<b class="op-print" data-t="{{this}}">{{this}}</b>{{else}}<span>{{this}}</span>{{/if}}{{/split}}</div>
+        {{/split}}
+    </section>
+    {{/if}}
+
+    {{#get "posts" filter="tag:work+featured:true" limit="1" include="tags" as |lead|}}
+    {{#foreach lead}}
+    <section class="op-section op-proof" aria-labelledby="op-proof-h">
+        <div class="op-wrap op-proof-grid">
+            <a class="op-proof-sheet op-reveal" href="{{url}}" tabindex="-1" aria-hidden="true">
+                <span class="op-proof-bar"><i></i><i></i><i></i><span>{{slug}}</span></span>
+                {{#if feature_image}}<span class="op-duo op-proof-img"><img src="{{img_url feature_image size="l"}}" alt="" loading="lazy"></span>{{/if}}
+                <span class="op-proof-marks"></span>
+                <span class="op-proof-note">Approved ✓</span>
+            </a>
+            <div class="op-proof-copy op-reveal" style="--rd:120ms">
+                <p class="op-eyebrow">Featured case study</p>
+                <h2 class="op-h2" id="op-proof-h"><a href="{{url}}">{{title}}</a></h2>
+                {{#if custom_excerpt}}<p class="op-lede">{{custom_excerpt}}</p>{{/if}}
+                <p class="op-tags">{{#foreach tags from="2" visibility="public"}}<span>{{name}}</span>{{/foreach}}</p>
+                <a class="op-btn op-btn-ink" href="{{url}}">Read the case study {{> "icons/arrow"}}</a>
+            </div>
+        </div>
+    </section>
+    {{/foreach}}
+    {{/get}}
+
+    {{#get "posts" filter="tag:work+featured:false" limit="5" include="tags" as |work|}}
+    {{#if work}}
+    <section class="op-section op-workband" id="work" aria-labelledby="op-work-h">
+        <div class="op-halftone" aria-hidden="true"></div>
+        <div class="op-wrap">
+            <header class="op-sec-head op-sec-split">
+                <div>
+                    <p class="op-eyebrow">Recent work</p>
+                    <h2 class="op-h2" id="op-work-h">Fresh off <span class="op-mute">the press.</span></h2>
+                </div>
+                <a class="op-btn op-btn-paper" href="{{@site.url}}/tag/work/">All projects {{> "icons/arrow"}}</a>
+            </header>
+            <div class="op-work-grid">
+                {{#foreach work}}
+                {{#if @first}}{{> "work-card" big=true showex=true}}{{else}}{{#if @even}}{{> "work-card" alt=true}}{{else}}{{> "work-card"}}{{/if}}{{/if}}
+                {{/foreach}}
+            </div>
+        </div>
+    </section>
+    {{/if}}
+    {{/get}}
+
+    {{#if @custom.process}}
+    <section class="op-section op-process" aria-labelledby="op-process-h">
+        <div class="op-wrap">
+            <header class="op-sec-head op-sec-split">
+                <div>
+                    <p class="op-eyebrow">How we work</p>
+                    <h2 class="op-h2" id="op-process-h">Short runs. <span class="op-mute">No surprises.</span></h2>
+                </div>
+                <p class="op-lede">Every project runs in weekly proofs. You see real work early and often, and nothing goes to print without your yes.</p>
+            </header>
+            <ol class="op-steps">
+                {{#split @custom.process separator=";" trim=true}}
+                <li class="op-step op-reveal" style="--rd:{{@index}}20ms">
+                    <span class="op-step-n" aria-hidden="true">{{@number}}</span>
+                    {{#split this separator="|" trim=true}}{{#if @first}}<h3>{{this}}</h3>{{else}}<p>{{this}}</p>{{/if}}{{/split}}
+                </li>
+                {{/split}}
+            </ol>
+        </div>
+    </section>
+    {{/if}}
+
+    {{#if @custom.show_team}}
+    {{#get "authors" limit="8" as |team|}}
+    {{#if team}}
+    <section class="op-section op-team" id="team" aria-labelledby="op-team-h">
+        <div class="op-wrap">
+            <header class="op-sec-head op-sec-split">
+                <div>
+                    <p class="op-eyebrow">The people</p>
+                    <h2 class="op-h2" id="op-team-h">A small team <span class="op-mute">with loud ideas.</span></h2>
+                </div>
+                <p class="op-lede">Designers, strategists, writers and engineers who sit together and argue kindly until the work is right.</p>
+            </header>
+            <div class="op-team-grid">
+                {{#foreach team}}
+                <a class="op-person op-reveal" href="{{url}}" style="--rd:{{@index}}0ms">
+                    <figure class="op-halfface{{#if @odd}} is-b{{/if}}">{{#if profile_image}}<img src="{{img_url profile_image size="s"}}" alt="" loading="lazy">{{else}}<span class="op-initial">{{name}}</span>{{/if}}</figure>
+                    <h3>{{name}}</h3>
+                    {{#if location}}<p>{{location}}</p>{{/if}}
+                </a>
+                {{/foreach}}
+            </div>
+        </div>
+    </section>
+    {{/if}}
+    {{/get}}
+    {{/if}}
+
+    {{#get "pages" filter="tag:hash-testimonial" limit="3" as |quotes|}}
+    {{#if quotes}}
+    <section class="op-section op-quotes" aria-labelledby="op-quotes-h">
+        <div class="op-wrap">
+            <header class="op-sec-head">
+                <p class="op-eyebrow">Kind words</p>
+                <h2 class="op-h2" id="op-quotes-h">Clients, <span class="op-mute">on the record.</span></h2>
+            </header>
+            <div class="op-quote-grid">
+                {{#foreach quotes}}
+                <figure class="op-quote op-reveal q{{@number}}" style="--rd:{{@index}}00ms">
+                    <span class="op-quote-mark" aria-hidden="true">“</span>
+                    <blockquote>{{#if custom_excerpt}}{{custom_excerpt}}{{else}}{{excerpt}}{{/if}}</blockquote>
+                    <figcaption>{{#if feature_image}}<img src="{{img_url feature_image size="xs"}}" alt="" loading="lazy">{{/if}}<span>{{title}}</span></figcaption>
+                </figure>
+                {{/foreach}}
+            </div>
+        </div>
+    </section>
+    {{/if}}
+    {{/get}}
+
+    {{#if @custom.show_journal}}
+    {{#get "posts" filter="tag:journal" limit="3" include="tags" as |journal|}}
+    {{#if journal}}
+    <section class="op-section op-journal" aria-labelledby="op-journal-h">
+        <div class="op-wrap">
+            <header class="op-sec-head op-sec-split">
+                <div>
+                    <p class="op-eyebrow">Journal</p>
+                    <h2 class="op-h2" id="op-journal-h">Notes from <span class="op-mute">the studio floor.</span></h2>
+                </div>
+                <a class="op-btn op-btn-line" href="{{@site.url}}/tag/journal/">All notes {{> "icons/arrow"}}</a>
+            </header>
+            <div class="op-card-grid">{{#foreach journal}}{{#if @even}}{{> "post-card" alt=true}}{{else}}{{> "post-card"}}{{/if}}{{/foreach}}</div>
+        </div>
+    </section>
+    {{/if}}
+    {{/get}}
+    {{/if}}
+
+    {{> "cta"}}
+</main>

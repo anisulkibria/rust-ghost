@@ -1,0 +1,19 @@
+{{!< default}}
+{{!-- A tag. The work tag lays its posts out as project cards; every other tag is a journal list. --}}
+{{#with this as |rt|}}
+{{#tag}}
+<main id="main" class="bs-wrap bs-list">
+    <header class="bs-list-head">
+        <p class="bs-kicker">{{#match slug "work"}}Our portfolio{{else}}Topic{{/match}}</p>
+        <h1 class="bs-list-title">{{name}}</h1>
+        {{#if description}}<p class="bs-lede">{{description}}</p>{{/if}}
+    </header>
+    {{#match slug "work"}}
+    <div class="bs-proj-grid">{{#foreach rt.posts}}{{> "project-card"}}{{/foreach}}</div>
+    {{else}}
+    <div class="bs-card-grid">{{#foreach rt.posts}}{{> "post-card"}}{{/foreach}}</div>
+    {{/match}}
+    {{pagination}}
+</main>
+{{/tag}}
+{{/with}}

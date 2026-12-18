@@ -1,0 +1,57 @@
+{{!< default}}
+{{!-- An article. Posts tagged work read as case studies: four pastel fact
+      tiles (discipline, also, year, team) sit under the photo, and the
+      related list shows more projects. --}}
+{{#post}}
+<main id="main" class="bs-article">
+    <header class="bs-wrap bs-art-head">
+        <p class="bs-kicker">{{#has tag="work"}}<a href="{{@site.url}}/tag/work/">Case study</a>{{else}}{{#foreach tags limit="2" visibility="public"}}{{#unless @first}}, {{/unless}}<a href="{{url}}">{{name}}</a>{{else}}Journal{{/foreach}}{{/has}}</p>
+        <h1 class="bs-art-title">{{title}}</h1>
+        {{#if custom_excerpt}}<p class="bs-lede">{{custom_excerpt}}</p>{{/if}}
+        {{#has tag="work"}}{{else}}
+        <div class="bs-byline">
+            {{#foreach authors}}<a class="bs-author" href="{{url}}">{{#if profile_image}}<img src="{{img_url profile_image size="xs"}}" alt="">{{/if}}<span>{{name}}</span></a>{{/foreach}}
+            <span><time datetime="{{date format="YYYY-MM-DD"}}">{{date format="MMM D, YYYY"}}</time> · {{reading_time}}</span>
+        </div>
+        {{/has}}
+    </header>
+    {{#if feature_image}}
+    <figure class="bs-wrap bs-art-img">
+        <img src="{{img_url feature_image size="xl"}}" srcset="{{img_url feature_image size="m"}} 860w, {{img_url feature_image size="l"}} 1400w, {{img_url feature_image size="xl"}} 2000w" sizes="(max-width: 1340px) 94vw, 1260px" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}">
+        {{#if feature_image_caption}}<figcaption>{{feature_image_caption}}</figcaption>{{/if}}
+    </figure>
+    {{/if}}
+    {{#has tag="work"}}
+    <dl class="bs-wrap bs-case-facts">
+        <div><dt>Discipline</dt><dd>{{#foreach tags from="2" limit="1" visibility="public"}}<a href="{{url}}">{{name}}</a>{{else}}Design{{/foreach}}</dd></div>
+        <div><dt>Also</dt><dd>{{#foreach tags from="3" limit="1" visibility="public"}}<a href="{{url}}">{{name}}</a>{{else}}Strategy{{/foreach}}</dd></div>
+        <div><dt>Year</dt><dd>{{date format="YYYY"}}</dd></div>
+        <div><dt>Team</dt><dd>{{#foreach authors limit="2"}}{{#unless @first}}, {{/unless}}<a href="{{url}}">{{name}}</a>{{/foreach}}</dd></div>
+    </dl>
+    {{/has}}
+    <div class="bs-art-body">
+        <div class="bs-prose gh-content">{{content}}</div>
+        <div class="bs-art-foot">
+            {{#if tags}}<p class="bs-tags">{{#foreach tags visibility="public"}}<a class="bs-chip" href="{{url}}">{{name}}</a>{{/foreach}}</p>{{/if}}
+            <div class="bs-share">
+                <a href="https://x.com/intent/tweet?url={{url absolute="true"}}&text={{encode title}}" rel="noopener" target="_blank">X</a>
+                <a href="https://www.linkedin.com/sharing/share-offsite/?url={{url absolute="true"}}" rel="noopener" target="_blank">LinkedIn</a>
+                <button type="button" data-bs-copy="{{url absolute="true"}}">Copy link</button>
+            </div>
+        </div>
+        {{#if comments}}<div class="bs-comments">{{comments}}</div>{{/if}}
+    </div>
+</main>
+{{/post}}
+{{#post}}
+{{#get "posts" filter="id:-{{id}}+tag:[{{tags.[0].slug}}]" limit="3" include="tags" as |related|}}
+{{#if related}}
+<section class="bs-section bs-related" aria-labelledby="bs-rel-h">
+    <div class="bs-wrap">
+        <header class="bs-sec-head"><p class="bs-kicker">Keep reading</p><h2 class="bs-h2" id="bs-rel-h">You might also like</h2></header>
+        {{#has tag="work"}}<div class="bs-proj-grid">{{#foreach related}}{{> "project-card"}}{{/foreach}}</div>{{else}}<div class="bs-card-grid">{{#foreach related}}{{> "post-card"}}{{/foreach}}</div>{{/has}}
+    </div>
+</section>
+{{/if}}
+{{/get}}
+{{/post}}

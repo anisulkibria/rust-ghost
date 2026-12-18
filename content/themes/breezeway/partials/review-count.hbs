@@ -1,1 +1,0 @@
-{{!-- How many reviews Tools → Reviews holds; the theme setting until there are some. --}}{{#get "review_summary" limit="1"}}{{#foreach review_summary}}{{#if count}}{{count}}{{else}}{{@custom.review_count}}{{/if}}{{/foreach}}{{/get}}

@@ -1,0 +1,11 @@
+{{!< default}}
+{{!-- The post list (and every page of it after the homepage). --}}
+<main id="main" class="bs-wrap bs-list">
+    <header class="bs-list-head">
+        <p class="bs-kicker">The magazine</p>
+        <h1 class="bs-list-title">Latest from {{@site.title}}</h1>
+        <p class="bs-lede">Ideas, guides and behind-the-scenes notes from our team.</p>
+    </header>
+    <div class="bs-card-grid">{{#foreach posts}}{{> "post-card"}}{{/foreach}}</div>
+    {{pagination}}
+</main>

@@ -1,0 +1,161 @@
+{
+    "name": "halyard",
+    "description": "A SaaS theme for Vuuut: a live product console hero, a scroll-driven platform tour, a workflow canvas, pricing from your tiers, customer stories, changelog and docs-grade articles, in light and dark.",
+    "version": "1.0.0",
+    "engines": {
+        "ghost": ">=5.0.0"
+    },
+    "license": "MIT",
+    "author": {
+        "name": "Vuuut",
+        "email": "hello@vuuut.com",
+        "url": "https://vuuut.com"
+    },
+    "gpm": {
+        "type": "theme",
+        "categories": [
+            "Business",
+            "Landing page"
+        ]
+    },
+    "keywords": [
+        "ghost-theme",
+        "vuuut-theme",
+        "saas",
+        "software",
+        "startup",
+        "product",
+        "pricing",
+        "changelog",
+        "landing-page",
+        "dark-mode"
+    ],
+    "config": {
+        "posts_per_page": 9,
+        "image_sizes": {
+            "xs": {
+                "width": 160
+            },
+            "s": {
+                "width": 480
+            },
+            "m": {
+                "width": 860
+            },
+            "l": {
+                "width": 1400
+            },
+            "xl": {
+                "width": 2000
+            }
+        },
+        "card_assets": true,
+        "custom": {
+            "color_scheme": {
+                "type": "select",
+                "options": [
+                    "Auto",
+                    "Light",
+                    "Dark"
+                ],
+                "default": "Light",
+                "description": "Light by default. Auto follows the reader's device. Readers can still switch with the toggle."
+            },
+            "hero_style": {
+                "type": "select",
+                "options": [
+                    "Photo split",
+                    "Product console"
+                ],
+                "default": "Photo split",
+                "description": "Photo split: copy beside a photo, the console below. Product console: a centred console hero."
+            },
+            "hero_image": {
+                "type": "image",
+                "description": "The photo on the right of the Photo split hero. Without one the copy stands alone."
+            },
+            "announcement": {
+                "type": "text",
+                "default": "New: Autopilot runs your routine work overnight",
+                "description": "The small line above the headline (a pill in the console hero). Empty hides it."
+            },
+            "announcement_url": {
+                "type": "text",
+                "default": "/tag/changelog/",
+                "description": "Where the announcement pill links to."
+            },
+            "hero_heading": {
+                "type": "text",
+                "default": "Run the whole business",
+                "description": "The first half of the homepage headline."
+            },
+            "hero_accent": {
+                "type": "text",
+                "default": "on one calm system.",
+                "description": "The second half of the headline, drawn in the spectrum gradient."
+            },
+            "hero_text": {
+                "type": "text",
+                "default": "Your data, your workflows and your team in one place. Automations do the routine work, you approve what matters, and everyone sees the same numbers.",
+                "description": "The line under the headline."
+            },
+            "cta_label": {
+                "type": "text",
+                "default": "Start free",
+                "description": "The main button label, in the header and the hero."
+            },
+            "cta_url": {
+                "type": "text",
+                "default": "#/portal/signup",
+                "description": "Where the main button goes. #/portal/signup opens sign-up."
+            },
+            "demo_label": {
+                "type": "text",
+                "default": "Book a demo",
+                "description": "The second button label. Empty hides it."
+            },
+            "demo_url": {
+                "type": "text",
+                "default": "/contact/",
+                "description": "Where the second button goes."
+            },
+            "hero_stats": {
+                "type": "text",
+                "default": "12,000+ | teams on board; 4.8M | workflows run each week; 99.99% | uptime, last 12 months; 38 ms | median response",
+                "description": "Up to four figures as number | label; separated by semicolons. Empty hides them."
+            },
+            "logos": {
+                "type": "text",
+                "default": "Northwind, Lumen & Co, Atlas Freight, Parcel, Kestrel, Mosaic Health, Fieldnote, Orbitra",
+                "description": "Customer names for the logo strip, separated by commas. Empty hides it."
+            },
+            "status_label": {
+                "type": "text",
+                "default": "All systems normal",
+                "description": "The status line in the footer. Empty hides it."
+            },
+            "status_url": {
+                "type": "text",
+                "description": "A link to your status page."
+            },
+            "show_pricing": {
+                "type": "boolean",
+                "default": true,
+                "description": "Shows your tiers as pricing on the homepage.",
+                "group": "homepage"
+            },
+            "show_workflow": {
+                "type": "boolean",
+                "default": true,
+                "description": "Shows the workflow canvas on the homepage.",
+                "group": "homepage"
+            },
+            "show_journal": {
+                "type": "boolean",
+                "default": true,
+                "description": "Shows the changelog and latest articles on the homepage.",
+                "group": "homepage"
+            }
+        }
+    }
+}

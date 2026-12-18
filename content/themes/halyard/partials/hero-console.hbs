@@ -1,0 +1,18 @@
+{{!-- Hero style "Product console": a centred headline over the live product console. --}}
+<section class="hy-hero" aria-labelledby="hy-hero-h">
+    <div class="hy-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="hy-hero-grid" aria-hidden="true"></div>
+    <div class="hy-wrap hy-hero-copy">
+        {{#if @custom.announcement}}<a class="hy-pill hy-rise" href="{{@custom.announcement_url}}"><span class="hy-pill-tag">New</span>{{@custom.announcement}}{{> "icons/arrow"}}</a>{{/if}}
+        <h1 class="hy-h1 hy-rise" id="hy-hero-h" style="--d:1">{{@custom.hero_heading}} <span class="hy-grad">{{@custom.hero_accent}}</span></h1>
+        {{#if @custom.hero_text}}<p class="hy-hero-text hy-rise" style="--d:2">{{@custom.hero_text}}</p>{{/if}}
+        <div class="hy-hero-ctas hy-rise" style="--d:3">
+            {{#if @custom.cta_label}}<a class="hy-btn hy-btn-glow hy-btn-lg" href="{{@custom.cta_url}}">{{@custom.cta_label}} {{> "icons/arrow"}}</a>{{/if}}
+            {{#if @custom.demo_label}}<a class="hy-btn hy-btn-line hy-btn-lg" href="{{@custom.demo_url}}">{{> "icons/play"}} {{@custom.demo_label}}</a>{{/if}}
+        </div>
+        <p class="hy-hero-note hy-rise" style="--d:4"><span>{{> "icons/check"}} Free plan, no card</span><span>{{> "icons/check"}} Set up in an afternoon</span><span>{{> "icons/check"}} Unlimited users</span></p>
+    </div>
+    <div class="hy-wrap hy-hero-stage hy-rise" style="--d:5">
+        {{> "console"}}
+    </div>
+</section>

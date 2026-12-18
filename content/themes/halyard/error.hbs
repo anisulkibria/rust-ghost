@@ -1,0 +1,10 @@
+{{!< default}}
+<main id="main" class="hy-error">
+    <div class="hy-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="hy-wrap">
+        <p class="hy-error-code hy-grad">{{statusCode}}</p>
+        <h1 class="hy-h2">{{#match statusCode 404}}This page sailed off.{{else}}Something went wrong.{{/match}}</h1>
+        <p class="hy-lede">{{message}}</p>
+        <a class="hy-btn hy-btn-ink hy-btn-lg" href="{{@site.url}}">Back to the homepage {{> "icons/arrow"}}</a>
+    </div>
+</main>

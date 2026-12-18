@@ -1,0 +1,147 @@
+{
+    "name": "overprint",
+    "description": "A digital agency theme for Vuuut, printed like a risograph poster: two spot inks that overprint, duotone work, a services index with cursor previews, case studies, team, journal and a project brief.",
+    "version": "1.0.0",
+    "engines": {
+        "ghost": ">=5.0.0"
+    },
+    "license": "MIT",
+    "author": {
+        "name": "Vuuut",
+        "email": "hello@vuuut.com",
+        "url": "https://vuuut.com"
+    },
+    "gpm": {
+        "type": "theme",
+        "categories": [
+            "Business",
+            "Portfolio"
+        ]
+    },
+    "keywords": [
+        "ghost-theme",
+        "vuuut-theme",
+        "agency",
+        "digital-agency",
+        "studio",
+        "portfolio",
+        "case-studies",
+        "services",
+        "risograph",
+        "dark-mode"
+    ],
+    "config": {
+        "posts_per_page": 9,
+        "image_sizes": {
+            "xs": {
+                "width": 160
+            },
+            "s": {
+                "width": 480
+            },
+            "m": {
+                "width": 860
+            },
+            "l": {
+                "width": 1400
+            },
+            "xl": {
+                "width": 2000
+            }
+        },
+        "card_assets": true,
+        "custom": {
+            "color_scheme": {
+                "type": "select",
+                "options": [
+                    "Light",
+                    "Dark",
+                    "Auto"
+                ],
+                "default": "Light",
+                "description": "Light paper by default. Dark prints on black. Auto follows the reader's device."
+            },
+            "inks": {
+                "type": "select",
+                "options": [
+                    "Fluoro pink + Riso blue",
+                    "Orange + Teal",
+                    "Sunflower + Violet",
+                    "Red + Green"
+                ],
+                "default": "Fluoro pink + Riso blue",
+                "description": "The two spot inks. Where they overlap they make a third colour."
+            },
+            "hero_kicker": {
+                "type": "text",
+                "default": "Hello, we're an independent digital studio",
+                "description": "The small line above the headline. Empty hides it."
+            },
+            "hero_heading": {
+                "type": "text",
+                "default": "We make brands",
+                "description": "The first line of the headline, in ink."
+            },
+            "hero_accent": {
+                "type": "text",
+                "default": "impossible to ignore.",
+                "description": "The rest of the headline, printed in both inks."
+            },
+            "hero_text": {
+                "type": "text",
+                "default": "Strategy, identity, websites and campaigns for companies that would rather be remembered than merely seen.",
+                "description": "The line under the headline."
+            },
+            "hero_image": {
+                "type": "image",
+                "description": "The large hero print. Without one the hero draws ink shapes instead."
+            },
+            "hero_image_2": {
+                "type": "image",
+                "description": "The small, tilted second print in the hero."
+            },
+            "showreel_url": {
+                "type": "text",
+                "default": "#work",
+                "description": "Where the spinning showreel sticker links to. Empty hides the sticker."
+            },
+            "cta_label": {
+                "type": "text",
+                "default": "Start a project",
+                "description": "The main button, in the header, the menu and the closing band."
+            },
+            "cta_url": {
+                "type": "text",
+                "default": "/contact/",
+                "description": "Where the main button goes."
+            },
+            "clients": {
+                "type": "text",
+                "default": "Northwind, Halcyon, Parcel & Co, Kestrel, Mosaic, Fieldnote, Orbitra, Lumen",
+                "description": "Client names for the moving strip, separated by commas. Empty hides it."
+            },
+            "stats": {
+                "type": "text",
+                "default": "14 | years in print; 320+ | launches shipped; 38 | awards, mostly framed; 9/10 | clients come back",
+                "description": "Up to four figures as number | label; separated by semicolons. Empty hides them."
+            },
+            "process": {
+                "type": "text",
+                "default": "Listen | Workshops and interviews until we can say what you do in one line; Draft | Rough ideas, fast and many, tested on real people; Print | Design and build in short runs you can review every week; Repeat | Launch, measure and keep improving what works",
+                "description": "Process steps as title | text; separated by semicolons. Empty hides the section."
+            },
+            "show_team": {
+                "type": "boolean",
+                "default": true,
+                "description": "Shows your staff as the team on the homepage.",
+                "group": "homepage"
+            },
+            "show_journal": {
+                "type": "boolean",
+                "default": true,
+                "description": "Shows the latest journal posts on the homepage.",
+                "group": "homepage"
+            }
+        }
+    }
+}

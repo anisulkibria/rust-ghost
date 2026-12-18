@@ -1,0 +1,58 @@
+{{!< default}}
+{{!-- An article. Posts tagged work read as case studies: their second and
+      third tags become the fact strip (client · discipline · year · read),
+      and the related list shows more work. --}}
+{{#post}}
+<main id="main" class="op-article">
+    <header class="op-wrap op-art-head">
+        <p class="op-eyebrow">{{#has tag="work"}}<a href="{{@site.url}}/tag/work/">Case study</a>{{else}}{{#primary_tag}}<a href="{{url}}">{{name}}</a>{{else}}Journal{{/primary_tag}}{{/has}}</p>
+        <h1 class="op-art-title">{{title}}</h1>
+        {{#if custom_excerpt}}<p class="op-lede">{{custom_excerpt}}</p>{{/if}}
+        {{#has tag="work"}}{{else}}
+        <div class="op-byline">
+            {{#foreach authors}}<a class="op-author" href="{{url}}">{{#if profile_image}}<img src="{{img_url profile_image size="xs"}}" alt="">{{/if}}<span>{{name}}</span></a>{{/foreach}}
+            <span><time datetime="{{date format="YYYY-MM-DD"}}">{{date format="MMM D, YYYY"}}</time> · {{reading_time}}</span>
+        </div>
+        {{/has}}
+    </header>
+    {{#if feature_image}}
+    <figure class="op-wrap op-art-img">
+        <div class="op-duo"><img src="{{img_url feature_image size="xl"}}" srcset="{{img_url feature_image size="m"}} 860w, {{img_url feature_image size="l"}} 1400w, {{img_url feature_image size="xl"}} 2000w" sizes="(max-width: 1400px) 94vw, 1320px" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}"></div>
+        {{#if feature_image_caption}}<figcaption>{{feature_image_caption}}</figcaption>{{/if}}
+    </figure>
+    {{/if}}
+    {{#has tag="work"}}
+    <dl class="op-wrap op-case-facts">
+        <div><dt>Discipline</dt><dd>{{#foreach tags from="2" limit="1" visibility="public"}}<a href="{{url}}">{{name}}</a>{{else}}Studio{{/foreach}}</dd></div>
+        <div><dt>Also</dt><dd>{{#foreach tags from="3" limit="1" visibility="public"}}<a href="{{url}}">{{name}}</a>{{else}}Strategy{{/foreach}}</dd></div>
+        <div><dt>Year</dt><dd>{{date format="YYYY"}}</dd></div>
+        <div><dt>Team</dt><dd>{{#foreach authors limit="2"}}{{#unless @first}}, {{/unless}}<a href="{{url}}">{{name}}</a>{{/foreach}}</dd></div>
+    </dl>
+    {{/has}}
+    <div class="op-wrap op-art-body">
+        <div class="op-prose gh-content">{{content}}</div>
+        <div class="op-art-foot">
+            {{#if tags}}<p class="op-tags">{{#foreach tags visibility="public"}}<a class="op-chip" href="{{url}}">{{name}}</a>{{/foreach}}</p>{{/if}}
+            <div class="op-share">
+                <a href="https://x.com/intent/tweet?url={{url absolute="true"}}&text={{encode title}}" rel="noopener" target="_blank">X</a>
+                <a href="https://www.linkedin.com/sharing/share-offsite/?url={{url absolute="true"}}" rel="noopener" target="_blank">LinkedIn</a>
+                <button type="button" data-op-copy="{{url absolute="true"}}">Copy link</button>
+            </div>
+        </div>
+        {{#if comments}}<div class="op-comments">{{comments}}</div>{{/if}}
+    </div>
+</main>
+{{/post}}
+{{#post}}
+{{#get "posts" filter="id:-{{id}}+tag:[{{tags.[0].slug}}]" limit="3" include="tags" as |related|}}
+{{#if related}}
+<section class="op-section op-related" aria-labelledby="op-rel-h">
+    <div class="op-wrap">
+        <header class="op-sec-head"><p class="op-eyebrow">Keep going</p><h2 class="op-h2" id="op-rel-h">More from <span class="op-mute">the press.</span></h2></header>
+        <div class="op-card-grid">{{#foreach related}}{{#if @even}}{{> "post-card" alt=true}}{{else}}{{> "post-card"}}{{/if}}{{/foreach}}</div>
+    </div>
+</section>
+{{/if}}
+{{/get}}
+{{/post}}
+{{> "cta"}}

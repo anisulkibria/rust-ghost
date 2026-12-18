@@ -1,0 +1,134 @@
+{
+    "name": "brightside",
+    "description": "A bright, friendly digital agency theme for Vuuut: a photo collage hero, partner logos, pastel service tiles, a device showcase, a blue projects band, team, journal, newsletter and products.",
+    "version": "1.0.0",
+    "engines": {
+        "ghost": ">=5.0.0"
+    },
+    "license": "MIT",
+    "author": {
+        "name": "Vuuut",
+        "email": "hello@vuuut.com",
+        "url": "https://vuuut.com"
+    },
+    "gpm": {
+        "type": "theme",
+        "categories": [
+            "Business",
+            "Portfolio"
+        ]
+    },
+    "keywords": [
+        "ghost-theme",
+        "vuuut-theme",
+        "agency",
+        "digital-agency",
+        "studio",
+        "business",
+        "portfolio",
+        "services",
+        "landing-page"
+    ],
+    "config": {
+        "posts_per_page": 9,
+        "image_sizes": {
+            "xs": {
+                "width": 160
+            },
+            "s": {
+                "width": 480
+            },
+            "m": {
+                "width": 860
+            },
+            "l": {
+                "width": 1400
+            },
+            "xl": {
+                "width": 2000
+            }
+        },
+        "card_assets": true,
+        "custom": {
+            "announcement": {
+                "type": "text",
+                "default": "New: our 2027 brand & web packages are open for booking",
+                "description": "The blue bar above the header. Empty hides it."
+            },
+            "announcement_link": {
+                "type": "text",
+                "default": "See packages",
+                "description": "The link words at the end of the blue bar."
+            },
+            "announcement_url": {
+                "type": "text",
+                "default": "/contact/",
+                "description": "Where the blue bar's link goes."
+            },
+            "hero_greeting": {
+                "type": "text",
+                "default": "Hello! We are a digital agency.",
+                "description": "The friendly line beside the wave above the headline."
+            },
+            "hero_heading": {
+                "type": "text",
+                "default": "We build bright digital products",
+                "description": "The homepage headline."
+            },
+            "hero_text": {
+                "type": "text",
+                "default": "Websites, apps and brands that people enjoy using, designed and built by one friendly team.",
+                "description": "The short line under the headline."
+            },
+            "hero_image": {
+                "type": "image",
+                "description": "The tall photo on the left of the hero."
+            },
+            "hero_image_2": {
+                "type": "image",
+                "description": "The smaller photo in the middle of the hero."
+            },
+            "showreel_url": {
+                "type": "text",
+                "default": "#projects",
+                "description": "Where the play button goes, e.g. a video link. Empty hides it."
+            },
+            "contact_label": {
+                "type": "text",
+                "default": "Contact us",
+                "description": "The header button and the project buttons."
+            },
+            "contact_url": {
+                "type": "text",
+                "default": "/contact/",
+                "description": "Where the contact buttons go."
+            },
+            "partners": {
+                "type": "text",
+                "default": "Northwind, Lumen, Oatfield, Hanger & Co, Swiftly, Kinship, Heartwood",
+                "description": "Partner names for the logo row, separated by commas. Empty hides it."
+            },
+            "newsletter_heading": {
+                "type": "text",
+                "default": "Ideas for growing online, once a month",
+                "description": "The headline of the dark newsletter band."
+            },
+            "newsletter_image": {
+                "type": "image",
+                "description": "The picture on the left of the newsletter band, e.g. phone screens."
+            },
+            "show_team": {
+                "type": "boolean",
+                "default": true,
+                "description": "Shows your staff in the team section.",
+                "group": "homepage"
+            },
+            "show_products": {
+                "type": "boolean",
+                "default": true,
+                "description": "Shows products from your shop on the homepage.",
+                "group": "homepage"
+            }
+        }
+    }
+}

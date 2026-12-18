@@ -1,0 +1,15 @@
+{{!< default}}
+{{!-- Older pages of the post list (the homepage is home.hbs). --}}
+<main id="main" class="hy-list">
+    <header class="hy-wrap hy-list-head">
+        <p class="hy-eyebrow">Journal</p>
+        <h1 class="hy-h1 hy-h1-sm">Notes on building <span class="hy-grad">calmer companies.</span></h1>
+        {{#if @site.description}}<p class="hy-lede">{{@site.description}}</p>{{/if}}
+        <p class="hy-list-tags">{{#get "tags" limit="8" filter="visibility:public" order="count.posts desc" as |tags|}}{{#foreach tags}}<a class="hy-chip" href="{{url}}">{{name}}</a>{{/foreach}}{{/get}}</p>
+    </header>
+    <div class="hy-wrap hy-post-grid">
+        {{#foreach posts}}{{> "post-card"}}{{/foreach}}
+    </div>
+    <div class="hy-wrap">{{pagination}}</div>
+    {{> "cta"}}
+</main>

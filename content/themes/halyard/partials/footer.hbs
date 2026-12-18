@@ -1,0 +1,33 @@
+{{!-- Footer: a closing headline, a signup, the secondary navigation as link columns, and the status line. --}}
+<footer class="hy-footer">
+    <div class="hy-wrap">
+        <div class="hy-foot-top">
+            <div class="hy-foot-brand">
+                {{> "brand"}}
+                {{#if @site.description}}<p>{{@site.description}}</p>{{/if}}
+                {{#if @site.members_enabled}}
+                <form class="hy-mini-form" data-members-form="subscribe">
+                    <label class="hy-sr" for="hy-foot-email">Email address</label>
+                    <input id="hy-foot-email" data-members-email type="email" placeholder="you@company.com" required autocomplete="email">
+                    <button class="hy-btn hy-btn-ink hy-btn-sm" type="submit">Get product news</button>
+                    <p class="hy-form-ok">Check your inbox to confirm.</p>
+                    <p class="hy-form-err">That didn't work, please try again.</p>
+                </form>
+                {{/if}}
+            </div>
+            <nav class="hy-foot-nav" aria-label="Footer">
+                {{navigation type="secondary"}}
+            </nav>
+        </div>
+        <div class="hy-foot-bottom">
+            <p>© {{date format="YYYY"}} {{@site.title}}</p>
+            {{#if @custom.status_label}}<a class="hy-status" href="{{#if @custom.status_url}}{{@custom.status_url}}{{else}}#{{/if}}"><span class="hy-pulse" aria-hidden="true"></span>{{@custom.status_label}}</a>{{/if}}
+            <div class="hy-foot-links">
+                {{#if @site.twitter}}<a href="{{twitter_url}}">X</a>{{/if}}
+                {{#if @site.facebook}}<a href="{{facebook_url}}">Facebook</a>{{/if}}
+                <a href="{{@site.url}}/rss/">RSS</a>
+            </div>
+        </div>
+        <p class="hy-foot-word" aria-hidden="true">{{@site.title}}</p>
+    </div>
+</footer>

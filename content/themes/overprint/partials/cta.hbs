@@ -1,0 +1,12 @@
+{{!-- The closing band: a big invitation set in both inks, and the brief — a members signup when members are on, else the main button. --}}
+<section class="op-cta" aria-labelledby="op-cta-h">
+    <div class="op-wrap op-cta-in">
+        <p class="op-eyebrow">Got something worth printing?</p>
+        <h2 class="op-cta-h" id="op-cta-h"><span class="op-print" data-t="Let's">Let's</span> <span class="op-print" data-t="make">make</span> <span class="op-print" data-t="it">it</span> <span class="op-print" data-t="loud.">loud.</span></h2>
+        <div class="op-cta-act">
+            {{#if @custom.cta_label}}<a class="op-btn op-btn-paper op-btn-lg" href="{{@custom.cta_url}}">{{@custom.cta_label}} {{> "icons/arrow"}}</a>{{/if}}
+            <p>Tell us what you're making. We reply within a working day, with questions, a rough plan and an honest range.</p>
+        </div>
+    </div>
+    <div class="op-cta-marquee" aria-hidden="true"><div>{{#if @custom.cta_label}}{{@custom.cta_label}}{{/if}} ✺ Strategy ✺ Identity ✺ Websites ✺ Campaigns ✺ Motion ✺ {{#if @custom.cta_label}}{{@custom.cta_label}}{{/if}} ✺ Strategy ✺ Identity ✺ Websites ✺ Campaigns ✺ Motion ✺ </div></div>
+</section>

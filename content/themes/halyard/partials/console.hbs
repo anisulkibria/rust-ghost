@@ -1,0 +1,77 @@
+{{!-- The hero's product console: a drawn app window (no screenshot to keep
+      up to date) with live-looking KPIs, a revenue chart, an Autopilot run
+      list, and three floating cards. Every word is in the markup; the
+      script only adds motion. --}}
+<div class="hy-stage" data-hy-stage>
+    <div class="hy-console" data-hy-console>
+        <div class="hy-cx-bar">
+            <span class="hy-cx-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="hy-cx-url">{{> "icons/lock"}}app.{{@site.title}}<b>/overview</b></span>
+            <span class="hy-cx-people" aria-hidden="true"><i class="a1">MC</i><i class="a2">DP</i><i class="a3">AR</i><em>+9</em></span>
+        </div>
+        <div class="hy-cx-body">
+            <aside class="hy-cx-side" aria-hidden="true">
+                <p class="hy-cx-ws"><span>N</span>Northwind<small>Workspace</small></p>
+                <ul>
+                    <li class="on">{{> "icons/home"}}Overview</li>
+                    <li>{{> "icons/chart"}}Pipeline</li>
+                    <li>{{> "icons/flow"}}Automations<em>12</em></li>
+                    <li>{{> "icons/inbox"}}Inbox<em class="hot">3</em></li>
+                    <li>{{> "icons/users"}}Customers</li>
+                </ul>
+                <p class="hy-cx-auto"><span class="hy-tgl" aria-hidden="true"></span>Autopilot on</p>
+            </aside>
+            <div class="hy-cx-main">
+                <div class="hy-cx-head">
+                    <div><p class="hy-cx-k">Overview · this quarter</p><p class="hy-cx-h">Good morning, team</p></div>
+                    <p class="hy-cx-seg" aria-hidden="true"><span>7d</span><span class="on">90d</span><span>1y</span></p>
+                </div>
+                <div class="hy-cx-kpis">
+                    <div class="hy-kpi"><p>Revenue</p><b data-hy-count="482.6" data-pre="$" data-suf="k">$482.6k</b><span class="up">▲ 12.4%</span></div>
+                    <div class="hy-kpi"><p>Active accounts</p><b data-hy-count="18204">18,204</b><span class="up">▲ 3.1%</span></div>
+                    <div class="hy-kpi"><p>Hours saved</p><b data-hy-count="1290">1,290</b><span class="up">▲ 41%</span></div>
+                </div>
+                <div class="hy-cx-grid">
+                    <figure class="hy-cx-chart">
+                        <figcaption><span>Net revenue</span><span class="hy-legend"><i></i>This quarter <i class="ghost"></i>Last</span></figcaption>
+                        <svg viewBox="0 0 600 210" preserveAspectRatio="none" aria-hidden="true">
+                            <defs>
+                                <linearGradient id="hy-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="hy-area-top"/><stop offset="1" class="hy-area-bot"/></linearGradient>
+                                <linearGradient id="hy-line" x1="0" x2="1"><stop offset="0" class="hy-st1"/><stop offset=".6" class="hy-st2"/><stop offset="1" class="hy-st3"/></linearGradient>
+                            </defs>
+                            <g class="hy-grid-lines"><path d="M0 40H600M0 90H600M0 140H600M0 190H600"/></g>
+                            <path class="hy-ghost-line" d="M0 175C50 170 80 160 120 158S190 166 240 150S320 128 360 132S430 140 470 118S560 100 600 92"/>
+                            <path class="hy-area" d="M0 168C40 158 70 128 110 132S180 156 220 124S290 76 330 88S400 116 440 82S510 36 560 44S590 28 600 24V210H0Z"/>
+                            <path class="hy-line" pathLength="1" d="M0 168C40 158 70 128 110 132S180 156 220 124S290 76 330 88S400 116 440 82S510 36 560 44S590 28 600 24"/>
+                            <circle class="hy-dot" cx="560" cy="44" r="5"/>
+                        </svg>
+                        <p class="hy-tip"><b>$61.4k</b> Week 11 · best week yet</p>
+                    </figure>
+                    <div class="hy-cx-runs">
+                        <p class="hy-cx-k">Autopilot · run 214</p>
+                        <ol>
+                            <li class="done">{{> "icons/check"}}<span>Enriched 42 new sign-ups<small>09:02</small></span></li>
+                            <li class="done">{{> "icons/check"}}<span>Scored and routed to owners<small>09:03</small></span></li>
+                            <li class="run"><i class="hy-spin" aria-hidden="true"></i><span>Drafting renewal emails<small>9 of 14</small><em class="hy-bar"><i></i></em></span></li>
+                            <li class="wait"><i class="hy-ring" aria-hidden="true"></i><span>Waiting for your approval<small>Next</small></span></li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="hy-float hy-float-approve" aria-hidden="true">
+        <span class="hy-float-ic">{{> "icons/inbox"}}</span>
+        <p><b>9 renewal emails drafted</b><span>Nothing sends until you approve.</span></p>
+        <span class="hy-mini-btn" data-hy-approve>Approve</span>
+    </div>
+    <div class="hy-float hy-float-cmd" aria-hidden="true">
+        <span class="hy-kbd">⌘K</span><p>Why did churn dip in May?<span class="hy-caret"></span></p>
+    </div>
+    <div class="hy-float hy-float-up" aria-hidden="true">
+        <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="fill" cx="22" cy="22" r="18" pathLength="100"/></svg>
+        <p><b>92%</b><span>of goal</span></p>
+    </div>
+    <svg class="hy-cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8.2-6.1 1.3-3.3 5.6z"/></svg>
+</div>

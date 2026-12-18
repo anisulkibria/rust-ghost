@@ -599,3 +599,71 @@ async fn loader_samples_are_removed_with_the_demo_content_and_load_again() {
     assert_eq!(fridays, 0, "no lessons on the weekend");
     assert!(count("SELECT COUNT(*) FROM ims_timetable WHERE day = 7").await > 0, "Sunday is a school day");
 }
+
+/// Removing a theme demo takes away everything it made, not just posts,
+/// pages and plain menu links: its mega menu (and the setting that put it
+/// in place of the main menu), its extra menus, sliders and other tool
+/// rows, its membership tiers with their benefits, and the theme settings
+/// it filled in. A setting someone edited since is kept.
+#[tokio::test]
+async fn removing_a_theme_demo_removes_menus_settings_tiers_and_tool_rows_it_made() {
+    use serde_json::json;
+    let f = fixture().await;
+    let db = &f.state.db;
+    let cookie = f.session().await;
+    let count = |sql: &'static str| {
+        let db = db.clone();
+        async move { sqlx::query_scalar::<_, i64>(sql).fetch_one(&db).await.unwrap() }
+    };
+    let nav = json!([{"label":"Home","url":"/"}]);
+    f.state.settings.set(db, "navigation", &nav).await.unwrap();
+    let setting = |k: &str| f.state.settings.get(k);
+    let before = ["mega_menu_primary", "navigation_extra", "custom_theme_settings"].map(|k| setting(k));
+    let tiers_before = count("SELECT COUNT(*) FROM products").await;
+    let benefits_before = count("SELECT COUNT(*) FROM benefits").await;
+
+    for theme in ["dovetail", "halyard"] {
+        let installed = submit(&f, &cookie, "theme", &[("theme", theme), ("images", "1")]).await;
+        assert!(installed.flash().starts_with("Installed"), "{theme}: {}", installed.flash());
+    }
+    assert!(count("SELECT COUNT(*) FROM mega_menus").await > 0, "dovetail ships a mega menu");
+    assert!(setting("mega_menu_primary").and_then(|v| v.as_str().map(str::to_string)).is_some_and(|h| !h.is_empty()));
+    assert_eq!(count("SELECT COUNT(*) FROM products").await, tiers_before + 2, "Team and Scale");
+    assert!(count("SELECT COUNT(*) FROM products_benefits").await >= 10);
+    assert!(setting("custom_theme_settings").unwrap()["halyard"]["hero_image"].as_str().is_some_and(|u| u.contains("unsplash")));
+    let page = send(&f.state, "GET", BASE, Some(&cookie), None, None).await;
+    assert!(page.body.contains("changed setting"), "the batch lists the settings it changed");
+
+    let removed = submit(&f, &cookie, "remove", &[("batch", "all")]).await;
+    assert!(removed.flash().starts_with("Removed"), "{}", removed.flash());
+    for sql in [
+        "SELECT COUNT(*) FROM mega_menus",
+        "SELECT COUNT(*) FROM sliders",
+        "SELECT COUNT(*) FROM products_benefits",
+        "SELECT COUNT(*) FROM dummy_items",
+        "SELECT COUNT(*) FROM dummy_batches",
+    ] {
+        assert_eq!(count(sql).await, 0, "{sql}");
+    }
+    assert_eq!(count("SELECT COUNT(*) FROM products").await, tiers_before);
+    assert_eq!(count("SELECT COUNT(*) FROM benefits").await, benefits_before);
+    assert_eq!(setting("navigation"), Some(nav));
+    let after = ["mega_menu_primary", "navigation_extra", "custom_theme_settings"].map(|k| setting(k));
+    let blank = |v: &Option<serde_json::Value>| match v {
+        None | Some(serde_json::Value::Null) => json!(""),
+        Some(serde_json::Value::Array(a)) if a.is_empty() => json!(""),
+        Some(serde_json::Value::Object(o)) if o.values().all(|t| t.as_object().is_some_and(|m| m.is_empty())) => json!(""),
+        Some(v) => v.clone(),
+    };
+    for (i, key) in ["mega_menu_primary", "navigation_extra", "custom_theme_settings"].iter().enumerate() {
+        assert_eq!(blank(&after[i]), blank(&before[i]), "{key} is back as it was");
+    }
+
+    // An edit made after installing survives the removal.
+    submit(&f, &cookie, "theme", &[("theme", "halyard")]).await;
+    let mut custom = setting("custom_theme_settings").unwrap();
+    custom["halyard"]["hero_image"] = json!("https://example.com/mine.jpg");
+    f.state.settings.set(db, "custom_theme_settings", &custom).await.unwrap();
+    submit(&f, &cookie, "remove", &[("batch", "all")]).await;
+    assert_eq!(setting("custom_theme_settings").unwrap()["halyard"]["hero_image"], "https://example.com/mine.jpg");
+}

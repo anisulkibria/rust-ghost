@@ -1,0 +1,34 @@
+{{!< default}}
+{{!-- A page. Pages tagged #feature get a product header with the next
+      feature linked at the bottom; the rest are plain, well-set pages. --}}
+{{#post}}
+<main id="main" class="hy-article hy-page">
+    {{#has tag="#feature"}}
+    <header class="hy-feature-head">
+        <div class="hy-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="hy-wrap hy-feature-grid">
+            <div>
+                <p class="hy-eyebrow">Platform</p>
+                <h1 class="hy-h1 hy-h1-art">{{title}}</h1>
+                {{#if custom_excerpt}}<p class="hy-lede">{{custom_excerpt}}</p>{{/if}}
+                <div class="hy-hero-ctas">
+                    {{#if @custom.cta_label}}<a class="hy-btn hy-btn-glow" href="{{@custom.cta_url}}">{{@custom.cta_label}} {{> "icons/arrow"}}</a>{{/if}}
+                    {{#if @custom.demo_label}}<a class="hy-btn hy-btn-line" href="{{@custom.demo_url}}">{{@custom.demo_label}}</a>{{/if}}
+                </div>
+            </div>
+            {{#if feature_image}}<figure class="hy-feature-img"><img src="{{img_url feature_image size="l"}}" alt="{{title}}"></figure>{{else}}<div class="hy-feature-art">{{> "tour-screens"}}</div>{{/if}}
+        </div>
+    </header>
+    {{else}}
+    <header class="hy-wrap hy-art-head">
+        <h1 class="hy-h1 hy-h1-art">{{title}}</h1>
+        {{#if custom_excerpt}}<p class="hy-lede">{{custom_excerpt}}</p>{{/if}}
+    </header>
+    {{#if feature_image}}<figure class="hy-wrap hy-art-img"><img src="{{img_url feature_image size="xl"}}" alt="{{title}}"></figure>{{/if}}
+    {{/has}}
+    <div class="hy-wrap hy-page-body">
+        <div class="hy-prose gh-content">{{content}}</div>
+    </div>
+</main>
+{{/post}}
+{{> "cta"}}

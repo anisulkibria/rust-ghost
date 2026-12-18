@@ -1,0 +1,4 @@
+{{!-- The site's logo, or a sail mark in the spectrum gradient with the site title. --}}
+<a class="hy-brand" href="{{@site.url}}" aria-label="{{@site.title}} home">
+    {{#if @site.logo}}<img class="hy-logo" src="{{img_url @site.logo size="s"}}" alt="{{@site.title}}">{{else}}<svg class="hy-mark" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="hy-mark-g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" class="hy-st1"/><stop offset=".55" class="hy-st2"/><stop offset="1" class="hy-st3"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#hy-mark-g)"/><path d="M11 24.5V7.5l11 13.3h-8.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="hy-brand-name">{{@site.title}}</span>{{/if}}
+</a>

@@ -222,9 +222,14 @@ pub(super) async fn install(
 ) -> Result<Vec<(Kind, i64)>> {
     let mut made: HashMap<Kind, i64> = HashMap::new();
     // The fields first, so the posts' values have definitions to be read by.
-    // Field groups are not dummies: like theme settings, they stay.
+    // Field groups, and below the collections, sliders, mega menus, maps,
+    // calendars and reviews, live in tool tables: every new row is recorded
+    // so removing the demo removes them. (The theme's custom settings and
+    // menus are recorded by `generate`, which compares every setting.)
     if demo.field_groups > 0 {
+        let before = repo::tool_rows_before(db).await?;
         crate::fields::add_theme_groups(db, &demo.themes_dir, &demo.theme).await?;
+        repo::record_tool_rows(db, batch, &before).await?;
     }
     let defs: Vec<vuuut_core::custom_fields::FieldDef> =
         repos::custom_fields::groups(db).await.into_iter().flat_map(|g| g.def.fields).collect();
@@ -241,7 +246,9 @@ pub(super) async fn install(
         }
     }
     fill_theme_settings(db, settings, &demo.theme, &demo.theme_settings).await?;
+    let before = repo::tool_rows_before(db).await?;
     fixtures(db, settings, &demo.fixtures, images).await?;
+    repo::record_tool_rows(db, batch, &before).await?;
     let mut out: Vec<(Kind, i64)> = made.into_iter().collect();
     out.sort_by_key(|(k, _)| *k);
     Ok(out)
@@ -380,6 +387,86 @@ async fn export(
         }
     }
 
+    // Membership tiers and their benefits: a theme's pricing reads them.
+    // A tier whose name or slug the site already has is left alone.
+    let benefit_names: HashMap<String, String> = rows("benefits").iter().map(|b| (text(b, "id"), text(b, "name"))).collect();
+    let mut links = rows("products_benefits");
+    links.sort_by_key(|l| l["sort_order"].as_i64().unwrap_or(0));
+    let now = vuuut_core::dates::now_db();
+    for t in rows("products") {
+        let name = text(&t, "name");
+        if name.is_empty() || text(&t, "type") == "free" {
+            continue;
+        }
+        let slug = Some(text(&t, "slug")).filter(|s| !s.is_empty()).unwrap_or_else(|| vuuut_core::slug::safe_string(&name));
+        let taken: Option<String> = sqlx::query_scalar("SELECT id FROM products WHERE slug = ? OR name = ? LIMIT 1")
+            .bind(&slug)
+            .bind(&name)
+            .fetch_optional(db)
+            .await
+            .map_err(|e| GhostError::Db(e.to_string()))?;
+        if taken.is_some() {
+            continue;
+        }
+        let id = vuuut_core::ids::new_id();
+        let price = |k: &str| t[k].as_i64().filter(|p| *p >= 0);
+        sqlx::query(
+            "INSERT INTO products (id, name, slug, active, visibility, trial_days, description, type, currency, monthly_price, yearly_price, created_at, updated_at) \
+             VALUES (?, ?, ?, 1, 'public', ?, ?, 'paid', ?, ?, ?, ?, ?)",
+        )
+        .bind(&id)
+        .bind(&name)
+        .bind(&slug)
+        .bind(t["trial_days"].as_i64().unwrap_or(0))
+        .bind(Some(text(&t, "description")).filter(|d| !d.is_empty()))
+        .bind(Some(text(&t, "currency")).filter(|c| !c.is_empty()).unwrap_or_else(|| "usd".into()).to_ascii_lowercase())
+        .bind(price("monthly_price"))
+        .bind(price("yearly_price"))
+        .bind(&now)
+        .bind(&now)
+        .execute(db)
+        .await
+        .map_err(|e| GhostError::Db(e.to_string()))?;
+        repo::record_row(db, batch, "products", &id).await?;
+        let old_id = text(&t, "id");
+        for (n, l) in links.iter().filter(|l| text(l, "product_id") == old_id).enumerate() {
+            let Some(bname) = benefit_names.get(&text(l, "benefit_id")).filter(|b| !b.is_empty()) else { continue };
+            let existing: Option<String> = sqlx::query_scalar("SELECT id FROM benefits WHERE name = ? LIMIT 1")
+                .bind(bname)
+                .fetch_optional(db)
+                .await
+                .map_err(|e| GhostError::Db(e.to_string()))?;
+            let bid = match existing {
+                Some(b) => b,
+                None => {
+                    let bid = vuuut_core::ids::new_id();
+                    let bslug = format!("{}-{}", vuuut_core::slug::safe_string(bname), &bid[..6]);
+                    sqlx::query("INSERT INTO benefits (id, name, slug, created_at, updated_at) VALUES (?, ?, ?, ?, ?)")
+                        .bind(&bid)
+                        .bind(bname)
+                        .bind(&bslug)
+                        .bind(&now)
+                        .bind(&now)
+                        .execute(db)
+                        .await
+                        .map_err(|e| GhostError::Db(e.to_string()))?;
+                    repo::record_row(db, batch, "benefits", &bid).await?;
+                    bid
+                }
+            };
+            let lid = vuuut_core::ids::new_id();
+            sqlx::query("INSERT INTO products_benefits (id, product_id, benefit_id, sort_order) VALUES (?, ?, ?, ?)")
+                .bind(&lid)
+                .bind(&id)
+                .bind(&bid)
+                .bind(n as i64)
+                .execute(db)
+                .await
+                .map_err(|e| GhostError::Db(e.to_string()))?;
+            repo::record_row(db, batch, "products_benefits", &lid).await?;
+        }
+    }
+
     // Menus: the export's links, appended to the site's own by the caller.
     for s in rows("settings") {
         let which = match text(&s, "key").as_str() {
@@ -476,7 +563,7 @@ fn list<'a>(fixtures: &'a Map<String, Value>, key: &str) -> impl Iterator<Item =
 }
 
 /// The manifest's collections, sliders, mega menus and extra menus, each
-/// only where its handle is free. Not recorded, like theme settings.
+/// only where its handle is free. The caller records the new rows.
 async fn fixtures(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, fixtures: &Map<String, Value>, images: bool) -> Result<()> {
     use vuuut_core::ecom as rules;
     let currency = rules::Settings::read(|k| settings.get_str(k)).currency;
@@ -660,8 +747,8 @@ async fn fixtures(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, fixture
     Ok(())
 }
 
-/// Fill the theme's custom settings where they are empty. Not recorded:
-/// harmless, and the owner may have kept them.
+/// Fill the theme's custom settings where they are empty. Recorded by
+/// `generate`'s settings comparison and emptied again on removal.
 async fn fill_theme_settings(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, theme: &str, fields: &Map<String, Value>) -> Result<()> {
     if fields.is_empty() {
         return Ok(());

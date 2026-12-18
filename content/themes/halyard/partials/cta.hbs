@@ -1,0 +1,13 @@
+{{!-- The closing call to action, on a dark aurora panel. --}}
+<section class="hy-wrap hy-cta" aria-labelledby="hy-cta-h">
+    <div class="hy-cta-in">
+        <div class="hy-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+        <p class="hy-eyebrow">Get started</p>
+        <h2 class="hy-h2" id="hy-cta-h">Hoist the sails. <span class="hy-grad">We'll handle the ropes.</span></h2>
+        <p class="hy-lede">Bring your data in today and have your first workflow running before lunch tomorrow.</p>
+        <div class="hy-hero-ctas">
+            {{#if @custom.cta_label}}<a class="hy-btn hy-btn-glow hy-btn-lg" href="{{@custom.cta_url}}">{{@custom.cta_label}} {{> "icons/arrow"}}</a>{{/if}}
+            {{#if @custom.demo_label}}<a class="hy-btn hy-btn-ghost hy-btn-lg" href="{{@custom.demo_url}}">{{@custom.demo_label}}</a>{{/if}}
+        </div>
+    </div>
+</section>

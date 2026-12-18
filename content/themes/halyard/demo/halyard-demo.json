@@ -1,0 +1,1542 @@
+{
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1795000000000,
+    "version": "6.0.0"
+   },
+   "data": {
+    "users": [
+     {
+      "id": "3b91a9a690287f426deb1742",
+      "name": "Maya Chen",
+      "slug": "maya-chen",
+      "email": "maya.chen@example.com",
+      "profile_image": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=300&h=300&q=80&auto=format&fit=crop&crop=faces",
+      "cover_image": null,
+      "bio": "Head of product. Writes about calm software and the work it saves.",
+      "website": null,
+      "location": "London",
+      "status": "active",
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "21eed2c195d54dfffabc1c78",
+      "name": "Dev Patel",
+      "slug": "dev-patel",
+      "email": "dev.patel@example.com",
+      "profile_image": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&q=80&auto=format&fit=crop&crop=faces",
+      "cover_image": null,
+      "bio": "Engineering lead. Keeps the lights on and the latency low.",
+      "website": null,
+      "location": "Bengaluru",
+      "status": "active",
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "9d3a1a57a1b97eaf0b126903",
+      "name": "Ana Ruiz",
+      "slug": "ana-ruiz",
+      "email": "ana.ruiz@example.com",
+      "profile_image": "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=300&h=300&q=80&auto=format&fit=crop&crop=faces",
+      "cover_image": null,
+      "bio": "Customer success. Has onboarded more than 400 teams.",
+      "website": null,
+      "location": "Lisbon",
+      "status": "active",
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     }
+    ],
+    "tags": [
+     {
+      "id": "3e83a44bf225cc889071c162",
+      "name": "#feature",
+      "slug": "hash-feature",
+      "description": null,
+      "feature_image": null,
+      "visibility": "internal",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "f287ce9fe297352259fe5628",
+      "name": "#testimonial",
+      "slug": "hash-testimonial",
+      "description": null,
+      "feature_image": null,
+      "visibility": "internal",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "13ce84fabac04edcd981c501",
+      "name": "#faq",
+      "slug": "hash-faq",
+      "description": null,
+      "feature_image": null,
+      "visibility": "internal",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "b2c675f3c3f426ba1db287c1",
+      "name": "customers",
+      "slug": "customers",
+      "description": null,
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "f9488838f84323f90d11bbd5",
+      "name": "Logistics",
+      "slug": "logistics",
+      "description": null,
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "09c429b0a6c5c2b9ac3657fb",
+      "name": "Healthcare",
+      "slug": "healthcare",
+      "description": null,
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "7affa2f5733a5dcdc07cf59a",
+      "name": "Financial services",
+      "slug": "financial-services",
+      "description": null,
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "35bd545e022ffd4313cf321e",
+      "name": "changelog",
+      "slug": "changelog",
+      "description": null,
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "41c0b2ef9725a741c2bfee43",
+      "name": "Journal",
+      "slug": "journal",
+      "description": null,
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "196dc25c676162f89bb3f47b",
+      "name": "Product",
+      "slug": "product",
+      "description": null,
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "1841ec06dda5b6261d0ad6c5",
+      "name": "Operations",
+      "slug": "operations",
+      "description": null,
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "e0832f78cd9b5117d6082b86",
+      "name": "Engineering",
+      "slug": "engineering",
+      "description": null,
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     }
+    ],
+    "posts": [
+     {
+      "id": "b4e0066c3ae27bfb6b054a49",
+      "uuid": "5b6e3523-bd45-430f-a2dd-77a774a6d908",
+      "title": "Connect every source",
+      "slug": "connect-every-source",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Most teams run on six tools that each know a slice of the customer. Halyard reads all of them and keeps one clean record per account, so the numbers in Monday\\u2019s meeting are the same numbers everyone else sees.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Two-way sync, not another export\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Changes flow both ways. Fix a company name in Halyard and it is fixed in your CRM. Close a ticket in your help desk and the account health updates within minutes.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"140 native connectors\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Postgres, MySQL, BigQuery and Snowflake\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Field-level mapping with history\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Duplicate detection you can review\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 4}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Most teams run on six tools that each know a slice of the customer. Halyard reads all of them and keeps one clean record per account, so the numbers in Monday’s meeting are the same numbers everyone else sees.</p><h2 id=\"two-way-sync-not-another-export\">Two-way sync, not another export</h2><p>Changes flow both ways. Fix a company name in Halyard and it is fixed in your CRM. Close a ticket in your help desk and the account health updates within minutes.</p><ul><li>140 native connectors</li><li>Postgres, MySQL, BigQuery and Snowflake</li><li>Field-level mapping with history</li><li>Duplicate detection you can review</li></ul>",
+      "plaintext": "Most teams run on six tools that each know a slice of the customer. Halyard reads all of them and keeps one clean record per account, so the numbers in Monday’s meeting are the same numbers everyone else sees.\n\nTwo-way sync, not another export\n\nChanges flow both ways. Fix a company name in Halyard and it is fixed in your CRM. Close a ticket in your help desk and the account health updates within minutes.\n\n140 native connectors\nPostgres, MySQL, BigQuery and Snowflake\nField-level mapping with history\nDuplicate detection you can review",
+      "feature_image": "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Stripe, your CRM, your database and your help desk, merged into one record per customer and kept in sync every two minutes.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-08-25T21:52:00.000Z",
+      "updated_at": "2026-08-25T21:52:00.000Z",
+      "published_at": "2026-08-25T21:52:00.000Z"
+     },
+     {
+      "id": "6df53244bee5820e47696075",
+      "uuid": "9bc93d31-a78d-460d-aed9-21d0205a85a8",
+      "title": "Automate the routine",
+      "slug": "automate-the-routine",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Workflows are drawn, not coded. Start from one of 200 templates or a blank canvas, then add the steps your team already does by hand.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A person stays in the loop\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Any step that touches a customer can wait for approval. Drafts collect in one inbox, and you approve, edit or skip them in a click.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Versioned workflows with one-click rollback\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Replay any past run\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Rate limits and quiet hours\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Branching on any field\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 4}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Workflows are drawn, not coded. Start from one of 200 templates or a blank canvas, then add the steps your team already does by hand.</p><h2 id=\"a-person-stays-in-the-loop\">A person stays in the loop</h2><p>Any step that touches a customer can wait for approval. Drafts collect in one inbox, and you approve, edit or skip them in a click.</p><ul><li>Versioned workflows with one-click rollback</li><li>Replay any past run</li><li>Rate limits and quiet hours</li><li>Branching on any field</li></ul>",
+      "plaintext": "Workflows are drawn, not coded. Start from one of 200 templates or a blank canvas, then add the steps your team already does by hand.\n\nA person stays in the loop\n\nAny step that touches a customer can wait for approval. Drafts collect in one inbox, and you approve, edit or skip them in a click.\n\nVersioned workflows with one-click rollback\nReplay any past run\nRate limits and quiet hours\nBranching on any field",
+      "feature_image": "https://images.unsplash.com/photo-1488590528505-98d2b5aba04b?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Draw a workflow once: triggers, conditions, AI steps and people. Halyard runs it every time and logs every run.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-08-26T20:45:00.000Z",
+      "updated_at": "2026-08-26T20:45:00.000Z",
+      "published_at": "2026-08-26T20:45:00.000Z"
+     },
+     {
+      "id": "70da4a329bc0d06acad5f4ba",
+      "uuid": "6625bdf2-894b-4acb-acb2-45dc6245d0f4",
+      "title": "Decide together",
+      "slug": "decide-together",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Decisions used to happen in chat and get lost there. In Halyard the conversation sits next to the account it is about, with the numbers and history beside it.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Mentions that carry context\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Mention a teammate and they get the account, the trigger and the draft, not just a link. Autopilot can be mentioned too: ask it to summarise, draft or look something up.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Decisions used to happen in chat and get lost there. In Halyard the conversation sits next to the account it is about, with the numbers and history beside it.</p><h2 id=\"mentions-that-carry-context\">Mentions that carry context</h2><p>Mention a teammate and they get the account, the trigger and the draft, not just a link. Autopilot can be mentioned too: ask it to summarise, draft or look something up.</p>",
+      "plaintext": "Decisions used to happen in chat and get lost there. In Halyard the conversation sits next to the account it is about, with the numbers and history beside it.\n\nMentions that carry context\n\nMention a teammate and they get the account, the trigger and the draft, not just a link. Autopilot can be mentioned too: ask it to summarise, draft or look something up.",
+      "feature_image": "https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Every account, alert and draft has a thread. Your team and your automations work in the same place, with the context attached.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-08-27T19:38:00.000Z",
+      "updated_at": "2026-08-27T19:38:00.000Z",
+      "published_at": "2026-08-27T19:38:00.000Z"
+     },
+     {
+      "id": "079b8d1ac4371ae7cf4a33c9",
+      "uuid": "bffae985-71a8-416f-a365-50852d4718a7",
+      "title": "Measure what changed",
+      "slug": "measure-what-changed",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Reports are built from the same records your workflows use, so there is nothing to reconcile. Set a goal, pick the accounts it covers, and watch progress daily.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"See what the automation is worth\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Every run records the time it would have taken by hand. The Hours saved report adds them up by team and by workflow, so you know what to build next.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Reports are built from the same records your workflows use, so there is nothing to reconcile. Set a goal, pick the accounts it covers, and watch progress daily.</p><h2 id=\"see-what-the-automation-is-worth\">See what the automation is worth</h2><p>Every run records the time it would have taken by hand. The Hours saved report adds them up by team and by workflow, so you know what to build next.</p>",
+      "plaintext": "Reports are built from the same records your workflows use, so there is nothing to reconcile. Set a goal, pick the accounts it covers, and watch progress daily.\n\nSee what the automation is worth\n\nEvery run records the time it would have taken by hand. The Hours saved report adds them up by team and by workflow, so you know what to build next.",
+      "feature_image": "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Goals, cohorts and revenue reports that update themselves, and the hours each workflow saved, counted for you.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-08-28T18:31:00.000Z",
+      "updated_at": "2026-08-28T18:31:00.000Z",
+      "published_at": "2026-08-28T18:31:00.000Z"
+     },
+     {
+      "id": "ae3f2a20e2a7677f87a26d7b",
+      "uuid": "15357424-0e68-4b9c-a34b-0f13ab5c64af",
+      "title": "Priya Nair, VP Operations at Larkspur Freight",
+      "slug": "priya-nair-vp-operations-at-larkspur-freight",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We replaced four tools and a spreadsheet nobody trusted. Our Monday meeting went from arguing about numbers to deciding what to do about them.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>We replaced four tools and a spreadsheet nobody trusted. Our Monday meeting went from arguing about numbers to deciding what to do about them.</p>",
+      "plaintext": "We replaced four tools and a spreadsheet nobody trusted. Our Monday meeting went from arguing about numbers to deciding what to do about them.",
+      "feature_image": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&h=300&q=80&auto=format&fit=crop&crop=faces",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "We replaced four tools and a spreadsheet nobody trusted. Our Monday meeting went from arguing about numbers to deciding what to do about them.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-09-05T17:24:00.000Z",
+      "updated_at": "2026-09-05T17:24:00.000Z",
+      "published_at": "2026-09-05T17:24:00.000Z"
+     },
+     {
+      "id": "c9019cbf7424f35a3da00554",
+      "uuid": "3e4a7f98-4072-4b94-ac2c-0abf69236724",
+      "title": "Tom Becker, Head of RevOps at Pinecrest",
+      "slug": "tom-becker-head-of-revops-at-pinecrest",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The approval step sold it. Our reps get the drafts, the context and the reason, and nothing goes out without a person saying yes.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>The approval step sold it. Our reps get the drafts, the context and the reason, and nothing goes out without a person saying yes.</p>",
+      "plaintext": "The approval step sold it. Our reps get the drafts, the context and the reason, and nothing goes out without a person saying yes.",
+      "feature_image": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&h=300&q=80&auto=format&fit=crop&crop=faces",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "The approval step sold it. Our reps get the drafts, the context and the reason, and nothing goes out without a person saying yes.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-09-06T16:17:00.000Z",
+      "updated_at": "2026-09-06T16:17:00.000Z",
+      "published_at": "2026-09-06T16:17:00.000Z"
+     },
+     {
+      "id": "a377ab8cacbe4c886ec42db4",
+      "uuid": "e2bd73e9-cb76-4726-ae1a-79f76e7f4a35",
+      "title": "Elena Sousa, Customer Success Lead at Halcyon Health",
+      "slug": "elena-sousa-customer-success-lead-at-halcyon-health",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Health scores used to be a guess. Now an account that slips gets a plan, an owner and a draft check-in before lunch.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Health scores used to be a guess. Now an account that slips gets a plan, an owner and a draft check-in before lunch.</p>",
+      "plaintext": "Health scores used to be a guess. Now an account that slips gets a plan, an owner and a draft check-in before lunch.",
+      "feature_image": "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=300&h=300&q=80&auto=format&fit=crop&crop=faces",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Health scores used to be a guess. Now an account that slips gets a plan, an owner and a draft check-in before lunch.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-09-07T15:10:00.000Z",
+      "updated_at": "2026-09-07T15:10:00.000Z",
+      "published_at": "2026-09-07T15:10:00.000Z"
+     },
+     {
+      "id": "445800570e9a8a100af2549d",
+      "uuid": "849460ac-65b9-43d6-ad63-47e2f8a9ad79",
+      "title": "Marcus Reyes, Founder of Fieldnote",
+      "slug": "marcus-reyes-founder-of-fieldnote",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We set it up in an afternoon. A week later it had already saved more hours than our last hire.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>We set it up in an afternoon. A week later it had already saved more hours than our last hire.</p>",
+      "plaintext": "We set it up in an afternoon. A week later it had already saved more hours than our last hire.",
+      "feature_image": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=300&h=300&q=80&auto=format&fit=crop&crop=faces",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "We set it up in an afternoon. A week later it had already saved more hours than our last hire.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-09-08T14:03:00.000Z",
+      "updated_at": "2026-09-08T14:03:00.000Z",
+      "published_at": "2026-09-08T14:03:00.000Z"
+     },
+     {
+      "id": "f02492d3572f2b17e6812b5e",
+      "uuid": "c2c0109f-0d8e-4ae7-ab20-c3dd638bbfe9",
+      "title": "Hannah Okafor, COO at Mosaic Health",
+      "slug": "hannah-okafor-coo-at-mosaic-health",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Security review took one call. SOC 2 report, SSO, audit log, data in the EU. Our CISO was almost disappointed.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Security review took one call. SOC 2 report, SSO, audit log, data in the EU. Our CISO was almost disappointed.</p>",
+      "plaintext": "Security review took one call. SOC 2 report, SSO, audit log, data in the EU. Our CISO was almost disappointed.",
+      "feature_image": "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=300&h=300&q=80&auto=format&fit=crop&crop=faces",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Security review took one call. SOC 2 report, SSO, audit log, data in the EU. Our CISO was almost disappointed.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-09-09T13:56:00.000Z",
+      "updated_at": "2026-09-09T13:56:00.000Z",
+      "published_at": "2026-09-09T13:56:00.000Z"
+     },
+     {
+      "id": "f0d9c9efbf85659b37f0a8de",
+      "uuid": "abec281a-b7c0-48cb-a65d-f10353e8ff7c",
+      "title": "Jonah Weiss, Growth at Parcel",
+      "slug": "jonah-weiss-growth-at-parcel",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The workflow canvas is the first automation tool my whole team actually uses, not just the one person who built it.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>The workflow canvas is the first automation tool my whole team actually uses, not just the one person who built it.</p>",
+      "plaintext": "The workflow canvas is the first automation tool my whole team actually uses, not just the one person who built it.",
+      "feature_image": "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=300&h=300&q=80&auto=format&fit=crop&crop=faces",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "The workflow canvas is the first automation tool my whole team actually uses, not just the one person who built it.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-09-10T12:49:00.000Z",
+      "updated_at": "2026-09-10T12:49:00.000Z",
+      "published_at": "2026-09-10T12:49:00.000Z"
+     },
+     {
+      "id": "d3586172a934bed210d6a0ef",
+      "uuid": "a674dd6f-dcef-4707-a12d-88bc23481db2",
+      "title": "Sofia Lindqvist, Finance Director at Kestrel",
+      "slug": "sofia-lindqvist-finance-director-at-kestrel",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Revenue reports now match the bank. That sentence alone is worth the subscription.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Revenue reports now match the bank. That sentence alone is worth the subscription.</p>",
+      "plaintext": "Revenue reports now match the bank. That sentence alone is worth the subscription.",
+      "feature_image": "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=300&h=300&q=80&auto=format&fit=crop&crop=faces",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Revenue reports now match the bank. That sentence alone is worth the subscription.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-09-11T11:42:00.000Z",
+      "updated_at": "2026-09-11T11:42:00.000Z",
+      "published_at": "2026-09-11T11:42:00.000Z"
+     },
+     {
+      "id": "5f69760a053d9e57bc1b7ec5",
+      "uuid": "552fc4b4-64a2-46e4-a5b1-437985a0db37",
+      "title": "Daniel Kim, CTO at Orbitra",
+      "slug": "daniel-kim-cto-at-orbitra",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The API is a joy. Everything we can click, we can script, and the webhooks arrive in order.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>The API is a joy. Everything we can click, we can script, and the webhooks arrive in order.</p>",
+      "plaintext": "The API is a joy. Everything we can click, we can script, and the webhooks arrive in order.",
+      "feature_image": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=300&h=300&q=80&auto=format&fit=crop&crop=faces",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "The API is a joy. Everything we can click, we can script, and the webhooks arrive in order.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-09-12T10:35:00.000Z",
+      "updated_at": "2026-09-12T10:35:00.000Z",
+      "published_at": "2026-09-12T10:35:00.000Z"
+     },
+     {
+      "id": "1b0916fc05a0529e96c8f84a",
+      "uuid": "3303ad54-effc-4fc3-a67e-224f95e7119d",
+      "title": "How long does setup take?",
+      "slug": "how-long-does-setup-take",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Most teams connect their first sources and run a workflow on the same day. Bigger rollouts with SSO and custom fields take about a week, and we help with every step on the Scale plan.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Most teams connect their first sources and run a workflow on the same day. Bigger rollouts with SSO and custom fields take about a week, and we help with every step on the Scale plan.</p>",
+      "plaintext": "Most teams connect their first sources and run a workflow on the same day. Bigger rollouts with SSO and custom fields take about a week, and we help with every step on the Scale plan.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Most teams connect their first sources and run a workflow on the same day. Bigger rollouts with SSO and custom fields take about a week, and we help with every step on the Scale plan.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-09-15T09:28:00.000Z",
+      "updated_at": "2026-09-15T09:28:00.000Z",
+      "published_at": "2026-09-15T09:28:00.000Z"
+     },
+     {
+      "id": "3a3f48ef052a5607f6b76c77",
+      "uuid": "519dd5c6-a591-4e5f-ab9b-dfa14e93e887",
+      "title": "Do you charge per seat?",
+      "slug": "do-you-charge-per-seat",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"No. Every plan includes unlimited users. You pay for the plan and the runs your workflows use, so inviting the whole company costs nothing extra.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>No. Every plan includes unlimited users. You pay for the plan and the runs your workflows use, so inviting the whole company costs nothing extra.</p>",
+      "plaintext": "No. Every plan includes unlimited users. You pay for the plan and the runs your workflows use, so inviting the whole company costs nothing extra.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "No. Every plan includes unlimited users. You pay for the plan and the runs your workflows use, so inviting the whole company costs nothing extra.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-09-16T08:21:00.000Z",
+      "updated_at": "2026-09-16T08:21:00.000Z",
+      "published_at": "2026-09-16T08:21:00.000Z"
+     },
+     {
+      "id": "cbd6a917f36178c562d912ae",
+      "uuid": "95f712cb-23f1-4f60-aa19-924220556c65",
+      "title": "Is my data used to train AI models?",
+      "slug": "is-my-data-used-to-train-ai-models",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Never. AI steps run on your records only while they run, every suggestion cites its sources, and nothing is kept for training, by us or by our model providers.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Never. AI steps run on your records only while they run, every suggestion cites its sources, and nothing is kept for training, by us or by our model providers.</p>",
+      "plaintext": "Never. AI steps run on your records only while they run, every suggestion cites its sources, and nothing is kept for training, by us or by our model providers.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Never. AI steps run on your records only while they run, every suggestion cites its sources, and nothing is kept for training, by us or by our model providers.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-09-17T07:14:00.000Z",
+      "updated_at": "2026-09-17T07:14:00.000Z",
+      "published_at": "2026-09-17T07:14:00.000Z"
+     },
+     {
+      "id": "91cba44a1f33e8c0a1b67605",
+      "uuid": "e0beab75-5035-4aad-ae91-a1478c29e10a",
+      "title": "Where is my data stored?",
+      "slug": "where-is-my-data-stored",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"In the region you choose when you create the workspace: the US, the EU or the UK. Backups stay in the same region.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>In the region you choose when you create the workspace: the US, the EU or the UK. Backups stay in the same region.</p>",
+      "plaintext": "In the region you choose when you create the workspace: the US, the EU or the UK. Backups stay in the same region.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "In the region you choose when you create the workspace: the US, the EU or the UK. Backups stay in the same region.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-09-18T06:07:00.000Z",
+      "updated_at": "2026-09-18T06:07:00.000Z",
+      "published_at": "2026-09-18T06:07:00.000Z"
+     },
+     {
+      "id": "b693a642262e50fe3cc48794",
+      "uuid": "f58da62b-e227-4c52-a753-33cf05807baf",
+      "title": "Can I cancel at any time?",
+      "slug": "can-i-cancel-at-any-time",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Yes. Plans run month to month or year to year, you can export everything as CSV or through the API, and we delete your data within 30 days of closing the workspace.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Yes. Plans run month to month or year to year, you can export everything as CSV or through the API, and we delete your data within 30 days of closing the workspace.</p>",
+      "plaintext": "Yes. Plans run month to month or year to year, you can export everything as CSV or through the API, and we delete your data within 30 days of closing the workspace.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Yes. Plans run month to month or year to year, you can export everything as CSV or through the API, and we delete your data within 30 days of closing the workspace.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-09-19T05:00:00.000Z",
+      "updated_at": "2026-09-19T05:00:00.000Z",
+      "published_at": "2026-09-19T05:00:00.000Z"
+     },
+     {
+      "id": "24abdf385e1e299f26f0942d",
+      "uuid": "6e1c5844-2570-4fa6-a7ab-50816ad378f0",
+      "title": "Do you offer discounts for non-profits and startups?",
+      "slug": "do-you-offer-discounts-for-non-profits-and-startups",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Yes: 50% off Team for registered non-profits, and a year of Team for free for startups in partner programmes. Write to us with the details.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Yes: 50% off Team for registered non-profits, and a year of Team for free for startups in partner programmes. Write to us with the details.</p>",
+      "plaintext": "Yes: 50% off Team for registered non-profits, and a year of Team for free for startups in partner programmes. Write to us with the details.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Yes: 50% off Team for registered non-profits, and a year of Team for free for startups in partner programmes. Write to us with the details.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-09-20T04:53:00.000Z",
+      "updated_at": "2026-09-20T04:53:00.000Z",
+      "published_at": "2026-09-20T04:53:00.000Z"
+     },
+     {
+      "id": "6e51226ecb582e122ae398ab",
+      "uuid": "ecc69520-c737-4f8f-aab6-486a4e2a7e96",
+      "title": "How Larkspur Freight cut month-end close from nine days to two",
+      "slug": "how-larkspur-freight-cut-month-end-close-from-nine-days-to-two",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Forty dispatchers, three systems and a finance team that used to rebuild the numbers every month.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The problem\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Every report started with an export. Three people spent the first week of each month reconciling numbers between tools, and by the time they matched, the month was half over.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What they built\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The team connected their billing, CRM and operations database in an afternoon, then drew two workflows: one to flag mismatched invoices, one to draft the follow-up for the account owner.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We stopped arguing about whose number was right. There is only one number now.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The result\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Close time down by 78%\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Two finance analysts moved to forecasting\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Every draft still approved by a person\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Forty dispatchers, three systems and a finance team that used to rebuild the numbers every month.</p><h2 id=\"the-problem\">The problem</h2><p>Every report started with an export. Three people spent the first week of each month reconciling numbers between tools, and by the time they matched, the month was half over.</p><h2 id=\"what-they-built\">What they built</h2><p>The team connected their billing, CRM and operations database in an afternoon, then drew two workflows: one to flag mismatched invoices, one to draft the follow-up for the account owner.</p><blockquote>We stopped arguing about whose number was right. There is only one number now.</blockquote><h2 id=\"the-result\">The result</h2><ul><li>Close time down by 78%</li><li>Two finance analysts moved to forecasting</li><li>Every draft still approved by a person</li></ul>",
+      "plaintext": "Forty dispatchers, three systems and a finance team that used to rebuild the numbers every month.\n\nThe problem\n\nEvery report started with an export. Three people spent the first week of each month reconciling numbers between tools, and by the time they matched, the month was half over.\n\nWhat they built\n\nThe team connected their billing, CRM and operations database in an afternoon, then drew two workflows: one to flag mismatched invoices, one to draft the follow-up for the account owner.\n\nWe stopped arguing about whose number was right. There is only one number now.\n\nThe result\n\nClose time down by 78%\nTwo finance analysts moved to forecasting\nEvery draft still approved by a person",
+      "feature_image": "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Forty dispatchers, three systems and a finance team that used to rebuild the numbers every month.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-13T03:46:00.000Z",
+      "updated_at": "2026-11-13T03:46:00.000Z",
+      "published_at": "2026-11-13T03:46:00.000Z"
+     },
+     {
+      "id": "28ef7ee795edb4bdbd158ace",
+      "uuid": "6a489202-2e4b-45dc-a45c-8f56f31baacc",
+      "title": "Halcyon Health saves 31 accounts a quarter with one workflow",
+      "slug": "halcyon-health-saves-31-accounts-a-quarter-with-one-workflow",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A renewal-rescue workflow spots slipping accounts early and drafts the check-in for the owner.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The problem\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Every report started with an export. Three people spent the first week of each month reconciling numbers between tools, and by the time they matched, the month was half over.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What they built\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The team connected their billing, CRM and operations database in an afternoon, then drew two workflows: one to flag mismatched invoices, one to draft the follow-up for the account owner.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We stopped arguing about whose number was right. There is only one number now.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The result\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Close time down by 78%\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Two finance analysts moved to forecasting\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Every draft still approved by a person\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>A renewal-rescue workflow spots slipping accounts early and drafts the check-in for the owner.</p><h2 id=\"the-problem\">The problem</h2><p>Every report started with an export. Three people spent the first week of each month reconciling numbers between tools, and by the time they matched, the month was half over.</p><h2 id=\"what-they-built\">What they built</h2><p>The team connected their billing, CRM and operations database in an afternoon, then drew two workflows: one to flag mismatched invoices, one to draft the follow-up for the account owner.</p><blockquote>We stopped arguing about whose number was right. There is only one number now.</blockquote><h2 id=\"the-result\">The result</h2><ul><li>Close time down by 78%</li><li>Two finance analysts moved to forecasting</li><li>Every draft still approved by a person</li></ul>",
+      "plaintext": "A renewal-rescue workflow spots slipping accounts early and drafts the check-in for the owner.\n\nThe problem\n\nEvery report started with an export. Three people spent the first week of each month reconciling numbers between tools, and by the time they matched, the month was half over.\n\nWhat they built\n\nThe team connected their billing, CRM and operations database in an afternoon, then drew two workflows: one to flag mismatched invoices, one to draft the follow-up for the account owner.\n\nWe stopped arguing about whose number was right. There is only one number now.\n\nThe result\n\nClose time down by 78%\nTwo finance analysts moved to forecasting\nEvery draft still approved by a person",
+      "feature_image": "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "A renewal-rescue workflow spots slipping accounts early and drafts the check-in for the owner.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-04T22:39:00.000Z",
+      "updated_at": "2026-11-04T22:39:00.000Z",
+      "published_at": "2026-11-04T22:39:00.000Z"
+     },
+     {
+      "id": "d349c7091b59dd958f905de8",
+      "uuid": "acd61238-27fb-4196-a625-bfde650988eb",
+      "title": "Pinecrest’s sales team got back a day a week",
+      "slug": "pinecrests-sales-team-got-back-a-day-a-week",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Routing, enrichment and follow-ups moved to Autopilot, and the reps kept the conversations.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The problem\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Every report started with an export. Three people spent the first week of each month reconciling numbers between tools, and by the time they matched, the month was half over.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What they built\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The team connected their billing, CRM and operations database in an afternoon, then drew two workflows: one to flag mismatched invoices, one to draft the follow-up for the account owner.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We stopped arguing about whose number was right. There is only one number now.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The result\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Close time down by 78%\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Two finance analysts moved to forecasting\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Every draft still approved by a person\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Routing, enrichment and follow-ups moved to Autopilot, and the reps kept the conversations.</p><h2 id=\"the-problem\">The problem</h2><p>Every report started with an export. Three people spent the first week of each month reconciling numbers between tools, and by the time they matched, the month was half over.</p><h2 id=\"what-they-built\">What they built</h2><p>The team connected their billing, CRM and operations database in an afternoon, then drew two workflows: one to flag mismatched invoices, one to draft the follow-up for the account owner.</p><blockquote>We stopped arguing about whose number was right. There is only one number now.</blockquote><h2 id=\"the-result\">The result</h2><ul><li>Close time down by 78%</li><li>Two finance analysts moved to forecasting</li><li>Every draft still approved by a person</li></ul>",
+      "plaintext": "Routing, enrichment and follow-ups moved to Autopilot, and the reps kept the conversations.\n\nThe problem\n\nEvery report started with an export. Three people spent the first week of each month reconciling numbers between tools, and by the time they matched, the month was half over.\n\nWhat they built\n\nThe team connected their billing, CRM and operations database in an afternoon, then drew two workflows: one to flag mismatched invoices, one to draft the follow-up for the account owner.\n\nWe stopped arguing about whose number was right. There is only one number now.\n\nThe result\n\nClose time down by 78%\nTwo finance analysts moved to forecasting\nEvery draft still approved by a person",
+      "feature_image": "https://images.unsplash.com/photo-1600880292203-757bb62b4baf?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Routing, enrichment and follow-ups moved to Autopilot, and the reps kept the conversations.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-10-25T21:32:00.000Z",
+      "updated_at": "2026-10-25T21:32:00.000Z",
+      "published_at": "2026-10-25T21:32:00.000Z"
+     },
+     {
+      "id": "57ea0ae80ab4eb6f38509321",
+      "uuid": "0379012a-8449-4126-a6b2-9d75cb693eff",
+      "title": "Autopilot runs overnight",
+      "slug": "autopilot-runs-overnight",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Schedule workflows for quiet hours and wake up to a tidy approval inbox.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What changed\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h3\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Available on every plan today\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"No setup needed: it is on for new workspaces\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Existing workspaces can switch it on in Settings\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Questions or ideas? Reply to the product update email; it reaches the team that built it.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Schedule workflows for quiet hours and wake up to a tidy approval inbox.</p><h3 id=\"what-changed\">What changed</h3><ul><li>Available on every plan today</li><li>No setup needed: it is on for new workspaces</li><li>Existing workspaces can switch it on in Settings</li></ul><p>Questions or ideas? Reply to the product update email; it reaches the team that built it.</p>",
+      "plaintext": "Schedule workflows for quiet hours and wake up to a tidy approval inbox.\n\nWhat changed\n\nAvailable on every plan today\nNo setup needed: it is on for new workspaces\nExisting workspaces can switch it on in Settings\n\nQuestions or ideas? Reply to the product update email; it reaches the team that built it.",
+      "feature_image": "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Schedule workflows for quiet hours and wake up to a tidy approval inbox.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-24T20:25:00.000Z",
+      "updated_at": "2026-11-24T20:25:00.000Z",
+      "published_at": "2026-11-24T20:25:00.000Z"
+     },
+     {
+      "id": "031ce3477d622fc31451ecf1",
+      "uuid": "6836bd7e-ee1a-4166-a25a-56db6be11028",
+      "title": "Replay any past run",
+      "slug": "replay-any-past-run",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Rerun a workflow exactly as it ran, against today\\u2019s data or the original.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What changed\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h3\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Available on every plan today\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"No setup needed: it is on for new workspaces\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Existing workspaces can switch it on in Settings\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Questions or ideas? Reply to the product update email; it reaches the team that built it.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Rerun a workflow exactly as it ran, against today’s data or the original.</p><h3 id=\"what-changed\">What changed</h3><ul><li>Available on every plan today</li><li>No setup needed: it is on for new workspaces</li><li>Existing workspaces can switch it on in Settings</li></ul><p>Questions or ideas? Reply to the product update email; it reaches the team that built it.</p>",
+      "plaintext": "Rerun a workflow exactly as it ran, against today’s data or the original.\n\nWhat changed\n\nAvailable on every plan today\nNo setup needed: it is on for new workspaces\nExisting workspaces can switch it on in Settings\n\nQuestions or ideas? Reply to the product update email; it reaches the team that built it.",
+      "feature_image": "https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Rerun a workflow exactly as it ran, against today’s data or the original.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-18T19:18:00.000Z",
+      "updated_at": "2026-11-18T19:18:00.000Z",
+      "published_at": "2026-11-18T19:18:00.000Z"
+     },
+     {
+      "id": "e9a49fc7425f4efcde5f3a08",
+      "uuid": "affc36e8-b007-4ea9-a86b-d0fb8771af2e",
+      "title": "Goals on every report",
+      "slug": "goals-on-every-report",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Set a target on any chart and see the gap update daily.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What changed\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h3\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Available on every plan today\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"No setup needed: it is on for new workspaces\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Existing workspaces can switch it on in Settings\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Questions or ideas? Reply to the product update email; it reaches the team that built it.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Set a target on any chart and see the gap update daily.</p><h3 id=\"what-changed\">What changed</h3><ul><li>Available on every plan today</li><li>No setup needed: it is on for new workspaces</li><li>Existing workspaces can switch it on in Settings</li></ul><p>Questions or ideas? Reply to the product update email; it reaches the team that built it.</p>",
+      "plaintext": "Set a target on any chart and see the gap update daily.\n\nWhat changed\n\nAvailable on every plan today\nNo setup needed: it is on for new workspaces\nExisting workspaces can switch it on in Settings\n\nQuestions or ideas? Reply to the product update email; it reaches the team that built it.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Set a target on any chart and see the gap update daily.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-12T18:11:00.000Z",
+      "updated_at": "2026-11-12T18:11:00.000Z",
+      "published_at": "2026-11-12T18:11:00.000Z"
+     },
+     {
+      "id": "7dde858296b530a6d04f747d",
+      "uuid": "59e3306a-5a34-413d-a12d-76df2d733ff9",
+      "title": "EU data residency for all plans",
+      "slug": "eu-data-residency-for-all-plans",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Free and Team workspaces can now choose the EU region too.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What changed\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h3\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Available on every plan today\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"No setup needed: it is on for new workspaces\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Existing workspaces can switch it on in Settings\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Questions or ideas? Reply to the product update email; it reaches the team that built it.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Free and Team workspaces can now choose the EU region too.</p><h3 id=\"what-changed\">What changed</h3><ul><li>Available on every plan today</li><li>No setup needed: it is on for new workspaces</li><li>Existing workspaces can switch it on in Settings</li></ul><p>Questions or ideas? Reply to the product update email; it reaches the team that built it.</p>",
+      "plaintext": "Free and Team workspaces can now choose the EU region too.\n\nWhat changed\n\nAvailable on every plan today\nNo setup needed: it is on for new workspaces\nExisting workspaces can switch it on in Settings\n\nQuestions or ideas? Reply to the product update email; it reaches the team that built it.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Free and Team workspaces can now choose the EU region too.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-06T17:04:00.000Z",
+      "updated_at": "2026-11-06T17:04:00.000Z",
+      "published_at": "2026-11-06T17:04:00.000Z"
+     },
+     {
+      "id": "395261b5fe8cbe46583a27bf",
+      "uuid": "7bf2e840-f253-4e6d-ade2-341f26e2da28",
+      "title": "Faster search, everywhere",
+      "slug": "faster-search-everywhere",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The command bar now searches accounts, runs and threads in under 50 ms.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What changed\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h3\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Available on every plan today\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"No setup needed: it is on for new workspaces\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Existing workspaces can switch it on in Settings\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Questions or ideas? Reply to the product update email; it reaches the team that built it.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>The command bar now searches accounts, runs and threads in under 50 ms.</p><h3 id=\"what-changed\">What changed</h3><ul><li>Available on every plan today</li><li>No setup needed: it is on for new workspaces</li><li>Existing workspaces can switch it on in Settings</li></ul><p>Questions or ideas? Reply to the product update email; it reaches the team that built it.</p>",
+      "plaintext": "The command bar now searches accounts, runs and threads in under 50 ms.\n\nWhat changed\n\nAvailable on every plan today\nNo setup needed: it is on for new workspaces\nExisting workspaces can switch it on in Settings\n\nQuestions or ideas? Reply to the product update email; it reaches the team that built it.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "The command bar now searches accounts, runs and threads in under 50 ms.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-10-30T16:57:00.000Z",
+      "updated_at": "2026-10-30T16:57:00.000Z",
+      "published_at": "2026-10-30T16:57:00.000Z"
+     },
+     {
+      "id": "7542bd9f2624df451d9cd417",
+      "uuid": "5559157c-ed84-4540-a57f-439e11a6e99e",
+      "title": "The case against busywork dashboards",
+      "slug": "the-case-against-busywork-dashboards",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A dashboard nobody acts on is a screensaver. Here is how we decide what goes on ours.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Start with the decision\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Before adding a chart, write down the decision it should change. If nobody can name one, the chart does not ship. That rule removed half of our first dashboard.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Make the next step obvious\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Every number on the page links to the accounts behind it and to the workflow that can act on them. Looking and doing are one click apart.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A small example\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h3\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"When churn risk rises, the card shows which accounts moved, why, and a button to start the renewal-rescue workflow for all of them.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Good software makes the right thing the easy thing.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Keep it calm\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Fewer alerts, better ones. We batch notifications, respect quiet hours and never send a customer anything without a person\\u2019s approval.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>A dashboard nobody acts on is a screensaver. Here is how we decide what goes on ours.</p><h2 id=\"start-with-the-decision\">Start with the decision</h2><p>Before adding a chart, write down the decision it should change. If nobody can name one, the chart does not ship. That rule removed half of our first dashboard.</p><h2 id=\"make-the-next-step-obvious\">Make the next step obvious</h2><p>Every number on the page links to the accounts behind it and to the workflow that can act on them. Looking and doing are one click apart.</p><h3 id=\"a-small-example\">A small example</h3><p>When churn risk rises, the card shows which accounts moved, why, and a button to start the renewal-rescue workflow for all of them.</p><blockquote>Good software makes the right thing the easy thing.</blockquote><h2 id=\"keep-it-calm\">Keep it calm</h2><p>Fewer alerts, better ones. We batch notifications, respect quiet hours and never send a customer anything without a person’s approval.</p>",
+      "plaintext": "A dashboard nobody acts on is a screensaver. Here is how we decide what goes on ours.\n\nStart with the decision\n\nBefore adding a chart, write down the decision it should change. If nobody can name one, the chart does not ship. That rule removed half of our first dashboard.\n\nMake the next step obvious\n\nEvery number on the page links to the accounts behind it and to the workflow that can act on them. Looking and doing are one click apart.\n\nA small example\n\nWhen churn risk rises, the card shows which accounts moved, why, and a button to start the renewal-rescue workflow for all of them.\n\nGood software makes the right thing the easy thing.\n\nKeep it calm\n\nFewer alerts, better ones. We batch notifications, respect quiet hours and never send a customer anything without a person’s approval.",
+      "feature_image": "https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=2000&q=80&auto=format&fit=crop",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "A dashboard nobody acts on is a screensaver. Here is how we decide what goes on ours.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-22T15:50:00.000Z",
+      "updated_at": "2026-11-22T15:50:00.000Z",
+      "published_at": "2026-11-22T15:50:00.000Z"
+     },
+     {
+      "id": "99e14618b62a24a1e4c22bf9",
+      "uuid": "f58becf6-0724-4dea-a010-ff8cbacb5671",
+      "title": "What 400 onboardings taught us about change",
+      "slug": "what-400-onboardings-taught-us-about-change",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The tools are rarely the hard part. Habits are. Five patterns from the teams that stuck with it.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Start with the decision\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Before adding a chart, write down the decision it should change. If nobody can name one, the chart does not ship. That rule removed half of our first dashboard.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Make the next step obvious\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Every number on the page links to the accounts behind it and to the workflow that can act on them. Looking and doing are one click apart.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A small example\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h3\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"When churn risk rises, the card shows which accounts moved, why, and a button to start the renewal-rescue workflow for all of them.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Good software makes the right thing the easy thing.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Keep it calm\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Fewer alerts, better ones. We batch notifications, respect quiet hours and never send a customer anything without a person\\u2019s approval.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>The tools are rarely the hard part. Habits are. Five patterns from the teams that stuck with it.</p><h2 id=\"start-with-the-decision\">Start with the decision</h2><p>Before adding a chart, write down the decision it should change. If nobody can name one, the chart does not ship. That rule removed half of our first dashboard.</p><h2 id=\"make-the-next-step-obvious\">Make the next step obvious</h2><p>Every number on the page links to the accounts behind it and to the workflow that can act on them. Looking and doing are one click apart.</p><h3 id=\"a-small-example\">A small example</h3><p>When churn risk rises, the card shows which accounts moved, why, and a button to start the renewal-rescue workflow for all of them.</p><blockquote>Good software makes the right thing the easy thing.</blockquote><h2 id=\"keep-it-calm\">Keep it calm</h2><p>Fewer alerts, better ones. We batch notifications, respect quiet hours and never send a customer anything without a person’s approval.</p>",
+      "plaintext": "The tools are rarely the hard part. Habits are. Five patterns from the teams that stuck with it.\n\nStart with the decision\n\nBefore adding a chart, write down the decision it should change. If nobody can name one, the chart does not ship. That rule removed half of our first dashboard.\n\nMake the next step obvious\n\nEvery number on the page links to the accounts behind it and to the workflow that can act on them. Looking and doing are one click apart.\n\nA small example\n\nWhen churn risk rises, the card shows which accounts moved, why, and a button to start the renewal-rescue workflow for all of them.\n\nGood software makes the right thing the easy thing.\n\nKeep it calm\n\nFewer alerts, better ones. We batch notifications, respect quiet hours and never send a customer anything without a person’s approval.",
+      "feature_image": "https://images.unsplash.com/photo-1552664730-d307ca884978?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "The tools are rarely the hard part. Habits are. Five patterns from the teams that stuck with it.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-15T14:43:00.000Z",
+      "updated_at": "2026-11-15T14:43:00.000Z",
+      "published_at": "2026-11-15T14:43:00.000Z"
+     },
+     {
+      "id": "6bb0fb1bf531b1ad1fa869cf",
+      "uuid": "5d13a640-e245-44ff-a525-86715f1ffd69",
+      "title": "How we keep p95 latency under 40 ms",
+      "slug": "how-we-keep-p95-latency-under-40-ms",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Regional read replicas, ruthless caching and a budget for every query.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Start with the decision\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Before adding a chart, write down the decision it should change. If nobody can name one, the chart does not ship. That rule removed half of our first dashboard.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Make the next step obvious\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Every number on the page links to the accounts behind it and to the workflow that can act on them. Looking and doing are one click apart.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A small example\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h3\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"When churn risk rises, the card shows which accounts moved, why, and a button to start the renewal-rescue workflow for all of them.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Good software makes the right thing the easy thing.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Keep it calm\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Fewer alerts, better ones. We batch notifications, respect quiet hours and never send a customer anything without a person\\u2019s approval.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Regional read replicas, ruthless caching and a budget for every query.</p><h2 id=\"start-with-the-decision\">Start with the decision</h2><p>Before adding a chart, write down the decision it should change. If nobody can name one, the chart does not ship. That rule removed half of our first dashboard.</p><h2 id=\"make-the-next-step-obvious\">Make the next step obvious</h2><p>Every number on the page links to the accounts behind it and to the workflow that can act on them. Looking and doing are one click apart.</p><h3 id=\"a-small-example\">A small example</h3><p>When churn risk rises, the card shows which accounts moved, why, and a button to start the renewal-rescue workflow for all of them.</p><blockquote>Good software makes the right thing the easy thing.</blockquote><h2 id=\"keep-it-calm\">Keep it calm</h2><p>Fewer alerts, better ones. We batch notifications, respect quiet hours and never send a customer anything without a person’s approval.</p>",
+      "plaintext": "Regional read replicas, ruthless caching and a budget for every query.\n\nStart with the decision\n\nBefore adding a chart, write down the decision it should change. If nobody can name one, the chart does not ship. That rule removed half of our first dashboard.\n\nMake the next step obvious\n\nEvery number on the page links to the accounts behind it and to the workflow that can act on them. Looking and doing are one click apart.\n\nA small example\n\nWhen churn risk rises, the card shows which accounts moved, why, and a button to start the renewal-rescue workflow for all of them.\n\nGood software makes the right thing the easy thing.\n\nKeep it calm\n\nFewer alerts, better ones. We batch notifications, respect quiet hours and never send a customer anything without a person’s approval.",
+      "feature_image": "https://images.unsplash.com/photo-1488590528505-98d2b5aba04b?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Regional read replicas, ruthless caching and a budget for every query.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-08T13:36:00.000Z",
+      "updated_at": "2026-11-08T13:36:00.000Z",
+      "published_at": "2026-11-08T13:36:00.000Z"
+     },
+     {
+      "id": "580ce88553de5ac896fa920a",
+      "uuid": "ed77935e-8ccc-4fc3-ab7b-aeaf708569ec",
+      "title": "Writing workflows your team will trust",
+      "slug": "writing-workflows-your-team-will-trust",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Approvals, clear names and a log anyone can read. Trust is a design problem.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Start with the decision\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Before adding a chart, write down the decision it should change. If nobody can name one, the chart does not ship. That rule removed half of our first dashboard.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Make the next step obvious\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Every number on the page links to the accounts behind it and to the workflow that can act on them. Looking and doing are one click apart.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A small example\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h3\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"When churn risk rises, the card shows which accounts moved, why, and a button to start the renewal-rescue workflow for all of them.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Good software makes the right thing the easy thing.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Keep it calm\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Fewer alerts, better ones. We batch notifications, respect quiet hours and never send a customer anything without a person\\u2019s approval.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Approvals, clear names and a log anyone can read. Trust is a design problem.</p><h2 id=\"start-with-the-decision\">Start with the decision</h2><p>Before adding a chart, write down the decision it should change. If nobody can name one, the chart does not ship. That rule removed half of our first dashboard.</p><h2 id=\"make-the-next-step-obvious\">Make the next step obvious</h2><p>Every number on the page links to the accounts behind it and to the workflow that can act on them. Looking and doing are one click apart.</p><h3 id=\"a-small-example\">A small example</h3><p>When churn risk rises, the card shows which accounts moved, why, and a button to start the renewal-rescue workflow for all of them.</p><blockquote>Good software makes the right thing the easy thing.</blockquote><h2 id=\"keep-it-calm\">Keep it calm</h2><p>Fewer alerts, better ones. We batch notifications, respect quiet hours and never send a customer anything without a person’s approval.</p>",
+      "plaintext": "Approvals, clear names and a log anyone can read. Trust is a design problem.\n\nStart with the decision\n\nBefore adding a chart, write down the decision it should change. If nobody can name one, the chart does not ship. That rule removed half of our first dashboard.\n\nMake the next step obvious\n\nEvery number on the page links to the accounts behind it and to the workflow that can act on them. Looking and doing are one click apart.\n\nA small example\n\nWhen churn risk rises, the card shows which accounts moved, why, and a button to start the renewal-rescue workflow for all of them.\n\nGood software makes the right thing the easy thing.\n\nKeep it calm\n\nFewer alerts, better ones. We batch notifications, respect quiet hours and never send a customer anything without a person’s approval.",
+      "feature_image": "https://images.unsplash.com/photo-1553877522-43269d4ea984?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Approvals, clear names and a log anyone can read. Trust is a design problem.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-01T12:29:00.000Z",
+      "updated_at": "2026-11-01T12:29:00.000Z",
+      "published_at": "2026-11-01T12:29:00.000Z"
+     },
+     {
+      "id": "a163d4044ab4c1c2e7279f17",
+      "uuid": "e42003cd-a316-47e5-a21c-f66a2ef12ffc",
+      "title": "A calmer way to run Monday meetings",
+      "slug": "a-calmer-way-to-run-monday-meetings",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"One number per goal, one owner per number, and fifteen minutes on the clock.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Start with the decision\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Before adding a chart, write down the decision it should change. If nobody can name one, the chart does not ship. That rule removed half of our first dashboard.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Make the next step obvious\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Every number on the page links to the accounts behind it and to the workflow that can act on them. Looking and doing are one click apart.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A small example\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h3\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"When churn risk rises, the card shows which accounts moved, why, and a button to start the renewal-rescue workflow for all of them.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Good software makes the right thing the easy thing.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Keep it calm\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Fewer alerts, better ones. We batch notifications, respect quiet hours and never send a customer anything without a person\\u2019s approval.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>One number per goal, one owner per number, and fifteen minutes on the clock.</p><h2 id=\"start-with-the-decision\">Start with the decision</h2><p>Before adding a chart, write down the decision it should change. If nobody can name one, the chart does not ship. That rule removed half of our first dashboard.</p><h2 id=\"make-the-next-step-obvious\">Make the next step obvious</h2><p>Every number on the page links to the accounts behind it and to the workflow that can act on them. Looking and doing are one click apart.</p><h3 id=\"a-small-example\">A small example</h3><p>When churn risk rises, the card shows which accounts moved, why, and a button to start the renewal-rescue workflow for all of them.</p><blockquote>Good software makes the right thing the easy thing.</blockquote><h2 id=\"keep-it-calm\">Keep it calm</h2><p>Fewer alerts, better ones. We batch notifications, respect quiet hours and never send a customer anything without a person’s approval.</p>",
+      "plaintext": "One number per goal, one owner per number, and fifteen minutes on the clock.\n\nStart with the decision\n\nBefore adding a chart, write down the decision it should change. If nobody can name one, the chart does not ship. That rule removed half of our first dashboard.\n\nMake the next step obvious\n\nEvery number on the page links to the accounts behind it and to the workflow that can act on them. Looking and doing are one click apart.\n\nA small example\n\nWhen churn risk rises, the card shows which accounts moved, why, and a button to start the renewal-rescue workflow for all of them.\n\nGood software makes the right thing the easy thing.\n\nKeep it calm\n\nFewer alerts, better ones. We batch notifications, respect quiet hours and never send a customer anything without a person’s approval.",
+      "feature_image": "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "One number per goal, one owner per number, and fifteen minutes on the clock.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-10-24T11:22:00.000Z",
+      "updated_at": "2026-10-24T11:22:00.000Z",
+      "published_at": "2026-10-24T11:22:00.000Z"
+     },
+     {
+      "id": "89bca701d23e383f1e50169e",
+      "uuid": "7f5f959e-4ba3-4fad-ac72-0a96295d6694",
+      "title": "Our security review checklist, published",
+      "slug": "our-security-review-checklist-published",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Everything your CISO will ask, answered in one page.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Start with the decision\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Before adding a chart, write down the decision it should change. If nobody can name one, the chart does not ship. That rule removed half of our first dashboard.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Make the next step obvious\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Every number on the page links to the accounts behind it and to the workflow that can act on them. Looking and doing are one click apart.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A small example\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h3\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"When churn risk rises, the card shows which accounts moved, why, and a button to start the renewal-rescue workflow for all of them.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Good software makes the right thing the easy thing.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Keep it calm\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Fewer alerts, better ones. We batch notifications, respect quiet hours and never send a customer anything without a person\\u2019s approval.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Everything your CISO will ask, answered in one page.</p><h2 id=\"start-with-the-decision\">Start with the decision</h2><p>Before adding a chart, write down the decision it should change. If nobody can name one, the chart does not ship. That rule removed half of our first dashboard.</p><h2 id=\"make-the-next-step-obvious\">Make the next step obvious</h2><p>Every number on the page links to the accounts behind it and to the workflow that can act on them. Looking and doing are one click apart.</p><h3 id=\"a-small-example\">A small example</h3><p>When churn risk rises, the card shows which accounts moved, why, and a button to start the renewal-rescue workflow for all of them.</p><blockquote>Good software makes the right thing the easy thing.</blockquote><h2 id=\"keep-it-calm\">Keep it calm</h2><p>Fewer alerts, better ones. We batch notifications, respect quiet hours and never send a customer anything without a person’s approval.</p>",
+      "plaintext": "Everything your CISO will ask, answered in one page.\n\nStart with the decision\n\nBefore adding a chart, write down the decision it should change. If nobody can name one, the chart does not ship. That rule removed half of our first dashboard.\n\nMake the next step obvious\n\nEvery number on the page links to the accounts behind it and to the workflow that can act on them. Looking and doing are one click apart.\n\nA small example\n\nWhen churn risk rises, the card shows which accounts moved, why, and a button to start the renewal-rescue workflow for all of them.\n\nGood software makes the right thing the easy thing.\n\nKeep it calm\n\nFewer alerts, better ones. We batch notifications, respect quiet hours and never send a customer anything without a person’s approval.",
+      "feature_image": "https://images.unsplash.com/photo-1573164713988-8665fc963095?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Everything your CISO will ask, answered in one page.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-10-17T10:15:00.000Z",
+      "updated_at": "2026-10-17T10:15:00.000Z",
+      "published_at": "2026-10-17T10:15:00.000Z"
+     },
+     {
+      "id": "f8ad7c08acd612b6628a759a",
+      "uuid": "b9a76bf9-e76c-4c2b-a485-1431d81ef786",
+      "title": "Pricing",
+      "slug": "pricing",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Compare plans\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Free: 1 workspace, 3 workflows, 1,000 runs a month\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Team: unlimited workflows, 25,000 runs, approvals, SSO\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Scale: 250,000 runs, audit log, SCIM, data residency, a named success manager\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Need more runs or a custom agreement? Talk to us and we will put together a plan that fits.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<h2 id=\"compare-plans\">Compare plans</h2><ul><li>Free: 1 workspace, 3 workflows, 1,000 runs a month</li><li>Team: unlimited workflows, 25,000 runs, approvals, SSO</li><li>Scale: 250,000 runs, audit log, SCIM, data residency, a named success manager</li></ul><p>Need more runs or a custom agreement? Talk to us and we will put together a plan that fits.</p>",
+      "plaintext": "Compare plans\n\nFree: 1 workspace, 3 workflows, 1,000 runs a month\nTeam: unlimited workflows, 25,000 runs, approvals, SSO\nScale: 250,000 runs, audit log, SCIM, data residency, a named success manager\n\nNeed more runs or a custom agreement? Talk to us and we will put together a plan that fits.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Unlimited users on every plan.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-10-15T09:08:00.000Z",
+      "updated_at": "2026-10-15T09:08:00.000Z",
+      "published_at": "2026-10-15T09:08:00.000Z"
+     },
+     {
+      "id": "4dde4739daa8debf1e6711ff",
+      "uuid": "6b13b35b-b38e-458d-ab01-cd54e952b876",
+      "title": "Contact",
+      "slug": "contact",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Tell us what you are trying to fix and we will show you how Halyard handles it, with your own data if you like. Demos take 30 minutes.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Sales\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"sales@example.com\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Support\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"support@example.com, answered by a person, usually within the hour.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Tell us what you are trying to fix and we will show you how Halyard handles it, with your own data if you like. Demos take 30 minutes.</p><h2 id=\"sales\">Sales</h2><p>sales@example.com</p><h2 id=\"support\">Support</h2><p>support@example.com, answered by a person, usually within the hour.</p>",
+      "plaintext": "Tell us what you are trying to fix and we will show you how Halyard handles it, with your own data if you like. Demos take 30 minutes.\n\nSales\n\nsales@example.com\n\nSupport\n\nsupport@example.com, answered by a person, usually within the hour.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Book a demo or ask us anything.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-10-15T08:01:00.000Z",
+      "updated_at": "2026-10-15T08:01:00.000Z",
+      "published_at": "2026-10-15T08:01:00.000Z"
+     },
+     {
+      "id": "f64a387c3cc400d016266476",
+      "uuid": "bd0d00b1-a023-443a-a3d5-824e6acca60a",
+      "title": "About",
+      "slug": "about",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Halyard is a small, independent team building software that does the routine work and leaves the judgement to people.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"How we work\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Calm over clever\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Show the work\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"People approve, software prepares\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Halyard is a small, independent team building software that does the routine work and leaves the judgement to people.</p><h2 id=\"how-we-work\">How we work</h2><ul><li>Calm over clever</li><li>Show the work</li><li>People approve, software prepares</li></ul>",
+      "plaintext": "Halyard is a small, independent team building software that does the routine work and leaves the judgement to people.\n\nHow we work\n\nCalm over clever\nShow the work\nPeople approve, software prepares",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "The team behind the product.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-10-15T07:54:00.000Z",
+      "updated_at": "2026-10-15T07:54:00.000Z",
+      "published_at": "2026-10-15T07:54:00.000Z"
+     }
+    ],
+    "posts_tags": [
+     {
+      "id": "833c5ad47868fe1d79378dc3",
+      "post_id": "b4e0066c3ae27bfb6b054a49",
+      "tag_id": "3e83a44bf225cc889071c162",
+      "sort_order": 0
+     },
+     {
+      "id": "f17f5c8666d5b0ae90addfb9",
+      "post_id": "6df53244bee5820e47696075",
+      "tag_id": "3e83a44bf225cc889071c162",
+      "sort_order": 0
+     },
+     {
+      "id": "c7de28a2777e063d0c674e2a",
+      "post_id": "70da4a329bc0d06acad5f4ba",
+      "tag_id": "3e83a44bf225cc889071c162",
+      "sort_order": 0
+     },
+     {
+      "id": "3e4a4b31738394c67c95436c",
+      "post_id": "079b8d1ac4371ae7cf4a33c9",
+      "tag_id": "3e83a44bf225cc889071c162",
+      "sort_order": 0
+     },
+     {
+      "id": "b64b1f29f0a2ab395affa03d",
+      "post_id": "ae3f2a20e2a7677f87a26d7b",
+      "tag_id": "f287ce9fe297352259fe5628",
+      "sort_order": 0
+     },
+     {
+      "id": "535c73958b875b19018b98c9",
+      "post_id": "c9019cbf7424f35a3da00554",
+      "tag_id": "f287ce9fe297352259fe5628",
+      "sort_order": 0
+     },
+     {
+      "id": "92901c46c0ac1cd231346e7e",
+      "post_id": "a377ab8cacbe4c886ec42db4",
+      "tag_id": "f287ce9fe297352259fe5628",
+      "sort_order": 0
+     },
+     {
+      "id": "0ea6669554a3bf94ebc599aa",
+      "post_id": "445800570e9a8a100af2549d",
+      "tag_id": "f287ce9fe297352259fe5628",
+      "sort_order": 0
+     },
+     {
+      "id": "4ebf9edc99ec4c99ad0ec0e4",
+      "post_id": "f02492d3572f2b17e6812b5e",
+      "tag_id": "f287ce9fe297352259fe5628",
+      "sort_order": 0
+     },
+     {
+      "id": "992dfd5b7b3cc7b78cc8ad1a",
+      "post_id": "f0d9c9efbf85659b37f0a8de",
+      "tag_id": "f287ce9fe297352259fe5628",
+      "sort_order": 0
+     },
+     {
+      "id": "4416b8543ea4add9aaa84203",
+      "post_id": "d3586172a934bed210d6a0ef",
+      "tag_id": "f287ce9fe297352259fe5628",
+      "sort_order": 0
+     },
+     {
+      "id": "0e0745b0d40a3ce8ffaf367c",
+      "post_id": "5f69760a053d9e57bc1b7ec5",
+      "tag_id": "f287ce9fe297352259fe5628",
+      "sort_order": 0
+     },
+     {
+      "id": "198aa9733e831d55a047cf9e",
+      "post_id": "1b0916fc05a0529e96c8f84a",
+      "tag_id": "13ce84fabac04edcd981c501",
+      "sort_order": 0
+     },
+     {
+      "id": "0f549e1b86e9c750aa45fbbf",
+      "post_id": "3a3f48ef052a5607f6b76c77",
+      "tag_id": "13ce84fabac04edcd981c501",
+      "sort_order": 0
+     },
+     {
+      "id": "b360fce0184f4f5d0001e9f6",
+      "post_id": "cbd6a917f36178c562d912ae",
+      "tag_id": "13ce84fabac04edcd981c501",
+      "sort_order": 0
+     },
+     {
+      "id": "04aaae45709f6f7416b0b296",
+      "post_id": "91cba44a1f33e8c0a1b67605",
+      "tag_id": "13ce84fabac04edcd981c501",
+      "sort_order": 0
+     },
+     {
+      "id": "6bf4803f417b3e663109662a",
+      "post_id": "b693a642262e50fe3cc48794",
+      "tag_id": "13ce84fabac04edcd981c501",
+      "sort_order": 0
+     },
+     {
+      "id": "2d014ba33232d22cecb24c8e",
+      "post_id": "24abdf385e1e299f26f0942d",
+      "tag_id": "13ce84fabac04edcd981c501",
+      "sort_order": 0
+     },
+     {
+      "id": "7b705a67d04a0d81e5387315",
+      "post_id": "6e51226ecb582e122ae398ab",
+      "tag_id": "b2c675f3c3f426ba1db287c1",
+      "sort_order": 0
+     },
+     {
+      "id": "4af21c753bd7afcabd3f01c1",
+      "post_id": "6e51226ecb582e122ae398ab",
+      "tag_id": "f9488838f84323f90d11bbd5",
+      "sort_order": 1
+     },
+     {
+      "id": "735c75092e72b99200d2a985",
+      "post_id": "28ef7ee795edb4bdbd158ace",
+      "tag_id": "b2c675f3c3f426ba1db287c1",
+      "sort_order": 0
+     },
+     {
+      "id": "a3930fb1067da6dc653ee14a",
+      "post_id": "28ef7ee795edb4bdbd158ace",
+      "tag_id": "09c429b0a6c5c2b9ac3657fb",
+      "sort_order": 1
+     },
+     {
+      "id": "f19fc6d7f3a9887ba9326c42",
+      "post_id": "d349c7091b59dd958f905de8",
+      "tag_id": "b2c675f3c3f426ba1db287c1",
+      "sort_order": 0
+     },
+     {
+      "id": "0f5aaac483bfb60bab49bfe6",
+      "post_id": "d349c7091b59dd958f905de8",
+      "tag_id": "7affa2f5733a5dcdc07cf59a",
+      "sort_order": 1
+     },
+     {
+      "id": "0e9787a44d2c80a4b10999fb",
+      "post_id": "57ea0ae80ab4eb6f38509321",
+      "tag_id": "35bd545e022ffd4313cf321e",
+      "sort_order": 0
+     },
+     {
+      "id": "b727d12fff2e164fdc93ad22",
+      "post_id": "031ce3477d622fc31451ecf1",
+      "tag_id": "35bd545e022ffd4313cf321e",
+      "sort_order": 0
+     },
+     {
+      "id": "d500ae67fe1ff98601a80e52",
+      "post_id": "e9a49fc7425f4efcde5f3a08",
+      "tag_id": "35bd545e022ffd4313cf321e",
+      "sort_order": 0
+     },
+     {
+      "id": "dd48768361135c4474371a14",
+      "post_id": "7dde858296b530a6d04f747d",
+      "tag_id": "35bd545e022ffd4313cf321e",
+      "sort_order": 0
+     },
+     {
+      "id": "05d391373f6dbde0e0b7cccb",
+      "post_id": "395261b5fe8cbe46583a27bf",
+      "tag_id": "35bd545e022ffd4313cf321e",
+      "sort_order": 0
+     },
+     {
+      "id": "ab10fa9e228900d0cab69c40",
+      "post_id": "7542bd9f2624df451d9cd417",
+      "tag_id": "41c0b2ef9725a741c2bfee43",
+      "sort_order": 0
+     },
+     {
+      "id": "757d6dc4f22941d64a57bf88",
+      "post_id": "7542bd9f2624df451d9cd417",
+      "tag_id": "196dc25c676162f89bb3f47b",
+      "sort_order": 1
+     },
+     {
+      "id": "880b5f9520cfb1ff2052bdca",
+      "post_id": "99e14618b62a24a1e4c22bf9",
+      "tag_id": "41c0b2ef9725a741c2bfee43",
+      "sort_order": 0
+     },
+     {
+      "id": "dfcf225ab2379a3019c993a2",
+      "post_id": "99e14618b62a24a1e4c22bf9",
+      "tag_id": "1841ec06dda5b6261d0ad6c5",
+      "sort_order": 1
+     },
+     {
+      "id": "06695b587835c6c25ecd5087",
+      "post_id": "6bb0fb1bf531b1ad1fa869cf",
+      "tag_id": "41c0b2ef9725a741c2bfee43",
+      "sort_order": 0
+     },
+     {
+      "id": "1269549ccb4155109a1eb0a7",
+      "post_id": "6bb0fb1bf531b1ad1fa869cf",
+      "tag_id": "e0832f78cd9b5117d6082b86",
+      "sort_order": 1
+     },
+     {
+      "id": "05150ff1c6de24ca3721c3f3",
+      "post_id": "580ce88553de5ac896fa920a",
+      "tag_id": "41c0b2ef9725a741c2bfee43",
+      "sort_order": 0
+     },
+     {
+      "id": "2d7f4157b6ca7df746e05b89",
+      "post_id": "580ce88553de5ac896fa920a",
+      "tag_id": "196dc25c676162f89bb3f47b",
+      "sort_order": 1
+     },
+     {
+      "id": "6a7a36b9976b244adf90b0e3",
+      "post_id": "a163d4044ab4c1c2e7279f17",
+      "tag_id": "41c0b2ef9725a741c2bfee43",
+      "sort_order": 0
+     },
+     {
+      "id": "1fa2febc61f37924cfa5baed",
+      "post_id": "a163d4044ab4c1c2e7279f17",
+      "tag_id": "1841ec06dda5b6261d0ad6c5",
+      "sort_order": 1
+     },
+     {
+      "id": "ef2783f6630b1ea3df03e3e9",
+      "post_id": "89bca701d23e383f1e50169e",
+      "tag_id": "41c0b2ef9725a741c2bfee43",
+      "sort_order": 0
+     },
+     {
+      "id": "2dd7f8736823536e07b89bcf",
+      "post_id": "89bca701d23e383f1e50169e",
+      "tag_id": "e0832f78cd9b5117d6082b86",
+      "sort_order": 1
+     }
+    ],
+    "posts_authors": [
+     {
+      "id": "542d25300d838167bcc3ea92",
+      "post_id": "b4e0066c3ae27bfb6b054a49",
+      "author_id": "3b91a9a690287f426deb1742",
+      "sort_order": 0
+     },
+     {
+      "id": "4954982c7cfe0651a421e965",
+      "post_id": "6df53244bee5820e47696075",
+      "author_id": "3b91a9a690287f426deb1742",
+      "sort_order": 0
+     },
+     {
+      "id": "1f309aef715d30ccca409e2f",
+      "post_id": "70da4a329bc0d06acad5f4ba",
+      "author_id": "3b91a9a690287f426deb1742",
+      "sort_order": 0
+     },
+     {
+      "id": "1039dcdc5ac8fa3350af8a1e",
+      "post_id": "079b8d1ac4371ae7cf4a33c9",
+      "author_id": "3b91a9a690287f426deb1742",
+      "sort_order": 0
+     },
+     {
+      "id": "f630a6a43bc68b73e175ff78",
+      "post_id": "6e51226ecb582e122ae398ab",
+      "author_id": "9d3a1a57a1b97eaf0b126903",
+      "sort_order": 0
+     },
+     {
+      "id": "1766064742f8d61378fc8d6c",
+      "post_id": "28ef7ee795edb4bdbd158ace",
+      "author_id": "9d3a1a57a1b97eaf0b126903",
+      "sort_order": 0
+     },
+     {
+      "id": "ca9cf9966e3e51c999709682",
+      "post_id": "d349c7091b59dd958f905de8",
+      "author_id": "9d3a1a57a1b97eaf0b126903",
+      "sort_order": 0
+     },
+     {
+      "id": "09faadcec4a34a53117073f4",
+      "post_id": "57ea0ae80ab4eb6f38509321",
+      "author_id": "21eed2c195d54dfffabc1c78",
+      "sort_order": 0
+     },
+     {
+      "id": "8387d3242bdab679a5338e3b",
+      "post_id": "031ce3477d622fc31451ecf1",
+      "author_id": "21eed2c195d54dfffabc1c78",
+      "sort_order": 0
+     },
+     {
+      "id": "69b997a53d0dca61f3f99ea9",
+      "post_id": "e9a49fc7425f4efcde5f3a08",
+      "author_id": "21eed2c195d54dfffabc1c78",
+      "sort_order": 0
+     },
+     {
+      "id": "68163c87dc6635fc2e761940",
+      "post_id": "7dde858296b530a6d04f747d",
+      "author_id": "21eed2c195d54dfffabc1c78",
+      "sort_order": 0
+     },
+     {
+      "id": "e14aac1f9d776414e9f00431",
+      "post_id": "395261b5fe8cbe46583a27bf",
+      "author_id": "21eed2c195d54dfffabc1c78",
+      "sort_order": 0
+     },
+     {
+      "id": "7c4fec9f22184ebaa89ee963",
+      "post_id": "7542bd9f2624df451d9cd417",
+      "author_id": "3b91a9a690287f426deb1742",
+      "sort_order": 0
+     },
+     {
+      "id": "163f9aa535777b4009515a97",
+      "post_id": "99e14618b62a24a1e4c22bf9",
+      "author_id": "9d3a1a57a1b97eaf0b126903",
+      "sort_order": 0
+     },
+     {
+      "id": "809d062dac38fa0d106fee07",
+      "post_id": "6bb0fb1bf531b1ad1fa869cf",
+      "author_id": "21eed2c195d54dfffabc1c78",
+      "sort_order": 0
+     },
+     {
+      "id": "16f182052ec7c13baf01f203",
+      "post_id": "580ce88553de5ac896fa920a",
+      "author_id": "3b91a9a690287f426deb1742",
+      "sort_order": 0
+     },
+     {
+      "id": "8bd980b1ca7f81f897ac8253",
+      "post_id": "a163d4044ab4c1c2e7279f17",
+      "author_id": "9d3a1a57a1b97eaf0b126903",
+      "sort_order": 0
+     },
+     {
+      "id": "bec952a9d8c6ec080fb0800c",
+      "post_id": "89bca701d23e383f1e50169e",
+      "author_id": "21eed2c195d54dfffabc1c78",
+      "sort_order": 0
+     },
+     {
+      "id": "32951f0569ec3e40ceccf34f",
+      "post_id": "f8ad7c08acd612b6628a759a",
+      "author_id": "3b91a9a690287f426deb1742",
+      "sort_order": 0
+     },
+     {
+      "id": "da270bdfd3c15bf2a4707588",
+      "post_id": "4dde4739daa8debf1e6711ff",
+      "author_id": "9d3a1a57a1b97eaf0b126903",
+      "sort_order": 0
+     },
+     {
+      "id": "8143d368fc7cf8ffb62dcdfe",
+      "post_id": "f64a387c3cc400d016266476",
+      "author_id": "3b91a9a690287f426deb1742",
+      "sort_order": 0
+     }
+    ],
+    "posts_meta": [],
+    "settings": [
+     {
+      "id": "b7089fcc41081d3cd74a3444",
+      "group": "site",
+      "key": "title",
+      "value": "Halyard",
+      "type": "string",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "118c5f32ffa56a6535853a11",
+      "group": "site",
+      "key": "description",
+      "value": "Run the whole business on one calm system: your data, your workflows and your team in one place.",
+      "type": "string",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "02c5bf23e7166e72d309bb4f",
+      "group": "site",
+      "key": "navigation",
+      "value": "[{\"label\": \"Product\", \"url\": \"/#tour\"}, {\"label\": \"Workflows\", \"url\": \"/#workflows\"}, {\"label\": \"Customers\", \"url\": \"/tag/customers/\"}, {\"label\": \"Pricing\", \"url\": \"/pricing/\"}, {\"label\": \"Changelog\", \"url\": \"/tag/changelog/\"}, {\"label\": \"Journal\", \"url\": \"/tag/journal/\"}]",
+      "type": "array",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "ab94b752233202cc9b27f908",
+      "group": "site",
+      "key": "secondary_navigation",
+      "value": "[{\"label\": \"Platform\", \"url\": \"/#tour\"}, {\"label\": \"Workflows\", \"url\": \"/#workflows\"}, {\"label\": \"Security\", \"url\": \"/#platform\"}, {\"label\": \"Pricing\", \"url\": \"/pricing/\"}, {\"label\": \"Customers\", \"url\": \"/tag/customers/\"}, {\"label\": \"Changelog\", \"url\": \"/tag/changelog/\"}, {\"label\": \"Journal\", \"url\": \"/tag/journal/\"}, {\"label\": \"About\", \"url\": \"/about/\"}, {\"label\": \"Contact\", \"url\": \"/contact/\"}]",
+      "type": "array",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     }
+    ],
+    "products": [
+     {
+      "id": "7adde648df714cfbdf53c3db",
+      "name": "Team",
+      "slug": "team",
+      "active": 1,
+      "visibility": "public",
+      "trial_days": 7,
+      "description": "For growing teams that want their week back.",
+      "type": "paid",
+      "currency": "usd",
+      "monthly_price": 4900,
+      "yearly_price": 49000,
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "2c4257017adca92f095174dc",
+      "name": "Scale",
+      "slug": "scale",
+      "active": 1,
+      "visibility": "public",
+      "trial_days": 7,
+      "description": "For companies running operations on Halyard.",
+      "type": "paid",
+      "currency": "usd",
+      "monthly_price": 14900,
+      "yearly_price": 149000,
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     }
+    ],
+    "benefits": [
+     {
+      "id": "9da94576271c420a3d2c2dc1",
+      "name": "Unlimited workflows",
+      "slug": "unlimited-workflows",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "2ea202aed40be686b6793cdd",
+      "name": "25,000 runs a month",
+      "slug": "25-000-runs-a-month",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "795923959d1099dff673bcb8",
+      "name": "Approvals and shared inbox",
+      "slug": "approvals-and-shared-inbox",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "08201f307052bad2710ab893",
+      "name": "SSO with Google and Microsoft",
+      "slug": "sso-with-google-and-microsoft",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "a6c45e96ec377081a807eaae",
+      "name": "Email support within the hour",
+      "slug": "email-support-within-the-hour",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "1e7ab155fe338e064b6403dc",
+      "name": "Everything in Team",
+      "slug": "everything-in-team",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "97eb79b7af2da11610aa9c2c",
+      "name": "250,000 runs a month",
+      "slug": "250-000-runs-a-month",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "81bde28282e964c8ec17b335",
+      "name": "Audit log and SCIM",
+      "slug": "audit-log-and-scim",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "de048737869eb2619cc90cae",
+      "name": "EU, US or UK data residency",
+      "slug": "eu-us-or-uk-data-residency",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "bc37ad1df5c529b429bfdbce",
+      "name": "A named success manager",
+      "slug": "a-named-success-manager",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     }
+    ],
+    "products_benefits": [
+     {
+      "id": "022a9e0d3aef519a9d943e02",
+      "product_id": "7adde648df714cfbdf53c3db",
+      "benefit_id": "9da94576271c420a3d2c2dc1",
+      "sort_order": 0
+     },
+     {
+      "id": "e3aeaee2f4ea80f49546698a",
+      "product_id": "7adde648df714cfbdf53c3db",
+      "benefit_id": "2ea202aed40be686b6793cdd",
+      "sort_order": 1
+     },
+     {
+      "id": "34e24875dc5c0fa02be399d3",
+      "product_id": "7adde648df714cfbdf53c3db",
+      "benefit_id": "795923959d1099dff673bcb8",
+      "sort_order": 2
+     },
+     {
+      "id": "912ce829480b5814aefef95b",
+      "product_id": "7adde648df714cfbdf53c3db",
+      "benefit_id": "08201f307052bad2710ab893",
+      "sort_order": 3
+     },
+     {
+      "id": "e6c3eab3291ffe7995f3029e",
+      "product_id": "7adde648df714cfbdf53c3db",
+      "benefit_id": "a6c45e96ec377081a807eaae",
+      "sort_order": 4
+     },
+     {
+      "id": "15562ef6f50b6d21d56e58e5",
+      "product_id": "2c4257017adca92f095174dc",
+      "benefit_id": "1e7ab155fe338e064b6403dc",
+      "sort_order": 0
+     },
+     {
+      "id": "21b0c8f905f1aca1a2eeec0c",
+      "product_id": "2c4257017adca92f095174dc",
+      "benefit_id": "97eb79b7af2da11610aa9c2c",
+      "sort_order": 1
+     },
+     {
+      "id": "db5b0e9f7e057ae47b2b86a9",
+      "product_id": "2c4257017adca92f095174dc",
+      "benefit_id": "81bde28282e964c8ec17b335",
+      "sort_order": 2
+     },
+     {
+      "id": "229f5dcb35f53507fe8b58a8",
+      "product_id": "2c4257017adca92f095174dc",
+      "benefit_id": "de048737869eb2619cc90cae",
+      "sort_order": 3
+     },
+     {
+      "id": "6b78d8966de0d4c6dbefe442",
+      "product_id": "2c4257017adca92f095174dc",
+      "benefit_id": "bc37ad1df5c529b429bfdbce",
+      "sort_order": 4
+     }
+    ]
+   }
+  }
+ ],
+ "vuuut": {
+  "title": "Halyard SaaS demo",
+  "description": "A software product: platform tour, customer stories, changelog, testimonials, questions and two paid plans.",
+  "theme_settings": {
+   "hero_style": "Photo split",
+   "hero_image": "https://images.unsplash.com/photo-1590650153855-d9e808231d41?w=1800&q=80&auto=format&fit=crop"
+  }
+ }
+}
