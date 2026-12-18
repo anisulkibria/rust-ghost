@@ -40,7 +40,7 @@ point and be picked up again from here alone.
 | | |
 |---|---|
 | **Current phase** | 2, the review (phases 0 and 1 done) |
-| **Next step** | 2.9: export and demo row filters + tool settings in exports (no tables change) |
+| **Next step** | 2.10: `categories` (7 per-app category tables → 1) |
 | **Tables now** | 283 (+ `_sqlx_migrations`) |
 | **Target** | about 260 |
 | **Migration files now** | 97 per engine (0001–0097) |
@@ -84,14 +84,18 @@ repo don't travel:
   failures).
 - **Tests needing the deleted test themes** (`atrium`, `plinth`,
   `sundial`; about 226 tests in admin-ui and front): restore them from git
-  into /tmp and link them in for the run only. Never commit the links.
+  and **copy** them in for the run only. Never commit them. Use copies, not
+  symlinks: demo discovery uses `file_type()`, which skips symlinked theme
+  folders. `tests/dummies.rs`
+  `installed_themes_with_demo_folders_are_offered…` still fails, because it
+  also wants `lantern` and `earshot` (deleted in `a94a2d1`).
 
       rm -rf /tmp/fixture-themes && mkdir -p /tmp/fixture-themes
       git archive 5714e69^ content/themes/atrium content/themes/plinth \
         content/themes/sundial | tar -x -C /tmp/fixture-themes
-      for t in atrium plinth sundial; do ln -s /tmp/fixture-themes/content/themes/$t content/themes/$t; done
+      for t in atrium plinth sundial; do cp -R /tmp/fixture-themes/content/themes/$t content/themes/$t; done
       # … cargo test …
-      for t in atrium plinth sundial; do rm content/themes/$t; done
+      for t in atrium plinth sundial; do rm -rf content/themes/$t; done
 
 - **Tests needing `content/themes/source`:** symlink a copy of Ghost's
   Source theme into `content/themes/` for the run, then remove it.
@@ -111,6 +115,32 @@ repo don't travel:
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-18, **step 2.9 done** (283, no migration; code only).
+  - `snapshot::TOOL_SETTINGS`: each tool's `site_settings` groups.
+    - `dump_tools` now carries those rows, never one flagged `SECRET` or
+      with a credential-looking key.
+    - `merge_tools` merges them back **by key** (ids differ per site). It
+      ignores Ghost keys, secrets and other tools' groups, whatever the
+      file says.
+    - The import screen reloads the settings cache afterwards.
+  - `snapshot::SHARED_ROWS` `(tool, table, column, value)`: a tool's rows in
+    a shared table. It is honoured by:
+    - export (only those rows)
+    - import (only rows some tool owns)
+    - the row counts
+    - demo removal (`tool_table_shapes` includes shared tables)
+    - the budget test's owner check
+    It is empty until 2.10.
+  - The Danger zone needed nothing. It has no per-app wipe; "delete all
+    content" wipes all but a keep-list.
+  - Verified:
+    - New `tests/tool_export.rs` (export carries settings, not secrets;
+      import merges by key, keeps this site's secrets, refuses a forged
+      Ghost key) passes on SQLite and MySQL.
+    - vuuut-db lib: 104 passed. `table_budget` passes.
+    - admin-ui: `tools` 8, `reviews_calendars_maps` 22, `dummies` 9 of 10.
+      The 1 is the known `lantern` test.
+    - Theme fixtures must be copied, not linked (recipe updated).
 - 2026-12-18, **step 2.8 done** (285 → 283, migration 0097
   `logs_into_actions`).
   - `workflow_events` → `actions` rows with `resource_type 'workflow'`,

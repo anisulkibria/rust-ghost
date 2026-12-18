@@ -275,6 +275,67 @@ pub const TOOL_GROUPS: &[(&str, &str, &str, &[&str])] = &[
     ]),
 ];
 
+/// Each tool's settings: the `site_settings` groups an export of that tool
+/// carries (never a row flagged `SECRET`, nor a key that looks like a
+/// credential), and an import merges back by key. Settings ids differ from
+/// site to site, so the key is what identifies a setting.
+pub const TOOL_SETTINGS: &[(&str, &[&str])] = &[
+    ("shop", &["ecom"]),
+    ("courses", &["lms"]),
+    ("forums", &["forums"]),
+    ("community", &["community"]),
+    ("booking", &["booking"]),
+    ("events", &["events"]),
+    ("jobs", &["jobs"]),
+    ("ims", &["ims"]),
+    ("directory", &["directory"]),
+    ("properties", &["properties"]),
+    ("podcast", &["podcast"]),
+    ("portfolio", &["portfolio"]),
+    ("reviews", &["reviews", "maps"]),
+    ("crm", &["crm"]),
+    ("support", &["support"]),
+    ("affiliates", &["affiliates"]),
+    ("ads", &["ads"]),
+    ("forms", &["forms", "popups"]),
+    ("design", &["builder", "workflows", "cookies"]),
+];
+
+/// Rows a tool owns in a table several tools share: `(tool, table, column,
+/// value)` means the tool's data includes the rows of `table` whose `column`
+/// is `value`. The export carries just those rows, demo removal and the row
+/// counts see them, and an import accepts them. (A shared table is not in any
+/// [`TOOL_GROUPS`] entry, so a tool can never export another tool's rows.)
+pub const SHARED_ROWS: &[(&str, &str, &str, &str)] = &[];
+
+/// The tables listed in [`SHARED_ROWS`], once each.
+pub fn shared_tables() -> Vec<&'static str> {
+    let mut out: Vec<&str> = SHARED_ROWS.iter().map(|r| r.1).collect();
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// The `site_settings` groups of the named tools.
+fn settings_groups(keys: &[&str]) -> Vec<&'static str> {
+    TOOL_SETTINGS.iter().filter(|(k, _)| keys.contains(k)).flat_map(|(_, g)| g.iter().copied()).collect()
+}
+
+/// The named tools' rows in shared tables: table → (column, values).
+fn shared_slices(keys: &[&str]) -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
+    let mut out: Vec<(&str, &str, Vec<&str>)> = Vec::new();
+    for (tool, table, col, value) in SHARED_ROWS {
+        if !keys.contains(tool) {
+            continue;
+        }
+        match out.iter_mut().find(|(t, c, _)| t == table && c == col) {
+            Some(slice) => slice.2.push(value),
+            None => out.push((table, col, vec![value])),
+        }
+    }
+    out
+}
+
 /// The tables of the named groups that this database has.
 pub fn tool_tables(present: &[String], keys: &[&str]) -> Vec<String> {
     present
@@ -296,7 +357,8 @@ pub async fn tool_table_shapes(pool: &Db) -> Result<Vec<(String, bool, Vec<Strin
     let present = tables(&mut conn).await?;
     let keys: Vec<&str> = TOOL_GROUPS.iter().map(|g| g.0).collect();
     let mut out = Vec::new();
-    for t in tool_tables(&present, &keys) {
+    let shared = shared_tables().into_iter().map(str::to_string).filter(|t| present.contains(t));
+    for t in tool_tables(&present, &keys).into_iter().chain(shared) {
         let cols = columns(&mut conn, &t).await?;
         let has_id = cols.iter().any(|c| c == "id");
         out.push((t, has_id, cols.into_iter().filter(|c| c.ends_with("_id")).collect()));
@@ -319,6 +381,16 @@ pub async fn tool_counts(pool: &Db) -> Vec<(&'static str, i64)> {
         for t in tool_tables(&present, &[key]) {
             n += sqlx::query_scalar::<_, i64>(&format!("SELECT COUNT(*) FROM {}", quoted(&t))).fetch_one(&mut *conn).await.unwrap_or(0);
         }
+        for (table, col, values) in shared_slices(&[key]) {
+            if present.iter().any(|t| t == table) {
+                let sql = format!("SELECT COUNT(*) FROM {} WHERE {} IN ({})", quoted(table), quoted(col), vec!["?"; values.len()].join(", "));
+                let mut q = sqlx::query_scalar::<_, i64>(&sql);
+                for v in &values {
+                    q = q.bind(*v);
+                }
+                n += q.fetch_one(&mut *conn).await.unwrap_or(0);
+            }
+        }
         out.push((*key, n));
     }
     out
@@ -334,11 +406,40 @@ fn secret_column(name: &str) -> bool {
 /// column emptied.
 pub async fn dump_tools(pool: &Db, keys: &[&str]) -> Result<(Value, Counts)> {
     let mut tx = pool.begin().await.map_err(db)?;
-    let names = tool_tables(&tables(&mut tx).await?, keys);
+    let present = tables(&mut tx).await?;
+    let whole: Vec<(String, String, Vec<String>)> =
+        tool_tables(&present, keys).into_iter().map(|t| (t, String::new(), Vec::new())).collect();
+    let sliced: Vec<(String, String, Vec<String>)> = shared_slices(keys)
+        .into_iter()
+        .filter(|(t, ..)| present.iter().any(|p| p == t))
+        .map(|(t, c, v)| (t.to_string(), c.to_string(), v.into_iter().map(str::to_string).collect()))
+        .collect();
+    let groups = settings_groups(keys);
+    let settings: Vec<(String, String, Vec<String>)> = if groups.is_empty() {
+        Vec::new()
+    } else {
+        vec![(crate::settings_store::SITE.to_string(), "group".to_string(), groups.iter().map(|g| g.to_string()).collect())]
+    };
     let mut out = Map::new();
     let mut counts = Counts::default();
-    for table in &names {
-        let rows = sqlx::query(&format!("SELECT * FROM {}", quoted(table))).fetch_all(&mut *tx).await.map_err(db)?;
+    for (table, col, values) in whole.iter().chain(&sliced).chain(&settings) {
+        let is_settings = table == crate::settings_store::SITE;
+        let mut sql = format!("SELECT * FROM {}", quoted(table));
+        if !col.is_empty() {
+            sql.push_str(&format!(" WHERE {} IN ({})", quoted(col), vec!["?"; values.len()].join(", ")));
+        }
+        if is_settings {
+            sql.push_str(" AND COALESCE(flags, '') <> 'SECRET'");
+        }
+        let mut q = sqlx::query(&sql);
+        for v in values {
+            q = q.bind(v.clone());
+        }
+        let mut rows = q.fetch_all(&mut *tx).await.map_err(db)?;
+        if is_settings {
+            // A credential-looking key never leaves, whatever its flags say.
+            rows.retain(|r| r.try_get::<String, _>("key").map(|k| !secret_column(&k)).unwrap_or(false));
+        }
         let cols: Vec<String> = match rows.first() {
             Some(r) => r.columns().iter().map(|c| c.name().to_string()).collect(),
             None => columns(&mut tx, table).await?,
@@ -358,6 +459,55 @@ pub async fn dump_tools(pool: &Db, keys: &[&str]) -> Result<(Value, Counts)> {
     }
     tx.commit().await.map_err(db)?;
     Ok((json!({"format": "vuuut-tools", "version": 1, "groups": keys, "tables": out}), counts))
+}
+
+/// Merge a tools file's `site_settings` rows by key: an existing key's value
+/// and type are replaced, a missing one is added. Only rows of the tools'
+/// settings groups count, never a Ghost key, a secret or a credential-looking
+/// key, whatever the file says. Returns how many settings were written.
+async fn merge_settings(conn: &mut sqlx::AnyConnection, spec: &Value, groups: &[&str]) -> Result<usize> {
+    let cols: Vec<&str> = spec["columns"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
+    let at = |name: &str| cols.iter().position(|c| *c == name);
+    let (Some(gi), Some(ki), Some(vi)) = (at("group"), at("key"), at("value")) else { return Ok(0) };
+    let (ti, fi) = (at("type"), at("flags"));
+    let now = vuuut_core::dates::now_db();
+    let mut n = 0;
+    for row in spec["rows"].as_array().into_iter().flatten() {
+        let cells = row.as_array().map(|a| a.as_slice()).unwrap_or(&[]);
+        let text = |i: usize| cells.get(i).and_then(Value::as_str).unwrap_or("");
+        let (group, key) = (text(gi), text(ki));
+        let secret = fi.is_some_and(|i| text(i) == crate::settings_store::SECRET);
+        if key.is_empty() || !groups.contains(&group) || secret || secret_column(key) || crate::settings_store::is_ghost(key) {
+            continue;
+        }
+        let value = cells.get(vi).and_then(Value::as_str).map(str::to_string);
+        let typ = ti.map(text).filter(|t| !t.is_empty()).unwrap_or("string");
+        let updated = sqlx::query("UPDATE site_settings SET value = ?, type = ?, updated_at = ? WHERE `key` = ?")
+            .bind(value.clone())
+            .bind(typ)
+            .bind(&now)
+            .bind(key)
+            .execute(&mut *conn)
+            .await
+            .map_err(db)?;
+        if updated.rows_affected() == 0 {
+            sqlx::query(
+                "INSERT INTO site_settings (id, `group`, `key`, value, type, flags, created_at, updated_at) VALUES (?, ?, ?, ?, ?, NULL, ?, ?)",
+            )
+            .bind(vuuut_core::ids::new_id())
+            .bind(group)
+            .bind(key)
+            .bind(value)
+            .bind(typ)
+            .bind(&now)
+            .bind(&now)
+            .execute(&mut *conn)
+            .await
+            .map_err(db)?;
+        }
+        n += 1;
+    }
+    Ok(n)
 }
 
 /// Add a [`dump_tools`] file's rows to this site: a row whose id is already
@@ -381,8 +531,16 @@ pub async fn merge_tools(pool: &Db, file: &Value) -> Result<Counts> {
             sqlx::query("PRAGMA defer_foreign_keys = ON").execute(&mut *tx).await.map_err(db)?;
         }
         let present = tables(&mut tx).await?;
-        let allowed = tool_tables(&present, &all_keys);
+        let mut allowed = tool_tables(&present, &all_keys);
+        allowed.extend(shared_tables().into_iter().map(str::to_string).filter(|t| present.contains(t)));
         let mut counts = Counts::default();
+        if let Some(spec) = source.get(crate::settings_store::SITE) {
+            let n = merge_settings(&mut tx, spec, &settings_groups(&all_keys)).await?;
+            if n > 0 {
+                counts.tables += 1;
+                counts.rows += n;
+            }
+        }
         for table in allowed.iter().filter(|t| source.contains_key(t.as_str())) {
             let spec = &source[table.as_str()];
             let cols: Vec<&str> = spec["columns"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
@@ -391,9 +549,30 @@ pub async fn merge_tools(pool: &Db, file: &Value) -> Result<Counts> {
             if !keep.iter().any(|(_, c)| *c == "id") {
                 continue;
             }
+            // In a shared table, only rows some tool owns (SHARED_ROWS).
+            let owner: Vec<(usize, Vec<&str>)> = SHARED_ROWS
+                .iter()
+                .filter(|r| r.1 == table.as_str())
+                .filter_map(|r| cols.iter().position(|c| *c == r.2).map(|i| (i, r.3)))
+                .fold(Vec::new(), |mut acc: Vec<(usize, Vec<&str>)>, (i, v)| {
+                    match acc.iter_mut().find(|(j, _)| *j == i) {
+                        Some(e) => e.1.push(v),
+                        None => acc.push((i, vec![v])),
+                    }
+                    acc
+                });
+            let is_shared = SHARED_ROWS.iter().any(|r| r.1 == table.as_str());
+            if is_shared && owner.is_empty() {
+                continue;
+            }
             counts.tables += 1;
             for row in spec["rows"].as_array().into_iter().flatten() {
                 let cells = row.as_array().map(|a| a.as_slice()).unwrap_or(&[]);
+                if is_shared
+                    && !owner.iter().any(|(i, values)| cells.get(*i).and_then(Value::as_str).is_some_and(|v| values.contains(&v)))
+                {
+                    continue;
+                }
                 // an emptied credential is left out, so the existing value stays
                 let used: Vec<(usize, &str)> = keep
                     .iter()

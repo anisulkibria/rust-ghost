@@ -983,7 +983,11 @@ pub(crate) async fn migration_import(
                     };
                     if let Some(tools) = &contents.tools {
                         match vuuut_db::snapshot::merge_tools(&state.db, tools).await {
-                            Ok(c) => note.push_str(&format!(" Tools' data: {} rows in {} tables added or updated.", c.rows, c.tables)),
+                            Ok(c) => {
+                                // The file may carry tool settings: read them in now.
+                                let _ = state.settings.reload(&state.db).await;
+                                note.push_str(&format!(" Tools' data: {} rows in {} tables added or updated.", c.rows, c.tables))
+                            }
                             Err(e) => note.push_str(&format!(" The tools' data could not be imported: {}", e.message())),
                         }
                         fire_site_changed(&state);

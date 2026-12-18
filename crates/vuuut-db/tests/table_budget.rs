@@ -112,12 +112,13 @@ async fn every_table_has_an_owner() {
         .filter(|t| !CORE.contains(&t.as_str()))
         .filter(|t| !SYSTEM_TOOL_TABLES.contains(&t.as_str()))
         .filter(|t| !SHARED.contains(&t.as_str()))
+        .filter(|t| !vuuut_db::snapshot::shared_tables().contains(&t.as_str()))
         .filter(|t| !exported.contains(t))
         .collect();
     assert!(
         orphans.is_empty(),
         "tables with no owner: {orphans:?}. Add each to its tool's group in \
-         snapshot::TOOL_GROUPS (or, for operational state, to SYSTEM_TOOL_TABLES here)."
+         snapshot::TOOL_GROUPS, a table several tools share to snapshot::SHARED_ROWS, or operational state to SYSTEM_TOOL_TABLES here."
     );
 }
 
