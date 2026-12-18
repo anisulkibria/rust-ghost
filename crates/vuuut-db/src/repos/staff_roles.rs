@@ -175,21 +175,49 @@ pub struct Event {
     pub created_at: String,
 }
 
+/// Record a change in the site's audit log, Ghost's `actions` table, as
+/// `resource_type = 'staff_role'`, `event` = the action. The subject, the
+/// detail and the actor's name at the time go in `context`, so the line still
+/// says who did it after that staff user is gone. (It was its own
+/// `permission_events` table until migration 0097.)
 pub async fn log(pool: &Db, actor_id: &str, actor_name: &str, action: &str, subject: &str, detail: &str) {
     let detail: String = detail.chars().take(1000).collect();
-    let _ = sqlx::query("INSERT INTO permission_events (id, actor_id, actor_name, action, subject, detail, created_at) VALUES (?,?,?,?,?,?,?)")
-        .bind(ids::new_id()).bind(actor_id).bind(actor_name).bind(action).bind(subject.chars().take(191).collect::<String>()).bind(detail).bind(dates::now_db())
-        .execute(pool)
-        .await;
+    let subject: String = subject.chars().take(191).collect();
+    let context = serde_json::json!({ "actor_name": actor_name, "subject": subject, "detail": detail }).to_string();
+    let _ = sqlx::query(
+        "INSERT INTO actions (id, resource_id, resource_type, actor_id, actor_type, event, context, created_at) \
+         VALUES (?, NULL, 'staff_role', ?, 'user', ?, ?, ?)",
+    )
+    .bind(ids::new_id())
+    .bind(actor_id)
+    .bind(action)
+    .bind(context)
+    .bind(dates::now_db())
+    .execute(pool)
+    .await;
 }
 
 pub async fn events(pool: &Db, limit: i64, offset: i64) -> (Vec<Event>, i64) {
-    let total = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM permission_events").fetch_one(pool).await.unwrap_or(0);
-    let rows = sqlx::query_as::<_, Event>("SELECT id, actor_id, actor_name, action, subject, detail, created_at FROM permission_events ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?")
-        .bind(limit.clamp(1, 500))
-        .bind(offset.max(0))
-        .fetch_all(pool)
+    let total = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM actions WHERE resource_type = 'staff_role'")
+        .fetch_one(pool)
         .await
-        .unwrap_or_default();
+        .unwrap_or(0);
+    let rows: Vec<(String, String, String, String, String)> = sqlx::query_as(
+        "SELECT id, actor_id, event, COALESCE(context, '') AS context, created_at FROM actions \
+         WHERE resource_type = 'staff_role' ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
+    )
+    .bind(limit.clamp(1, 500))
+    .bind(offset.max(0))
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default();
+    let rows = rows
+        .into_iter()
+        .map(|(id, actor_id, action, context, created_at)| {
+            let c: serde_json::Value = serde_json::from_str(&context).unwrap_or_default();
+            let text = |k: &str| c.get(k).and_then(|v| v.as_str()).unwrap_or("").to_string();
+            Event { id, actor_id, actor_name: text("actor_name"), action, subject: text("subject"), detail: text("detail"), created_at }
+        })
+        .collect();
     (rows, total)
 }

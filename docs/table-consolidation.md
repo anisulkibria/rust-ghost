@@ -40,11 +40,11 @@ point and be picked up again from here alone.
 | | |
 |---|---|
 | **Current phase** | 2, the review (phases 0 and 1 done) |
-| **Next step** | 2.8: `workflow_events` + `permission_events` → `actions` (check first) |
-| **Tables now** | 285 (+ `_sqlx_migrations`) |
+| **Next step** | 2.9: export and demo row filters + tool settings in exports (no tables change) |
+| **Tables now** | 283 (+ `_sqlx_migrations`) |
 | **Target** | about 260 |
-| **Migration files now** | 96 per engine (0001–0096) |
-| **Next free migration number** | 0097 |
+| **Migration files now** | 97 per engine (0001–0097) |
+| **Next free migration number** | 0098 |
 | **Branch** | `table-consolidation` (one commit per step in phase 2) |
 | **Last updated** | 2026-12-18 |
 
@@ -111,6 +111,30 @@ repo don't travel:
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-18, **step 2.8 done** (285 → 283, migration 0097
+  `logs_into_actions`).
+  - `workflow_events` → `actions` rows with `resource_type 'workflow'`,
+    `resource_id` = post, `event` = kind and context `{"detail"}`.
+  - `permission_events` → `actions` rows with `resource_type 'staff_role'`
+    and context `{"actor_name", "subject", "detail"}`. The name is kept
+    because the user may have been deleted since.
+  - `repos::workflows::{record, events, recent_events}` and
+    `repos::staff_roles::{log, events}` keep their signatures.
+  - The check:
+    - **Site history** prints an unknown `resource_type` as plain text, so
+      nothing breaks. Workflow rows now link to their post.
+    - The security report lists only a fixed set of types, so it's
+      unaffected.
+    - The Ghost Admin API `/actions` endpoint now lists these too. That's
+      intended: one audit log.
+    - **The history retention setting now applies to both logs.** That's
+      consistent for an audit log; none was promised to be kept forever.
+    - The workflow history no longer travels in the "Site design" tool
+      export. Full backups still carry it.
+  - Verified:
+    - `m0097` and `table_budget` pass on SQLite and MySQL.
+    - admin-ui `history` 10, `permissions` 5 and `workflows` 5 all passed,
+      with the old test themes linked in.
 - 2026-12-18, **step 2.7 skipped** (285, no migration). The check
   answered "no".
   - `affiliate_orders` records attribution at checkout

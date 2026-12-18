@@ -17,7 +17,7 @@ use vuuut_core::database::Engine;
 use vuuut_db::snapshot::{tool_tables, TOOL_GROUPS};
 
 /// Tables a fresh database has, not counting `_sqlx_migrations`.
-const BUDGET: usize = 285;
+const BUDGET: usize = 283;
 
 /// Ghost's own schema plus Social web and automations: migrations 0001–0009.
 /// The consolidation leaves these alone.
@@ -64,7 +64,6 @@ const SYSTEM_TOOL_TABLES: &[&str] = &[
     "dummy_items",            // Demo content
     "firewall_rules",         // Security
     "media_meta",             // Media
-    "permission_events",      // Permissions
     "search_queries",         // Site search
     "social_accounts",        // Social media: holds platform credentials
     "social_shares",          // Social media

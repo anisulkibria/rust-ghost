@@ -270,7 +270,7 @@ pub async fn delete_note(pool: &Db, note_id: &str, author_id: &str, any: bool) -
     matches!(done, Ok(r) if r.rows_affected() == 1)
 }
 
-#[derive(Debug, Clone, sqlx::FromRow)]
+#[derive(Debug, Clone)]
 pub struct Event {
     pub id: String,
     pub post_id: String,
@@ -282,39 +282,66 @@ pub struct Event {
 
 /// Never fails the caller: history is a record of what happened, and a lost
 /// line must not undo the change it describes.
+///
+/// Stored in the site's audit log, Ghost's `actions` table, as
+/// `resource_type = 'workflow'`, `resource_id` = the post and `event` = the
+/// kind; the detail goes in `context` as `{"detail": …}`. (It was its own
+/// `workflow_events` table until migration 0097.)
 pub async fn record(pool: &Db, post_id: &str, actor_id: &str, kind: &str, detail: &str) {
     let detail: String = detail.chars().take(300).collect();
-    let _ = sqlx::query("INSERT INTO workflow_events (id, post_id, actor_id, kind, detail, created_at) VALUES (?,?,?,?,?,?)")
-        .bind(ids::new_id())
-        .bind(post_id)
-        .bind(actor_id)
-        .bind(kind)
-        .bind(detail)
-        .bind(dates::now_db())
-        .execute(pool)
-        .await;
+    let _ = sqlx::query(
+        "INSERT INTO actions (id, resource_id, resource_type, actor_id, actor_type, event, context, created_at) \
+         VALUES (?, ?, 'workflow', ?, 'user', ?, ?, ?)",
+    )
+    .bind(ids::new_id())
+    .bind(post_id)
+    .bind(actor_id)
+    .bind(kind)
+    .bind(serde_json::json!({ "detail": detail }).to_string())
+    .bind(dates::now_db())
+    .execute(pool)
+    .await;
+}
+
+const EVENT_COLS: &str = "id, COALESCE(resource_id, '') AS post_id, actor_id, event, COALESCE(context, '') AS context, created_at";
+
+type EventRow = (String, String, String, String, String, String);
+
+fn event_from(row: EventRow) -> Event {
+    let (id, post_id, actor_id, kind, context, created_at) = row;
+    let detail = serde_json::from_str::<serde_json::Value>(&context)
+        .ok()
+        .and_then(|v| v.get("detail").and_then(|d| d.as_str()).map(str::to_string))
+        .unwrap_or_default();
+    Event { id, post_id, actor_id, kind, detail, created_at }
 }
 
 pub async fn events(pool: &Db, post_id: &str, limit: i64) -> Vec<Event> {
-    sqlx::query_as::<_, Event>(
-        "SELECT id, post_id, actor_id, kind, detail, created_at FROM workflow_events WHERE post_id = ? ORDER BY created_at DESC, id DESC LIMIT ?",
-    )
+    sqlx::query_as::<_, EventRow>(&format!(
+        "SELECT {EVENT_COLS} FROM actions WHERE resource_type = 'workflow' AND resource_id = ? ORDER BY created_at DESC, id DESC LIMIT ?"
+    ))
     .bind(post_id)
     .bind(limit.clamp(1, 500))
     .fetch_all(pool)
     .await
     .unwrap_or_default()
+    .into_iter()
+    .map(event_from)
+    .collect()
 }
 
 /// The latest events across the site, for the board's activity strip.
 pub async fn recent_events(pool: &Db, limit: i64) -> Vec<Event> {
-    sqlx::query_as::<_, Event>(
-        "SELECT id, post_id, actor_id, kind, detail, created_at FROM workflow_events ORDER BY created_at DESC, id DESC LIMIT ?",
-    )
+    sqlx::query_as::<_, EventRow>(&format!(
+        "SELECT {EVENT_COLS} FROM actions WHERE resource_type = 'workflow' ORDER BY created_at DESC, id DESC LIMIT ?"
+    ))
     .bind(limit.clamp(1, 100))
     .fetch_all(pool)
     .await
     .unwrap_or_default()
+    .into_iter()
+    .map(event_from)
+    .collect()
 }
 
 // ---------------------------------------------------------------------------

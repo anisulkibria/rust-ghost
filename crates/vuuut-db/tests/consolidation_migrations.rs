@@ -321,3 +321,47 @@ async fn m0096_moves_the_grade_scale_into_settings() {
     assert_eq!(rows, 0);
     assert!(ims::stored_scale(&db).await.is_empty(), "no row means the default");
 }
+
+/// 0097: the workflow history and the permissions change log land in
+/// `actions` and read back through their repos unchanged.
+#[tokio::test]
+async fn m0097_moves_the_two_logs_into_actions() {
+    use vuuut_db::repos::{staff_roles, workflows};
+    let test = connect_test_at(96).await.unwrap();
+    let db = test.pool();
+    sqlx::query("INSERT INTO workflow_events (id, post_id, actor_id, kind, detail, created_at) VALUES \
+                 ('we1', 'post1', 'u1', 'moved', 'Draft → Review', '2026-01-01 10:00:00'), \
+                 ('we2', 'post1', 'u1', 'note', '', '2026-01-02 10:00:00')")
+        .execute(&db).await.unwrap();
+    sqlx::query("INSERT INTO permission_events (id, actor_id, actor_name, action, subject, detail, created_at) VALUES \
+                 ('pe1', 'u2', 'Gone Person', 'role.grants', 'editor', 'can: \"posts\"', '2026-01-03 10:00:00')")
+        .execute(&db).await.unwrap();
+
+    migrate_to(&db, 97).await.unwrap();
+
+    let ev = workflows::events(&db, "post1", 10).await;
+    let got: Vec<(String, String, String, String, String)> =
+        ev.into_iter().map(|e| (e.id, e.post_id, e.kind, e.detail, e.created_at)).collect();
+    assert_eq!(
+        got,
+        vec![
+            ("we2".into(), "post1".into(), "note".into(), "".into(), "2026-01-02 10:00:00".into()),
+            ("we1".into(), "post1".into(), "moved".into(), "Draft → Review".into(), "2026-01-01 10:00:00".into()),
+        ]
+    );
+    let (log, total) = staff_roles::events(&db, 10, 0).await;
+    assert_eq!(total, 1);
+    let e = &log[0];
+    assert_eq!(
+        (e.id.as_str(), e.actor_id.as_str(), e.actor_name.as_str(), e.action.as_str(), e.subject.as_str(), e.detail.as_str()),
+        ("pe1", "u2", "Gone Person", "role.grants", "editor", "can: \"posts\"")
+    );
+    // New lines go to the same place.
+    workflows::record(&db, "post1", "u1", "assigned", "to Sam").await;
+    staff_roles::log(&db, "u1", "Owner", "role.reset", "author", "").await;
+    assert_eq!(workflows::recent_events(&db, 10).await.len(), 3);
+    assert_eq!(staff_roles::events(&db, 10, 0).await.1, 2);
+    for old in ["workflow_events", "permission_events"] {
+        assert!(sqlx::query(&format!("SELECT 1 FROM {old}")).fetch_optional(&db).await.is_err(), "{old} is gone");
+    }
+}

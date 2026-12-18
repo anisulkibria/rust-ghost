@@ -215,6 +215,8 @@ impl Entry {
         match self.resource_type.as_str() {
             "post" => Some(format!("/vuuut/posts/{id}/")),
             "page" => Some(format!("/vuuut/pages/{id}/")),
+            // A Workflows event: the id is the post it is about.
+            "workflow" => Some(format!("/vuuut/posts/{id}/")),
             _ => None,
         }
     }
