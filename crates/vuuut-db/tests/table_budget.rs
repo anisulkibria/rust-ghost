@@ -17,13 +17,13 @@ use vuuut_core::database::Engine;
 use vuuut_db::snapshot::{tool_tables, TOOL_GROUPS};
 
 /// Tables a fresh database has, not counting `_sqlx_migrations`.
-const BUDGET: usize = 290;
+const BUDGET: usize = 289;
 
 /// Ghost's own schema plus Social web and automations: migrations 0001–0009.
 /// The consolidation leaves these alone.
 const CORE: &[&str] = &[
     "actions", "analytics_jobs", "api_keys", "app_installations", "app_manifest_history",
-    "article_gift_links", "automated_email_recipients", "automation_action_edges",
+    "automated_email_recipients", "automation_action_edges",
     "automation_action_revisions", "automation_actions", "automation_link_clicks", "automation_links",
     "automation_run_steps", "automation_runs", "automation_tracking", "automation_trigger_tiers",
     "automations", "benefits", "brute", "comment_likes", "comment_reports", "comments",

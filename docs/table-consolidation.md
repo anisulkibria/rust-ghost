@@ -40,11 +40,11 @@ point and be picked up again from here alone.
 | | |
 |---|---|
 | **Current phase** | 2, the review (phases 0 and 1 done) |
-| **Next step** | 2.2: drop `article_gift_links` |
-| **Tables now** | 290 (+ `_sqlx_migrations`) |
+| **Next step** | 2.3: `gift_reminders` + `scheduled_gift_deliveries` → `gift_jobs` |
+| **Tables now** | 289 (+ `_sqlx_migrations`) |
 | **Target** | about 259 |
-| **Migration files now** | 91 per engine (0001–0091) |
-| **Next free migration number** | 0092 |
+| **Migration files now** | 92 per engine (0001–0092) |
+| **Next free migration number** | 0093 |
 | **Branch** | `table-consolidation` (one commit per step in phase 2) |
 | **Last updated** | 2026-12-18 |
 
@@ -100,6 +100,21 @@ repo don't travel:
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-18, **step 2.2 done** (290 → 289, migration 0092
+  `drop_article_gift_links`).
+  - **Dropped, not moved.** The rows only hold a SHA-256 hash, so they could
+    never be shown as a link again.
+  - Nothing had written to the table since commit `731b010` (2026-10-31).
+    Production started 2026-11-23, the dev database had 0 rows, and the
+    export never carried the table. So no real site can have any.
+  - `repos::gift_links` lost its legacy reads: the delete in `mint` and
+    `revoke`, and the 64-character hashed-token branch in `valid`.
+  - The headless test that seeded a legacy row now tests the same
+    reset/revoke/integration flow without it.
+  - Verified:
+    - `consolidation_migrations` (new `m0092`), `table_budget` and
+      `gift_concurrency` pass on SQLite and MySQL.
+    - vuuut-api headless: 75 of 75 passed.
 - 2026-12-18, **step 2.1 done** (291 → 290, migration 0091
   `one_signing_keys_table`).
   - The ActivityPub key is now row `'publication'` of `signing_keys`, next

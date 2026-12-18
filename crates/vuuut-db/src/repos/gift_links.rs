@@ -1,7 +1,7 @@
-//! Historical article gift links and the single live link for each post.
+//! Gift links: every link ever minted (`gift_links`, kept as history) and the
+//! single live link for each post (`post_gift_links`).
 use super::dberr;
 use vuuut_core::{dates, Result};
-use sha2::{Digest, Sha256};
 use crate::Db;
 
 #[derive(Debug, sqlx::FromRow)]
@@ -59,11 +59,6 @@ pub async fn mint(
         .map_err(dberr)?;
     sqlx::query(crate::dialect::sql("INSERT INTO post_gift_links(post_id,gift_link_token,created_at) VALUES(?,?,?) ON CONFLICT(post_id) DO UPDATE SET gift_link_token=excluded.gift_link_token,updated_at=excluded.created_at"))
         .bind(post).bind(token).bind(&created_at).execute(&mut *tx).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM article_gift_links WHERE post_id=?")
-        .bind(post)
-        .execute(&mut *tx)
-        .await
-        .map_err(dberr)?;
     tx.commit().await.map_err(dberr)?;
     Ok((
         GiftLink {
@@ -91,39 +86,19 @@ pub async fn revoke(pool: &Db, post: Option<&str>) -> Result<u64> {
         .await
         .map_err(dberr)?
         .rows_affected();
-    let legacy = sqlx::query("DELETE FROM article_gift_links WHERE (? IS NULL OR post_id=?)")
-        .bind(post)
-        .bind(post)
-        .execute(&mut *tx)
-        .await
-        .map_err(dberr)?
-        .rows_affected();
     tx.commit().await.map_err(dberr)?;
-    Ok(current + legacy)
+    Ok(current)
 }
 
 pub async fn valid(pool: &Db, post: &str, token: &str) -> Result<bool> {
-    match token.len() {
-        // // `EXISTS` yields 0/1; `Any` does not decode an integer as a `bool`.
-        32 => sqlx::query_scalar::<_, i64>(
-            "SELECT EXISTS(SELECT 1 FROM post_gift_links WHERE post_id=? AND gift_link_token=?)",
-        )
-        .bind(post)
-        .bind(token)
-        .fetch_one(pool)
-        .await
-        .map(|n| n != 0)
-        .map_err(dberr),
-        // Only the previous native implementation generated these hashed tokens.
-        64 => sqlx::query_scalar::<_, i64>(
-            "SELECT EXISTS(SELECT 1 FROM article_gift_links WHERE post_id=? AND token_hash=?)",
-        )
-        .bind(post)
-        .bind(hex::encode(Sha256::digest(token.as_bytes())))
-        .fetch_one(pool)
-        .await
-        .map(|n| n != 0)
-        .map_err(dberr),
-        _ => Ok(false),
-    }
+    // `EXISTS` yields 0/1; `Any` does not decode an integer as a `bool`.
+    sqlx::query_scalar::<_, i64>(
+        "SELECT EXISTS(SELECT 1 FROM post_gift_links WHERE post_id=? AND gift_link_token=?)",
+    )
+    .bind(post)
+    .bind(token)
+    .fetch_one(pool)
+    .await
+    .map(|n| n != 0)
+    .map_err(dberr)
 }

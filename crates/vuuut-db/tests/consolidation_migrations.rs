@@ -164,3 +164,22 @@ async fn m0091_moves_the_publication_key_into_signing_keys() {
 let old = sqlx::query("SELECT 1 FROM federation_keys").fetch_optional(&db).await;
     assert!(old.is_err(), "federation_keys is gone");
 }
+
+/// 0092: `article_gift_links` is gone; live gift links are untouched.
+#[tokio::test]
+async fn m0092_drops_article_gift_links_and_keeps_live_links() {
+    let test = connect_test_at(91).await.unwrap();
+    let db = test.pool();
+    sqlx::query("INSERT INTO posts (id, uuid, title, slug, type, status, visibility, created_at) VALUES ('p1', 'u1', 'P', 'p', 'post', 'published', 'public', '2026-01-01 00:00:00')")
+        .execute(&db).await.unwrap();
+    sqlx::query("INSERT INTO gift_links (token, post_id, created_at) VALUES ('t1', 'p1', '2026-01-01 00:00:00')")
+        .execute(&db).await.unwrap();
+    sqlx::query("INSERT INTO post_gift_links (post_id, gift_link_token, created_at) VALUES ('p1', 't1', '2026-01-01 00:00:00')")
+        .execute(&db).await.unwrap();
+
+    migrate_to(&db, 92).await.unwrap();
+
+    assert!(vuuut_db::repos::gift_links::valid(&db, "p1", "t1").await.unwrap());
+    let old = sqlx::query("SELECT 1 FROM article_gift_links").fetch_optional(&db).await;
+    assert!(old.is_err(), "article_gift_links is gone");
+}

@@ -2034,7 +2034,7 @@ async fn an_announcement_is_served_only_to_the_audience_it_was_set_for() {
 }
 
 #[tokio::test]
-async fn article_gift_links_read_ensure_reset_and_revoke_preserve_history() {
+async fn gift_links_read_ensure_reset_and_revoke_preserve_history() {
     let f = Fixture::new().await;
     let (_, post) = f.request("POST", "/admin/posts/", json!({"posts":[{"title":"Gift lifecycle"}]}), None).await;
     let id = post["posts"][0]["id"].as_str().unwrap();
@@ -2092,20 +2092,14 @@ async fn article_gift_links_read_ensure_reset_and_revoke_preserve_history() {
 }
 
 #[tokio::test]
-async fn legacy_article_gifts_survive_reads_until_explicit_reset() {
-    use sha2::{Digest, Sha256};
+async fn a_reset_gift_link_works_until_revoked_and_an_integration_reset_is_logged() {
     let f = Fixture::new().await;
-    let (_, post) = f.request("POST", "/admin/posts/", json!({"posts":[{"title":"Legacy gift"}]}), None).await;
+    let (_, post) = f.request("POST", "/admin/posts/", json!({"posts":[{"title":"Gift"}]}), None).await;
     let id = post["posts"][0]["id"].as_str().unwrap();
-    let legacy = "ab".repeat(32);
-    sqlx::query(vuuut_db::dialect::sql("INSERT INTO article_gift_links(id,post_id,token_hash,created_at)VALUES('legacy-gift',?,?,datetime('now'))"))
-        .bind(id).bind(hex::encode(Sha256::digest(legacy.as_bytes()))).execute(&f.state.db).await.unwrap();
     let path = format!("/admin/posts/{id}/gift_links/");
     assert_eq!(f.request("GET", &path, Value::Null, None).await.1["gift_links"], json!([]));
-    assert!(vuuut_api::publishing::valid_gift(&f.state, id, &legacy).await);
     let (status, reset) = f.request("PUT", &path, Value::Null, None).await;
     assert_eq!(status, StatusCode::OK, "{reset}");
-    assert!(!vuuut_api::publishing::valid_gift(&f.state, id, &legacy).await);
     let token = reset["gift_links"][0]["token"].as_str().unwrap();
     assert!(vuuut_api::publishing::valid_gift(&f.state, id, token).await);
     assert_eq!(f.request("DELETE", &path, Value::Null, None).await.0, StatusCode::NO_CONTENT);
