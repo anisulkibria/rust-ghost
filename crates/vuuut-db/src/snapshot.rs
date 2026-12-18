@@ -306,7 +306,15 @@ pub const TOOL_SETTINGS: &[(&str, &[&str])] = &[
 /// is `value`. The export carries just those rows, demo removal and the row
 /// counts see them, and an import accepts them. (A shared table is not in any
 /// [`TOOL_GROUPS`] entry, so a tool can never export another tool's rows.)
-pub const SHARED_ROWS: &[(&str, &str, &str, &str)] = &[];
+pub const SHARED_ROWS: &[(&str, &str, &str, &str)] = &[
+    ("booking", "categories", "app", "booking"),
+    ("directory", "categories", "app", "directory"),
+    ("jobs", "categories", "app", "jobs"),
+    ("courses", "categories", "app", "lms"),
+    ("portfolio", "categories", "app", "portfolio"),
+    ("properties", "categories", "app", "properties"),
+    ("notices", "categories", "app", "notices"),
+];
 
 /// The tables listed in [`SHARED_ROWS`], once each.
 pub fn shared_tables() -> Vec<&'static str> {

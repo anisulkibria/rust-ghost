@@ -139,7 +139,7 @@ pub async fn delete_board(pool: &Db, id: &str) -> Result<bool> {
     if n > 0 {
         return Ok(false);
     }
-    sqlx::query("DELETE FROM notice_categories WHERE board_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM categories WHERE app = 'notices' AND board_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     sqlx::query("DELETE FROM notice_boards WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     crate::content::touch();
     Ok(true)
@@ -330,14 +330,14 @@ pub fn phase_counts(list: &[Notice]) -> HashMap<&'static str, i64> {
 /// Every category, or one board's.
 pub async fn categories(pool: &Db, board_id: Option<&str>) -> Vec<Category> {
     match board_id {
-        Some(b) => sqlx::query_as::<_, Category>("SELECT id, board_id, name, slug, description, tint, sort_order FROM notice_categories WHERE board_id = ? ORDER BY sort_order, name").bind(b).fetch_all(pool).await,
-        None => sqlx::query_as::<_, Category>("SELECT id, board_id, name, slug, description, tint, sort_order FROM notice_categories ORDER BY sort_order, name").fetch_all(pool).await,
+        Some(b) => sqlx::query_as::<_, Category>("SELECT id, board_id, name, slug, description, tint, sort_order FROM categories WHERE app = 'notices' AND board_id = ? ORDER BY sort_order, name").bind(b).fetch_all(pool).await,
+        None => sqlx::query_as::<_, Category>("SELECT id, board_id, name, slug, description, tint, sort_order FROM categories WHERE app = 'notices' ORDER BY sort_order, name").fetch_all(pool).await,
     }
     .unwrap_or_default()
 }
 
 pub async fn category_by_slug(pool: &Db, board_id: &str, slug: &str) -> Option<Category> {
-    sqlx::query_as::<_, Category>("SELECT id, board_id, name, slug, description, tint, sort_order FROM notice_categories WHERE board_id = ? AND slug = ?").bind(board_id).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Category>("SELECT id, board_id, name, slug, description, tint, sort_order FROM categories WHERE app = 'notices' AND board_id = ? AND slug = ?").bind(board_id).bind(slug).fetch_optional(pool).await.ok().flatten()
 }
 
 /// How many notices (of any phase) each category has.
@@ -352,7 +352,7 @@ pub async fn save_category(pool: &Db, id: Option<&str>, c: &Category) -> Result<
         let base = if base.is_empty() { "category".to_string() } else { base };
         let mut slug = base.clone();
         for n in 2..200 {
-            let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM notice_categories WHERE board_id = ? AND slug = ? AND id <> ?").bind(&c.board_id).bind(&slug).bind(id.unwrap_or("")).fetch_one(pool).await.unwrap_or(0);
+            let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM categories WHERE app = 'notices' AND board_id = ? AND slug = ? AND id <> ?").bind(&c.board_id).bind(&slug).bind(id.unwrap_or("")).fetch_one(pool).await.unwrap_or(0);
             if taken == 0 {
                 break;
             }
@@ -362,14 +362,14 @@ pub async fn save_category(pool: &Db, id: Option<&str>, c: &Category) -> Result<
     };
     let id = match id {
         Some(id) => {
-            sqlx::query("UPDATE notice_categories SET board_id = ?, name = ?, slug = ?, description = ?, tint = ?, sort_order = ?, updated_at = ? WHERE id = ?")
+            sqlx::query("UPDATE categories SET board_id = ?, name = ?, slug = ?, description = ?, tint = ?, sort_order = ?, updated_at = ? WHERE app = 'notices' AND id = ?")
                 .bind(&c.board_id).bind(&c.name).bind(&slug).bind(&c.description).bind(&c.tint).bind(c.sort_order).bind(&now).bind(id)
                 .execute(pool).await.map_err(dberr)?;
             id.to_string()
         }
         None => {
             let id = ids::new_id();
-            sqlx::query("INSERT INTO notice_categories (id, board_id, name, slug, description, tint, sort_order, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)")
+            sqlx::query("INSERT INTO categories (app, id, board_id, name, slug, description, tint, sort_order, created_at, updated_at) VALUES ('notices', ?,?,?,?,?,?,?,?,?)")
                 .bind(&id).bind(&c.board_id).bind(&c.name).bind(&slug).bind(&c.description).bind(&c.tint).bind(c.sort_order).bind(&now).bind(&now)
                 .execute(pool).await.map_err(dberr)?;
             id
@@ -382,7 +382,7 @@ pub async fn save_category(pool: &Db, id: Option<&str>, c: &Category) -> Result<
 /// Delete a category; its notices become uncategorised.
 pub async fn delete_category(pool: &Db, id: &str) -> Result<()> {
     sqlx::query("UPDATE notices SET category_id = '' WHERE category_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM notice_categories WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM categories WHERE app = 'notices' AND id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     crate::content::touch();
     Ok(())
 }

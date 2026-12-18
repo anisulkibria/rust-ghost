@@ -40,11 +40,11 @@ point and be picked up again from here alone.
 | | |
 |---|---|
 | **Current phase** | 2, the review (phases 0 and 1 done) |
-| **Next step** | 2.10: `categories` (7 per-app category tables → 1) |
-| **Tables now** | 283 (+ `_sqlx_migrations`) |
+| **Next step** | 2.11: `community_relations` (follows + blocks → 1) |
+| **Tables now** | 277 (+ `_sqlx_migrations`) |
 | **Target** | about 260 |
-| **Migration files now** | 97 per engine (0001–0097) |
-| **Next free migration number** | 0098 |
+| **Migration files now** | 98 per engine (0001–0098) |
+| **Next free migration number** | 0099 |
 | **Branch** | `table-consolidation` (one commit per step in phase 2) |
 | **Last updated** | 2026-12-18 |
 
@@ -115,6 +115,27 @@ repo don't travel:
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-18, **step 2.10 done** (283 → 277, migration 0098).
+  - New `categories(id, app, board_id, name, slug, description, tint,
+    image, sort_order, …)`, unique `(app, board_id, slug)`. Rows copied
+    with their old ids from `booking_categories`, `directory_categories`,
+    `job_categories`, `lms_categories`, `portfolio_categories`,
+    `property_types` and `notice_categories` (app values `booking`,
+    `directory`, `jobs`, `lms`, `portfolio`, `properties`, `notices`).
+    `board_id` is '' except for notices. A clashing notice slug in one
+    board gets `-<id>` appended.
+  - Demo-content ledger rows (`dummy_items`, kind `tool_row`) rewritten to
+    `categories:<id>`.
+  - Every repo query filters `app = '…'`; `snapshot::SHARED_ROWS` gives each
+    tool only its own slice. Theme `{{#get}}` resource names
+    (`job_categories`, `property_types`, `notice_categories`) are unchanged
+    on purpose: they are theme API, not table names.
+  - Verified: `consolidation_migrations` 12/12, `tool_export` 3/3,
+    `table_budget` 5/5 on SQLite **and** MySQL. vuuut-db 272/272.
+    admin-ui + front + render (fixture themes copied in): 1011 passed,
+    7 failed, none from this step (all listed in § Known failures, plus
+    two newly noticed: `media` SVG upload and `site_search` homepage
+    engine; both queued for the end-of-phase-2 fix pass).
 - 2026-12-18, **step 2.9 done** (283, no migration; code only).
   - `snapshot::TOOL_SETTINGS`: each tool's `site_settings` groups.
     - `dump_tools` now carries those rows, never one flagged `SECRET` or
@@ -825,6 +846,17 @@ tests needing `content/themes/source` (symlink it in for a run).
 `tests/languages_nav.rs`: `changing_the_publication_language_keeps_the_others_and_their_menus`
 and `every_languages_home_page_has_the_home_design` (fail on `main` too,
 checked 2026-12-18).
+Noticed during 2.10 (not table-related, queued for the fix pass):
+`tests/media.rs` `each_upload_is_filed_by_what_it_is_so_nobody_has_to_choose`
+(logo.svg refused as "not an SVG drawing") and `tests/site_search.rs`
+`the_migrated_search_defaults_load_a_working_homepage_engine` (no
+`data-ghost-search` in the head).
+
+**End-of-phase-2 fix pass (user, 2026-12-18):** after 2.17, fix every
+issue found during phases 1 and 2: the deleted test themes, the
+`dummies` lantern/earshot test, `languages_nav`, `admin_branding`, the
+media SVG and site_search tests, `ghost_head`, the ecom address and cart
+badge tests, and the MySQL `tests/ims.rs` failure. Then pause.
 
 **Deleted test themes (on `main`, commit `5714e69` "3 more themes"):** about
 226 tests in vuuut-admin-ui and vuuut-front load `content/themes/atrium`

@@ -48,15 +48,15 @@ pub struct PropertyType {
 const TYPE_COLS: &str = "id, name, slug, description, image, tint, sort_order";
 
 pub async fn types(pool: &Db) -> Vec<PropertyType> {
-    sqlx::query_as::<_, PropertyType>(&format!("SELECT {TYPE_COLS} FROM property_types ORDER BY sort_order, name")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, PropertyType>(&format!("SELECT {TYPE_COLS} FROM categories WHERE app = 'properties' ORDER BY sort_order, name")).fetch_all(pool).await.unwrap_or_default()
 }
 
 pub async fn type_by_slug(pool: &Db, slug: &str) -> Option<PropertyType> {
-    sqlx::query_as::<_, PropertyType>(&format!("SELECT {TYPE_COLS} FROM property_types WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, PropertyType>(&format!("SELECT {TYPE_COLS} FROM categories WHERE app = 'properties' AND slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
 }
 
 pub async fn type_slug_taken(pool: &Db, slug: &str, except: Option<&str>) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM property_types WHERE slug = ? AND id <> ?").bind(slug).bind(except.unwrap_or("")).fetch_one(pool).await.unwrap_or(0) > 0
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM categories WHERE app = 'properties' AND slug = ? AND id <> ?").bind(slug).bind(except.unwrap_or("")).fetch_one(pool).await.unwrap_or(0) > 0
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -65,13 +65,13 @@ pub async fn save_type(pool: &Db, id: Option<&str>, name: &str, slug: &str, desc
     let now = dates::now_db();
     match id {
         Some(id) => {
-            sqlx::query("UPDATE property_types SET name = ?, slug = ?, description = ?, image = ?, tint = ?, sort_order = ?, updated_at = ? WHERE id = ?")
+            sqlx::query("UPDATE categories SET name = ?, slug = ?, description = ?, image = ?, tint = ?, sort_order = ?, updated_at = ? WHERE app = 'properties' AND id = ?")
                 .bind(name).bind(slug).bind(description).bind(image).bind(tint).bind(sort).bind(&now).bind(id).execute(pool).await.map_err(dberr)?;
             Ok(id.into())
         }
         None => {
             let id = ids::new_id();
-            sqlx::query("INSERT INTO property_types (id, name, slug, description, image, tint, sort_order, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)")
+            sqlx::query("INSERT INTO categories (app, id, name, slug, description, image, tint, sort_order, created_at, updated_at) VALUES ('properties', ?,?,?,?,?,?,?,?,?)")
                 .bind(&id).bind(name).bind(slug).bind(description).bind(image).bind(tint).bind(sort).bind(&now).bind(&now).execute(pool).await.map_err(dberr)?;
             Ok(id)
         }
@@ -81,7 +81,7 @@ pub async fn save_type(pool: &Db, id: Option<&str>, name: &str, slug: &str, desc
 pub async fn delete_type(pool: &Db, id: &str) -> Result<()> {
     touch();
     sqlx::query("UPDATE properties SET type_id = NULL WHERE type_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM property_types WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM categories WHERE app = 'properties' AND id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 

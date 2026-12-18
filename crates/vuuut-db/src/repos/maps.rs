@@ -300,14 +300,14 @@ pub async fn source_rows(pool: &Db, source: &str, filter: &str) -> Vec<SourceRow
         "listings" => (
             "SELECT l.id, l.title, l.slug, l.latitude, l.longitude, COALESCE(l.address, '') AS street, COALESCE(l.location, '') AS town, \
              COALESCE(l.phone, '') AS phone, COALESCE(l.image, '') AS image, COALESCE(c.name, '') AS category, 0 AS hidden \
-             FROM directory_listings l LEFT JOIN directory_categories c ON c.id = l.category_id \
+             FROM directory_listings l LEFT JOIN categories c ON c.app = 'directory' AND c.id = l.category_id \
              WHERE l.status = 'published' AND l.latitude <> '' AND l.longitude <> '' AND (? = '' OR c.slug = ?) ORDER BY l.featured DESC, l.title LIMIT 500",
             2,
         ),
         "properties" => (
             "SELECT p.id, p.title, p.slug, p.latitude, p.longitude, p.address AS street, p.city AS town, \
              '' AS phone, COALESCE(p.image, '') AS image, COALESCE(t.name, '') AS category, p.hide_address AS hidden \
-             FROM properties p LEFT JOIN property_types t ON t.id = p.type_id \
+             FROM properties p LEFT JOIN categories t ON t.app = 'properties' AND t.id = p.type_id \
              WHERE p.status = 'published' AND p.latitude <> '' AND p.longitude <> '' AND (? = '' OR t.slug = ? OR LOWER(p.city) = ?) ORDER BY p.featured DESC, p.title LIMIT 500",
             3,
         ),
@@ -333,8 +333,8 @@ pub async fn source_rows(pool: &Db, source: &str, filter: &str) -> Vec<SourceRow
 /// The categories a source can be narrowed to: (slug, name).
 pub async fn source_filters(pool: &Db, source: &str) -> Vec<(String, String)> {
     let sql = match source {
-        "listings" => "SELECT slug, name FROM directory_categories ORDER BY name",
-        "properties" => "SELECT slug, name FROM property_types ORDER BY name",
+        "listings" => "SELECT slug, name FROM categories WHERE app = 'directory' ORDER BY name",
+        "properties" => "SELECT slug, name FROM categories WHERE app = 'properties' ORDER BY name",
         "venues" => "SELECT DISTINCT LOWER(city), city FROM event_venues WHERE city <> '' ORDER BY city",
         _ => return Vec::new(),
     };
@@ -391,13 +391,13 @@ pub async fn linked_row(pool: &Db, app: &str, item_id: &str) -> Option<SourceRow
         "listings" => {
             "SELECT l.id, l.title, l.slug, l.latitude, l.longitude, COALESCE(l.address, '') AS street, COALESCE(l.location, '') AS town, \
              COALESCE(l.phone, '') AS phone, COALESCE(l.image, '') AS image, COALESCE(c.name, '') AS category, 0 AS hidden \
-             FROM directory_listings l LEFT JOIN directory_categories c ON c.id = l.category_id \
+             FROM directory_listings l LEFT JOIN categories c ON c.app = 'directory' AND c.id = l.category_id \
              WHERE l.id = ? AND l.status = 'published' AND l.latitude <> '' AND l.longitude <> ''"
         }
         "properties" => {
             "SELECT p.id, p.title, p.slug, p.latitude, p.longitude, p.address AS street, p.city AS town, \
              '' AS phone, COALESCE(p.image, '') AS image, COALESCE(t.name, '') AS category, p.hide_address AS hidden \
-             FROM properties p LEFT JOIN property_types t ON t.id = p.type_id \
+             FROM properties p LEFT JOIN categories t ON t.app = 'properties' AND t.id = p.type_id \
              WHERE p.id = ? AND p.status = 'published' AND p.latitude <> '' AND p.longitude <> ''"
         }
         "venues" => {

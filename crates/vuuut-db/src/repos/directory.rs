@@ -27,14 +27,14 @@ pub struct Category {
 const CAT_COLS: &str = "id, name, slug, description, tint, sort_order, image";
 
 pub async fn categories(pool: &Db) -> Result<Vec<Category>> {
-    sqlx::query_as::<_, Category>(&format!("SELECT {CAT_COLS} FROM directory_categories ORDER BY sort_order, name"))
+    sqlx::query_as::<_, Category>(&format!("SELECT {CAT_COLS} FROM categories WHERE app = 'directory' ORDER BY sort_order, name"))
         .fetch_all(pool)
         .await
         .map_err(dberr)
 }
 
 pub async fn category_by_slug(pool: &Db, slug: &str) -> Option<Category> {
-    sqlx::query_as::<_, Category>(&format!("SELECT {CAT_COLS} FROM directory_categories WHERE slug = ?"))
+    sqlx::query_as::<_, Category>(&format!("SELECT {CAT_COLS} FROM categories WHERE app = 'directory' AND slug = ?"))
         .bind(slug)
         .fetch_optional(pool)
         .await
@@ -51,7 +51,7 @@ pub async fn save_category(pool: &Db, id: Option<&str>, name: &str, slug: &str, 
 pub async fn save_category_with_image(pool: &Db, id: Option<&str>, name: &str, slug: &str, description: &str, tint: &str, sort: i64, image: Option<&str>) -> Result<String> {
     let id = save_category_inner(pool, id, name, slug, description, tint, sort).await?;
     if let Some(image) = image {
-        sqlx::query("UPDATE directory_categories SET image = ? WHERE id = ?").bind(image).bind(&id).execute(pool).await.map_err(dberr)?;
+        sqlx::query("UPDATE categories SET image = ? WHERE app = 'directory' AND id = ?").bind(image).bind(&id).execute(pool).await.map_err(dberr)?;
     }
     Ok(id)
 }
@@ -62,14 +62,14 @@ async fn save_category_inner(pool: &Db, id: Option<&str>, name: &str, slug: &str
     let now = dates::now_db();
     match id {
         Some(id) => {
-            sqlx::query("UPDATE directory_categories SET name = ?, slug = ?, description = ?, tint = ?, sort_order = ?, updated_at = ? WHERE id = ?")
+            sqlx::query("UPDATE categories SET name = ?, slug = ?, description = ?, tint = ?, sort_order = ?, updated_at = ? WHERE app = 'directory' AND id = ?")
                 .bind(name).bind(slug).bind(description).bind(tint).bind(sort).bind(&now).bind(id)
                 .execute(pool).await.map_err(dberr)?;
             Ok(id.to_string())
         }
         None => {
             let id = ids::new_id();
-            sqlx::query("INSERT INTO directory_categories (id, name, slug, description, tint, sort_order, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)")
+            sqlx::query("INSERT INTO categories (app, id, name, slug, description, tint, sort_order, created_at, updated_at) VALUES ('directory', ?,?,?,?,?,?,?,?)")
                 .bind(&id).bind(name).bind(slug).bind(description).bind(tint).bind(sort).bind(&now).bind(&now)
                 .execute(pool).await.map_err(dberr)?;
             Ok(id)
@@ -82,12 +82,12 @@ pub async fn delete_category(pool: &Db, id: &str) -> Result<()> {
     // Directory pages are served from the page cache; a change must empty it.
     crate::content::touch();
     sqlx::query("UPDATE directory_listings SET category_id = NULL WHERE category_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM directory_categories WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM categories WHERE app = 'directory' AND id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 
 pub async fn category_slug_taken(pool: &Db, slug: &str, except: Option<&str>) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM directory_categories WHERE slug = ? AND id <> ?")
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM categories WHERE app = 'directory' AND slug = ? AND id <> ?")
         .bind(slug)
         .bind(except.unwrap_or(""))
         .fetch_one(pool)

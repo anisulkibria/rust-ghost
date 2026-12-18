@@ -41,11 +41,11 @@ pub struct Category {
 }
 
 pub async fn categories(pool: &Db) -> Vec<Category> {
-    sqlx::query_as::<_, Category>("SELECT id, name, slug, description, tint, sort_order FROM booking_categories ORDER BY sort_order, name").fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Category>("SELECT id, name, slug, description, tint, sort_order FROM categories WHERE app = 'booking' ORDER BY sort_order, name").fetch_all(pool).await.unwrap_or_default()
 }
 
 pub async fn category_by_slug(pool: &Db, slug: &str) -> Option<Category> {
-    sqlx::query_as::<_, Category>("SELECT id, name, slug, description, tint, sort_order FROM booking_categories WHERE slug = ?").bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Category>("SELECT id, name, slug, description, tint, sort_order FROM categories WHERE app = 'booking' AND slug = ?").bind(slug).fetch_optional(pool).await.ok().flatten()
 }
 
 pub async fn save_category(pool: &Db, id: Option<&str>, name: &str, slug: &str, description: &str, tint: &str, sort: i64) -> Result<String> {
@@ -53,13 +53,13 @@ pub async fn save_category(pool: &Db, id: Option<&str>, name: &str, slug: &str, 
     let now = dates::now_db();
     match id {
         Some(id) => {
-            sqlx::query("UPDATE booking_categories SET name = ?, slug = ?, description = ?, tint = ?, sort_order = ?, updated_at = ? WHERE id = ?")
+            sqlx::query("UPDATE categories SET name = ?, slug = ?, description = ?, tint = ?, sort_order = ?, updated_at = ? WHERE app = 'booking' AND id = ?")
                 .bind(name).bind(slug).bind(description).bind(tint).bind(sort).bind(&now).bind(id).execute(pool).await.map_err(dberr)?;
             Ok(id.into())
         }
         None => {
             let id = ids::new_id();
-            sqlx::query("INSERT INTO booking_categories (id, name, slug, description, tint, sort_order, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)")
+            sqlx::query("INSERT INTO categories (app, id, name, slug, description, tint, sort_order, created_at, updated_at) VALUES ('booking', ?,?,?,?,?,?,?,?)")
                 .bind(&id).bind(name).bind(slug).bind(description).bind(tint).bind(sort).bind(&now).bind(&now).execute(pool).await.map_err(dberr)?;
             Ok(id)
         }
@@ -69,12 +69,12 @@ pub async fn save_category(pool: &Db, id: Option<&str>, name: &str, slug: &str, 
 pub async fn delete_category(pool: &Db, id: &str) -> Result<()> {
     touch();
     sqlx::query("UPDATE booking_services SET category_id = NULL WHERE category_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM booking_categories WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM categories WHERE app = 'booking' AND id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 
 pub async fn category_slug_taken(pool: &Db, slug: &str, except: Option<&str>) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM booking_categories WHERE slug = ? AND id <> ?").bind(slug).bind(except.unwrap_or("")).fetch_one(pool).await.unwrap_or(0) > 0
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM categories WHERE app = 'booking' AND slug = ? AND id <> ?").bind(slug).bind(except.unwrap_or("")).fetch_one(pool).await.unwrap_or(0) > 0
 }
 
 // ---------------------------------------------------------------------------

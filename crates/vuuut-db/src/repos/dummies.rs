@@ -36,12 +36,12 @@ fn table(kind: Kind) -> Option<&'static str> {
         Kind::Posts | Kind::Pages => Some("posts"),
         Kind::Members => Some("members"),
         Kind::Products => Some("ecom_products"),
-        Kind::ListingCategories => Some("directory_categories"),
+        Kind::ListingCategories => Some("categories"),
         Kind::Listings => Some("directory_listings"),
         Kind::Courses => Some("lms_courses"),
-        Kind::CourseCategories => Some("lms_categories"),
+        Kind::CourseCategories => Some("categories"),
         Kind::Services => Some("booking_services"),
-        Kind::ServiceCategories => Some("booking_categories"),
+        Kind::ServiceCategories => Some("categories"),
         Kind::BookingStaff => Some("booking_staff"),
         Kind::Navigation => None,
     }
@@ -123,7 +123,7 @@ async fn current_fingerprint(pool: &Db, kind: Kind, id: &str) -> Result<Option<S
             Some(json!([product, repos::ecom::read_variants(pool, id).await?]))
         }
         Kind::ListingCategories => {
-            sqlx::query_as::<_, (String, String, String, String, String, i64, String)>("SELECT name, slug, description, tint, image, sort_order, updated_at FROM directory_categories WHERE id = ?")
+            sqlx::query_as::<_, (String, String, String, String, String, i64, String)>("SELECT name, slug, description, tint, image, sort_order, updated_at FROM categories WHERE id = ?")
                 .bind(id).fetch_optional(pool).await.map_err(dberr)?.map(|row| json!([row.0, row.1, row.2, row.3, row.4, row.5, row.6]))
         }
         Kind::Listings => {
@@ -135,9 +135,9 @@ async fn current_fingerprint(pool: &Db, kind: Kind, id: &str) -> Result<Option<S
         Kind::Courses | Kind::CourseCategories | Kind::Services | Kind::ServiceCategories | Kind::BookingStaff => {
             let (table, name) = match kind {
                 Kind::Courses => ("lms_courses", "title"),
-                Kind::CourseCategories => ("lms_categories", "name"),
+                Kind::CourseCategories => ("categories", "name"),
                 Kind::Services => ("booking_services", "name"),
-                Kind::ServiceCategories => ("booking_categories", "name"),
+                Kind::ServiceCategories => ("categories", "name"),
                 _ => ("booking_staff", "name"),
             };
             sqlx::query_as::<_, (String, String, String)>(&format!("SELECT updated_at, slug, {name} FROM {table} WHERE id = ?"))

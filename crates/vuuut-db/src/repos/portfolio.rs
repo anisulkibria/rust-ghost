@@ -66,11 +66,11 @@ pub struct Category {
 }
 
 pub async fn categories(pool: &Db) -> Vec<Category> {
-    sqlx::query_as::<_, Category>("SELECT id, name, slug, description, tint, sort_order FROM portfolio_categories ORDER BY sort_order, name").fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Category>("SELECT id, name, slug, description, tint, sort_order FROM categories WHERE app = 'portfolio' ORDER BY sort_order, name").fetch_all(pool).await.unwrap_or_default()
 }
 
 pub async fn category_by_slug(pool: &Db, slug: &str) -> Option<Category> {
-    sqlx::query_as::<_, Category>("SELECT id, name, slug, description, tint, sort_order FROM portfolio_categories WHERE slug = ?").bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Category>("SELECT id, name, slug, description, tint, sort_order FROM categories WHERE app = 'portfolio' AND slug = ?").bind(slug).fetch_optional(pool).await.ok().flatten()
 }
 
 pub async fn save_category(pool: &Db, id: Option<&str>, name: &str, slug: &str, description: &str, tint: &str, sort: i64) -> Result<String> {
@@ -80,12 +80,14 @@ pub async fn save_category(pool: &Db, id: Option<&str>, name: &str, slug: &str, 
         Some(id) => id.to_string(),
         None => {
             let id = ids::new_id();
-            sqlx::query("INSERT INTO portfolio_categories (id, name, slug, created_at, updated_at) VALUES (?,?,?,?,?)").bind(&id).bind(name).bind(ids::new_id()).bind(&now).bind(&now).execute(pool).await.map_err(dberr)?;
+            sqlx::query("INSERT INTO categories (app, id, name, slug, tint, created_at, updated_at) VALUES ('portfolio', ?,?,?,'slate',?,?)").bind(&id).bind(name).bind(ids::new_id()).bind(&now).bind(&now).execute(pool).await.map_err(dberr)?;
             id
         }
     };
-    let slug = unique_slug(pool, "portfolio_categories", slug, name, &[], &id).await;
-    sqlx::query("UPDATE portfolio_categories SET name = ?, slug = ?, description = ?, tint = ?, sort_order = ?, updated_at = ? WHERE id = ?")
+    // Categories live in the shared `categories` table: the slug only has to
+    // be unique among the portfolio's own.
+    let slug = unique_slug(pool, "(SELECT id, slug FROM categories WHERE app = 'portfolio') c", slug, name, &[], &id).await;
+    sqlx::query("UPDATE categories SET name = ?, slug = ?, description = ?, tint = ?, sort_order = ?, updated_at = ? WHERE app = 'portfolio' AND id = ?")
         .bind(name).bind(&slug).bind(description).bind(tint).bind(sort).bind(&now).bind(&id).execute(pool).await.map_err(dberr)?;
     Ok(id)
 }
@@ -93,7 +95,7 @@ pub async fn save_category(pool: &Db, id: Option<&str>, name: &str, slug: &str, 
 pub async fn delete_category(pool: &Db, id: &str) -> Result<()> {
     touch();
     sqlx::query("DELETE FROM portfolio_project_categories WHERE category_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM portfolio_categories WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM categories WHERE app = 'portfolio' AND id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 

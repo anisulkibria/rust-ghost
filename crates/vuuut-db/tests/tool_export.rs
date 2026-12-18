@@ -77,3 +77,31 @@ async fn importing_merges_settings_by_key_and_keeps_this_sites_secrets() {
         sqlx::query_scalar("SELECT value FROM settings WHERE `key` = 'title'").fetch_optional(&to).await.unwrap().flatten();
     assert_ne!(title.map(|t| t.0).as_deref(), Some("Hijacked"), "a Ghost key is never written");
 }
+
+/// A tool's export carries its own rows of a shared table and no other
+/// tool's; importing accepts only rows some tool owns.
+#[tokio::test]
+async fn a_tool_export_carries_only_its_own_categories() {
+    let (_a, from) = site().await;
+    for (id, app) in [("c-book", "booking"), ("c-jobs", "jobs")] {
+        sqlx::query("INSERT INTO categories (id, app, name, slug, created_at, updated_at) VALUES (?, ?, 'N', ?, '2026-01-01', '2026-01-01')")
+            .bind(id).bind(app).bind(id).execute(&from).await.unwrap();
+    }
+    let (mut file, _) = snapshot::dump_tools(&from, &["booking"]).await.unwrap();
+    let t = &file["tables"]["categories"];
+    let cols: Vec<&str> = t["columns"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    let (ii, ai) = (cols.iter().position(|c| *c == "id").unwrap(), cols.iter().position(|c| *c == "app").unwrap());
+    let ids: Vec<&str> = t["rows"].as_array().unwrap().iter().map(|r| r[ii].as_str().unwrap()).collect();
+    assert_eq!(ids, vec!["c-book"], "booking's category, not jobs'");
+    assert_eq!(snapshot::tool_counts(&from).await.iter().find(|(k, _)| *k == "booking").map(|(_, n)| *n).unwrap_or(0) >= 1, true);
+
+    // A forged row for an app nobody owns is ignored on import.
+    let mut forged = t["rows"][0].clone();
+    forged[ii] = "c-forged".into();
+    forged[ai] = "nobody".into();
+    file["tables"]["categories"]["rows"].as_array_mut().unwrap().push(forged);
+    let (_b, to) = site().await;
+    snapshot::merge_tools(&to, &file).await.unwrap();
+    let got: Vec<String> = sqlx::query_scalar("SELECT id FROM categories ORDER BY id").fetch_all(&to).await.unwrap();
+    assert_eq!(got, vec!["c-book".to_string()]);
+}

@@ -203,7 +203,7 @@ pub async fn type_id_for(pool: &Db, name: &str) -> Result<String> {
     if let Some(t) = props::type_by_slug(pool, &slug).await {
         return Ok(t.id);
     }
-    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM property_types").fetch_one(pool).await.unwrap_or(0);
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM categories WHERE app = 'properties'").fetch_one(pool).await.unwrap_or(0);
     props::save_type(pool, None, name, &slug, "", "", "blue", n).await
 }
 

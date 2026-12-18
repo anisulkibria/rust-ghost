@@ -445,7 +445,7 @@ async fn core_demo_generates_only_site_content_and_removes_only_its_own() {
         .await
         .unwrap();
     assert_eq!(disabled, 40);
-    for table in ["ecom_products", "directory_listings", "directory_categories", "lms_courses", "booking_services"] {
+    for table in ["ecom_products", "directory_listings", "categories", "lms_courses", "booking_services"] {
         let n: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table}")).fetch_one(db).await.unwrap();
         assert_eq!(n, 0, "core demo content makes no {table}");
     }

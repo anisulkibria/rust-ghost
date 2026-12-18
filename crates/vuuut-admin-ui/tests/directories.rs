@@ -280,7 +280,7 @@ async fn a_listing_goes_from_draft_to_the_public_directory_and_visitors_are_mode
 
     // A category, then a listing — a draft until published.
     post(&f.state, "/directories/categories/", &cookie, &[("name", "Food & drink"), ("tint", "amber"), ("description", "Places to eat")]).await;
-    let cat: String = sqlx::query_scalar("SELECT id FROM directory_categories WHERE slug = 'food-drink'").fetch_one(&f.state.db).await.unwrap();
+    let cat: String = sqlx::query_scalar("SELECT id FROM categories WHERE app = 'directory' AND slug = 'food-drink'").fetch_one(&f.state.db).await.unwrap();
     let r = post(&f.state, "/directories/listings/new/", &cookie, &[
         ("kind", "directory"), ("title", "Corner <Café>"), ("category_id", &cat), ("summary", "Good coffee"),
         ("description", "We roast our own beans.\n\nOpen every day."), ("website", "https://corner.example/"),
@@ -429,7 +429,7 @@ async fn directory_addresses_move_public_routes_and_keep_default_links() {
     assert!(saved.location.contains("ok="), "{}", saved.location);
 
     post(&f.state, "/directories/categories/", &cookie, &[("name", "Food")]).await;
-    let food: String = sqlx::query_scalar("SELECT id FROM directory_categories WHERE slug = 'food'")
+    let food: String = sqlx::query_scalar("SELECT id FROM categories WHERE app = 'directory' AND slug = 'food'")
         .fetch_one(&f.state.db)
         .await
         .unwrap();

@@ -254,7 +254,7 @@ async fn a_notice_with_downloads_is_published_listed_downloaded_and_deleted() {
     // a category on that board
     let cat = post(&f.state, "/notices/categories/", &owner, &[("board_id", &main), ("name", "Exams & results"), ("tint", "purple"), ("sort_order", "0")]).await;
     assert!(cat.flash().contains("Saved"));
-    let cat_id = one(&f, "SELECT id FROM notice_categories WHERE slug = 'exams-results'").await;
+    let cat_id = one(&f, "SELECT id FROM categories WHERE app = 'notices' AND slug = 'exams-results'").await;
 
     // a notice with a PDF and a CSV; an .exe is refused
     let pdf = vuuut_core::notices::sample_pdf("Test School", "Exam routine", "Ref. T/1", "Body");
@@ -366,9 +366,9 @@ async fn a_site_runs_several_boards_each_at_its_own_address() {
         let r = post(&f.state, "/notices/categories/", &owner, &[("board_id", b), ("name", "Open"), ("tint", "red")]).await;
         assert!(r.flash().contains("Saved"));
     }
-    assert_eq!(count(&f, "SELECT COUNT(*) FROM notice_categories WHERE slug = 'open'").await, 2);
-    let tender_cat = one(&f, &format!("SELECT id FROM notice_categories WHERE board_id = '{tenders}'")).await;
-    let circular_cat = one(&f, &format!("SELECT id FROM notice_categories WHERE board_id = '{circulars}'")).await;
+    assert_eq!(count(&f, "SELECT COUNT(*) FROM categories WHERE app = 'notices' AND slug = 'open'").await, 2);
+    let tender_cat = one(&f, &format!("SELECT id FROM categories WHERE app = 'notices' AND board_id = '{tenders}'")).await;
+    let circular_cat = one(&f, &format!("SELECT id FROM categories WHERE app = 'notices' AND board_id = '{circulars}'")).await;
 
     // a notice goes to its board; another board's category is dropped
     let r = multipart(&f.state, "/notices/new/", &owner, &[("title", "Road repair tender"), ("board_id", &tenders), ("status", "published"), ("category_id", &tender_cat)], &[("bid.pdf", b"%PDF-1.4 x")]).await;
@@ -411,7 +411,7 @@ async fn a_site_runs_several_boards_each_at_its_own_address() {
     sqlx::query("DELETE FROM notices WHERE board_id = ?").bind(&circulars).execute(&f.state.db).await.unwrap();
     let r = post(&f.state, &format!("/notices/boards/{circulars}/delete/"), &owner, &[]).await;
     assert!(r.flash().contains("Deleted"), "{}", r.flash());
-    assert_eq!(count(&f, "SELECT COUNT(*) FROM notice_categories WHERE slug = 'open'").await, 1);
+    assert_eq!(count(&f, "SELECT COUNT(*) FROM categories WHERE app = 'notices' AND slug = 'open'").await, 1);
     let _ = std::fs::remove_dir_all(&f.content);
 }
 

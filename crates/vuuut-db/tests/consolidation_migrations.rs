@@ -365,3 +365,78 @@ async fn m0097_moves_the_two_logs_into_actions() {
         assert!(sqlx::query(&format!("SELECT 1 FROM {old}")).fetch_optional(&db).await.is_err(), "{old} is gone");
     }
 }
+
+/// 0098: the seven category tables become `categories`, each row with its
+/// app, id and fields; a duplicate notice slug within a board is made unique;
+/// demo content's `table:id` records follow the rows.
+#[tokio::test]
+async fn m0098_merges_the_category_tables() {
+    let test = connect_test_at(97).await.unwrap();
+    let db = test.pool();
+    let t = "'2026-01-01 00:00:00'";
+    for (table, id, extra_cols, extra_vals) in [
+        ("booking_categories", "b1", "", ""),
+        ("directory_categories", "d1", ", image", ", '/d.png'"),
+        ("job_categories", "j1", "", ""),
+        ("lms_categories", "l1", ", image", ", '/l.png'"),
+        ("portfolio_categories", "p1", "", ""),
+        ("property_types", "t1", ", image", ", '/t.png'"),
+    ] {
+        sqlx::query(&format!(
+            "INSERT INTO {table} (id, name, slug, description, tint, sort_order, created_at, updated_at{extra_cols}) \
+             VALUES ('{id}', 'Name {id}', 'same-slug', 'About {id}', 'green', 3, {t}, {t}{extra_vals})"
+        ))
+        .execute(&db)
+        .await
+        .unwrap();
+    }
+    for (id, board) in [("n1", "board1"), ("n2", "board1"), ("n3", "board2")] {
+        sqlx::query(&format!(
+            "INSERT INTO notice_categories (id, board_id, name, slug, created_at, updated_at) VALUES ('{id}', '{board}', 'Exams', 'exams', {t}, {t})"
+        ))
+        .execute(&db)
+        .await
+        .unwrap();
+    }
+    sqlx::query("INSERT INTO dummy_batches (id, label, summary, created_by, created_at) VALUES ('batch1', 'Demo', '', 'u1', '2026-01-01 00:00:00')")
+        .execute(&db).await.unwrap();
+    sqlx::query("INSERT INTO dummy_items (id, batch_id, kind, item_id, fingerprint, created_at) VALUES \
+                 ('i1', 'batch1', 'tool_row', 'booking_categories:b1', '', '2026-01-01 00:00:00'), \
+                 ('i2', 'batch1', 'tool_row', 'booking_services:s1', '', '2026-01-01 00:00:00')")
+        .execute(&db).await.unwrap();
+
+    migrate_to(&db, 98).await.unwrap();
+
+    let rows: Vec<(String, String, String, String, String, String, String, String, i64)> = sqlx::query_as(
+        "SELECT id, app, board_id, name, slug, description, tint, image, sort_order FROM categories ORDER BY id",
+    )
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    let apps: Vec<(&str, &str)> = rows.iter().map(|r| (r.0.as_str(), r.1.as_str())).collect();
+    assert_eq!(
+        apps,
+        vec![("b1", "booking"), ("d1", "directory"), ("j1", "jobs"), ("l1", "lms"), ("n1", "notices"), ("n2", "notices"), ("n3", "notices"), ("p1", "portfolio"), ("t1", "properties")]
+    );
+    let d1 = rows.iter().find(|r| r.0 == "d1").unwrap();
+    assert_eq!((d1.3.as_str(), d1.4.as_str(), d1.5.as_str(), d1.6.as_str(), d1.7.as_str(), d1.8), ("Name d1", "same-slug", "About d1", "green", "/d.png", 3));
+    let notices: Vec<(String, String, String)> = rows.iter().filter(|r| r.1 == "notices").map(|r| (r.0.clone(), r.2.clone(), r.4.clone())).collect();
+    assert_eq!(
+        notices,
+        vec![
+            ("n1".into(), "board1".into(), "exams".into()),
+            ("n2".into(), "board1".into(), "exams-n2".into()),
+            ("n3".into(), "board2".into(), "exams".into()),
+        ],
+        "a duplicate within a board is renamed; the same slug on another board is fine"
+    );
+    let items: Vec<String> = sqlx::query_scalar("SELECT item_id FROM dummy_items ORDER BY id").fetch_all(&db).await.unwrap();
+    assert_eq!(items, vec!["categories:b1".to_string(), "booking_services:s1".to_string()]);
+    // The same slug in one app is refused; in two apps it's fine.
+    let dup = sqlx::query("INSERT INTO categories (id, app, name, slug, created_at, updated_at) VALUES ('x', 'jobs', 'X', 'same-slug', '2026-01-01', '2026-01-01')")
+        .execute(&db).await;
+    assert!(dup.is_err());
+    for old in ["booking_categories", "directory_categories", "job_categories", "lms_categories", "portfolio_categories", "property_types", "notice_categories"] {
+        assert!(sqlx::query(&format!("SELECT 1 FROM {old}")).fetch_optional(&db).await.is_err(), "{old} is gone");
+    }
+}
