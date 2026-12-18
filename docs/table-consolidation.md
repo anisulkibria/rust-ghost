@@ -40,11 +40,11 @@ point and be picked up again from here alone.
 | | |
 |---|---|
 | **Current phase** | 2, the review (phases 0 and 1 done) |
-| **Next step** | 2.5: `event_registrations.lines` → `ticket_lines` |
+| **Next step** | 2.6: `ims_grades` → `site_settings` |
 | **Tables now** | 286 (+ `_sqlx_migrations`) |
 | **Target** | about 260 |
-| **Migration files now** | 94 per engine (0001–0094) |
-| **Next free migration number** | 0095 |
+| **Migration files now** | 95 per engine (0001–0095) |
+| **Next free migration number** | 0096 |
 | **Branch** | `table-consolidation` (one commit per step in phase 2) |
 | **Last updated** | 2026-12-18 |
 
@@ -100,6 +100,14 @@ repo don't travel:
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-18, **step 2.5 done** (286, no table change; migration 0095
+  `event_ticket_lines`).
+  - `event_registrations.lines` → `ticket_lines` (MySQL reserved word).
+    The struct field was renamed too; the `Registration::lines()` method
+    keeps its name.
+  - Verified: `m0095`, `table_budget` and `tests/events.rs` pass on SQLite
+    and MySQL. `events.rs` had 4 MySQL failures before this; it now passes
+    in full.
 - 2026-12-18, **step 2.4 done** (288 → 286, migration 0094
   `ecom_side_tables`).
   - `ecom_payment_products` → `ecom_products.polar_product`,
@@ -741,7 +749,7 @@ Affected:
 - `tests/affiliates.rs`
 - `tests/community.rs`
 - `tests/crm.rs` (5): contacts synced from forms can't be found again
-- `tests/events.rs` (4)
+- ~~`tests/events.rs` (4)~~ fixed by step 2.5 (the `lines` rename)
 - `tests/ims.rs`
 - `tests/jobs.rs` (3)
 - `tests/locales.rs`

@@ -411,7 +411,7 @@ pub async fn save_event(pool: &Db, id: Option<&str>, i: &EventInput) -> Result<S
     .map_err(dberr)?;
     // Ticket types: rows that came back with their id are updated, new rows
     // inserted, and the rest removed. Registrations keep their own copy of
-    // what they bought (`lines`), so removing a type loses nothing sold.
+    // what they bought (`ticket_lines`), so removing a type loses nothing sold.
     if i.registration == "tickets" {
         let existing = tickets(pool, &id).await;
         let mut kept: Vec<String> = Vec::new();
@@ -567,7 +567,7 @@ pub struct Registration {
     pub ticket_id: Option<String>,
     pub quantity: i64,
     #[sqlx(try_from = "Text")]
-    pub lines: String,
+    pub ticket_lines: String,
     pub status: String,
     pub name: String,
     pub email: String,
@@ -596,7 +596,7 @@ impl Registration {
         rules::RegStatus::from_key(&self.status)
     }
     pub fn lines(&self) -> Vec<Line> {
-        let v: Vec<Line> = serde_json::from_str(&self.lines).unwrap_or_default();
+        let v: Vec<Line> = serde_json::from_str(&self.ticket_lines).unwrap_or_default();
         if v.is_empty() { vec![Line { ticket_id: self.ticket_id.clone().unwrap_or_default(), name: String::new(), quantity: self.quantity, price_cents: self.price_cents }] } else { v }
     }
     /// "2 × Early bird, 1 × Student" — or "2 places" for an RSVP.
@@ -613,7 +613,7 @@ impl Registration {
     }
 }
 
-const REG_COLS: &str = "id, ref, token, event_id, occurrence, ticket_id, quantity, COALESCE(lines, '') AS lines, status, name, email, phone, \
+const REG_COLS: &str = "id, ref, token, event_id, occurrence, ticket_id, quantity, COALESCE(ticket_lines, '') AS ticket_lines, status, name, email, phone, \
 COALESCE(answers, '') AS answers, price_cents, payment_status, payment_ref, member_id, source, checked_in, checked_in_at, COALESCE(internal_note, '') AS internal_note, \
 reminded_at, created_at, updated_at";
 
@@ -661,7 +661,7 @@ pub async fn insert_registration(pool: &Db, n: &NewRegistration<'_>) -> Result<R
         r#ref = rules::new_ref();
     }
     sqlx::query(
-        "INSERT INTO event_registrations (id, ref, token, event_id, occurrence, ticket_id, quantity, lines, status, name, email, phone, answers, price_cents, \
+        "INSERT INTO event_registrations (id, ref, token, event_id, occurrence, ticket_id, quantity, ticket_lines, status, name, email, phone, answers, price_cents, \
          payment_status, payment_ref, member_id, source, checked_in, checked_in_at, internal_note, reminded_at, created_at, updated_at) \
          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'',?,?,0,NULL,'',NULL,?,?)",
     )

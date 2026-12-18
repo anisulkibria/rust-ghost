@@ -265,3 +265,33 @@ async fn m0094_moves_the_shop_side_tables_onto_their_parents() {
         assert!(sqlx::query(&format!("SELECT 1 FROM {old}")).fetch_optional(&db).await.is_err(), "{old} is gone");
     }
 }
+
+/// 0095: `event_registrations.lines` is renamed `ticket_lines`, value kept.
+#[tokio::test]
+async fn m0095_renames_the_registration_lines_column() {
+    let test = connect_test_at(94).await.unwrap();
+    let db = test.pool();
+    let cols: Vec<String> = column_names(&db, "event_registrations").await;
+    assert!(cols.iter().any(|c| c == "lines") && !cols.iter().any(|c| c == "ticket_lines"));
+
+    migrate_to(&db, 95).await.unwrap();
+
+    let cols: Vec<String> = column_names(&db, "event_registrations").await;
+    assert!(cols.iter().any(|c| c == "ticket_lines") && !cols.iter().any(|c| c == "lines"));
+}
+
+/// A table's column names on either engine.
+async fn column_names(db: &vuuut_db::Db, table: &str) -> Vec<String> {
+    match vuuut_db::pool::engine() {
+        vuuut_core::database::Engine::Sqlite => {
+            sqlx::query_scalar(&format!("SELECT name FROM pragma_table_info('{table}')")).fetch_all(db).await.unwrap()
+        }
+        vuuut_core::database::Engine::MySql => sqlx::query_scalar(
+            "SELECT CAST(COLUMN_NAME AS CHAR(64)) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?",
+        )
+        .bind(table)
+        .fetch_all(db)
+        .await
+        .unwrap(),
+    }
+}
