@@ -192,7 +192,7 @@ pub(crate) async fn former_module_states(state: &AppState) -> Vec<(&'static str,
     })));
 
     let cs = vuuut_api::community::settings(state);
-    let people = count("SELECT COUNT(*) FROM community_profiles").await;
+    let people = count("SELECT COUNT(*) FROM network_profiles WHERE app = 'community'").await;
     let to_review = count("SELECT COUNT(*) FROM community_posts WHERE status = 'pending'").await + count("SELECT COUNT(*) FROM network_reports WHERE app = 'community' AND status = 'open'").await;
     out.push(("communities", (cs.enabled, match (cs.enabled, to_review) {
         (_, n) if n > 0 => format!("{n} to review · {}", plural(people, "member", "members")),

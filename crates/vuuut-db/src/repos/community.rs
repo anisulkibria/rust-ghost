@@ -66,11 +66,11 @@ const PROFILE_COLS: &str = "member_id, handle, display_name, headline, COALESCE(
 status, messages, post_count, follower_count, following_count, last_active_at, created_at";
 
 pub async fn profile(pool: &Db, member_id: &str) -> Option<Profile> {
-    sqlx::query_as::<_, Profile>(&format!("SELECT {PROFILE_COLS} FROM community_profiles WHERE member_id = ?")).bind(member_id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Profile>(&format!("SELECT {PROFILE_COLS} FROM network_profiles WHERE app = 'community' AND member_id = ?")).bind(member_id).fetch_optional(pool).await.ok().flatten()
 }
 
 pub async fn profile_by_handle(pool: &Db, handle: &str) -> Option<Profile> {
-    sqlx::query_as::<_, Profile>(&format!("SELECT {PROFILE_COLS} FROM community_profiles WHERE handle = ?")).bind(handle).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Profile>(&format!("SELECT {PROFILE_COLS} FROM network_profiles WHERE app = 'community' AND handle = ?")).bind(handle).fetch_optional(pool).await.ok().flatten()
 }
 
 pub async fn profiles_by_ids(pool: &Db, ids: &[String]) -> HashMap<String, Profile> {
@@ -79,7 +79,7 @@ pub async fn profiles_by_ids(pool: &Db, ids: &[String]) -> HashMap<String, Profi
     }
     let mut out = HashMap::new();
     for chunk in ids.chunks(200) {
-        let sql = format!("SELECT {PROFILE_COLS} FROM community_profiles WHERE member_id IN ({})", marks(chunk.len()));
+        let sql = format!("SELECT {PROFILE_COLS} FROM network_profiles WHERE app = 'community' AND member_id IN ({})", marks(chunk.len()));
         let mut q = sqlx::query_as::<_, Profile>(&sql);
         for id in chunk {
             q = q.bind(id);
@@ -96,7 +96,7 @@ pub async fn existing_handles(pool: &Db, handles: &[String]) -> HashSet<String> 
     if handles.is_empty() {
         return HashSet::new();
     }
-    let sql = format!("SELECT handle FROM community_profiles WHERE handle IN ({})", marks(handles.len()));
+    let sql = format!("SELECT handle FROM network_profiles WHERE app = 'community' AND handle IN ({})", marks(handles.len()));
     let mut q = sqlx::query_scalar::<_, String>(&sql);
     for h in handles {
         q = q.bind(h);
@@ -105,7 +105,7 @@ pub async fn existing_handles(pool: &Db, handles: &[String]) -> HashSet<String> 
 }
 
 pub async fn handle_taken(pool: &Db, handle: &str, except_member: &str) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM community_profiles WHERE handle = ? AND member_id <> ?").bind(handle).bind(except_member).fetch_one(pool).await.unwrap_or(0) > 0
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM network_profiles WHERE app = 'community' AND handle = ? AND member_id <> ?").bind(handle).bind(except_member).fetch_one(pool).await.unwrap_or(0) > 0
 }
 
 /// Create or update a member's profile.
@@ -114,11 +114,11 @@ pub async fn save_profile(pool: &Db, member_id: &str, p: &ProfileInput) -> Resul
     let fields = if p.fields.is_empty() { String::new() } else { serde_json::to_string(&p.fields).unwrap_or_default() };
     let exists = profile(pool, member_id).await.is_some();
     if exists {
-        sqlx::query("UPDATE community_profiles SET handle = ?, display_name = ?, headline = ?, bio = ?, avatar = ?, cover = ?, location = ?, website = ?, fields = ?, messages = ?, updated_at = ? WHERE member_id = ?")
+        sqlx::query("UPDATE network_profiles SET handle = ?, display_name = ?, headline = ?, bio = ?, avatar = ?, cover = ?, location = ?, website = ?, fields = ?, messages = ?, updated_at = ? WHERE app = 'community' AND member_id = ?")
             .bind(&p.handle).bind(&p.display_name).bind(&p.headline).bind(&p.bio).bind(&p.avatar).bind(&p.cover).bind(&p.location).bind(&p.website).bind(fields).bind(&p.messages).bind(&now).bind(member_id)
             .execute(pool).await.map_err(dberr)?;
     } else {
-        sqlx::query("INSERT INTO community_profiles (member_id, handle, display_name, headline, bio, avatar, cover, location, website, fields, status, messages, last_active_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,'active',?,?,?,?)")
+        sqlx::query("INSERT INTO network_profiles (app, member_id, handle, display_name, headline, bio, avatar, cover, location, website, fields, status, messages, last_active_at, created_at, updated_at) VALUES ('community',?,?,?,?,?,?,?,?,?,?,'active',?,?,?,?)")
             .bind(member_id).bind(&p.handle).bind(&p.display_name).bind(&p.headline).bind(&p.bio).bind(&p.avatar).bind(&p.cover).bind(&p.location).bind(&p.website).bind(fields).bind(&p.messages).bind(&now).bind(&now).bind(&now)
             .execute(pool).await.map_err(dberr)?;
     }
@@ -126,12 +126,12 @@ pub async fn save_profile(pool: &Db, member_id: &str, p: &ProfileInput) -> Resul
 }
 
 pub async fn set_profile_status(pool: &Db, member_id: &str, status: &str) -> Result<()> {
-    sqlx::query("UPDATE community_profiles SET status = ?, updated_at = ? WHERE member_id = ?").bind(status).bind(dates::now_db()).bind(member_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE network_profiles SET status = ?, updated_at = ? WHERE app = 'community' AND member_id = ?").bind(status).bind(dates::now_db()).bind(member_id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 
 pub async fn touch_active(pool: &Db, member_id: &str) {
-    let _ = sqlx::query("UPDATE community_profiles SET last_active_at = ? WHERE member_id = ?").bind(dates::now_db()).bind(member_id).execute(pool).await;
+    let _ = sqlx::query("UPDATE network_profiles SET last_active_at = ? WHERE app = 'community' AND member_id = ?").bind(dates::now_db()).bind(member_id).execute(pool).await;
 }
 
 /// Remove someone from the community: their profile, posts, likes, follows,
@@ -148,7 +148,7 @@ pub async fn delete_profile(pool: &Db, member_id: &str) -> Result<()> {
         "DELETE FROM community_messages WHERE member_id = ?",
         "DELETE FROM community_thread_members WHERE member_id = ?",
         "DELETE FROM network_notifications WHERE app = 'community' AND (member_id = ? OR actor_id = ?)",
-        "DELETE FROM community_profiles WHERE member_id = ?",
+        "DELETE FROM network_profiles WHERE app = 'community' AND member_id = ?",
     ] {
         let n = sql.matches('?').count();
         let mut q = sqlx::query(sql);
@@ -185,20 +185,21 @@ pub async fn profiles(pool: &Db, b: &Browse<'_>) -> (Vec<Profile>, i64) {
         wh.push("status = ?");
         binds.push(st.into());
     }
-    let filter = if wh.is_empty() { String::new() } else { format!(" WHERE {}", wh.join(" AND ")) };
+    wh.insert(0, "app = 'community'");
+    let filter = format!(" WHERE {}", wh.join(" AND "));
     let order = match b.order {
         "new" => "created_at DESC",
         "popular" => "follower_count DESC, post_count DESC",
         "name" => "display_name",
         _ => "last_active_at DESC",
     };
-    let count_sql = format!("SELECT COUNT(*) FROM community_profiles{filter}");
+    let count_sql = format!("SELECT COUNT(*) FROM network_profiles{filter}");
     let mut c = sqlx::query_scalar::<_, i64>(&count_sql);
     for v in &binds {
         c = c.bind(v.clone());
     }
     let total = c.fetch_one(pool).await.unwrap_or(0);
-    let sql = format!("SELECT {PROFILE_COLS} FROM community_profiles{filter} ORDER BY {order} LIMIT ? OFFSET ?");
+    let sql = format!("SELECT {PROFILE_COLS} FROM network_profiles{filter} ORDER BY {order} LIMIT ? OFFSET ?");
     let mut q = sqlx::query_as::<_, Profile>(&sql);
     for v in &binds {
         q = q.bind(v.clone());
@@ -210,10 +211,11 @@ pub async fn profiles(pool: &Db, b: &Browse<'_>) -> (Vec<Profile>, i64) {
 /// Every member's counters, recomputed.
 pub async fn recount_all(pool: &Db) {
     let _ = sqlx::query(
-        "UPDATE community_profiles SET \
-         post_count = (SELECT COUNT(*) FROM community_posts p WHERE p.member_id = community_profiles.member_id AND p.parent_id IS NULL AND p.status = 'published' AND p.kind = 'status'), \
-         follower_count = (SELECT COUNT(*) FROM community_relations f WHERE f.kind = 'follow' AND f.to_id = community_profiles.member_id), \
-         following_count = (SELECT COUNT(*) FROM community_relations f WHERE f.kind = 'follow' AND f.from_id = community_profiles.member_id)",
+        "UPDATE network_profiles SET \
+         post_count = (SELECT COUNT(*) FROM community_posts p WHERE p.member_id = network_profiles.member_id AND p.parent_id IS NULL AND p.status = 'published' AND p.kind = 'status'), \
+         follower_count = (SELECT COUNT(*) FROM community_relations f WHERE f.kind = 'follow' AND f.to_id = network_profiles.member_id), \
+         following_count = (SELECT COUNT(*) FROM community_relations f WHERE f.kind = 'follow' AND f.from_id = network_profiles.member_id) \
+         WHERE app = 'community'",
     )
     .execute(pool)
     .await;
@@ -228,10 +230,10 @@ pub async fn recount_all(pool: &Db) {
 
 async fn recount_member(pool: &Db, member_id: &str) {
     let _ = sqlx::query(
-        "UPDATE community_profiles SET \
+        "UPDATE network_profiles SET \
          post_count = (SELECT COUNT(*) FROM community_posts p WHERE p.member_id = ? AND p.parent_id IS NULL AND p.status = 'published' AND p.kind = 'status'), \
          follower_count = (SELECT COUNT(*) FROM community_relations f WHERE f.kind = 'follow' AND f.to_id = ?), \
-         following_count = (SELECT COUNT(*) FROM community_relations f WHERE f.kind = 'follow' AND f.from_id = ?) WHERE member_id = ?",
+         following_count = (SELECT COUNT(*) FROM community_relations f WHERE f.kind = 'follow' AND f.from_id = ?) WHERE app = 'community' AND member_id = ?",
     )
     .bind(member_id).bind(member_id).bind(member_id).bind(member_id)
     .execute(pool)
@@ -1042,16 +1044,16 @@ pub async fn stats(pool: &Db) -> Stats {
     let one = |sql: &'static str| async move { sqlx::query_scalar::<_, i64>(sql).fetch_one(pool).await.unwrap_or(0) };
     let since = |sql: &'static str, at: String| async move { sqlx::query_scalar::<_, i64>(sql).bind(at).fetch_one(pool).await.unwrap_or(0) };
     Stats {
-        members: one("SELECT COUNT(*) FROM community_profiles").await,
-        new_members_30d: since("SELECT COUNT(*) FROM community_profiles WHERE created_at >= ?", d30.clone()).await,
-        active_7d: since("SELECT COUNT(*) FROM community_profiles WHERE last_active_at >= ?", d7).await,
+        members: one("SELECT COUNT(*) FROM network_profiles WHERE app = 'community'").await,
+        new_members_30d: since("SELECT COUNT(*) FROM network_profiles WHERE app = 'community' AND created_at >= ?", d30.clone()).await,
+        active_7d: since("SELECT COUNT(*) FROM network_profiles WHERE app = 'community' AND last_active_at >= ?", d7).await,
         posts_30d: since("SELECT COUNT(*) FROM community_posts WHERE parent_id IS NULL AND kind = 'status' AND created_at >= ?", d30.clone()).await,
         comments_30d: since("SELECT COUNT(*) FROM community_posts WHERE parent_id IS NOT NULL AND created_at >= ?", d30.clone()).await,
         groups: one("SELECT COUNT(*) FROM community_groups").await,
         messages_30d: since("SELECT COUNT(*) FROM community_messages WHERE created_at >= ?", d30).await,
         pending: one("SELECT COUNT(*) FROM community_posts WHERE status = 'pending'").await,
         open_reports: one("SELECT COUNT(*) FROM network_reports WHERE app = 'community' AND status = 'open'").await,
-        suspended: one("SELECT COUNT(*) FROM community_profiles WHERE status = 'suspended'").await,
+        suspended: one("SELECT COUNT(*) FROM network_profiles WHERE app = 'community' AND status = 'suspended'").await,
     }
 }
 

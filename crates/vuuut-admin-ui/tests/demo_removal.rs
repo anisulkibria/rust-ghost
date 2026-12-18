@@ -31,7 +31,7 @@ async fn removing_all_demos_leaves_no_sample_records_or_members() {
 
     let removal = repo::remove(&db, &settings, None).await.unwrap();
     assert_eq!(removal.kept, 0, "nothing the sample made counts as the site's own: {removal:?}");
-    for table in ["forum_topics", "forum_posts", "forum_forums", "forum_profiles", "lms_courses", "lms_enrollments", "lms_lessons", "dummy_items", "dummy_batches"] {
+    for table in ["forum_topics", "forum_posts", "forum_forums", "network_profiles", "lms_courses", "lms_enrollments", "lms_lessons", "dummy_items", "dummy_batches"] {
         assert_eq!(count(&db, table).await, 0, "{table} still has rows");
     }
     assert_eq!(count(&db, "members").await, members_before, "demo members are removed with their sample");

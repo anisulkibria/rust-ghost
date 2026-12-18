@@ -150,9 +150,9 @@ async fn tables_with(db: &vuuut_db::Db, column: &str) -> Vec<String> {
 /// with them. Every other table keeps its row with the link to them cleared.
 const MEMBER_OWN: &[&str] = &[
     "comments", "comment_likes", "comment_reports",
-    "community_profiles", "community_posts", "network_likes", "community_messages",
+    "network_profiles", "community_posts", "network_likes", "community_messages",
     "network_notifications", "community_group_members", "community_thread_members",
-    "forum_profiles", "forum_topics", "forum_posts", "forum_reads",
+    "forum_topics", "forum_posts", "forum_reads",
     "forum_subscriptions", "forum_bookmarks",
     "property_favorites", "property_saved_searches", "lms_enrollments",
     "ecom_downloads", "ecom_download_log", "automation_runs", "automated_email_recipients",

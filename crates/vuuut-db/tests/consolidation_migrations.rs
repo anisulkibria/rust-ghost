@@ -543,3 +543,43 @@ async fn m0101_merges_likes_reports_and_notifications_into_network_tables() {
         assert!(sqlx::query(&format!("SELECT 1 FROM {old}")).fetch_optional(&db).await.is_err(), "{old} is gone");
     }
 }
+
+#[tokio::test]
+async fn m0102_merges_profiles_into_network_profiles_one_row_per_app() {
+    let test = connect_test_at(101).await.unwrap();
+    let db = test.pool();
+    sqlx::query("INSERT INTO community_profiles (member_id, handle, display_name, headline, bio, fields, status, follower_count, last_active_at, created_at, updated_at) \
+                 VALUES ('m1', 'ada', 'Ada', 'Builder', 'Bio', '', 'suspended', 4, '2026-01-02 00:00:00', '2026-01-01 00:00:00', '2026-01-01 00:00:00')")
+        .execute(&db).await.unwrap();
+    sqlx::query("INSERT INTO forum_profiles (member_id, username, display_name, title, signature, role, status, solutions, last_seen_at, created_at, updated_at) \
+                 VALUES ('m1', 'ada_l', 'Ada L', 'Regular', 'sig', 'moderator', 'active', 3, '2026-01-03 00:00:00', '2026-01-01 00:00:00', '2026-01-01 00:00:00'), \
+                        ('m2', 'ada', 'Other Ada', '', NULL, 'member', 'active', 0, NULL, '2026-01-01 00:00:00', '2026-01-01 00:00:00')")
+        .execute(&db).await.unwrap();
+
+    migrate_to(&db, 102).await.unwrap();
+
+    let rows: Vec<(String, String, String, String, String, Option<String>)> = sqlx::query_as(
+        "SELECT app, member_id, handle, display_name, status, last_active_at FROM network_profiles ORDER BY app, member_id",
+    )
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert_eq!(
+        rows,
+        vec![
+            ("community".into(), "m1".into(), "ada".into(), "Ada".into(), "suspended".into(), Some("2026-01-02 00:00:00".into())),
+            ("forums".into(), "m1".into(), "ada_l".into(), "Ada L".into(), "active".into(), Some("2026-01-03 00:00:00".into())),
+            ("forums".into(), "m2".into(), "ada".into(), "Other Ada".into(), "active".into(), None),
+        ],
+        "a suspension and a handle stay per app; the same handle in two apps is fine"
+    );
+    let (role, solutions, followers): (String, i64, i64) =
+        sqlx::query_as("SELECT role, solutions, follower_count FROM network_profiles WHERE app = 'forums' AND member_id = 'm1'").fetch_one(&db).await.unwrap();
+    assert_eq!((role.as_str(), solutions, followers), ("moderator", 3, 0));
+    let dup = sqlx::query("INSERT INTO network_profiles (app, member_id, handle, display_name, created_at, updated_at) VALUES ('forums', 'm3', 'ada', 'X', '2026-01-01', '2026-01-01')")
+        .execute(&db).await;
+    assert!(dup.is_err(), "a handle is unique within an app");
+    for old in ["community_profiles", "forum_profiles"] {
+        assert!(sqlx::query(&format!("SELECT 1 FROM {old}")).fetch_optional(&db).await.is_err(), "{old} is gone");
+    }
+}

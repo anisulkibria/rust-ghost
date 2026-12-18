@@ -40,11 +40,11 @@ point and be picked up again from here alone.
 | | |
 |---|---|
 | **Current phase** | 2, the review (phases 0 and 1 done) |
-| **Next step** | 2.16: `network_profiles` (2.14 and 2.15 skipped after their checks) |
-| **Tables now** | 271 (+ `_sqlx_migrations`) |
+| **Next step** | 2.17: `people_roles` (the five app staff tables) |
+| **Tables now** | 270 (+ `_sqlx_migrations`) |
 | **Target** | about 266 (2.7, 2.14, 2.15 skipped after their checks) |
-| **Migration files now** | 101 per engine (0001–0101) |
-| **Next free migration number** | 0102 |
+| **Migration files now** | 102 per engine (0001–0102) |
+| **Next free migration number** | 0103 |
 | **Branch** | `table-consolidation` (one commit per step in phase 2) |
 | **Last updated** | 2026-12-18 |
 
@@ -115,6 +115,26 @@ repo don't travel:
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-18, **step 2.16 done** (271 → 270, migration 0102).
+  - **Changed from the plan:** `network_profiles` holds **one row per app
+    per member**, key `(app, member_id)`, unique `(app, handle)`; not one
+    merged row. A forum suspension must not suspend the network profile,
+    and the public handles differ (`/network/@handle` vs the forum
+    username), so `status`, `handle` and the counters stay per app. Only
+    the shape is shared, as with `categories`.
+  - forum `username` → `handle`, `last_seen_at` → `last_active_at` (the
+    forum `Profile` struct reads them back under the old names).
+    Columns only one app uses keep their defaults in the other's rows.
+  - All queries in `repos/community.rs` and `repos/forums.rs` filter on
+    `app`; browse filters always start with it. Danger zone, demo
+    removal test, tool finder and `SHARED_ROWS` updated.
+  - Verified: m0102, `table_budget`, `tool_export`, `forums` on SQLite and
+    MySQL; `community` on SQLite (MySQL: the known comment_count failure);
+    admin-ui communities, danger_zone, forums, moderation, demo_removal,
+    tools pass; dummies 8/10, both known (lantern theme; the tags flake,
+    which passed twice on rerun); vuuut-front passes.
+  - **Disk:** the dev disk filled (4 GB free) mid-step; `target/debug`
+    (27 GB) was deleted and rebuilt. `target/release` left alone.
 - 2026-12-18, **step 2.15 skipped** (271, no migration). Checked:
   - `newsletter_links` belong to a post (FK, cascade on delete) and their
     destination is editable (`from_url`/`to_url`, the "edit link" API).

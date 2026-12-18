@@ -320,6 +320,8 @@ pub const SHARED_ROWS: &[(&str, &str, &str, &str)] = &[
     ("forums", "network_reports", "app", "forums"),
     ("community", "network_notifications", "app", "community"),
     ("forums", "network_notifications", "app", "forums"),
+    ("community", "network_profiles", "app", "community"),
+    ("forums", "network_profiles", "app", "forums"),
 ];
 
 /// The tables listed in [`SHARED_ROWS`], once each.
