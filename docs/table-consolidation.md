@@ -40,12 +40,12 @@ point and be picked up again from here alone.
 | | |
 |---|---|
 | **Current phase** | 2, the review (phases 0 and 1 done) |
-| **Next step** | 2.1: `federation_keys` into `signing_keys` |
-| **Tables now** | 291 (+ `_sqlx_migrations`) |
+| **Next step** | 2.2: drop `article_gift_links` |
+| **Tables now** | 290 (+ `_sqlx_migrations`) |
 | **Target** | about 259 |
-| **Migration files now** | 90 per engine (0001–0090) |
-| **Next free migration number** | 0091 |
-| **Branch** | `table-consolidation` (one commit per phase) |
+| **Migration files now** | 91 per engine (0001–0091) |
+| **Next free migration number** | 0092 |
+| **Branch** | `table-consolidation` (one commit per step in phase 2) |
 | **Last updated** | 2026-12-18 |
 
 Count the tables in the dev database:
@@ -100,6 +100,20 @@ repo don't travel:
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-18, **step 2.1 done** (291 → 290, migration 0091
+  `one_signing_keys_table`).
+  - The ActivityPub key is now row `'publication'` of `signing_keys`, next
+    to the token key `'identity'`. Still two separate key pairs, read by id.
+    That was the concern behind keeping the tables apart in 0007.
+  - The two copy-pasted generate-on-first-use functions became one,
+    `vuuut_api::identity::keypair(db, id)`. `federation::crypto::keys` calls
+    it with `'publication'`, and `federation::network::signer` reads
+    `signing_keys`.
+  - Verified:
+    - `consolidation_migrations` (new `m0091` test) and `table_budget` pass
+      on SQLite and MySQL.
+    - vuuut-db: 262 passed, 0 failed.
+    - vuuut-api: lib 226 and headless 75, all passed.
 - 2026-12-18, **phase 1 done** (295 → 291 tables, migrations 0089 + 0090).
   - **1a, 0089 `site_settings`.** `settings` keeps exactly Ghost 6.73's
     129 keys. The other 434 moved, row for row with their ids.

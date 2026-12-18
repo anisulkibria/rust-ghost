@@ -57,16 +57,25 @@ pub fn public_router() -> Router<AppState> {
 
 static KEY_CREATION: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-/// This site's signing keypair, generated on first use.
+/// This site's token-signing keypair, generated on first use.
+pub async fn keys(state: &AppState) -> Result<(String, String)> {
+    keypair(&state.db, "identity").await
+}
+
+/// One of the site's RSA keypairs from `signing_keys`, generated on first
+/// use. Each purpose has its own row and its own key, and is read by id:
+/// `'identity'` signs tokens (JWKS), `'publication'` is the ActivityPub
+/// identity. A key is never reused for another purpose.
 ///
 /// Serialised behind a mutex because two simultaneous first requests would
-/// otherwise each generate a key and one would win, invalidating tokens the
+/// otherwise each generate a key and one would win, invalidating whatever the
 /// other had already signed.
-pub async fn keys(state: &AppState) -> Result<(String, String)> {
+pub async fn keypair(db: &vuuut_db::Db, id: &str) -> Result<(String, String)> {
     let _lock = KEY_CREATION.lock().await;
     if let Some(row) =
-        sqlx::query_as::<_, (String, String)>("SELECT private_pem, public_pem FROM signing_keys WHERE id = 'identity'")
-            .fetch_optional(&state.db)
+        sqlx::query_as::<_, (String, String)>("SELECT private_pem, public_pem FROM signing_keys WHERE id = ?")
+            .bind(id)
+            .fetch_optional(db)
             .await
             .map_err(|e| GhostError::Db(e.to_string()))?
     {
@@ -82,11 +91,12 @@ pub async fn keys(state: &AppState) -> Result<(String, String)> {
     .await
     .map_err(|e| GhostError::Internal(e.to_string()))?
     .map_err(GhostError::Internal)?;
-    sqlx::query("INSERT INTO signing_keys (id, private_pem, public_pem, created_at) VALUES ('identity', ?, ?, ?)")
+    sqlx::query("INSERT INTO signing_keys (id, private_pem, public_pem, created_at) VALUES (?, ?, ?, ?)")
+        .bind(id)
         .bind(&generated.0)
         .bind(&generated.1)
         .bind(dates::now_db())
-        .execute(&state.db)
+        .execute(db)
         .await
         .map_err(|e| GhostError::Db(e.to_string()))?;
     Ok(generated)

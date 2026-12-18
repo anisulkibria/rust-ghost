@@ -136,3 +136,31 @@ async fn config_defaults_and_first_use_secrets() {
     repos::caching::forget_cdn(&db).await.unwrap();
     assert!(repos::caching::cdn(&db).await.is_none());
 }
+
+/// 0091: the ActivityPub key moves from `federation_keys` into
+/// `signing_keys` as its own row, next to the token key and unchanged.
+#[tokio::test]
+async fn m0091_moves_the_publication_key_into_signing_keys() {
+    let test = connect_test_at(90).await.unwrap();
+    let db = test.pool();
+    sqlx::query("INSERT INTO signing_keys (id, private_pem, public_pem, created_at) VALUES ('identity', 'tok-priv', 'tok-pub', '2026-01-01 00:00:00')")
+        .execute(&db).await.unwrap();
+    sqlx::query("INSERT INTO federation_keys (id, private_pem, public_pem, created_at) VALUES ('publication', 'ap-priv', 'ap-pub', '2026-02-02 00:00:00')")
+        .execute(&db).await.unwrap();
+
+    migrate_to(&db, 91).await.unwrap();
+
+    let rows: Vec<(String, String, String, String)> =
+        sqlx::query_as("SELECT id, private_pem, public_pem, created_at FROM signing_keys ORDER BY id")
+            .fetch_all(&db).await.unwrap();
+    assert_eq!(
+        rows,
+        vec![
+            ("identity".into(), "tok-priv".into(), "tok-pub".into(), "2026-01-01 00:00:00".into()),
+            ("publication".into(), "ap-priv".into(), "ap-pub".into(), "2026-02-02 00:00:00".into()),
+        ],
+        "two keys, each kept as it was"
+    );
+let old = sqlx::query("SELECT 1 FROM federation_keys").fetch_optional(&db).await;
+    assert!(old.is_err(), "federation_keys is gone");
+}

@@ -2,42 +2,17 @@ use super::*;
 use base64::Engine;
 use rsa::{
     pkcs1v15::{Signature, SigningKey, VerifyingKey},
-    pkcs8::{DecodePrivateKey, DecodePublicKey, EncodePrivateKey, EncodePublicKey, LineEnding},
+    pkcs8::{DecodePrivateKey, DecodePublicKey},
     signature::{SignatureEncoding, Signer, Verifier},
     RsaPrivateKey, RsaPublicKey,
 };
 use sha2::{Digest, Sha256};
 const B64: base64::engine::general_purpose::GeneralPurpose =
     base64::engine::general_purpose::STANDARD;
-static KEY_CREATION: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+/// The publication's ActivityPub keypair (`signing_keys` row
+/// `'publication'`), generated on first use.
 pub async fn keys(state: &AppState) -> vuuut_core::Result<(String, String)> {
-    let _lock = KEY_CREATION.lock().await;
-    if let Some(row) = sqlx::query_as::<_, (String, String)>(
-        "SELECT private_pem,public_pem FROM federation_keys WHERE id='publication'",
-    )
-    .fetch_optional(&state.db)
-    .await
-    .map_err(db_error)?
-    {
-        return Ok(row);
-    }
-    let (private, public) = tokio::task::spawn_blocking(|| {
-        let private =
-            RsaPrivateKey::new(&mut rand_08::rngs::OsRng, 2048).map_err(|e| e.to_string())?;
-        let public = RsaPublicKey::from(&private)
-            .to_public_key_pem(LineEnding::LF)
-            .map_err(|e| e.to_string())?;
-        let private = private
-            .to_pkcs8_pem(LineEnding::LF)
-            .map_err(|e| e.to_string())?
-            .to_string();
-        Ok::<_, String>((private, public))
-    })
-    .await
-    .map_err(|e| vuuut_core::GhostError::Internal(e.to_string()))?
-    .map_err(vuuut_core::GhostError::Internal)?;
-    sqlx::query("INSERT INTO federation_keys (id,private_pem,public_pem,created_at) VALUES ('publication',?,?,?)").bind(&private).bind(&public).bind(vuuut_core::dates::now_db()).execute(&state.db).await.map_err(db_error)?;
-    Ok((private, public))
+    crate::identity::keypair(&state.db, "publication").await
 }
 pub fn digest(body: &str) -> String {
     format!("SHA-256={}", B64.encode(Sha256::digest(body.as_bytes())))
@@ -333,6 +308,7 @@ use rsa::traits::PublicKeyParts;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rsa::pkcs8::{EncodePrivateKey, EncodePublicKey, LineEnding};
     #[test]
     fn signatures_bind_the_body_path_and_fresh_date() {
         let key = RsaPrivateKey::new(&mut rand_08::rngs::OsRng, 2048).unwrap();

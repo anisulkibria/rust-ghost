@@ -87,7 +87,7 @@ pub struct Signer {
 /// lookup should not be blocked on key generation.
 pub async fn signer(pool: &vuuut_db::Db, actor_id: &str) -> Option<Signer> {
     let private_pem: String = sqlx::query_scalar(
-        "SELECT private_pem FROM federation_keys WHERE id='publication'",
+        "SELECT private_pem FROM signing_keys WHERE id='publication'",
     )
     .fetch_optional(pool)
     .await
