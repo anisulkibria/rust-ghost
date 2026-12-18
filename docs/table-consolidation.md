@@ -40,7 +40,7 @@ point and be picked up again from here alone.
 | | |
 |---|---|
 | **Current phase** | 2, the review (phases 0 and 1 done) |
-| **Next step** | 2.7: `affiliate_orders` → `affiliate_referrals` (check first) |
+| **Next step** | 2.8: `workflow_events` + `permission_events` → `actions` (check first) |
 | **Tables now** | 285 (+ `_sqlx_migrations`) |
 | **Target** | about 260 |
 | **Migration files now** | 96 per engine (0001–0096) |
@@ -111,6 +111,17 @@ repo don't travel:
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-18, **step 2.7 skipped** (285, no migration). The check
+  answered "no".
+  - `affiliate_orders` records attribution at checkout
+    (`attach_order`).
+  - A referral (money owed) is only created when the order is paid. Unpaid
+    orders never become referrals.
+  - Merging would put "maybe owed" rows into a table where every row means
+    owed, and every total, payout and status filter would have to exclude
+    them: rule 5.
+  - Columns on `ecom_orders` would tie the shop to the affiliates app.
+  - The table stays. Target is now ~261.
 - 2026-12-18, **step 2.6 done** (286 → 285, migration 0096
   `ims_grade_scale_setting`).
   - `ims_grades` became the setting `ims_grade_scale`: a JSON array in
@@ -333,11 +344,11 @@ only where an app's rows can't be read without the shared ones.
 | Group | Removes | Steps |
 |---|---|---|
 | 1. Plain duplicates | 3 | 2.1–2.3 |
-| 2. One-to-one side tables | 4 | 2.4–2.7 |
+| 2. One-to-one side tables | 3 | 2.4–2.7 |
 | 3. Audit logs Ghost already has | 2 | 2.8 |
 | 4. The same table per app | 17 | 2.9–2.15 |
 | 5. The same person stored twice | 5 | 2.16, 2.17 |
-| **Total** | **31** | **291 → ~260** |
+| **Total** | **30** | **291 → ~261** |
 | Migration files per engine | | 90 → ~45 (phase 3) |
 
 Steps marked **check first** have a question to answer before writing the
@@ -425,7 +436,7 @@ Two near-identical queues keyed by the same gift token
 attempts, last_error, last_attempt_at)`, primary key `(token, kind)`.
 `deliver_at` becomes `due_at`.
 
-#### Group 2: one-to-one side tables (−4)
+#### Group 2: one-to-one side tables (−3)
 
 **2.4 Shop side tables → columns** (−2), one migration:
 
@@ -453,7 +464,7 @@ one `ims_grade_scale` setting holding a JSON array, sorted by
 `min_percent`. Marks keep storing the score, not the letter, so nothing
 points at grade ids (verify).
 
-**2.7 `affiliate_orders` → `affiliate_referrals`** (−1). **Check first.**
+**2.7 `affiliate_orders` → `affiliate_referrals`** — **skipped** (2026-12-18, see the log). **Check first.**
 `affiliate_orders (order_id, affiliate_id, visit_id, created_at)` records
 which affiliate gets an order at checkout. Does a referral row always exist
 for such an order? If yes, it is the referral with `kind = 'order'` and
