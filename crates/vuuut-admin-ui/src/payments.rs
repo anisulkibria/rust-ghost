@@ -418,7 +418,7 @@ pub(crate) async fn save_currency(
     let code = form.get("currency").map(String::as_str).unwrap_or_default();
     match state.settings.set_site_currency(&state.db, code).await {
         Ok(()) => crate::ecom::flash_to(&back, "ok", "Site currency saved."),
-        Err(vuuut_core::GhostError::BadRequest(message)) => crate::ecom::flash_to(&back, "error", &message),
+        Err(vuuut_core::VuuutError::BadRequest(message)) => crate::ecom::flash_to(&back, "error", &message),
         Err(error) => {
             tracing::error!("saving site currency: {error}");
             crate::ecom::flash_to(&back, "error", "The site currency could not be saved.")

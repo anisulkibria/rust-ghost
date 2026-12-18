@@ -12,7 +12,7 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 const PUBLIC: &str = "https://www.w3.org/ns/activitystreams#Public";
@@ -24,13 +24,13 @@ pub fn enabled(state: &AppState) -> bool {
         // no limit is configured and this is always false.
         && !state.limits.is_disabled("limitSocialWeb")
 }
-fn bad(message: &str) -> GhostError {
-    GhostError::BadRequest(message.into())
+fn bad(message: &str) -> VuuutError {
+    VuuutError::BadRequest(message.into())
 }
-fn db_error(error: sqlx::Error) -> GhostError {
-    GhostError::Db(error.to_string())
+fn db_error(error: sqlx::Error) -> VuuutError {
+    VuuutError::Db(error.to_string())
 }
-fn failure(error: GhostError) -> Response {
+fn failure(error: VuuutError) -> Response {
     (
         StatusCode::UNPROCESSABLE_ENTITY,
         Json(json!({"errors":[{"message":error.message(),"errorType":"ValidationError"}]})),

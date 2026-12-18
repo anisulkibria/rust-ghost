@@ -59,8 +59,8 @@ fn registry() -> Handlebars<'static> {
     hb.register_helper("total_members", Box::new(TotalMembers { paid: false }));
     hb.register_helper("meta_title", Box::new(MetaTitle));
     hb.register_helper("meta_description", Box::new(MetaDescription));
-    hb.register_helper("ghost_head", Box::new(GhostHead));
-    hb.register_helper("ghost_foot", Box::new(GhostFoot));
+    hb.register_helper("ghost_head", Box::new(VuuutHead));
+    hb.register_helper("ghost_foot", Box::new(VuuutFoot));
     hb.register_helper("t", Box::new(Translate { translations: Arc::new(HashMap::new()) }));
     hb.register_helper(
         "asset",

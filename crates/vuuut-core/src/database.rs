@@ -26,7 +26,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU8, Ordering};
 
-use crate::error::{GhostError, Result};
+use crate::error::{VuuutError, Result};
 
 /// The database engines a site can run on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,7 +52,7 @@ impl Engine {
         match client.trim().to_ascii_lowercase().as_str() {
             "sqlite3" | "sqlite" | "better-sqlite3" => Ok(Engine::Sqlite),
             "mysql" | "mysql2" | "mariadb" => Ok(Engine::MySql),
-            other => Err(GhostError::ConfigError(format!(
+            other => Err(VuuutError::ConfigError(format!(
                 "database.client is {other:?}, which this build cannot open. \
                  Use \"sqlite3\" for a file or \"mysql\" for a server"
             ))),

@@ -447,7 +447,7 @@ pub async fn set_app_location(pool: &Db, app: &str, item_id: &str, street: &str,
             crate::content::touch();
             return Ok(());
         }
-        _ => return Err(vuuut_core::GhostError::BadRequest("Not an app with places.".into())),
+        _ => return Err(vuuut_core::VuuutError::BadRequest("Not an app with places.".into())),
     };
     sqlx::query(sql).bind(street).bind(town).bind(lat).bind(lng).bind(dates::now_db()).bind(item_id).execute(pool).await.map_err(dberr)?;
     crate::content::touch();
@@ -465,7 +465,7 @@ pub async fn create_named(pool: &Db, name: &str) -> Result<String> {
     form.insert("name".to_string(), name.to_string());
     form.insert("status".to_string(), "active".to_string());
     form.insert("source".to_string(), "places".to_string());
-    let i = MapInput::from_form(&form).map_err(vuuut_core::GhostError::BadRequest)?;
+    let i = MapInput::from_form(&form).map_err(vuuut_core::VuuutError::BadRequest)?;
     create(pool, &i).await
 }
 

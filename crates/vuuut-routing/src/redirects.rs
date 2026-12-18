@@ -1,5 +1,5 @@
 //! redirects.yaml — site-level 301/302 redirect rules.
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 use regex::Regex;
 use std::collections::HashMap;
 
@@ -40,7 +40,7 @@ pub fn parse_redirects_yaml(yaml: &str) -> Result<Redirects> {
         return Ok(Redirects::default());
     }
     let doc: serde_yaml::Value =
-        serde_yaml::from_str(yaml).map_err(|e| GhostError::BadRequest(format!("redirects.yaml: {e}")))?;
+        serde_yaml::from_str(yaml).map_err(|e| VuuutError::BadRequest(format!("redirects.yaml: {e}")))?;
     let mut rules = Vec::new();
 
     match doc {
@@ -71,7 +71,7 @@ pub fn parse_redirects_yaml(yaml: &str) -> Result<Redirects> {
             }
         }
         serde_yaml::Value::Null => {}
-        _ => return Err(GhostError::BadRequest("redirects.yaml: expected 301/302 groups or a list of rules".into())),
+        _ => return Err(VuuutError::BadRequest("redirects.yaml: expected 301/302 groups or a list of rules".into())),
     }
     Ok(Redirects { rules })
 }

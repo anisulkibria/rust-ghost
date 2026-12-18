@@ -24,7 +24,7 @@ use axum::{
     routing::get,
     Json, Router,
 };
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 
@@ -205,7 +205,7 @@ pub async fn record_signup(state: &AppState, member_id: &str, source: &str, attr
     .bind(&now)
     .execute(&state.db)
     .await
-    .map_err(|e| GhostError::Db(e.to_string()))?;
+    .map_err(|e| VuuutError::Db(e.to_string()))?;
     // A signup is also the first status event, which is what makes a status
     // timeline complete rather than starting at the first upgrade.
     record_status_change(state, member_id, None, "free").await
@@ -218,7 +218,7 @@ pub async fn record_login(state: &AppState, member_id: &str) -> Result<()> {
         .bind(dates::now_db())
         .execute(&state.db)
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 
@@ -239,7 +239,7 @@ pub async fn record_status_change(
         .bind(dates::now_db())
         .execute(&state.db)
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 
@@ -255,7 +255,7 @@ pub async fn record_email_change(state: &AppState, member_id: &str, from: &str, 
         .bind(dates::now_db())
         .execute(&state.db)
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 
@@ -276,7 +276,7 @@ pub async fn record_newsletter_change(
         .bind(dates::now_db())
         .execute(&state.db)
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 
@@ -311,7 +311,7 @@ pub async fn record_subscription_created(
     .bind(dates::now_db())
     .execute(&state.db)
     .await
-    .map_err(|e| GhostError::Db(e.to_string()))?;
+    .map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 
@@ -354,7 +354,7 @@ pub async fn record_paid_change(state: &AppState, change: PaidChange<'_>) -> Res
     .bind(dates::now_db())
     .execute(&state.db)
     .await
-    .map_err(|e| GhostError::Db(e.to_string()))?;
+    .map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 
@@ -374,7 +374,7 @@ pub async fn record_payment(
         .bind(dates::now_db())
         .execute(&state.db)
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 
@@ -382,10 +382,10 @@ pub async fn record_payment(
 /// insert and Click outbox trigger commit together, including webhook replay.
 pub async fn record_payment_once(state: &AppState, member_id: &str, amount: i64, currency: Option<&str>, source: &str, provider_id: &str) -> Result<()> {
     use sha2::{Digest,Sha256};
-    if provider_id.is_empty() || amount==0 {return Err(GhostError::BadRequest("Payment requires a stable provider ID and nonzero amount".into()));}
+    if provider_id.is_empty() || amount==0 {return Err(VuuutError::BadRequest("Payment requires a stable provider ID and nonzero amount".into()));}
     let id=hex::encode(Sha256::digest(format!("{source}:{provider_id}").as_bytes()))[..24].to_owned();
     sqlx::query(vuuut_db::dialect::sql("INSERT OR IGNORE INTO members_payment_events (id,member_id,amount,currency,source,created_at) VALUES(?,?,?,?,?,?)"))
-        .bind(id).bind(member_id).bind(amount).bind(currency).bind(source).bind(dates::now_db()).execute(&state.db).await.map_err(|e|GhostError::Db(e.to_string()))?;
+        .bind(id).bind(member_id).bind(amount).bind(currency).bind(source).bind(dates::now_db()).execute(&state.db).await.map_err(|e|VuuutError::Db(e.to_string()))?;
     // Tools → Affiliates: recurring commission for a referred member.
     if amount > 0 {
         crate::affiliates::on_member_payment(state, member_id, amount, currency, &format!("{source}:{provider_id}")).await;
@@ -408,7 +408,7 @@ pub async fn record_product_change(
         .bind(dates::now_db())
         .execute(&state.db)
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 
@@ -426,7 +426,7 @@ pub async fn record_cancellation(
         .bind(dates::now_db())
         .execute(&state.db)
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 

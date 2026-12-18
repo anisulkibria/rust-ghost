@@ -1,10 +1,10 @@
-//! Scan theme directories and print what GScan finds.
+//! Scan theme directories and print what VScan finds.
 //!
-//! `cargo run --example gscan-report -p vuuut-render -- content/themes/source`
+//! `cargo run --example vscan-report -p vuuut-render -- content/themes/source`
 //!
 //! Exists because comparing this port against the real `gscan` is the only
 //! way to know the two agree, and that comparison wants a report on stdout
-//! rather than a test assertion. `tests/gscan_parity.rs` automates the same
+//! rather than a test assertion. `tests/vscan_parity.rs` automates the same
 //! comparison; this is for looking at one theme by hand.
 //!
 //! Exits non-zero if any theme has a finding that would block activation, so
@@ -13,12 +13,12 @@
 fn main() {
     let dirs: Vec<String> = std::env::args().skip(1).collect();
     if dirs.is_empty() {
-        eprintln!("usage: gscan-report <theme-dir>...");
+        eprintln!("usage: vscan-report <theme-dir>...");
         std::process::exit(2);
     }
     let mut blocked = false;
     for dir in dirs {
-        let report = vuuut_render::gscan::scan(std::path::Path::new(&dir));
+        let report = vuuut_render::vscan::scan(std::path::Path::new(&dir));
         println!("=== {dir}");
         for finding in &report.findings {
             println!(

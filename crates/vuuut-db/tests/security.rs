@@ -1,5 +1,5 @@
 //! The security repository, on SQLite by default and on MySQL when
-//! GHOST_TEST_MYSQL_URL is set.
+//! VUUUT_TEST_MYSQL_URL is set.
 //!
 //! Two things here are worth running on both engines rather than only on
 //! SQLite. [`expire_sessions`] compares a text date column against a

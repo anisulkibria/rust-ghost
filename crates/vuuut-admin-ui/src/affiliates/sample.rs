@@ -60,7 +60,7 @@ async fn member(db: &vuuut_db::Db, email: &str, name: &str) -> vuuut_core::Resul
         .bind(&now)
         .execute(db)
         .await
-        .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     Ok(id)
 }
 
@@ -75,7 +75,7 @@ pub async fn seed_sample_affiliates(db: &vuuut_db::Db, settings: &vuuut_db::Sett
     }
     let s = Settings::read(|k| settings.get_str(k));
     let currency = s.currency.clone();
-    let err = |e: sqlx::Error| vuuut_core::GhostError::Db(e.to_string());
+    let err = |e: sqlx::Error| vuuut_core::VuuutError::Db(e.to_string());
     let mut ids = Vec::new();
     for (i, (name, email, code, status, web, promo, own)) in PEOPLE.iter().enumerate() {
         let member_id = member(db, email, name).await?;

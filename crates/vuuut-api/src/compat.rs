@@ -280,13 +280,13 @@ pub async fn request_email_verification(
     email: &str,
 ) -> vuuut_core::Result<()> {
     if !email.contains('@') || email.contains(['\r', '\n']) || email.len() > 191 {
-        return Err(vuuut_core::GhostError::BadRequest(
+        return Err(vuuut_core::VuuutError::BadRequest(
             "Invalid sender email".into(),
         ));
     }
     let token = ids::random_hex(32);
     let hash = hex::encode(Sha256::digest(token.as_bytes()));
-    sqlx::query(vuuut_db::dialect::sql("INSERT INTO email_verifications(token_hash,resource_type,resource_id,field,value,expires_at) VALUES(?,?,?,?,?,datetime('now','+1 day'))")).bind(hash).bind(kind).bind(id).bind(field).bind(email).execute(&state.db).await.map_err(|e|vuuut_core::GhostError::Db(e.to_string()))?;
+    sqlx::query(vuuut_db::dialect::sql("INSERT INTO email_verifications(token_hash,resource_type,resource_id,field,value,expires_at) VALUES(?,?,?,?,?,datetime('now','+1 day'))")).bind(hash).bind(kind).bind(id).bind(field).bind(email).execute(&state.db).await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
     let cfg = vuuut_mail::MailConfig::from_settings(
         &state.settings,
         &state.settings.site_name(),

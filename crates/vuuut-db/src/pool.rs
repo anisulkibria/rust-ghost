@@ -25,7 +25,7 @@
 //! [`after_connect`] instead, on every new connection. Losing them is a
 //! correctness regression, not a slow one.
 use vuuut_core::database::{Engine, Target};
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 use sqlx::any::{install_default_drivers, AnyPoolOptions};
 use sqlx::migrate::MigrateDatabase;
 use sqlx::{Any, AnyPool, Executor};
@@ -82,7 +82,7 @@ pub async fn open(target: &Target) -> Result<Db> {
             // Named from the *redacted* url: on a hosted site this password
             // was issued by the platform, and this message reaches a log the
             // site's owner can read.
-            GhostError::Db(format!("failed to open database {}: {e}", target.redacted()))
+            VuuutError::Db(format!("failed to open database {}: {e}", target.redacted()))
         })?;
 
     migrate(&pool).await?;
@@ -121,7 +121,7 @@ async fn connect_in_memory_upto(version: Option<i64>) -> Result<Db> {
         .after_connect(|conn, _| Box::pin(async move { after_connect(Engine::Sqlite, conn).await }))
         .connect(Target::sqlite_memory().url())
         .await
-        .map_err(|e| GhostError::Db(format!("failed to open in-memory database: {e}")))?;
+        .map_err(|e| VuuutError::Db(format!("failed to open in-memory database: {e}")))?;
 
     migrate_upto(&pool, version).await?;
     Ok(pool)
@@ -137,7 +137,7 @@ async fn connect_in_memory_upto(version: Option<i64>) -> Result<Db> {
 /// SQLite — the whole suite, not a token few queries, because the failures
 /// this engine produces happen at *read* time and only surface under the
 /// real schema.
-pub const TEST_MYSQL_URL: &str = "GHOST_TEST_MYSQL_URL";
+pub const TEST_MYSQL_URL: &str = "VUUUT_TEST_MYSQL_URL";
 
 /// A database for one test, on whichever engine the run selected.
 ///
@@ -284,13 +284,13 @@ async fn connect_test_upto(version: Option<i64>) -> Result<TestDb> {
     let name = format!("ghost_test_{}", vuuut_core::ids::new_id());
     let admin = AnyPool::connect(&format!("{server}/mysql"))
         .await
-        .map_err(|e| GhostError::Db(format!("could not reach the test MySQL server: {e}")))?;
+        .map_err(|e| VuuutError::Db(format!("could not reach the test MySQL server: {e}")))?;
     sqlx::query(&format!(
         "CREATE DATABASE `{name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
     ))
     .execute(&admin)
     .await
-    .map_err(|e| GhostError::Db(format!("could not create the test database {name}: {e}")))?;
+    .map_err(|e| VuuutError::Db(format!("could not create the test database {name}: {e}")))?;
     admin.close().await;
 
     remember(Engine::MySql);
@@ -303,7 +303,7 @@ async fn connect_test_upto(version: Option<i64>) -> Result<TestDb> {
         .after_connect(move |conn, _| Box::pin(async move { after_connect(Engine::MySql, conn).await }))
         .connect(&format!("{server}/{name}"))
         .await
-        .map_err(|e| GhostError::Db(format!("failed to open test database {name}: {e}")))?;
+        .map_err(|e| VuuutError::Db(format!("failed to open test database {name}: {e}")))?;
 
     migrate_upto(&pool, version).await?;
     Ok(TestDb { pool, _drop: Some(DropDatabase { server, name }) })
@@ -365,7 +365,7 @@ async fn ensure_database(target: &Target) -> Result<()> {
     match Any::database_exists(target.url()).await {
         Ok(true) => Ok(()),
         Ok(false) => Any::create_database(target.url()).await.map_err(|e| {
-            GhostError::Db(format!(
+            VuuutError::Db(format!(
                 "the database in {} does not exist and could not be created: {e}. \
                  Either create it, or grant CREATE to this account",
                 target.redacted()
@@ -418,12 +418,12 @@ async fn migrate_upto(pool: &Db, version: Option<i64>) -> Result<()> {
     let mut migrator = migrator();
     if let Some(v) = version {
         if !migrator.iter().any(|m| m.version == v) {
-            return Err(GhostError::Db(format!("there is no migration {v} to stop at")));
+            return Err(VuuutError::Db(format!("there is no migration {v} to stop at")));
         }
         let kept: Vec<_> = migrator.iter().filter(|m| m.version <= v).cloned().collect();
         migrator.migrations = std::borrow::Cow::Owned(kept);
     }
-    migrator.run(pool).await.map_err(|e| GhostError::Db(format!("migration failed: {e}")))
+    migrator.run(pool).await.map_err(|e| VuuutError::Db(format!("migration failed: {e}")))
 }
 
 #[cfg(test)]

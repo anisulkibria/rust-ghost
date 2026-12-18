@@ -19,8 +19,8 @@ pub fn router() -> Router<AppState> {
         .route("/members/", get(browse).post(add).delete(delete_filtered))
         .route("/members", get(browse).post(add).delete(delete_filtered))
         .route("/members/export/", get(export))
-        .route("/members/bulk/", post(bulk).put(bulk_ghost))
-        .route("/members/bulk", axum::routing::put(bulk_ghost))
+        .route("/members/bulk/", post(bulk).put(bulk_put))
+        .route("/members/bulk", axum::routing::put(bulk_put))
         .route("/members/{id}/", get(read).put(edit).delete(delete))
         .route("/members/{id}", get(read).put(edit).delete(delete))
         .route("/members/{id}/signin_urls/", get(signin_url))
@@ -32,7 +32,7 @@ fn error(status: StatusCode, message: &str) -> Response {
     )
         .into_response()
 }
-fn failed(e: vuuut_core::GhostError) -> Response {
+fn failed(e: vuuut_core::VuuutError) -> Response {
     error(StatusCode::UNPROCESSABLE_ENTITY, &e.message())
 }
 async fn authorize(state: &AppState, headers: &HeaderMap) -> std::result::Result<(), Response> {
@@ -444,7 +444,7 @@ async fn bulk(
     Json(json!({"bulk":{"action":action,"successful":selected,"meta":{"stats":{"successful":selected.len(),"unsuccessful":0}}}})).into_response()
 }
 
-async fn bulk_ghost(State(state):State<AppState>,headers:HeaderMap,Query(q):Query<HashMap<String,String>>,Json(body):Json<Value>)->Response {
+async fn bulk_put(State(state):State<AppState>,headers:HeaderMap,Query(q):Query<HashMap<String,String>>,Json(body):Json<Value>)->Response {
     let source=body.get("bulk").unwrap_or(&body);
     let action=match source["action"].as_str().unwrap_or(""){"addLabel"=>"label","removeLabel"=>"unlabel",a=>a};
     let mut data=source.clone();data["action"]=json!(action);data["all"]=json!(q.get("all").is_some_and(|v|v=="true"));

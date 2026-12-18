@@ -1,5 +1,5 @@
 //! The CRM repository, on SQLite by default and on MySQL when
-//! GHOST_TEST_MYSQL_URL is set.
+//! VUUUT_TEST_MYSQL_URL is set.
 use vuuut_core::crm::{Config, Rule, Segment, Step, Trigger};
 use vuuut_core::forms::Answer;
 use vuuut_db::pool::connect_test;

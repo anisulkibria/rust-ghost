@@ -126,7 +126,7 @@ pub async fn find_by_id(pool: &Db, id: &str) -> Result<Option<Integration>> {
 pub async fn create_custom(pool: &Db, name: &str, description: Option<&str>) -> Result<Integration> {
     let name = name.trim();
     if name.is_empty() {
-        return Err(vuuut_core::GhostError::ValidationError {
+        return Err(vuuut_core::VuuutError::ValidationError {
             message: "an integration needs a name".into(),
             context: None,
         });
@@ -213,7 +213,7 @@ async fn unique_slug(pool: &Db, base: &str) -> Result<String> {
 pub async fn update_custom(pool: &Db, id: &str, name: &str, description: Option<&str>) -> Result<()> {
     let name = name.trim();
     if name.is_empty() {
-        return Err(vuuut_core::GhostError::ValidationError {
+        return Err(vuuut_core::VuuutError::ValidationError {
             message: "an integration needs a name".into(),
             context: None,
         });
@@ -243,13 +243,13 @@ pub async fn delete_custom(pool: &Db, id: &str) -> Result<()> {
     match kind.as_deref() {
         Some("custom") => {}
         Some(other) => {
-            return Err(vuuut_core::GhostError::ValidationError {
+            return Err(vuuut_core::VuuutError::ValidationError {
                 message: format!("a {other} integration cannot be deleted"),
                 context: None,
             })
         }
         None => {
-            return Err(vuuut_core::GhostError::NotFoundError {
+            return Err(vuuut_core::VuuutError::NotFoundError {
                 message: "integration not found".into(),
                 context: None,
             })

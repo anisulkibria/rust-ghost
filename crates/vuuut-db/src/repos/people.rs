@@ -16,7 +16,7 @@ use crate::types::Text;
 use crate::Db;
 use std::collections::HashMap;
 use vuuut_core::people::{self as rules, PersonInput, View};
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 
 #[derive(Debug, Clone, Default, sqlx::FromRow)]
 pub struct Person {
@@ -163,7 +163,7 @@ pub async fn delete(pool: &Db, id: &str) -> Result<()> {
     let apps = memberships(pool, id).await;
     if !apps.is_empty() {
         let names: Vec<&str> = apps.iter().map(|(a, _)| rules::app_label(a)).collect();
-        return Err(GhostError::BadRequest(format!("Still in {}. Remove them there first.", names.join(", "))));
+        return Err(VuuutError::BadRequest(format!("Still in {}. Remove them there first.", names.join(", "))));
     }
     sqlx::query("DELETE FROM people WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     crate::content::touch();
@@ -172,7 +172,7 @@ pub async fn delete(pool: &Db, id: &str) -> Result<()> {
 
 /// Move an app's row to another person.
 pub async fn link(pool: &Db, app: &str, row_id: &str, person_id: &str) -> Result<()> {
-    let app = app_key(app).ok_or_else(|| GhostError::BadRequest("No such app.".into()))?;
+    let app = app_key(app).ok_or_else(|| VuuutError::BadRequest("No such app.".into()))?;
     sqlx::query("UPDATE people_roles SET person_id = ? WHERE app = ? AND id = ?").bind(person_id).bind(app).bind(row_id).execute(pool).await.map_err(dberr)?;
     crate::content::touch();
     Ok(())
@@ -235,7 +235,7 @@ async fn person_for_new_row(pool: &Db, p: &RoleProfile<'_>) -> Result<String> {
 /// given. The address (slug) is the person's: it is set when the person is
 /// made, and changed in Team & People. Returns the row's id.
 pub async fn save_role(pool: &Db, app: &str, id: Option<&str>, p: &RoleProfile<'_>, r: &RoleFields<'_>) -> Result<String> {
-    let app = app_key(app).ok_or_else(|| GhostError::BadRequest("No such app.".into()))?;
+    let app = app_key(app).ok_or_else(|| VuuutError::BadRequest("No such app.".into()))?;
     let now = dates::now_db();
     let existing: Option<String> = match id {
         Some(id) => sqlx::query_scalar("SELECT person_id FROM people_roles WHERE app = ? AND id = ?").bind(app).bind(id).fetch_optional(pool).await.map_err(dberr)?,

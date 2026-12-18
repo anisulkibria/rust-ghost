@@ -1343,7 +1343,7 @@ async fn topic_moderate(State(state): State<AppState>, headers: HeaderMap, Path(
         "hide" => repo::set_topic_status(&state.db, &t.id, "hidden").await.map(|_| "Hidden."),
         "publish" => match t.first_post_id.as_ref() {
             Some(p) => match repo::find_post(&state.db, p).await {
-                Some(post) => vuuut_api::forums::approve(&state, &post).await.map(|_| "Published.").map_err(|_| vuuut_core::GhostError::BadRequest(String::new())),
+                Some(post) => vuuut_api::forums::approve(&state, &post).await.map(|_| "Published.").map_err(|_| vuuut_core::VuuutError::BadRequest(String::new())),
                 None => Ok("Published."),
             },
             None => Ok("Published."),

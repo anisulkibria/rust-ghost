@@ -10,11 +10,11 @@ use axum::{
     routing::get,
     Json, Router,
 };
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 use serde_json::json;
 use std::collections::HashMap;
-fn db(e: sqlx::Error) -> GhostError {
-    GhostError::Db(e.to_string())
+fn db(e: sqlx::Error) -> VuuutError {
+    VuuutError::Db(e.to_string())
 }
 pub fn public_router() -> Router<AppState> {
     Router::new()

@@ -19,7 +19,7 @@
 //! Relations are batch-loaded per page rather than per row: a page of 20
 //! comments with 5 replies each is 4 queries here, against 100+ if each
 //! comment loaded its own.
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 use vuuut_nql::Expr;
 use crate::Db;
 use sqlx::{Any, QueryBuilder};
@@ -614,7 +614,7 @@ pub async fn insert(pool: &Db, new: NewComment<'_>) -> Result<Comment> {
 
     find_raw(pool, &id)
         .await?
-        .ok_or_else(|| GhostError::Internal("comment vanished after insert".into()))
+        .ok_or_else(|| VuuutError::Internal("comment vanished after insert".into()))
 }
 
 /// Remove a comment for good — the moderator's action, as opposed to hiding,
@@ -814,7 +814,7 @@ pub async fn members_for(
         "comment_likes" => ("comment_likes", " AND x.score > 0"),
         "comment_dislikes" => ("comment_likes", " AND x.score < 0"),
         "comment_reports" => ("comment_reports", ""),
-        other => return Err(GhostError::BadRequest(format!("unknown relation {other}"))),
+        other => return Err(VuuutError::BadRequest(format!("unknown relation {other}"))),
     };
     let limit = if limit > 0 { limit } else { 15 };
     let page = page.max(1);

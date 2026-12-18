@@ -17,7 +17,7 @@ pub mod templates;
 mod relay;
 pub use relay::RelaySender;
 
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 use vuuut_db::SettingsCache;
 
 /// How to reach the SMTP server's TLS.
@@ -236,7 +236,7 @@ async fn send_unmetered(cfg: &MailConfig, msg: &Message, attachments: &[Attachme
     match &cfg.transport {
         Transport::Ses { region, endpoint, user, pass } => {
             if let Some(error) = cfg.configuration_error() {
-                return Err(GhostError::EmailError(error));
+                return Err(VuuutError::EmailError(error));
             }
             let host = vuuut_core::mail_settings::ses_smtp_endpoint(region, endpoint).expect("validated SES region");
             send_smtp(cfg, msg, attachments, &host, 587, SmtpSecurity::StartTls, user, pass).await
@@ -259,7 +259,7 @@ async fn send_direct(cfg: &MailConfig, msg: &Message, attachments: &[Attachment]
         .rsplit('@')
         .next()
         .filter(|d| !d.is_empty() && d.len() < msg.to.len())
-        .ok_or_else(|| GhostError::EmailError(format!("no domain in recipient {}", msg.to)))?
+        .ok_or_else(|| VuuutError::EmailError(format!("no domain in recipient {}", msg.to)))?
         .to_string();
 
     let hosts = lookup_mx(&domain).await?;
@@ -282,7 +282,7 @@ async fn send_direct(cfg: &MailConfig, msg: &Message, attachments: &[Attachment]
     // blocked port 25 times out; a reachable server refuses on policy with a
     // 5xx naming the reason. Report what actually came back and let the
     // operator read it.
-    Err(GhostError::EmailError(format!(
+    Err(VuuutError::EmailError(format!(
         "direct delivery to {domain} failed ({}). Direct sends from this server's own IP, which recipients widely refuse unless it has SPF/DKIM/PTR set up, and many networks block outbound port 25 — configure SMTP for dependable delivery. Last response: {}",
         if hosts.is_empty() { "no mail servers found".into() } else { format!("tried {} host(s)", hosts.len()) },
         last.unwrap_or_else(|| "none".into()),
@@ -298,9 +298,9 @@ async fn lookup_mx(domain: &str) -> Result<Vec<String>> {
     use hickory_resolver::Resolver;
 
     let resolver = Resolver::builder_tokio()
-        .map_err(|e| GhostError::EmailError(format!("could not read DNS configuration: {e}")))?
+        .map_err(|e| VuuutError::EmailError(format!("could not read DNS configuration: {e}")))?
         .build()
-        .map_err(|e| GhostError::EmailError(format!("could not start DNS resolver: {e}")))?;
+        .map_err(|e| VuuutError::EmailError(format!("could not start DNS resolver: {e}")))?;
 
     if let Ok(resp) = resolver.mx_lookup(domain).await {
         let mut hosts: Vec<(u16, String)> = resp
@@ -322,7 +322,7 @@ async fn lookup_mx(domain: &str) -> Result<Vec<String>> {
     }
     match resolver.lookup_ip(domain).await {
         Ok(ips) if ips.iter().next().is_some() => Ok(vec![domain.to_string()]),
-        _ => Err(GhostError::EmailError(format!(
+        _ => Err(VuuutError::EmailError(format!(
             "{domain} has no mail servers (no MX or A record)"
         ))),
     }
@@ -366,11 +366,11 @@ fn build_email_with(cfg: &MailConfig, msg: &Message, attachments: &[Attachment])
 
     let from = format!("{} <{}>", cfg.from_name, cfg.from_address)
         .parse::<lettre::message::Mailbox>()
-        .map_err(|e| GhostError::EmailError(format!("invalid from address: {e}")))?;
+        .map_err(|e| VuuutError::EmailError(format!("invalid from address: {e}")))?;
     let to = msg
         .to
         .parse::<lettre::message::Mailbox>()
-        .map_err(|e| GhostError::EmailError(format!("invalid recipient: {e}")))?;
+        .map_err(|e| VuuutError::EmailError(format!("invalid recipient: {e}")))?;
 
     let mut builder = lettre::Message::builder().from(from).to(to).subject(&msg.subject);
     if let Some(rt) = &cfg.reply_to {
@@ -393,18 +393,18 @@ fn build_email_with(cfg: &MailConfig, msg: &Message, attachments: &[Attachment])
     if attachments.is_empty() {
         return builder
             .multipart(body)
-            .map_err(|e| GhostError::EmailError(format!("could not build message: {e}")));
+            .map_err(|e| VuuutError::EmailError(format!("could not build message: {e}")));
     }
     // multipart/mixed: the readable message first, then each file.
     let mut mixed = MultiPart::mixed().multipart(body);
     for a in attachments {
         let kind = header::ContentType::parse(&a.content_type)
-            .map_err(|e| GhostError::EmailError(format!("bad attachment type {}: {e}", a.content_type)))?;
+            .map_err(|e| VuuutError::EmailError(format!("bad attachment type {}: {e}", a.content_type)))?;
         mixed = mixed.singlepart(lettre::message::Attachment::new(a.filename.clone()).body(a.bytes.clone(), kind));
     }
     builder
         .multipart(mixed)
-        .map_err(|e| GhostError::EmailError(format!("could not build message: {e}")))
+        .map_err(|e| VuuutError::EmailError(format!("could not build message: {e}")))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -425,9 +425,9 @@ async fn send_smtp(
 
     let mut transport = match security {
         SmtpSecurity::Tls => AsyncSmtpTransport::<Tokio1Executor>::relay(host)
-            .map_err(|e| GhostError::EmailError(format!("smtp relay: {e}")))?,
+            .map_err(|e| VuuutError::EmailError(format!("smtp relay: {e}")))?,
         SmtpSecurity::StartTls => AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(host)
-            .map_err(|e| GhostError::EmailError(format!("smtp starttls relay: {e}")))?,
+            .map_err(|e| VuuutError::EmailError(format!("smtp starttls relay: {e}")))?,
         SmtpSecurity::None => AsyncSmtpTransport::<Tokio1Executor>::builder_dangerous(host),
     };
     transport = transport.port(port);
@@ -440,7 +440,7 @@ async fn send_smtp(
         .send(email)
         .await
         .map(|_| ())
-        .map_err(|e| GhostError::EmailError(format!("{e}")))
+        .map_err(|e| VuuutError::EmailError(format!("{e}")))
 }
 
 // ---------------------------------------------------------------------------
@@ -558,10 +558,10 @@ async fn send_mailgun_batch_unmetered(
     recipients: &[BatchRecipient],
 ) -> Result<BatchOutcome> {
     if recipients.is_empty() {
-        return Err(GhostError::EmailError("a batch needs at least one recipient".into()));
+        return Err(VuuutError::EmailError("a batch needs at least one recipient".into()));
     }
     if recipients.len() > MAILGUN_BATCH_SIZE {
-        return Err(GhostError::EmailError(format!(
+        return Err(VuuutError::EmailError(format!(
             "mailgun accepts at most {MAILGUN_BATCH_SIZE} recipients per batch, got {}",
             recipients.len()
         )));
@@ -584,7 +584,7 @@ async fn send_mailgun_batch_unmetered(
         // Two recipients resolved to one key, so the request would address
         // fewer people than the caller counted. Better to refuse than to
         // under-send and record it as a success.
-        return Err(GhostError::EmailError(format!(
+        return Err(VuuutError::EmailError(format!(
             "batch holds duplicate addresses: {} recipients, {} distinct",
             recipients.len(),
             variables.len()
@@ -618,12 +618,12 @@ async fn send_mailgun_batch_unmetered(
         .multipart(form)
         .send()
         .await
-        .map_err(|e| GhostError::EmailError(format!("mailgun request failed: {e}")))?;
+        .map_err(|e| VuuutError::EmailError(format!("mailgun request failed: {e}")))?;
 
     let status = resp.status();
     let body = resp.text().await.unwrap_or_default();
     if !status.is_success() {
-        return Err(GhostError::EmailError(format!("mailgun returned {status}: {body}")));
+        return Err(VuuutError::EmailError(format!("mailgun returned {status}: {body}")));
     }
     // Mailgun hands back the Message-Id it was given, which for this send is
     // the unsubstituted template — it identifies nothing, so it is dropped
@@ -665,14 +665,14 @@ async fn send_mailgun_unmetered(cfg:&MailgunConfig,msg:&Message,reply_to:Option<
         .multipart(form)
         .send()
         .await
-        .map_err(|e| GhostError::EmailError(format!("mailgun request failed: {e}")))?;
+        .map_err(|e| VuuutError::EmailError(format!("mailgun request failed: {e}")))?;
 
     let status = resp.status();
     let body = resp.text().await.unwrap_or_default();
     if !status.is_success() {
         // Mailgun's own message is the useful part (bad domain, unverified
         // sender, wrong region), so surface it rather than just the code.
-        return Err(GhostError::EmailError(format!("mailgun returned {status}: {body}")));
+        return Err(VuuutError::EmailError(format!("mailgun returned {status}: {body}")));
     }
     let id = serde_json::from_str::<serde_json::Value>(&body)
         .ok()

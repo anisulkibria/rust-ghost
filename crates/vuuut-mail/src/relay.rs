@@ -1,6 +1,6 @@
 //! Reused SMTP connections and send pacing for personalized newsletter delivery.
 use crate::{build_email, MailConfig, Message, SmtpSecurity, Transport};
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 use lettre::transport::smtp::authentication::Credentials;
 use lettre::{AsyncSmtpTransport, AsyncTransport, Tokio1Executor};
 use std::time::Duration;
@@ -20,7 +20,7 @@ pub struct RelaySender {
 impl RelaySender {
     pub fn new(config: MailConfig, messages_per_second: u32) -> Result<Self> {
         if let Some(error) = config.configuration_error() {
-            return Err(GhostError::EmailError(error));
+            return Err(VuuutError::EmailError(error));
         }
         let (host, port, security, user, pass) = match &config.transport {
             Transport::Ses { region, endpoint, user, pass } => (
@@ -38,7 +38,7 @@ impl RelaySender {
                 pass,
             } => (host.clone(), *port, *security, user, pass),
             Transport::Direct => {
-                return Err(GhostError::EmailError(
+                return Err(VuuutError::EmailError(
                     "Newsletter delivery requires a relay".into(),
                 ))
             }
@@ -50,7 +50,7 @@ impl RelaySender {
                 &host,
             )),
         }
-        .map_err(|e| GhostError::EmailError(format!("newsletter SMTP configuration: {e}")))?
+        .map_err(|e| VuuutError::EmailError(format!("newsletter SMTP configuration: {e}")))?
         .port(port)
         .timeout(Some(Duration::from_secs(30)));
         if !user.is_empty() {
@@ -97,7 +97,7 @@ impl RelaySender {
                     tokio::time::sleep(Duration::from_secs(1 << attempt)).await;
                 }
                 Err(error) => {
-                    return Err(GhostError::EmailError(format!("newsletter SMTP: {error}")))
+                    return Err(VuuutError::EmailError(format!("newsletter SMTP: {error}")))
                 }
             }
         }

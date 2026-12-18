@@ -1,5 +1,5 @@
 //! Translation groups, on SQLite by default and on MySQL when
-//! GHOST_TEST_MYSQL_URL is set.
+//! VUUUT_TEST_MYSQL_URL is set.
 //!
 //! The invariant under test is the one the whole module rests on: **one
 //! language per group**. If two German posts could end up in one group, "the

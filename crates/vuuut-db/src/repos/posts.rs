@@ -1,5 +1,5 @@
 //! Posts repository — browse with NQL filters, read, add, edit, destroy.
-use vuuut_core::{dates, ids, models::Post, slug, GhostError, Result};
+use vuuut_core::{dates, ids, models::Post, slug, VuuutError, Result};
 use vuuut_nql::{self, Expr};
 use crate::Db;
 use sqlx::{Any, QueryBuilder};
@@ -573,7 +573,7 @@ pub async fn insert(pool: &Db, new: &NewPost, author_id: &str) -> Result<Post> {
 
     super::tiers::validate_post_tiers(pool, if new.visibility.is_empty() { "public" } else { &new.visibility }, &new.tier_ids).await?;
     if new.visibility == "tiers" && new.tier_ids.is_empty() && status != "draft" {
-        return Err(GhostError::ValidationError { message: "Choose at least one paid tier before publishing.".into(), context: Some("tiers".into()) });
+        return Err(VuuutError::ValidationError { message: "Choose at least one paid tier before publishing.".into(), context: Some("tiers".into()) });
     }
     let mut tx = pool.begin().await.map_err(dberr)?;
     sqlx::query("INSERT INTO posts (id, uuid, title, slug, lexical, markdown, html, plaintext, type, status, visibility, featured, feature_image, custom_excerpt, reading_time, codeinjection_head, codeinjection_foot, custom_template, canonical_url, created_at, updated_at, published_at, published_by, show_title_and_feature_image, custom_fields) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
@@ -670,7 +670,7 @@ pub async fn insert(pool: &Db, new: &NewPost, author_id: &str) -> Result<Post> {
             .bind(ids::new_id()).bind(&id).bind(tier).bind(order as i64).execute(&mut *tx).await.map_err(dberr)?;
     }
     tx.commit().await.map_err(dberr)?;
-    find_by_id(pool, &id).await?.ok_or_else(|| GhostError::Internal("post vanished after insert".into()))
+    find_by_id(pool, &id).await?.ok_or_else(|| VuuutError::Internal("post vanished after insert".into()))
 }
 
 /// Editable fields (None = unchanged).
@@ -780,7 +780,7 @@ async fn prune_revisions(
 
 pub async fn update(pool: &Db, id: &str, changes: &PostChanges) -> Result<Post> {
     crate::content::touch();
-    let existing = find_by_id(pool, id).await?.ok_or(vuuut_core::GhostError::NotFoundError { message: "not found".into(), context: None })?;
+    let existing = find_by_id(pool, id).await?.ok_or(vuuut_core::VuuutError::NotFoundError { message: "not found".into(), context: None })?;
 
     let now = dates::now_db();
     let title = changes.title.clone().unwrap_or_else(|| existing.title.clone().unwrap_or_default());
@@ -818,7 +818,7 @@ pub async fn update(pool: &Db, id: &str, changes: &PostChanges) -> Result<Post> 
     let tiers = changes.tier_ids.as_ref().unwrap_or(&existing.tier_ids);
     super::tiers::validate_post_tiers(pool, visibility, tiers).await?;
     if visibility == "tiers" && tiers.is_empty() && status != "draft" {
-        return Err(GhostError::ValidationError { message: "Choose at least one paid tier before publishing.".into(), context: Some("tiers".into()) });
+        return Err(VuuutError::ValidationError { message: "Choose at least one paid tier before publishing.".into(), context: Some("tiers".into()) });
     }
     // Whether this save earns a place in the post's history, and why. Ghost's
     // rule, in `vuuut_core::revisions` — the editor autosaves three seconds
@@ -859,7 +859,7 @@ pub async fn update(pool: &Db, id: &str, changes: &PostChanges) -> Result<Post> 
     let snapshot_json = match reason {
         Some(_) => {
             let snapshot = super::publishing::snapshot(pool, existing.clone()).await?;
-            Some(serde_json::to_string(&snapshot).map_err(|e| GhostError::Internal(e.to_string()))?)
+            Some(serde_json::to_string(&snapshot).map_err(|e| VuuutError::Internal(e.to_string()))?)
         }
         None => None,
     };
@@ -985,7 +985,7 @@ pub async fn update(pool: &Db, id: &str, changes: &PostChanges) -> Result<Post> 
         }
     }
     tx.commit().await.map_err(dberr)?;
-    find_by_id(pool, id).await?.ok_or_else(|| GhostError::Internal("post vanished after update".into()))
+    find_by_id(pool, id).await?.ok_or_else(|| VuuutError::Internal("post vanished after update".into()))
 }
 
 // ---------------------------------------------------------------------------
@@ -1115,7 +1115,7 @@ pub async fn destroy(pool: &Db, id: &str) -> Result<()> {
     crate::content::touch();
     let res = sqlx::query("DELETE FROM posts WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     if res.rows_affected() == 0 {
-        return Err(vuuut_core::GhostError::NotFoundError { message: "not found".into(), context: None });
+        return Err(vuuut_core::VuuutError::NotFoundError { message: "not found".into(), context: None });
     }
     Ok(())
 }

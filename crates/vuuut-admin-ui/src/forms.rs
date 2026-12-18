@@ -54,7 +54,7 @@ fn flash_to(path: &str, kind: &str, message: &str) -> Response {
     Redirect::to(&format!("{path}{joiner}{encoded}")).into_response()
 }
 
-fn server_error(e: &vuuut_core::GhostError) -> Response {
+fn server_error(e: &vuuut_core::VuuutError) -> Response {
     tracing::error!("forms admin: {}", e.message());
     (StatusCode::INTERNAL_SERVER_ERROR, "Something went wrong — check the logs.").into_response()
 }

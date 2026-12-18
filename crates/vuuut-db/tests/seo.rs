@@ -1,5 +1,5 @@
 //! The SEO audit's one query, on SQLite by default and on MySQL when
-//! GHOST_TEST_MYSQL_URL is set.
+//! VUUUT_TEST_MYSQL_URL is set.
 //!
 //! What is worth testing here is not the SQL's shape but the joins: the
 //! report's two most common findings are "no meta description" and "no tags",

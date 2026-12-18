@@ -1,5 +1,5 @@
 //! The forms repository, on SQLite by default and on MySQL when
-//! GHOST_TEST_MYSQL_URL is set.
+//! VUUUT_TEST_MYSQL_URL is set.
 use vuuut_core::forms::{default_fields, Answer};
 use vuuut_db::pool::connect_test;
 use vuuut_db::repos::forms::{self, Browse, Filed, FormInput, NewSubmission};

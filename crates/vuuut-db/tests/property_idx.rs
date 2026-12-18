@@ -1,5 +1,5 @@
 //! IDX listings, favourites and saved searches, on SQLite by default and on
-//! MySQL when GHOST_TEST_MYSQL_URL is set.
+//! MySQL when VUUUT_TEST_MYSQL_URL is set.
 use serde_json::json;
 use std::collections::HashSet;
 use vuuut_core::properties_idx::{map_record, FeedInput};

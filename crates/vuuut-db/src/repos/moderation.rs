@@ -11,7 +11,7 @@
 use super::dberr;
 use crate::types::Text;
 use crate::Db;
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 
 /// The sources, as (key, label). Comments come last: only administrators
 /// see them, as in the Comments screen.
@@ -131,21 +131,21 @@ pub async fn open_counts(pool: &Db) -> (i64, i64, i64) {
 /// `open`.
 pub async fn set(pool: &Db, source: &str, id: &str, status: &str, note: &str) -> Result<()> {
     if !STATUSES.iter().any(|(k, _)| *k == status) {
-        return Err(GhostError::BadRequest("Unknown status.".into()));
+        return Err(VuuutError::BadRequest("Unknown status.".into()));
     }
     match source {
         "forums" => {
-            super::forums::find_report(pool, id).await.ok_or_else(|| GhostError::BadRequest("That report could not be found.".into()))?;
+            super::forums::find_report(pool, id).await.ok_or_else(|| VuuutError::BadRequest("That report could not be found.".into()))?;
             super::forums::set_report_status(pool, id, status).await
         }
         "networks" => {
-            super::community::find_report(pool, id).await.ok_or_else(|| GhostError::BadRequest("That report could not be found.".into()))?;
+            super::community::find_report(pool, id).await.ok_or_else(|| VuuutError::BadRequest("That report could not be found.".into()))?;
             super::community::set_report_status(pool, id, status).await
         }
         "comments" => {
             let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM comment_reports WHERE comment_id = ?").bind(id).fetch_one(pool).await.unwrap_or(0);
             if n == 0 {
-                return Err(GhostError::BadRequest("That comment has no reports.".into()));
+                return Err(VuuutError::BadRequest("That comment has no reports.".into()));
             }
             let note: String = note.chars().take(500).collect();
             sqlx::query("DELETE FROM moderation_marks WHERE source = 'comments' AND target_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
@@ -155,7 +155,7 @@ pub async fn set(pool: &Db, source: &str, id: &str, status: &str, note: &str) ->
             }
             Ok(())
         }
-        _ => Err(GhostError::BadRequest("Unknown source.".into())),
+        _ => Err(VuuutError::BadRequest("Unknown source.".into())),
     }
 }
 

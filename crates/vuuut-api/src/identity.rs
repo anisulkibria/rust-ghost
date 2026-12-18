@@ -28,7 +28,7 @@ use axum::{
     Json, Router,
 };
 use base64::Engine;
-use vuuut_core::{dates, GhostError, Result};
+use vuuut_core::{dates, VuuutError, Result};
 use rsa::{
     pkcs8::{EncodePrivateKey, EncodePublicKey, LineEnding},
     traits::PublicKeyParts,
@@ -77,7 +77,7 @@ pub async fn keypair(db: &vuuut_db::Db, id: &str) -> Result<(String, String)> {
             .bind(id)
             .fetch_optional(db)
             .await
-            .map_err(|e| GhostError::Db(e.to_string()))?
+            .map_err(|e| VuuutError::Db(e.to_string()))?
     {
         return Ok(row);
     }
@@ -89,8 +89,8 @@ pub async fn keypair(db: &vuuut_db::Db, id: &str) -> Result<(String, String)> {
         Ok::<_, String>((private, public))
     })
     .await
-    .map_err(|e| GhostError::Internal(e.to_string()))?
-    .map_err(GhostError::Internal)?;
+    .map_err(|e| VuuutError::Internal(e.to_string()))?
+    .map_err(VuuutError::Internal)?;
     sqlx::query("INSERT INTO signing_keys (id, private_pem, public_pem, created_at) VALUES (?, ?, ?, ?)")
         .bind(id)
         .bind(&generated.0)
@@ -98,7 +98,7 @@ pub async fn keypair(db: &vuuut_db::Db, id: &str) -> Result<(String, String)> {
         .bind(dates::now_db())
         .execute(db)
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(generated)
 }
 
@@ -116,8 +116,8 @@ fn sign(private_pem: &str, key_id: &str, claims: &serde_json::Value) -> Result<S
     let mut header = jsonwebtoken::Header::new(jsonwebtoken::Algorithm::RS256);
     header.kid = Some(key_id.to_string());
     let key = jsonwebtoken::EncodingKey::from_rsa_pem(private_pem.as_bytes())
-        .map_err(|e| GhostError::Internal(format!("identity key is unusable: {e}")))?;
-    jsonwebtoken::encode(&header, claims, &key).map_err(|e| GhostError::Internal(e.to_string()))
+        .map_err(|e| VuuutError::Internal(format!("identity key is unusable: {e}")))?;
+    jsonwebtoken::encode(&header, claims, &key).map_err(|e| VuuutError::Internal(e.to_string()))
 }
 
 /// `GET /identities` — a token asserting who the signed-in staff member is.

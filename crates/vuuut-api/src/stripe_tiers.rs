@@ -1,9 +1,9 @@
 //! Keep locally configured tiers backed by usable Stripe products and prices.
 use crate::AppState;
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 use vuuut_stripe::StripeConfig;
 
-fn db_error(error: sqlx::Error) -> GhostError { GhostError::Db(error.to_string()) }
+fn db_error(error: sqlx::Error) -> VuuutError { VuuutError::Db(error.to_string()) }
 
 /// Reuse matching prices; Stripe prices are immutable and must only be replaced
 /// when their amount or currency changes. Shared by connection, tier edits,

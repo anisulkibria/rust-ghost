@@ -282,7 +282,7 @@ pub async fn seed_sample_notices(db: &vuuut_db::Db, files_dir: &std::path::Path,
         return Ok(0);
     }
     let dir = files_dir.join("notices-sample");
-    tokio::fs::create_dir_all(&dir).await.map_err(|e| vuuut_core::GhostError::Internal(format!("cannot create {}: {e}", dir.display())))?;
+    tokio::fs::create_dir_all(&dir).await.map_err(|e| vuuut_core::VuuutError::Internal(format!("cannot create {}: {e}", dir.display())))?;
     // per plan category: its board's index and its id
     let mut cat_ids: Vec<(usize, String)> = Vec::new();
     for (i, (bi, name, tint, desc)) in plan.categories.iter().enumerate() {
@@ -326,7 +326,7 @@ pub async fn seed_sample_notices(db: &vuuut_db::Db, files_dir: &std::path::Path,
         for (name, fkind) in item.files {
             let bytes = sample_file(plan.org, item, name, fkind);
             let file = format!("{}-{}.{fkind}", vuuut_core::directory::slugify(item.reference), vuuut_core::directory::slugify(name));
-            tokio::fs::write(dir.join(&file), &bytes).await.map_err(|e| vuuut_core::GhostError::Internal(format!("cannot write {file}: {e}")))?;
+            tokio::fs::write(dir.join(&file), &bytes).await.map_err(|e| vuuut_core::VuuutError::Internal(format!("cannot write {file}: {e}")))?;
             let (family, _) = rules::file_kind(fkind).unwrap_or(("file", "File"));
             repo::add_file(db, &repo::File {
                 notice_id: id.clone(),

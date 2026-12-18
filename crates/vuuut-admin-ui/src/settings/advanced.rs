@@ -697,7 +697,7 @@ impl ImportCounts {
 }
 
 /// Insert posts/pages/tags from a Ghost export file's `data` object.
-pub(crate) async fn run_import(state: &AppState, owner_id: &str, data: &serde_json::Value) -> Result<ImportCounts, vuuut_core::GhostError> {
+pub(crate) async fn run_import(state: &AppState, owner_id: &str, data: &serde_json::Value) -> Result<ImportCounts, vuuut_core::VuuutError> {
     let prepared=vuuut_api::publishing::prepare_content_import(data);
     vuuut_db::transfer::import(&state.db, &prepared, owner_id).await?;
     state.settings.reload(&state.db).await?;
@@ -743,9 +743,9 @@ pub(crate) fn archive_media_target(config: &vuuut_core::config::Config, path: &s
 pub(crate) fn unpack_import_archive(
     state: &AppState,
     data: &[u8],
-) -> Result<ArchiveContents, vuuut_core::GhostError> {
+) -> Result<ArchiveContents, vuuut_core::VuuutError> {
     let mut archive = zip::ZipArchive::new(std::io::Cursor::new(data))
-        .map_err(|e| vuuut_core::GhostError::BadRequest(format!("Not a readable zip: {e}")))?;
+        .map_err(|e| vuuut_core::VuuutError::BadRequest(format!("Not a readable zip: {e}")))?;
     let mut export = None;
     let mut tools = None;
     let mut media_restored = 0;

@@ -129,7 +129,7 @@ pub async fn for_app(pool: &Db, app: &str, name: &str, description: &str, tint: 
     };
     let id = create(pool, &input).await?;
     sqlx::query("UPDATE calendars SET app = ? WHERE id = ?").bind(app).bind(&id).execute(pool).await.map_err(dberr)?;
-    find(pool, &id).await?.ok_or_else(|| vuuut_core::GhostError::Internal("calendar vanished".into()))
+    find(pool, &id).await?.ok_or_else(|| vuuut_core::VuuutError::Internal("calendar vanished".into()))
 }
 
 /// The calendar an app reads, if it has one yet.
@@ -280,7 +280,7 @@ pub async fn create_named(pool: &Db, name: &str) -> Result<String> {
     let mut form = std::collections::HashMap::new();
     form.insert("name".to_string(), name.to_string());
     form.insert("public".to_string(), "1".to_string());
-    let i = CalendarInput::from_form(&form).map_err(vuuut_core::GhostError::BadRequest)?;
+    let i = CalendarInput::from_form(&form).map_err(vuuut_core::VuuutError::BadRequest)?;
     create(pool, &i).await
 }
 

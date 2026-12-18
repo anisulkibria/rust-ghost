@@ -4,7 +4,7 @@ use axum::http::{header, HeaderMap, StatusCode, Uri};
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use vuuut_api::AppState;
 use vuuut_core::models;
-use vuuut_core::GhostError;
+use vuuut_core::VuuutError;
 use vuuut_db::repos;
 use vuuut_routing::tree::{RouteMatch, TaxonomyKind};
 use serde_json::{json, Value};
@@ -1076,7 +1076,7 @@ pub(crate) async fn render_virtual_page_as(
     }
 }
 
-fn error_response(e: GhostError) -> Response {
+fn error_response(e: VuuutError) -> Response {
     tracing::error!("render error: {e}");
     (
         StatusCode::from_u16(e.status_code()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),

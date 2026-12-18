@@ -12,7 +12,7 @@
 //! makes a new tool declare where its data goes, rather than adding tables
 //! nobody exports, wipes or counts.
 //!
-//! Runs on MySQL too when `GHOST_TEST_MYSQL_URL` is set.
+//! Runs on MySQL too when `VUUUT_TEST_MYSQL_URL` is set.
 use vuuut_core::database::Engine;
 use vuuut_db::snapshot::{tool_tables, TOOL_GROUPS};
 
@@ -153,7 +153,7 @@ async fn a_database_can_be_built_to_a_version_and_finished_later() {
 /// The MySQL migrations are hand-written twins of the SQLite ones
 /// (`translate.py` is broken), so nothing else keeps them in step. The squash
 /// in phase 4 generates both sets from built databases, which is only right
-/// if the two agree. Skipped without `GHOST_TEST_MYSQL_URL`. The SQLite side
+/// if the two agree. Skipped without `VUUUT_TEST_MYSQL_URL`. The SQLite side
 /// is built through sqlx's own SQLite driver, because the `Any` engine is one
 /// per process and this process is on MySQL.
 #[tokio::test]

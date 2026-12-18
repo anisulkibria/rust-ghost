@@ -9,7 +9,7 @@
 //! one of four stages — new, in progress, closed, spam ([`stage`]).
 
 use std::collections::HashMap;
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 
 use crate::Db;
 
@@ -187,10 +187,10 @@ pub async fn new_counts(pool: &Db) -> HashMap<&'static str, i64> {
 /// Set an enquiry's status (one of its app's) and note.
 pub async fn save(pool: &Db, source: &str, id: &str, status: &str, note: &str) -> Result<()> {
     if !statuses(source).iter().any(|(k, _)| k == status) {
-        return Err(GhostError::BadRequest("Choose a status.".into()));
+        return Err(VuuutError::BadRequest("Choose a status.".into()));
     }
     let note: String = note.trim().chars().take(4000).collect();
-    let missing = || GhostError::BadRequest("That enquiry could not be found.".into());
+    let missing = || VuuutError::BadRequest("That enquiry could not be found.".into());
     match source {
         "properties" => {
             super::properties::find_enquiry(pool, id).await.ok_or_else(missing)?;
@@ -204,7 +204,7 @@ pub async fn save(pool: &Db, source: &str, id: &str, status: &str, note: &str) -
             super::podcast::find_request(pool, id).await.ok_or_else(missing)?;
             super::podcast::update_request(pool, id, status, &note).await
         }
-        _ => Err(GhostError::BadRequest("Unknown source.".into())),
+        _ => Err(VuuutError::BadRequest("Unknown source.".into())),
     }
 }
 
@@ -213,7 +213,7 @@ pub async fn delete(pool: &Db, source: &str, id: &str) -> Result<()> {
         "properties" => super::properties::delete_enquiry(pool, id).await,
         "portfolio" => super::portfolio::delete_enquiry(pool, id).await,
         "podcast" => super::podcast::delete_request(pool, id).await,
-        _ => Err(GhostError::BadRequest("Unknown source.".into())),
+        _ => Err(VuuutError::BadRequest("Unknown source.".into())),
     }
 }
 

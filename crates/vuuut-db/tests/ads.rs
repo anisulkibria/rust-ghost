@@ -1,5 +1,5 @@
 //! The ads repository, on SQLite by default and on MySQL when
-//! GHOST_TEST_MYSQL_URL is set.
+//! VUUUT_TEST_MYSQL_URL is set.
 //!
 //! The save-then-read below changes every field, because a write whose
 //! column list and bind list disagree reports success and stores nothing —

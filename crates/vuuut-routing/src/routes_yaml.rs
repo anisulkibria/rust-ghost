@@ -1,5 +1,5 @@
 //! routes.yaml parsing (Ghost's dynamic routing config).
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 use serde::{Deserialize, Serialize};
 
 pub const DEFAULT_ROUTES_YAML: &str = "routes:\ncollections:\n  /:\n    permalink: /{slug}/\n    template: index\ntaxonomies:\n  tag: /tag/{slug}/\n  author: /author/{slug}/\n";
@@ -120,7 +120,7 @@ fn get_str_vec(m: &serde_yaml::Mapping, key: &str) -> Vec<String> {
 /// both populate `templates` in YAML order.
 pub fn parse_routes_yaml(yaml: &str) -> Result<RouteSettings> {
     let raw: RawYaml = serde_yaml::from_str(yaml)
-        .map_err(|e| GhostError::BadRequest(format!("routes.yaml: {e}")))?;
+        .map_err(|e| VuuutError::BadRequest(format!("routes.yaml: {e}")))?;
 
     let mut settings = RouteSettings::default();
 
@@ -145,9 +145,9 @@ pub fn parse_routes_yaml(yaml: &str) -> Result<RouteSettings> {
 
     for (path, spec) in parse_entries(&raw.collections) {
         let permalink = get_str(&spec, "permalink")
-            .ok_or_else(|| GhostError::BadRequest(format!("collection {path} requires a permalink")))?;
+            .ok_or_else(|| VuuutError::BadRequest(format!("collection {path} requires a permalink")))?;
         if !permalink.contains("{slug}") && !permalink.contains("{id}") && !permalink.contains("{uuid}") {
-            return Err(GhostError::BadRequest(format!(
+            return Err(VuuutError::BadRequest(format!(
                 "collection {path} permalink must contain a {{param}}"
             )));
         }

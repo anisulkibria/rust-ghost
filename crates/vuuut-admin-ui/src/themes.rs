@@ -14,13 +14,13 @@ pub(crate) fn themes_flash(kind: &str, message: &str) -> Response {
     Redirect::to(&format!("/vuuut/themes/?{encoded}")).into_response()
 }
 
-/// GScan's verdict on a theme, as a collapsible summary for its row.
+/// VScan's verdict on a theme, as a collapsible summary for its row.
 ///
 /// Empty for a theme with nothing wrong, which is the common case and should
 /// not cost a line. Fatal findings are named first and separately: they are
 /// the ones that stop the theme being activated at all.
 pub(crate) fn theme_validation_summary(theme_dir: &std::path::Path) -> String {
-    let report = vuuut_render::gscan::scan_cached(theme_dir);
+    let report = vuuut_render::vscan::scan_cached(theme_dir);
     if report.findings.is_empty() {
         return String::new();
     }
@@ -132,7 +132,7 @@ pub(crate) async fn themes_page(State(state): State<AppState>, headers: HeaderMa
                 )
             };
 
-            // What GScan makes of it. Folded away unless there is something
+            // What VScan makes of it. Folded away unless there is something
             // to say, so a clean theme stays a one-line row.
             let validation = theme_validation_summary(&state.config.themes_dir().join(&t.name));
 

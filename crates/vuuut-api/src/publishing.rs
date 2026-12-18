@@ -21,7 +21,7 @@ pub fn router()->Router<AppState>{
             router=router
                 // `gift_links` is what Ghost calls an article gift link.
                 .route(&format!("/{resource}/{{id}}/gift_links{suffix}"),get(read_gift).post(gift).put(ensure_gift).delete(revoke_gift))
-                .route(&format!("/email_previews/{resource}/{{id}}{suffix}"),get(ghost_preview).post(test_email));
+                .route(&format!("/email_previews/{resource}/{{id}}{suffix}"),get(preview_handler).post(test_email));
         }
         // Ghost bulk-edits with PUT rather than POSTing to `/bulk/`. The
         // slashed form already carries this port's own POST, so only the
@@ -44,7 +44,7 @@ pub fn router()->Router<AppState>{
     router
 }
 fn error(status:StatusCode,message:&str)->Response{(status,Json(json!({"errors":[{"message":message,"errorType":"ValidationError"}]}))).into_response()}
-fn failed(error:vuuut_core::GhostError)->Response{let status=match error{vuuut_core::GhostError::NotFoundError{..}=>StatusCode::NOT_FOUND,vuuut_core::GhostError::ValidationError{..}=>StatusCode::UNPROCESSABLE_ENTITY,_=>StatusCode::INTERNAL_SERVER_ERROR};self::error(status,&error.message())}
+fn failed(error:vuuut_core::VuuutError)->Response{let status=match error{vuuut_core::VuuutError::NotFoundError{..}=>StatusCode::NOT_FOUND,vuuut_core::VuuutError::ValidationError{..}=>StatusCode::UNPROCESSABLE_ENTITY,_=>StatusCode::INTERNAL_SERVER_ERROR};self::error(status,&error.message())}
 async fn authorize(state:&AppState,headers:&HeaderMap,id:&str)->std::result::Result<(User,Post),Response>{
     let user=permissions::require(state,headers,Role::Contributor).await?;
     let post=repos::posts::find_by_id(&state.db,id).await.map_err(failed)?.ok_or_else(||error(StatusCode::NOT_FOUND,"Post not found"))?;
@@ -272,7 +272,7 @@ pub async fn email_preview_with_value(state:&AppState,post:&Post,value:&Value)->
     let newsletter=if let Some(id)=post.newsletter_id.as_deref() {
         repos::newsletters::find_by_id(&state.db,id).await?
     } else {repos::newsletters::default_newsletter(&state.db).await?}
-        .ok_or_else(||vuuut_core::GhostError::BadRequest("Create or select a newsletter first".into()))?;
+        .ok_or_else(||vuuut_core::VuuutError::BadRequest("Create or select a newsletter first".into()))?;
     let site_url=state.site_url();let meta=post.meta.clone().unwrap_or_default();
     let site=vuuut_mail::newsletter::SiteContext{title:state.settings.get_str("title").unwrap_or_default(),url:site_url.clone(),icon_url:state.settings.get_str("icon"),locale:state.settings.get_str("locale").unwrap_or_else(||"en".into()),direction:"ltr".into(),accent_color:state.settings.get_str("accent_color").unwrap_or_default()};
     let content=vuuut_mail::newsletter::PostContext{id:post.id.clone(),title:post.title.clone().unwrap_or_default(),url:value["url"].as_str().unwrap_or("").into(),
@@ -563,7 +563,7 @@ pub fn prepare_content_import(data:&Value)->Value{
     data
 }
 
-async fn ghost_preview(State(state):State<AppState>,headers:HeaderMap,Path(id):Path<String>)->Response{
+async fn preview_handler(State(state):State<AppState>,headers:HeaderMap,Path(id):Path<String>)->Response{
     let (_,post)=match authorize(&state,&headers,&id).await{Ok(v)=>v,Err(r)=>return r};
     match email_preview(&state,&post).await{
         Ok(html)=>{let subject=post.meta.as_ref().and_then(|m|m.email_subject.as_deref()).or(post.title.as_deref()).unwrap_or("");let plaintext=vuuut_mail::newsletter::plaintext(&html);([( "cache-control","private,no-store")],Json(json!({"email_previews":[{"html":html,"plaintext":plaintext,"subject":subject}]}))).into_response()},

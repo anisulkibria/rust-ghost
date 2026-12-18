@@ -190,7 +190,7 @@ async fn execute(state: &AppState, journey: &repo::Journey, contact: &repo::Cont
     let db = &state.db;
     let (site, owner_name) = merge_data(state, contact).await;
     let d = MergeData { name: &contact.name, email: &contact.email, company: &contact.company_name, site_title: &site, owner_name: &owner_name };
-    let err = |e: vuuut_core::GhostError| e.message();
+    let err = |e: vuuut_core::VuuutError| e.message();
     match step {
         Step::Wait { .. } => Ok(Flow::Sleep(step.delay_secs())),
         Step::Email { subject, body } => {

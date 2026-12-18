@@ -12,15 +12,15 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
-fn db(e: sqlx::Error) -> GhostError {
-    GhostError::Db(e.to_string())
+fn db(e: sqlx::Error) -> VuuutError {
+    VuuutError::Db(e.to_string())
 }
-fn bad(msg: &str) -> GhostError {
-    GhostError::BadRequest(msg.into())
+fn bad(msg: &str) -> VuuutError {
+    VuuutError::BadRequest(msg.into())
 }
 fn gated(state: &AppState) -> bool {
     let labs = state.settings.get("labs").unwrap_or(Value::Null);

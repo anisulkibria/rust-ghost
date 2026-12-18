@@ -280,14 +280,14 @@ pub async fn action(
             .await
         }
         "cost"=>async {
-            let amount=f.get("amount_minor").and_then(|s|s.parse::<i64>().ok()).ok_or_else(||vuuut_core::GhostError::BadRequest("Use integer currency minor units".into()))?;
-            let revision=f.get("revision").and_then(|s|s.parse::<i64>().ok()).ok_or_else(||vuuut_core::GhostError::BadRequest("Use a positive record version".into()))?;
+            let amount=f.get("amount_minor").and_then(|s|s.parse::<i64>().ok()).ok_or_else(||vuuut_core::VuuutError::BadRequest("Use integer currency minor units".into()))?;
+            let revision=f.get("revision").and_then(|s|s.parse::<i64>().ok()).ok_or_else(||vuuut_core::VuuutError::BadRequest("Use a positive record version".into()))?;
             connector::record_cost(&state,&serde_json::json!({"reference":f.get("reference"),"revision":revision,"day":f.get("day"),"campaign":f.get("campaign"),"currency":f.get("currency"),"amount_minor":amount,"source":f.get("source")})).await
         }.await,
         "measurement" => {
             async {
                 let mut c = connector::connection(&state).await?.ok_or_else(|| {
-                    vuuut_core::GhostError::BadRequest("Connect a website first".into())
+                    vuuut_core::VuuutError::BadRequest("Connect a website first".into())
                 })?;
                 c.consent_required = f.contains_key("consent_required");
                 c.engagement = f.contains_key("engagement");

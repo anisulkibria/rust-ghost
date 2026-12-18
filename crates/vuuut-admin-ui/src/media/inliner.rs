@@ -21,12 +21,12 @@ use super::*;
 pub(crate) async fn inline_remote_media(
     state: &AppState,
     domains: &[String],
-) -> Result<serde_json::Value, vuuut_core::GhostError> {
+) -> Result<serde_json::Value, vuuut_core::VuuutError> {
     let posts: Vec<(String, Option<vuuut_db::types::Text>, Option<vuuut_db::types::Text>)> =
         sqlx::query_as("SELECT id, html, lexical FROM posts WHERE html IS NOT NULL OR lexical IS NOT NULL")
             .fetch_all(&state.db)
             .await
-            .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+            .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
 
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(20))
@@ -147,19 +147,19 @@ pub(crate) async fn fetch_and_store_image(
     state: &AppState,
     client: &reqwest::Client,
     url: &str,
-) -> Result<String, vuuut_core::GhostError> {
+) -> Result<String, vuuut_core::VuuutError> {
     // The same guard the webmention receiver uses: this fetches a URL that
     // came out of post content, which an import put there.
     let Some(parsed) = vuuut_api::mentions::fetchable(url) else {
-        return Err(vuuut_core::GhostError::BadRequest("not a fetchable URL".into()));
+        return Err(vuuut_core::VuuutError::BadRequest("not a fetchable URL".into()));
     };
     let response = client
         .get(parsed)
         .send()
         .await
-        .map_err(|e| vuuut_core::GhostError::BadRequest(e.to_string()))?;
+        .map_err(|e| vuuut_core::VuuutError::BadRequest(e.to_string()))?;
     if !response.status().is_success() {
-        return Err(vuuut_core::GhostError::BadRequest(format!("returned {}", response.status())));
+        return Err(vuuut_core::VuuutError::BadRequest(format!("returned {}", response.status())));
     }
     let content_type = response
         .headers()
@@ -177,12 +177,12 @@ pub(crate) async fn fetch_and_store_image(
         "image/webp" => "webp",
         "image/avif" => "avif",
         "image/svg+xml" => "svg",
-        other => return Err(vuuut_core::GhostError::BadRequest(format!("unsupported type {other}"))),
+        other => return Err(vuuut_core::VuuutError::BadRequest(format!("unsupported type {other}"))),
     };
     const MAX_BYTES: usize = 25 * 1024 * 1024;
-    let bytes = response.bytes().await.map_err(|e| vuuut_core::GhostError::BadRequest(e.to_string()))?;
+    let bytes = response.bytes().await.map_err(|e| vuuut_core::VuuutError::BadRequest(e.to_string()))?;
     if bytes.len() > MAX_BYTES {
-        return Err(vuuut_core::GhostError::BadRequest("larger than the upload limit".into()));
+        return Err(vuuut_core::VuuutError::BadRequest("larger than the upload limit".into()));
     }
 
     // Same layout as an upload: `content/images/YYYY/MM/name.ext`.
@@ -191,7 +191,7 @@ pub(crate) async fn fetch_and_store_image(
     let dir = state.config.images_dir().join(year).join(month);
     tokio::fs::create_dir_all(&dir)
         .await
-        .map_err(|e| vuuut_core::GhostError::Internal(format!("could not create the image directory: {e}")))?;
+        .map_err(|e| vuuut_core::VuuutError::Internal(format!("could not create the image directory: {e}")))?;
     let stem: String = url
         .rsplit('/')
         .next()
@@ -210,7 +210,7 @@ pub(crate) async fn fetch_and_store_image(
     let path = dir.join(&name);
     tokio::fs::write(&path, &bytes)
         .await
-        .map_err(|e| vuuut_core::GhostError::Internal(format!("could not write the image: {e}")))?;
+        .map_err(|e| vuuut_core::VuuutError::Internal(format!("could not write the image: {e}")))?;
     let local = format!("/content/images/{year}/{month}/{name}");
     // Through the storage adapter, so an S3-backed install gets the same
     // treatment as a local one.

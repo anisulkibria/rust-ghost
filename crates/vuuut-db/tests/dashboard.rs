@@ -1,5 +1,5 @@
 //! The dashboard repository, on SQLite by default and on MySQL when
-//! GHOST_TEST_MYSQL_URL is set.
+//! VUUUT_TEST_MYSQL_URL is set.
 //!
 //! Three things here are worth testing at this level rather than through the
 //! admin, because each is decided in SQL and would be invisible in rendered

@@ -135,7 +135,7 @@ pub async fn render_template(
         .cloned()
         .or_else(|| candidates.iter().find(|c| theme.has_template(c)).cloned());
     let Some(template) = template else {
-        return Err(vuuut_core::GhostError::ThemeError(format!(
+        return Err(vuuut_core::VuuutError::ThemeError(format!(
             "no template found among {candidates:?}"
         )));
     };
@@ -327,7 +327,7 @@ pub async fn render_template(
     let fragment = rctx.fragment;
     let html = tokio::task::spawn_blocking(move || if fragment { theme.render_fragment(&template_name, &root) } else { theme.render(&template_name, &root) })
         .await
-        .map_err(|e| vuuut_core::GhostError::Internal(e.to_string()))??;
+        .map_err(|e| vuuut_core::VuuutError::Internal(e.to_string()))??;
     // Form cards are stored as a placeholder and filled in here, per
     // request: the form is always the current one, and its token is fresh.
     let html = vuuut_api::forms::expand_html(state, html).await;

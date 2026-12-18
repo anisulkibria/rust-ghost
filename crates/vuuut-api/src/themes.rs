@@ -4,7 +4,7 @@
 //! recorded in the `active_theme` setting and held compiled in
 //! `AppState::theme`; activating swaps that handle so the next request
 //! renders with the new theme without a restart.
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 use vuuut_render::ThemeState;
 use vuuut_routing::RouterTree;
 use vuuut_db::Db;
@@ -185,7 +185,7 @@ pub async fn build_theme_state(
             .map(|s| s.to_string())
             .or_else(|| payload.downcast_ref::<String>().cloned())
             .unwrap_or_else(|| "unknown panic".into());
-        Err(GhostError::ThemeError(format!("theme failed to compile: {detail}")))
+        Err(VuuutError::ThemeError(format!("theme failed to compile: {detail}")))
     })
 }
 
@@ -250,7 +250,7 @@ fn theme_dir_for(state: &AppState, name: &str) -> Result<PathBuf> {
         && !name.starts_with('.')
         && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.');
     if !valid {
-        return Err(GhostError::ValidationError {
+        return Err(VuuutError::ValidationError {
             message: format!("invalid theme name '{name}'"),
             context: None,
         });
@@ -309,7 +309,7 @@ pub fn theme_file_path(state: &AppState, theme: &str, rel: &str) -> Result<PathB
                 || !seg.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
         });
     if bad {
-        return Err(GhostError::ValidationError {
+        return Err(VuuutError::ValidationError {
             message: format!("invalid file path '{rel}'"),
             context: None,
         });
@@ -329,7 +329,7 @@ pub fn theme_file_path(state: &AppState, theme: &str, rel: &str) -> Result<PathB
         _ => false,
     };
     if !inside {
-        return Err(GhostError::ValidationError {
+        return Err(VuuutError::ValidationError {
             message: "that path is outside the theme".into(),
             context: None,
         });
@@ -370,7 +370,7 @@ pub fn active_theme_name(state: &AppState) -> String {
 /// Every installed theme, with its package metadata and validation status.
 pub fn list(state: &AppState) -> Vec<InstalledTheme> {
     let active = active_theme_name(state);
-    // Validation is a GScan per theme. It is cached per theme until a file
+    // Validation is a VScan per theme. It is cached per theme until a file
     // changes, but the first load after a start (or after an edit) still
     // scans, so themes are scanned side by side rather than one after another.
     let themes = vuuut_render::list_themes(&state.config.themes_dir());
@@ -418,7 +418,7 @@ pub async fn activate(state: &AppState, name: &str) -> Result<()> {
         .await?;
     let dir = theme_dir_for(state, name)?;
     if !dir.is_dir() {
-        return Err(GhostError::NotFoundError {
+        return Err(VuuutError::NotFoundError {
             message: format!("theme '{name}' is not installed"),
             context: None,
         });
@@ -509,14 +509,14 @@ pub async fn compiled(state: &AppState, name: &str) -> Option<Arc<ThemeState>> {
 /// Remove an installed theme. The active theme cannot be deleted.
 pub async fn delete(state: &AppState, name: &str) -> Result<()> {
     if name == active_theme_name(state) {
-        return Err(GhostError::ValidationError {
+        return Err(VuuutError::ValidationError {
             message: "cannot delete the active theme".into(),
             context: None,
         });
     }
     let dir = theme_dir_for(state, name)?;
     if !dir.is_dir() {
-        return Err(GhostError::NotFoundError {
+        return Err(VuuutError::NotFoundError {
             message: format!("theme '{name}' is not installed"),
             context: None,
         });
@@ -562,7 +562,7 @@ async fn install_zip_unchecked(state: &AppState, filename: &str, data: Vec<u8>) 
         let staging = staging.clone();
         tokio::task::spawn_blocking(move || unpack(&data, &staging))
             .await
-            .map_err(|e| GhostError::Internal(e.to_string()))?
+            .map_err(|e| VuuutError::Internal(e.to_string()))?
     };
 
     let installed = match result.and_then(|root| finish_install(&root, &themes_dir, &fallback)) {
@@ -599,9 +599,9 @@ fn finish_install(root: &Path, themes_dir: &Path, fallback: &str) -> Result<Stri
 /// archive is wrapped (the usual `my-theme.zip` → `my-theme/…` shape).
 fn unpack(data: &[u8], staging: &Path) -> Result<PathBuf> {
     let mut zip = zip::ZipArchive::new(Cursor::new(data))
-        .map_err(|e| GhostError::ValidationError { message: format!("invalid zip: {e}"), context: None })?;
+        .map_err(|e| VuuutError::ValidationError { message: format!("invalid zip: {e}"), context: None })?;
     if zip.len() > MAX_ENTRIES {
-        return Err(GhostError::ValidationError {
+        return Err(VuuutError::ValidationError {
             message: format!("zip has too many entries (max {MAX_ENTRIES})"),
             context: None,
         });
@@ -615,7 +615,7 @@ fn unpack(data: &[u8], staging: &Path) -> Result<PathBuf> {
     for i in 0..zip.len() {
         let mut entry = zip
             .by_index(i)
-            .map_err(|e| GhostError::ValidationError { message: format!("invalid zip: {e}"), context: None })?;
+            .map_err(|e| VuuutError::ValidationError { message: format!("invalid zip: {e}"), context: None })?;
         let is_dir = entry.is_dir();
         let Some(rel) = safe_entry_path(entry.name()) else {
             continue;
@@ -640,7 +640,7 @@ fn unpack(data: &[u8], staging: &Path) -> Result<PathBuf> {
         }
         written += entry.size();
         if written > MAX_UNPACKED_BYTES {
-            return Err(GhostError::ValidationError {
+            return Err(VuuutError::ValidationError {
                 message: "theme is too large (max 200MB unpacked)".into(),
                 context: None,
             });
@@ -779,7 +779,7 @@ const MAX_DOWNLOAD_BYTES: usize = 50 * 1024 * 1024;
 /// Only the slugs in [`OFFICIAL_THEMES`] resolve, so no caller — and no
 /// request — can point this at an arbitrary host.
 pub async fn install_official(state: &AppState, slug: &str) -> Result<String> {
-    let theme = official(slug).ok_or_else(|| GhostError::NotFoundError {
+    let theme = official(slug).ok_or_else(|| VuuutError::NotFoundError {
         message: format!("'{slug}' is not an official Ghost theme"),
         context: None,
     })?;
@@ -824,7 +824,7 @@ fn thumbnail_cache_dir(state: &AppState) -> PathBuf {
 /// PNG bytes for an official theme's gallery thumbnail, fetched from Ghost's
 /// marketplace the first time and read off disk after that.
 pub async fn official_thumbnail(state: &AppState, slug: &str) -> Result<Vec<u8>> {
-    let theme = official(slug).ok_or_else(|| GhostError::NotFoundError {
+    let theme = official(slug).ok_or_else(|| VuuutError::NotFoundError {
         message: format!("'{slug}' is not an official Ghost theme"),
         context: None,
     })?;
@@ -855,21 +855,21 @@ async fn download_thumbnail(slug: &str) -> Result<Vec<u8>> {
         .timeout(std::time::Duration::from_secs(20))
         .user_agent("Vuuut theme installer")
         .build()
-        .map_err(|e| GhostError::Internal(e.to_string()))?;
+        .map_err(|e| VuuutError::Internal(e.to_string()))?;
 
     let response = client
         .get(&url)
         .send()
         .await
-        .map_err(|e| GhostError::Internal(format!("could not reach ghost.org: {e}")))?;
+        .map_err(|e| VuuutError::Internal(format!("could not reach ghost.org: {e}")))?;
     if !response.status().is_success() {
-        return Err(GhostError::NotFoundError {
+        return Err(VuuutError::NotFoundError {
             message: format!("no gallery image for '{slug}'"),
             context: Some(url),
         });
     }
     if response.content_length().is_some_and(|n| n as usize > MAX_THUMBNAIL_BYTES) {
-        return Err(GhostError::ValidationError {
+        return Err(VuuutError::ValidationError {
             message: "that gallery image is too large".into(),
             context: None,
         });
@@ -878,11 +878,11 @@ async fn download_thumbnail(slug: &str) -> Result<Vec<u8>> {
     let bytes = response
         .bytes()
         .await
-        .map_err(|e| GhostError::Internal(format!("download from ghost.org failed: {e}")))?;
+        .map_err(|e| VuuutError::Internal(format!("download from ghost.org failed: {e}")))?;
     // Only ever written out and served back as image/png, so check the magic
     // rather than trusting the content type.
     if !bytes.starts_with(b"\x89PNG\r\n\x1a\n") || bytes.len() > MAX_THUMBNAIL_BYTES {
-        return Err(GhostError::ValidationError {
+        return Err(VuuutError::ValidationError {
             message: format!("the gallery image for '{slug}' is not a usable PNG"),
             context: None,
         });
@@ -903,7 +903,7 @@ async fn download_zipball(repo: &str) -> Result<Vec<u8>> {
     match fetch_zip(&archive, repo).await {
         Ok(data) => Ok(data),
         // A missing repository is missing on both routes.
-        Err(e @ GhostError::NotFoundError { .. }) => Err(e),
+        Err(e @ VuuutError::NotFoundError { .. }) => Err(e),
         Err(_) => {
             let api = format!("https://api.github.com/repos/{}/zipball", repo.to_lowercase());
             fetch_zip(&api, repo).await
@@ -918,18 +918,18 @@ async fn fetch_zip(url: &str, repo: &str) -> Result<Vec<u8>> {
         // GitHub rejects requests with no user agent outright
         .user_agent("Vuuut theme installer")
         .build()
-        .map_err(|e| GhostError::Internal(e.to_string()))?;
+        .map_err(|e| VuuutError::Internal(e.to_string()))?;
 
     let mut response = client
         .get(url)
         .header(reqwest::header::ACCEPT, "application/zip, application/vnd.github.v3+json")
         .send()
         .await
-        .map_err(|e| GhostError::Internal(format!("could not reach GitHub: {e}")))?;
+        .map_err(|e| VuuutError::Internal(format!("could not reach GitHub: {e}")))?;
 
     let status = response.status();
     if status == reqwest::StatusCode::NOT_FOUND {
-        return Err(GhostError::NotFoundError {
+        return Err(VuuutError::NotFoundError {
             message: format!("the {repo} repository is not available on GitHub"),
             context: Some(url.to_string()),
         });
@@ -938,15 +938,15 @@ async fn fetch_zip(url: &str, repo: &str) -> Result<Vec<u8>> {
         || (status == reqwest::StatusCode::FORBIDDEN
             && response.headers().get("x-ratelimit-remaining").and_then(|v| v.to_str().ok()) == Some("0"));
     if limited {
-        return Err(GhostError::Internal(format!(
+        return Err(VuuutError::Internal(format!(
             "GitHub is limiting downloads from this server for now, so {repo} could not be fetched. Try again in a few minutes, or download the theme's zip and upload it."
         )));
     }
     if !status.is_success() {
-        return Err(GhostError::Internal(format!("GitHub returned {status} for {repo}")));
+        return Err(VuuutError::Internal(format!("GitHub returned {status} for {repo}")));
     }
     if response.content_length().is_some_and(|n| n as usize > MAX_DOWNLOAD_BYTES) {
-        return Err(GhostError::ValidationError {
+        return Err(VuuutError::ValidationError {
             message: "that theme archive is too large to install".into(),
             context: None,
         });
@@ -958,10 +958,10 @@ async fn fetch_zip(url: &str, repo: &str) -> Result<Vec<u8>> {
     while let Some(chunk) = response
         .chunk()
         .await
-        .map_err(|e| GhostError::Internal(format!("download from GitHub failed: {e}")))?
+        .map_err(|e| VuuutError::Internal(format!("download from GitHub failed: {e}")))?
     {
         if data.len() + chunk.len() > MAX_DOWNLOAD_BYTES {
-            return Err(GhostError::ValidationError {
+            return Err(VuuutError::ValidationError {
                 message: "that theme archive is too large to install".into(),
                 context: None,
             });
@@ -970,7 +970,7 @@ async fn fetch_zip(url: &str, repo: &str) -> Result<Vec<u8>> {
     }
     // An HTML error page with a 200 is not a theme.
     if !data.starts_with(b"PK") {
-        return Err(GhostError::Internal(format!("GitHub did not send a zip for {repo}")));
+        return Err(VuuutError::Internal(format!("GitHub did not send a zip for {repo}")));
     }
     Ok(data)
 }

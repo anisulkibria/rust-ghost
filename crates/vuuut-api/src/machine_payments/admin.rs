@@ -12,7 +12,7 @@ pub fn router() -> Router<AppState> {
         .route("/machine-payments/deposit-addresses/", post(deposit))
         .route("/machine-payments/payments/", get(payments))
 }
-fn failure(error: GhostError) -> Response {
+fn failure(error: VuuutError) -> Response {
     (
         StatusCode::UNPROCESSABLE_ENTITY,
         Json(json!({"errors":[{"message":error.message(),"errorType":"ValidationError"}]})),

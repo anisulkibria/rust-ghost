@@ -71,7 +71,7 @@ function rustRegex(code, re) {
 }
 
 // Two rules' tests are not one regex, and are implemented against their code
-// in `gscan.rs` instead: GS030-ASSET-REQ needs "an /assets/ url that is not
+// in `vscan.rs` instead: GS030-ASSET-REQ needs "an /assets/ url that is not
 // absolute", and GS051-CUSTOM-FONTS needs "both custom-font properties are
 // present somewhere in the file". Both are negative/conjunctive lookaheads,
 // which Rust's `regex` deliberately does not support. Listed explicitly so a
@@ -114,7 +114,7 @@ rows.sort((a, b) => a.code.localeCompare(b.code));
 const out = [];
 out.push('//! Generated from gscan 6.6.1\'s merged v6 spec — do not hand-edit.');
 out.push('//!');
-out.push('//! Produced by `tools/gscan-rules.js`, which reads the real tool\'s own');
+out.push('//! Produced by `tools/vscan-rules.js`, which reads the real tool\'s own');
 out.push('//! `lib/specs/v6` (itself the union of v1 through v6) and emits this table.');
 out.push('//! Transcribing 100-odd codes, levels, regexes and wordings by hand is how a');
 out.push('//! port drifts from the tool it claims to match, so none of it is transcribed.');
@@ -122,7 +122,7 @@ out.push('//!');
 out.push('//! The rule and detail texts are gscan\'s HTML flattened to plain text, since');
 out.push('//! this port renders its report as text rather than into gscan\'s own UI.');
 out.push('');
-out.push('use crate::gscan::Level;');
+out.push('use crate::vscan::Level;');
 out.push('');
 out.push('/// One regex-driven rule: the checks that are a pattern plus a message.');
 out.push('pub struct Rule {');
@@ -134,7 +134,7 @@ out.push('    pub details: &\'static str,');
 out.push('    /// `None` where the test is not a single pattern — either upstream');
 out.push('    /// has no regex for it, or its regex needs a lookaround or');
 out.push('    /// backreference Rust\'s `regex` does not do. Those are implemented in');
-out.push('    /// `gscan.rs` against this same code, and still take their level and');
+out.push('    /// `vscan.rs` against this same code, and still take their level and');
 out.push('    /// wording from here.');
 out.push('    pub regex: Option<&\'static str>,');
 out.push('    /// What to name in the failure message, when upstream names something.');

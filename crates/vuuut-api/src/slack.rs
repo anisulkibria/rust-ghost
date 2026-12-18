@@ -4,7 +4,7 @@
 //! from the settings screen. Both go to an incoming webhook URL the site owner
 //! pastes in, so there is no OAuth app and no token to store — the URL *is*
 //! the credential, which is why it is treated as a secret here.
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 use vuuut_db::SettingsCache;
 use serde_json::json;
 
@@ -49,7 +49,7 @@ pub fn validate_url(url: &str) -> Result<()> {
         // scheme locked so the credential cannot cross the wire in clear.
         || url.starts_with("https://");
     if !ok {
-        return Err(GhostError::ValidationError {
+        return Err(VuuutError::ValidationError {
             message: "a Slack webhook URL must start with https://".into(),
             context: None,
         });
@@ -63,13 +63,13 @@ async fn post(cfg: &SlackConfig, payload: serde_json::Value) -> Result<()> {
         // a wedged webhook must not hold a publish request open
         .timeout(std::time::Duration::from_secs(10))
         .build()
-        .map_err(|e| GhostError::Internal(e.to_string()))?;
+        .map_err(|e| VuuutError::Internal(e.to_string()))?;
     let res = client
         .post(&cfg.url)
         .json(&payload)
         .send()
         .await
-        .map_err(|e| GhostError::Internal(format!("could not reach Slack: {e}")))?;
+        .map_err(|e| VuuutError::Internal(format!("could not reach Slack: {e}")))?;
     let status = res.status();
     if status.is_success() {
         return Ok(());
@@ -77,7 +77,7 @@ async fn post(cfg: &SlackConfig, payload: serde_json::Value) -> Result<()> {
     // Slack answers failures in plain text ("invalid_token", "no_service"),
     // which is far more use to the person fixing it than the status alone.
     let body = res.text().await.unwrap_or_default();
-    Err(GhostError::Internal(format!(
+    Err(VuuutError::Internal(format!(
         "Slack rejected the message ({status}){}",
         match body.trim() {
             "" => String::new(),

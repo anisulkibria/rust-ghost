@@ -13,7 +13,7 @@ pub async fn ping(state: &AppState) -> vuuut_core::Result<()> {
     }
     let url = state.site_url();
     let parsed =
-        reqwest::Url::parse(&url).map_err(|e| vuuut_core::GhostError::BadRequest(e.to_string()))?;
+        reqwest::Url::parse(&url).map_err(|e| vuuut_core::VuuutError::BadRequest(e.to_string()))?;
     // Local/private installations cannot be discovered from the public internet.
     if state.settings.get_bool("is_private")
         || parsed.host_str().is_none_or(|h| {
@@ -33,13 +33,13 @@ pub async fn ping(state: &AppState) -> vuuut_core::Result<()> {
     {
         return Ok(());
     }
-    let (total,first,last):(i64,Option<String>,Option<String>)=sqlx::query_as("SELECT COUNT(*),MIN(published_at),MAX(published_at) FROM posts WHERE status='published' AND type='post'").fetch_one(&state.db).await.map_err(|e|vuuut_core::GhostError::Db(e.to_string()))?;
+    let (total,first,last):(i64,Option<String>,Option<String>)=sqlx::query_as("SELECT COUNT(*),MIN(published_at),MAX(published_at) FROM posts WHERE status='published' AND type='post'").fetch_one(&state.db).await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
     let mut payload = json!({"ghost":vuuut_core::GHOST_VERSION,"site_uuid":state.settings.get_str("site_uuid"),"url":url,"theme":state.settings.get_str("active_theme"),"facebook":state.settings.get_str("facebook"),"twitter":state.settings.get_str("twitter"),"posts_total":total,"posts_first":first,"posts_last":last});
     if state.settings.get_bool("explore_ping_growth") {
         let members: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM members")
             .fetch_one(&state.db)
             .await
-            .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+            .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
         payload["members_total"] = json!(members);
         let live =
             vuuut_stripe::StripeConfig::from_settings(&state.settings).is_some_and(|c| c.is_live());
@@ -53,14 +53,14 @@ pub async fn ping(state: &AppState) -> vuuut_core::Result<()> {
     let response = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(15))
         .build()
-        .map_err(|e| vuuut_core::GhostError::BadRequest(e.to_string()))?
+        .map_err(|e| vuuut_core::VuuutError::BadRequest(e.to_string()))?
         .post("https://explore.ghost.org/api/update")
         .json(&payload)
         .send()
         .await
-        .map_err(|e| vuuut_core::GhostError::BadRequest(e.to_string()))?;
+        .map_err(|e| vuuut_core::VuuutError::BadRequest(e.to_string()))?;
     if !response.status().is_success() {
-        return Err(vuuut_core::GhostError::BadRequest(format!(
+        return Err(vuuut_core::VuuutError::BadRequest(format!(
             "Explore returned {}",
             response.status()
         )));

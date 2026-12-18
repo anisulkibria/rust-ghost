@@ -109,7 +109,7 @@ pub async fn seed_sample_support(db: &vuuut_db::Db, settings: &vuuut_db::Setting
             let m = repo::add_message(db, &id, author, text).await?;
             // Spread the thread out over the minutes before `ago_min`.
             let when = at(ago_min + (n - 1 - j as i64) * 2);
-            sqlx::query("UPDATE support_messages SET created_at = ? WHERE id = ?").bind(&when).bind(&m.id).execute(db).await.map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+            sqlx::query("UPDATE support_messages SET created_at = ? WHERE id = ?").bind(&when).bind(&m.id).execute(db).await.map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
         }
         let start = at(ago_min + (n - 1) * 2);
         let last = at(*ago_min);
@@ -118,11 +118,11 @@ pub async fn seed_sample_support(db: &vuuut_db::Db, settings: &vuuut_db::Setting
         let assignee = msgs.iter().any(|(w, _)| *w == 'a').then_some(agent_id.as_str());
         sqlx::query("UPDATE support_conversations SET status = ?, labels = ?, rating = ?, created_at = ?, last_message_at = ?, updated_at = ?, first_response_at = ?, resolved_at = ?, assignee_id = ?, visitor_seen_at = ? WHERE id = ?")
             .bind(status).bind(labels).bind(rating).bind(&start).bind(&last).bind(&last).bind(first_reply).bind(resolved).bind(assignee).bind(&last).bind(&id)
-            .execute(db).await.map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+            .execute(db).await.map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
         if *status == "resolved" {
-            sqlx::query("UPDATE support_conversations SET unread_agent = 0 WHERE id = ?").bind(&id).execute(db).await.map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+            sqlx::query("UPDATE support_conversations SET unread_agent = 0 WHERE id = ?").bind(&id).execute(db).await.map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
         }
-        sqlx::query("UPDATE support_visitors SET first_seen_at = ?, last_seen_at = ? WHERE id = ?").bind(&start).bind(&last).bind(&v.id).execute(db).await.map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+        sqlx::query("UPDATE support_visitors SET first_seen_at = ?, last_seen_at = ? WHERE id = ?").bind(&start).bind(&last).bind(&v.id).execute(db).await.map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
         loaded.conversations += 1;
     }
     for (s, t, b) in CANNED {

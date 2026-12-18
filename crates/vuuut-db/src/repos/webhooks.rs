@@ -1,5 +1,5 @@
 //! Webhooks: the callbacks a custom integration registers against site events.
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 use crate::Db;
 
 use super::dberr;
@@ -73,7 +73,7 @@ pub async fn create(
     .execute(pool)
     .await
     .map_err(dberr)?;
-    find(pool, &id).await?.ok_or_else(|| GhostError::Internal("webhook vanished".into()))
+    find(pool, &id).await?.ok_or_else(|| VuuutError::Internal("webhook vanished".into()))
 }
 
 pub async fn find(pool: &Db, id: &str) -> Result<Option<Webhook>> {

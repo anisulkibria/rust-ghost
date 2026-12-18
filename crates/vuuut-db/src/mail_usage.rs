@@ -1,7 +1,7 @@
 //! Persistent send-time reservations: concurrent sends share one monthly budget.
 use crate::Db;
 use chrono::{DateTime, Months, NaiveDate, NaiveDateTime, SecondsFormat, Utc};
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 use serde_json::{json, Value};
 
 #[derive(Clone, Debug)]
@@ -17,8 +17,8 @@ pub struct Reservation {
     count: i64,
 }
 
-fn db(error: sqlx::Error) -> GhostError {
-    GhostError::Db(error.to_string())
+fn db(error: sqlx::Error) -> VuuutError {
+    VuuutError::Db(error.to_string())
 }
 fn timestamp(value: DateTime<Utc>) -> String {
     value.to_rfc3339_opts(SecondsFormat::Secs, true)
@@ -112,7 +112,7 @@ impl Meter {
 
     pub async fn reserve(&self, kind: &str, provider: &str, count: i64) -> Result<Reservation> {
         if count <= 0 {
-            return Err(GhostError::BadRequest("A send must have recipients".into()));
+            return Err(VuuutError::BadRequest("A send must have recipients".into()));
         }
         let (period, end) = self.bounds();
         let now = timestamp(Utc::now());
@@ -132,7 +132,7 @@ impl Meter {
         };
         if changed == 0 {
             let cap = self.limit().unwrap_or(i64::MAX);
-            return Err(GhostError::HostLimitError {
+            return Err(VuuutError::HostLimitError {
                 message: format!("Monthly email allowance reached ({cap} emails). Sending is paused until {end}, or your host increases the allowance."),
                 details: json!({"name":"emails","limit":cap,"period_end":end}),
                 help: self.host.pointer("/billing/url").and_then(Value::as_str).map(str::to_string),
@@ -298,7 +298,7 @@ mod tests {
                         reservation.finish(true).await.unwrap();
                         true
                     }
-                    Err(GhostError::HostLimitError { .. }) => false,
+                    Err(VuuutError::HostLimitError { .. }) => false,
                     Err(error) => panic!("unexpected reservation error: {error}"),
                 }
             });

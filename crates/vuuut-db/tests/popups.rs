@@ -1,5 +1,5 @@
 //! The popups repository, on SQLite by default and on MySQL when
-//! GHOST_TEST_MYSQL_URL is set.
+//! VUUUT_TEST_MYSQL_URL is set.
 //!
 //! The round trip below exists because of a real bug: `surface` was added to
 //! the UPDATE's column list and not to its bind list, which left 22

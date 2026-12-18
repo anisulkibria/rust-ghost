@@ -1,7 +1,7 @@
 //! Native Vuuut Click connector. All remote credentials and assertions stay
 //! server-side. Source-table triggers commit the outbox with the CMS fact.
 use crate::{identity, AppState};
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 use vuuut_db::types::Text;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -24,8 +24,8 @@ pub struct Connection {
     #[serde(default)]
     pub pending_key: Option<String>,
 }
-fn fail(message: &str) -> GhostError {
-    GhostError::BadRequest(message.into())
+fn fail(message: &str) -> VuuutError {
+    VuuutError::BadRequest(message.into())
 }
 fn http() -> reqwest::Client {
     reqwest::Client::builder()
@@ -100,7 +100,7 @@ pub async fn connection(state: &AppState) -> Result<Option<Connection>> {
     let raw: Text = sqlx::query_scalar("SELECT config FROM click_connection WHERE id=1")
         .fetch_one(&state.db)
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     let local: Value =
         serde_json::from_str(&raw).map_err(|_| fail("Stored Click configuration is invalid"))?;
     // Hosting policy remains authoritative even when it deliberately
@@ -122,29 +122,29 @@ async fn capture_target(tx: &mut sqlx::AnyConnection, c: Option<&Connection>) ->
     sqlx::query("UPDATE click_connection SET capture=0 WHERE id=1")
         .execute(&mut *tx)
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     let previous: String =
         sqlx::query_scalar("SELECT target_website FROM click_connection WHERE id=1")
             .fetch_one(&mut *tx)
             .await
-            .map_err(|e| GhostError::Db(e.to_string()))?;
+            .map_err(|e| VuuutError::Db(e.to_string()))?;
     if !previous.is_empty() && previous != target {
         sqlx::query("DELETE FROM click_outbox")
             .execute(&mut *tx)
             .await
-            .map_err(|e| GhostError::Db(e.to_string()))?;
+            .map_err(|e| VuuutError::Db(e.to_string()))?;
     }
     sqlx::query("UPDATE click_connection SET capture=?,target_website=? WHERE id=1")
         .bind(i64::from(c.is_some()))
         .bind(target)
         .execute(&mut *tx)
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 async fn save(state: &AppState, c: Option<&Connection>) -> Result<()> {
     let config = if let Some(c) = c {
-        serde_json::to_string(c).map_err(|e| GhostError::Internal(e.to_string()))?
+        serde_json::to_string(c).map_err(|e| VuuutError::Internal(e.to_string()))?
     } else {
         "{\"disabled\":true}".into()
     };
@@ -152,16 +152,16 @@ async fn save(state: &AppState, c: Option<&Connection>) -> Result<()> {
         .db
         .begin()
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     capture_target(&mut tx, c).await?;
     sqlx::query("UPDATE click_connection SET config=? WHERE id=1")
         .bind(config)
         .execute(&mut *tx)
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     tx.commit()
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 async fn register(state: &AppState, c: &Connection) -> Result<Value> {
@@ -206,7 +206,7 @@ pub async fn disconnect(state: &AppState) -> Result<()> {
     sqlx::query("DELETE FROM click_outbox")
         .execute(&state.db)
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 pub async fn rotate(state: &AppState) -> Result<()> {
@@ -356,11 +356,11 @@ pub async fn drain_once(state: &AppState) -> Result<usize> {
         .db
         .begin()
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     capture_target(&mut tx, c.as_ref()).await?;
     tx.commit()
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     let Some(c) = c else { return Ok(0) };
     let now = vuuut_core::dates::now_db();
     type Pending = (
@@ -374,7 +374,7 @@ pub async fn drain_once(state: &AppState) -> Result<usize> {
         String,
     );
     let rows:Vec<Pending>=sqlx::query_as("SELECT id,kind,amount_minor,currency,occurred_at,attempts,edition_id,recipient_id FROM click_outbox WHERE state='pending' AND available_at<=? ORDER BY available_at,id LIMIT 50")
-        .bind(&now).fetch_all(&state.db).await.map_err(|e|GhostError::Db(e.to_string()))?;
+        .bind(&now).fetch_all(&state.db).await.map_err(|e|VuuutError::Db(e.to_string()))?;
     let mut delivered = 0;
     for (id, kind, amount, currency, occurred, attempts, edition, recipient) in rows {
         let timestamp = chrono::DateTime::parse_from_rfc3339(&occurred)
@@ -414,7 +414,7 @@ pub async fn drain_once(state: &AppState) -> Result<usize> {
                 .bind(&id)
                 .execute(&state.db)
                 .await
-                .map_err(|e| GhostError::Db(e.to_string()))?;
+                .map_err(|e| VuuutError::Db(e.to_string()))?;
             delivered += 1;
         } else {
             let permanent = status.is_some_and(|s| {
@@ -444,7 +444,7 @@ pub async fn drain_once(state: &AppState) -> Result<usize> {
             .bind(&id)
             .execute(&state.db)
             .await
-            .map_err(|e| GhostError::Db(e.to_string()))?;
+            .map_err(|e| VuuutError::Db(e.to_string()))?;
             // Preserve ordering and avoid hammering an unavailable service.
             if !permanent {
                 break;
@@ -460,7 +460,7 @@ pub async fn drain_once(state: &AppState) -> Result<usize> {
         )
         .execute(&state.db)
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(delivered)
 }
 pub async fn retry(state: &AppState) -> Result<()> {
@@ -470,7 +470,7 @@ pub async fn retry(state: &AppState) -> Result<()> {
     .bind(vuuut_core::dates::now_db())
     .execute(&state.db)
     .await
-    .map_err(|e| GhostError::Db(e.to_string()))?;
+    .map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 

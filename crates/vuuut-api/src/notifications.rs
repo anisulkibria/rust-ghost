@@ -20,7 +20,7 @@ use axum::{
     routing::get,
     Json, Router,
 };
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 use serde_json::{json, Value};
 
 pub fn admin_router() -> Router<AppState> {
@@ -56,7 +56,7 @@ async fn save(state: &AppState, notifications: Vec<Value>) -> Result<()> {
         .settings
         .set(&state.db, "notifications", &json!(trimmed))
         .await
-        .map_err(|e| GhostError::Internal(e.message()))
+        .map_err(|e| VuuutError::Internal(e.message()))
 }
 
 /// Raise a notification from inside the server.

@@ -1,5 +1,5 @@
 //! Affiliates at the repo level, on SQLite by default and on MySQL when
-//! GHOST_TEST_MYSQL_URL is set.
+//! VUUUT_TEST_MYSQL_URL is set.
 use vuuut_core::affiliates::{AffiliateInput, LinkInput};
 use vuuut_db::pool::connect_test;
 use vuuut_db::repos::affiliates as repo;

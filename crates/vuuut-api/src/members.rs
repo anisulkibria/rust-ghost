@@ -759,20 +759,20 @@ async fn gift_checkout(state: &AppState, headers: &HeaderMap, req: &CheckoutRequ
 /// delivery sends the recipient their gift; link delivery confirms to the
 /// buyer, repeating the link so it cannot be lost with the browser tab.
 async fn gift_payment_completed(state: &AppState, token: &str) -> vuuut_core::Result<()> {
-    let mut tx=state.db.begin().await.map_err(|e|vuuut_core::GhostError::Db(e.to_string()))?;
-    let data:Option<String>=sqlx::query_scalar("SELECT data FROM tokens WHERE token=? LIMIT 1").bind(token).fetch_optional(&mut *tx).await.map_err(|e|vuuut_core::GhostError::Db(e.to_string()))?;
+    let mut tx=state.db.begin().await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
+    let data:Option<String>=sqlx::query_scalar("SELECT data FROM tokens WHERE token=? LIMIT 1").bind(token).fetch_optional(&mut *tx).await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
     let Some(mut gift)=data.and_then(|data|serde_json::from_str::<Gift>(&data).ok()).filter(|gift|gift.gift) else {
-        return Err(vuuut_core::GhostError::BadRequest("Gift checkout token was not found".into()));
+        return Err(vuuut_core::VuuutError::BadRequest("Gift checkout token was not found".into()));
     };
     if gift.status=="payment_pending" {
         gift.status="paid".into(); gift.purchased_at=Some(now_rfc3339());
-        sqlx::query("UPDATE tokens SET data=?,updated_at=? WHERE token=?").bind(serde_json::to_string(&gift).map_err(|e|vuuut_core::GhostError::Internal(e.to_string()))?).bind(now_rfc3339()).bind(token).execute(&mut *tx).await.map_err(|e|vuuut_core::GhostError::Db(e.to_string()))?;
+        sqlx::query("UPDATE tokens SET data=?,updated_at=? WHERE token=?").bind(serde_json::to_string(&gift).map_err(|e|vuuut_core::VuuutError::Internal(e.to_string()))?).bind(now_rfc3339()).bind(token).execute(&mut *tx).await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
     }
     if matches!(gift.status.as_str(),"paid"|"redeemed") {
         let deliver_at=gift.delivery_at.as_deref().or(gift.purchased_at.as_deref()).unwrap_or("");
-        sqlx::query(vuuut_db::dialect::sql("INSERT OR IGNORE INTO gift_jobs (token,kind,due_at) VALUES (?,'deliver',?)")).bind(token).bind(deliver_at).execute(&mut *tx).await.map_err(|e|vuuut_core::GhostError::Db(e.to_string()))?;
+        sqlx::query(vuuut_db::dialect::sql("INSERT OR IGNORE INTO gift_jobs (token,kind,due_at) VALUES (?,'deliver',?)")).bind(token).bind(deliver_at).execute(&mut *tx).await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
     }
-    tx.commit().await.map_err(|e|vuuut_core::GhostError::Db(e.to_string()))?;
+    tx.commit().await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
     deliver_due_gifts(state).await;
     Ok(())
 }
@@ -988,7 +988,7 @@ async fn gift_redeem(State(state): State<AppState>, Path(token): Path<String>, h
 /// in settings (Ghost caches the same in its `stripe_prices` table). The
 /// price's amount is donor-set on the checkout page — `custom_unit_amount`
 /// — with the site's suggested amount as the preset.
-async fn donation_price(state: &AppState, cfg: &vuuut_stripe::StripeConfig) -> Result<String, vuuut_core::GhostError> {
+async fn donation_price(state: &AppState, cfg: &vuuut_stripe::StripeConfig) -> Result<String, vuuut_core::VuuutError> {
     let currency = vuuut_core::currency::donations(|key| state.settings.get_str(key))
         .unwrap_or_else(|| vuuut_core::currency::DEFAULT.into());
 
@@ -1243,7 +1243,7 @@ async fn handle_checkout_completed(state: &AppState, cfg: &vuuut_stripe::StripeC
     };
     let Some(member) = member else {
         tracing::error!("stripe: completed checkout for {email} but no member could be resolved");
-        return Err(vuuut_core::GhostError::Internal("Checkout member could not be resolved".into()));
+        return Err(vuuut_core::VuuutError::Internal("Checkout member could not be resolved".into()));
     };
 
     if !customer_id.is_empty() {
@@ -1251,7 +1251,7 @@ async fn handle_checkout_completed(state: &AppState, cfg: &vuuut_stripe::StripeC
             sqlx::query_scalar("SELECT id FROM members_stripe_customers WHERE customer_id = ?")
                 .bind(&customer_id)
                 .fetch_optional(&state.db)
-                .await.map_err(|e|vuuut_core::GhostError::Db(e.to_string()))?;
+                .await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
         if existing.is_none() {
             let now = now_rfc3339();
             sqlx::query(
@@ -1263,7 +1263,7 @@ async fn handle_checkout_completed(state: &AppState, cfg: &vuuut_stripe::StripeC
             .bind(&now)
             .bind(&now)
             .execute(&state.db)
-            .await.map_err(|e|vuuut_core::GhostError::Db(e.to_string()))?;
+            .await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
         }
     }
 
@@ -1278,7 +1278,7 @@ async fn handle_checkout_completed(state: &AppState, cfg: &vuuut_stripe::StripeC
             .bind(offer_id)
             .bind(&member.id)
             .execute(&state.db)
-            .await.map_err(|e|vuuut_core::GhostError::Db(e.to_string()))?;
+            .await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
         }
     }
 
@@ -1323,7 +1323,7 @@ async fn handle_invoice_paid(state: &AppState, invoice: &Value) -> vuuut_core::R
             .bind(customer)
             .fetch_optional(&state.db)
             .await
-            .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+            .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     if let Some(member) = member {
         let reference=invoice.get("id").and_then(Value::as_str).unwrap_or("");
         crate::member_events::record_payment_once(state,&member,amount,invoice.get("currency").and_then(Value::as_str),"stripe",reference).await?;
@@ -1336,7 +1336,7 @@ async fn handle_invoice_paid(state: &AppState, invoice: &Value) -> vuuut_core::R
 async fn handle_refunds(state:&AppState,cfg:&vuuut_stripe::StripeConfig,charge:&Value)->vuuut_core::Result<()> {
     let customer=charge.get("customer").and_then(Value::as_str).unwrap_or("");
     let member:Option<String>=sqlx::query_scalar("SELECT member_id FROM members_stripe_customers WHERE customer_id=? LIMIT 1")
-        .bind(customer).fetch_optional(&state.db).await.map_err(|e|vuuut_core::GhostError::Db(e.to_string()))?;
+        .bind(customer).fetch_optional(&state.db).await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
     let refunds=if charge.pointer("/refunds/has_more").and_then(Value::as_bool)==Some(true) {
         vuuut_stripe::charge_refunds(cfg,charge.get("id").and_then(Value::as_str).unwrap_or("")).await?
     } else {charge.pointer("/refunds/data").and_then(Value::as_array).cloned().unwrap_or_default()};
@@ -3304,7 +3304,7 @@ pub(crate) async fn deliver_due_gifts(state:&AppState){
 /// Persist reminder scheduling separately from gift data, so retries and process
 /// restarts cannot erase a successful send. Only redeemed, expiring gifts qualify.
 pub async fn send_due_gift_reminders(state:&AppState)->vuuut_core::Result<u64>{
-    let db_error=|e:sqlx::Error|vuuut_core::GhostError::Db(e.to_string());
+    let db_error=|e:sqlx::Error|vuuut_core::VuuutError::Db(e.to_string());
     let gifts=sqlx::query_scalar::<_,String>(vuuut_db::dialect::sql("SELECT token FROM tokens WHERE json_valid(data) AND json_extract(data,'$.gift')=1 AND json_extract(data,'$.status')='redeemed'")).fetch_all(&state.db).await.map_err(db_error)?;
     for token in gifts {
         let Some(gift)=find_gift(state,&token).await else{continue};

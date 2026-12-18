@@ -1,6 +1,6 @@
-//! The port's GScan against the real one.
+//! VScan against the real GScan.
 //!
-//! The unit tests in `gscan.rs` say what this port reports. They cannot say
+//! The unit tests in `vscan.rs` say what this port reports. They cannot say
 //! whether Ghost agrees, and that is the only claim that matters for a theme
 //! an author will also upload to a real Ghost. So this builds themes on disk,
 //! runs both tools over them, and compares code for code and level for level.
@@ -93,8 +93,8 @@ fn real_gscan(gscan: &Path, theme: &Path) -> Vec<String> {
         .collect()
 }
 
-fn ported_gscan(theme: &Path) -> Vec<String> {
-    let mut found: Vec<String> = vuuut_render::gscan::scan(theme)
+fn vscan_of(theme: &Path) -> Vec<String> {
+    let mut found: Vec<String> = vuuut_render::vscan::scan(theme)
         .findings
         .iter()
         .map(|finding| format!("{} {}", finding.level.label(), finding.code))
@@ -109,7 +109,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new(name: &str, files: &[(&str, &str)]) -> Self {
         let base = std::env::temp_dir().join(format!(
-            "gscan-parity-{name}-{}-{}",
+            "vscan-parity-{name}-{}-{}",
             std::process::id(),
             std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
         ));
@@ -142,7 +142,7 @@ fn compare(name: &str, files: &[(&str, &str)]) {
     }
     let fixture = Fixture::new(name, files);
     let real = real_gscan(&gscan, fixture.path());
-    let ported = ported_gscan(fixture.path());
+    let ported = vscan_of(fixture.path());
     assert_eq!(
         ported, real,
         "\n{name}: the port and the real gscan disagree.\n  only in the port: {:?}\n  only in gscan:    {:?}\n",
@@ -294,7 +294,7 @@ fn the_installed_themes_agree() {
             continue;
         }
         let real = real_gscan(&gscan, &path);
-        let ported = ported_gscan(&path);
+        let ported = vscan_of(&path);
         assert_eq!(
             ported,
             real,

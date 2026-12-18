@@ -20,7 +20,7 @@
 use handlebars::Handlebars;
 use serde_json::{json, Value};
 
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 
 const NEW_COMMENT: &str = include_str!("../assets/comment-templates/new-comment.hbs");
 const NEW_COMMENT_REPLY: &str = include_str!("../assets/comment-templates/new-comment-reply.hbs");
@@ -154,9 +154,9 @@ impl CommentEmail {
         hb.register_helper("t", Box::new(TranslateHelper));
         hb.register_helper("concat", Box::new(ConcatHelper));
         hb.register_template_string(kind.name(), kind.template())
-            .map_err(|e| GhostError::Render(e.to_string()))?;
+            .map_err(|e| VuuutError::Render(e.to_string()))?;
         hb.render(kind.name(), &self.data(kind))
-            .map_err(|e| GhostError::Render(e.to_string()))
+            .map_err(|e| VuuutError::Render(e.to_string()))
     }
 
     /// The plain-text alternative, ported from Ghost's `*.txt.js`.

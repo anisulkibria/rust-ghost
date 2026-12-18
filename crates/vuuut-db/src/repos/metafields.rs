@@ -4,7 +4,7 @@
 //! access levels, validation — lives in [`vuuut_core::metafields`]; this module
 //! is only storage.
 use vuuut_core::metafields as mf;
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 use serde_json::json;
 use crate::Db;
 use std::collections::HashMap;
@@ -157,7 +157,7 @@ pub async fn create_definition(
     .execute(pool)
     .await
     .map_err(dberr)?;
-    find_definition(pool, &id).await?.ok_or_else(|| GhostError::Internal("metafield vanished".into()))
+    find_definition(pool, &id).await?.ok_or_else(|| VuuutError::Internal("metafield vanished".into()))
 }
 
 /// Update a definition's presentation and access.
@@ -183,7 +183,7 @@ pub async fn update_definition(
     .execute(pool)
     .await
     .map_err(dberr)?;
-    find_definition(pool, id).await?.ok_or_else(|| GhostError::Internal("metafield vanished".into()))
+    find_definition(pool, id).await?.ok_or_else(|| VuuutError::Internal("metafield vanished".into()))
 }
 
 /// Delete a definition and, by cascade, every value held against it.
@@ -395,20 +395,20 @@ pub async fn write_values(
 
     for (key, leaves) in writes {
         let Some(def) = definitions.iter().find(|d| d.key == *key) else {
-            return Err(GhostError::BadRequest(format!("No such field: {key}")));
+            return Err(VuuutError::BadRequest(format!("No such field: {key}")));
         };
         let mut touched = false;
         match def.parts() {
             Some(parts) => {
                 for (path, raw) in leaves {
                     let Some((_, _, part_type)) = parts.iter().find(|(p, _, _)| p == path) else {
-                        return Err(GhostError::BadRequest(format!(
+                        return Err(VuuutError::BadRequest(format!(
                             "No such part of {}: {path}",
                             def.name
                         )));
                     };
                     let value = mf::validate_part(part_type, raw.trim())
-                        .map_err(|e| GhostError::BadRequest(format!("{}: {e}", def.name)))?;
+                        .map_err(|e| VuuutError::BadRequest(format!("{}: {e}", def.name)))?;
                     touched |= write_leaf(pool, member_id, key, path, &value, writer).await?;
                 }
             }
@@ -418,7 +418,7 @@ pub async fn write_values(
                 let raw = leaves.get("").or_else(|| leaves.values().next());
                 if let Some(raw) = raw {
                     let value = mf::validate_scalar(&def.field_type, raw.trim())
-                        .map_err(|e| GhostError::BadRequest(format!("{}: {e}", def.name)))?;
+                        .map_err(|e| VuuutError::BadRequest(format!("{}: {e}", def.name)))?;
                     touched |= write_leaf(pool, member_id, key, "", &value, writer).await?;
                 }
             }

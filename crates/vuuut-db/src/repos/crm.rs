@@ -315,7 +315,7 @@ pub struct ContactInput {
 /// Find or create the contact for an email. Returns (id, created).
 pub async fn ensure_contact(pool: &Db, email: &str, name: &str, phone: &str, source: &str, stage: &str, at: &str) -> Result<(String, bool)> {
     let Some(email) = rules::normalize_email(email) else {
-        return Err(vuuut_core::GhostError::BadRequest("Enter a valid email address.".into()));
+        return Err(vuuut_core::VuuutError::BadRequest("Enter a valid email address.".into()));
     };
     if let Some((id, old_name, old_phone)) = sqlx::query_as::<_, (String, String, String)>("SELECT id, name, phone FROM crm_contacts WHERE email = ?").bind(&email).fetch_optional(pool).await.map_err(dberr)? {
         // Fill blanks from a later source, never overwrite what is there.
@@ -370,15 +370,15 @@ pub fn source_label(source: &str) -> &'static str {
 pub async fn create_contact(pool: &Db, input: &ContactInput, by: &str) -> Result<String> {
     let (id, created) = ensure_contact(pool, &input.email, &input.name, &input.phone, "manual", &input.stage, "").await?;
     if !created {
-        return Err(vuuut_core::GhostError::BadRequest("A contact with that email already exists.".into()));
+        return Err(vuuut_core::VuuutError::BadRequest("A contact with that email already exists.".into()));
     }
     update_contact(pool, &id, input, by).await?;
     Ok(id)
 }
 
 pub async fn update_contact(pool: &Db, id: &str, input: &ContactInput, by: &str) -> Result<()> {
-    let before = find_contact(pool, id).await.ok_or_else(|| vuuut_core::GhostError::NotFoundError { message: "Contact not found.".into(), context: None })?;
-    let email = rules::normalize_email(&input.email).ok_or_else(|| vuuut_core::GhostError::BadRequest("Enter a valid email address.".into()))?;
+    let before = find_contact(pool, id).await.ok_or_else(|| vuuut_core::VuuutError::NotFoundError { message: "Contact not found.".into(), context: None })?;
+    let email = rules::normalize_email(&input.email).ok_or_else(|| vuuut_core::VuuutError::BadRequest("Enter a valid email address.".into()))?;
     let tags = rules::normalize_tags(&input.tags);
     let stage = rules::stage_key(&input.stage).unwrap_or(&before.stage).to_string();
     let res = sqlx::query(
@@ -393,7 +393,7 @@ pub async fn update_contact(pool: &Db, id: &str, input: &ContactInput, by: &str)
     .await;
     if let Err(e) = res {
         if e.as_database_error().map(|d| d.is_unique_violation()).unwrap_or(false) {
-            return Err(vuuut_core::GhostError::BadRequest("Another contact already has that email.".into()));
+            return Err(vuuut_core::VuuutError::BadRequest("Another contact already has that email.".into()));
         }
         return Err(dberr(e));
     }
@@ -896,7 +896,7 @@ pub async fn save_company(pool: &Db, id: Option<&str>, c: &CompanyInput) -> Resu
     use vuuut_core::directory::{clean, clean_text};
     let name = clean(&c.name, 191);
     if name.is_empty() {
-        return Err(vuuut_core::GhostError::BadRequest("Give the company a name.".into()));
+        return Err(vuuut_core::VuuutError::BadRequest("Give the company a name.".into()));
     }
     let domain = clean(&c.domain.to_lowercase().trim_start_matches("https://").trim_start_matches("http://").trim_start_matches("www.").trim_end_matches('/'), 191);
     let n = now();
@@ -1043,7 +1043,7 @@ pub async fn save_deal(pool: &Db, id: Option<&str>, d: &DealInput, cfg: &Config)
     use vuuut_core::directory::{clean, clean_text};
     let title = clean(&d.title, 191);
     if title.is_empty() {
-        return Err(vuuut_core::GhostError::BadRequest("Give the deal a name.".into()));
+        return Err(vuuut_core::VuuutError::BadRequest("Give the deal a name.".into()));
     }
     let stage = cfg.stage(&d.stage).map(|s| s.key.clone()).unwrap_or_else(|| cfg.first_stage().to_string());
     let close = d.expected_close.as_deref().filter(|s| chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").is_ok()).map(str::to_string);
@@ -1095,7 +1095,7 @@ pub async fn move_deal(pool: &Db, id: &str, stage: &str, before: Option<&str>) -
 }
 
 pub async fn close_deal(pool: &Db, id: &str, won: bool, reason: &str) -> Result<()> {
-    let deal = find_deal(pool, id).await.ok_or_else(|| vuuut_core::GhostError::NotFoundError { message: "Deal not found.".into(), context: None })?;
+    let deal = find_deal(pool, id).await.ok_or_else(|| vuuut_core::VuuutError::NotFoundError { message: "Deal not found.".into(), context: None })?;
     let n = now();
     sqlx::query("UPDATE crm_deals SET status = ?, lost_reason = ?, closed_at = ?, updated_at = ? WHERE id = ?")
         .bind(if won { "won" } else { "lost" }).bind(vuuut_core::directory::clean(reason, 300)).bind(&n).bind(&n).bind(id).execute(pool).await.map_err(dberr)?;
@@ -1199,7 +1199,7 @@ pub async fn add_activity(pool: &Db, a: &ActivityInput, by: &str) -> Result<Stri
     let subject = clean(&a.subject, 300);
     let body = clean_text(&a.body, rules::MAX_BODY);
     if subject.is_empty() && body.is_empty() {
-        return Err(vuuut_core::GhostError::BadRequest("Write something first.".into()));
+        return Err(vuuut_core::VuuutError::BadRequest("Write something first.".into()));
     }
     let id = ids::new_id();
     let n = now();
@@ -1301,7 +1301,7 @@ pub async fn find_segment(pool: &Db, id: &str) -> Option<SavedSegment> {
 pub async fn save_segment(pool: &Db, id: Option<&str>, name: &str, seg: &Segment) -> Result<String> {
     let name = vuuut_core::directory::clean(name, 120);
     if name.is_empty() {
-        return Err(vuuut_core::GhostError::BadRequest("Give the segment a name.".into()));
+        return Err(vuuut_core::VuuutError::BadRequest("Give the segment a name.".into()));
     }
     let rules_json = serde_json::to_string(&seg.clone().normalize()).unwrap_or_default();
     let n = now();
@@ -1365,7 +1365,7 @@ pub async fn find_journey(pool: &Db, id: &str) -> Option<Journey> {
 pub async fn save_journey(pool: &Db, id: Option<&str>, name: &str, description: &str, trigger: &Trigger, steps: &[Step]) -> Result<String> {
     let name = vuuut_core::directory::clean(name, 120);
     if name.is_empty() {
-        return Err(vuuut_core::GhostError::BadRequest("Give the journey a name.".into()));
+        return Err(vuuut_core::VuuutError::BadRequest("Give the journey a name.".into()));
     }
     let t = serde_json::to_string(&trigger.clone().normalize()).unwrap_or_default();
     let s = serde_json::to_string(&steps.iter().cloned().filter_map(Step::normalize).take(rules::MAX_STEPS).collect::<Vec<_>>()).unwrap_or_default();

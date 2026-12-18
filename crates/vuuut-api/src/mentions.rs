@@ -29,7 +29,7 @@ use axum::{
     routing::{get, post},
     Form, Json, Router,
 };
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -217,13 +217,13 @@ fn error(status: StatusCode, message: &str) -> Response {
 /// Fetch the source, confirm it links to the target, and keep what it says.
 pub async fn verify_and_store(state: &AppState, source: &str, target: &str) -> Result<()> {
     let Some(url) = fetchable(source) else {
-        return Err(GhostError::BadRequest("source is not fetchable".into()));
+        return Err(VuuutError::BadRequest("source is not fetchable".into()));
     };
     let response = client()
         .get(url)
         .send()
         .await
-        .map_err(|e| GhostError::BadRequest(format!("source could not be fetched: {e}")))?;
+        .map_err(|e| VuuutError::BadRequest(format!("source could not be fetched: {e}")))?;
     if !response.status().is_success() {
         // A source that has gone is a mention that has been withdrawn.
         if response.status() == StatusCode::GONE || response.status() == StatusCode::NOT_FOUND {
@@ -233,7 +233,7 @@ pub async fn verify_and_store(state: &AppState, source: &str, target: &str) -> R
                 .execute(&state.db)
                 .await;
         }
-        return Err(GhostError::BadRequest(format!("source returned {}", response.status())));
+        return Err(VuuutError::BadRequest(format!("source returned {}", response.status())));
     }
     let html = read_capped(response).await;
     store_verified(state, source, target, &html).await
@@ -251,7 +251,7 @@ pub async fn store_verified(state: &AppState, source: &str, target: &str, html: 
             .bind(target)
             .execute(&state.db)
             .await;
-        return Err(GhostError::BadRequest("source does not link to target".into()));
+        return Err(VuuutError::BadRequest("source does not link to target".into()));
     }
 
     let metadata = metadata_of(html);
@@ -286,7 +286,7 @@ pub async fn store_verified(state: &AppState, source: &str, target: &str, html: 
     .bind(&now)
     .execute(&state.db)
     .await
-    .map_err(|e| GhostError::Db(e.to_string()))?;
+    .map_err(|e| VuuutError::Db(e.to_string()))?;
 
     // Staff who asked to hear about mentions hear about this one. A
     // recommendation is told apart from an ordinary link, because the two
@@ -566,18 +566,18 @@ async fn send_one(state: &AppState, source: &str, target: &str) -> Result<()> {
 
     let endpoint = discover_endpoint(target).await;
     let result = match &endpoint {
-        None => Err(GhostError::BadRequest("no webmention endpoint".into())),
+        None => Err(VuuutError::BadRequest("no webmention endpoint".into())),
         Some(endpoint) => client()
             .post(endpoint.clone())
             .form(&[("source", source), ("target", target)])
             .send()
             .await
-            .map_err(|e| GhostError::BadRequest(e.to_string()))
+            .map_err(|e| VuuutError::BadRequest(e.to_string()))
             .and_then(|response| {
                 if response.status().is_success() {
                     Ok(())
                 } else {
-                    Err(GhostError::BadRequest(format!("endpoint returned {}", response.status())))
+                    Err(VuuutError::BadRequest(format!("endpoint returned {}", response.status())))
                 }
             }),
     };
@@ -810,7 +810,7 @@ pub async fn hide(state: &AppState, id: &str) -> Result<()> {
         .bind(id)
         .execute(&state.db)
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 

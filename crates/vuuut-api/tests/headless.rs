@@ -42,7 +42,7 @@ async fn fail_inserts(
 
 struct Fixture {
     /// The test's own database: in-memory SQLite, or a database on the MySQL
-    /// server `GHOST_TEST_MYSQL_URL` names. Dropped with the fixture, which
+    /// server `VUUUT_TEST_MYSQL_URL` names. Dropped with the fixture, which
     /// is what removes a MySQL one.
     _db: vuuut_db::TestDb,
     state: AppState,

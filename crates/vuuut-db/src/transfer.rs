@@ -1,6 +1,6 @@
 //! Transactional Ghost content transfer. Identifiers and relation ordering survive
 //! round trips; only an explicit list of content tables can be imported.
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 use serde_json::{json, Map, Value};
 use crate::Db;
 use sqlx::any::AnyTypeInfoKind;
@@ -157,8 +157,8 @@ fn portable_setting(row: &Map<String, Value>) -> bool {
             .iter().any(|part| key.contains(part))
 }
 
-fn db(e: sqlx::Error) -> GhostError {
-    GhostError::Db(e.to_string())
+fn db(e: sqlx::Error) -> VuuutError {
+    VuuutError::Db(e.to_string())
 }
 
 /// Whether `table` exists, asked of the engine rather than assumed.
@@ -357,7 +357,7 @@ pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
     let mut data = input
         .as_object()
         .cloned()
-        .ok_or_else(|| GhostError::BadRequest("Expected content data object".into()))?;
+        .ok_or_else(|| VuuutError::BadRequest("Expected content data object".into()))?;
     // Older API-style exports can contain nested relations and post metadata.
     if let Some(posts) = data.get("posts").and_then(Value::as_array).cloned() {
         for p in posts {
@@ -458,7 +458,7 @@ pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
         }
         for row in rows {
             let Some(mut obj) = row.as_object().cloned() else {
-                return Err(GhostError::BadRequest(format!("Invalid {table} row")));
+                return Err(VuuutError::BadRequest(format!("Invalid {table} row")));
             };
             if *table == "settings" {
                 if !portable_setting(&obj) {
@@ -582,7 +582,7 @@ pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
                         ids::random_hex(32),
                         bcrypt::DEFAULT_COST
                     )
-                    .map_err(|e| GhostError::Internal(e.to_string()))?));
+                    .map_err(|e| VuuutError::Internal(e.to_string()))?));
                     obj.entry("name").or_insert(json!("Imported author"));
                     obj.entry("slug")
                         .or_insert(json!(format!("author-{target}")));

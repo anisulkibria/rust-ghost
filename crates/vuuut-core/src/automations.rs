@@ -12,7 +12,7 @@
 //! `automations-schemas.ts` for the bounds, `automations-api.ts` for the
 //! graph rules, and `util/get-ready-at-for-action.ts` for the timing.
 
-use crate::{GhostError, Result};
+use crate::{VuuutError, Result};
 use std::collections::{HashMap, HashSet};
 
 /// Ghost's `MAX_AUTOMATION_ACTIONS`.
@@ -182,8 +182,8 @@ pub struct Edge {
     pub target_action_id: String,
 }
 
-fn invalid(message: &str, property: &str) -> GhostError {
-    GhostError::ValidationError {
+fn invalid(message: &str, property: &str) -> VuuutError {
+    VuuutError::ValidationError {
         message: message.to_string(),
         context: Some(property.to_string()),
     }

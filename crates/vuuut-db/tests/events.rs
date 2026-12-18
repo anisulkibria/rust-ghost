@@ -1,5 +1,5 @@
 //! The events repository, on SQLite by default and on MySQL when
-//! GHOST_TEST_MYSQL_URL is set.
+//! VUUUT_TEST_MYSQL_URL is set.
 use chrono::{Duration, TimeZone, Utc};
 use vuuut_core::events::{EventInput, Recurrence, TicketRow};
 use vuuut_db::pool::connect_test;

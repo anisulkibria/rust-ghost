@@ -837,7 +837,7 @@ pub async fn ensure_profile(pool: &Db, member_id: &str, name: &str, email: &str)
     let now = dates::now_db();
     sqlx::query("INSERT INTO network_profiles (app, member_id, handle, display_name, last_active_at, created_at, updated_at) VALUES ('forums',?,?,?,?,?,?)")
         .bind(member_id).bind(&username).bind(&display).bind(&now).bind(&now).bind(&now).execute(pool).await.map_err(dberr)?;
-    profile(pool, member_id).await.ok_or_else(|| vuuut_core::GhostError::Db("forum profile vanished".into()))
+    profile(pool, member_id).await.ok_or_else(|| vuuut_core::VuuutError::Db("forum profile vanished".into()))
 }
 
 pub struct ProfileUpdate<'a> {

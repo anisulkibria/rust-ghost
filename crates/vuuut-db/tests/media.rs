@@ -1,5 +1,5 @@
 //! The media repository, on SQLite by default and on MySQL when
-//! GHOST_TEST_MYSQL_URL is set.
+//! VUUUT_TEST_MYSQL_URL is set.
 //!
 //! The library's contents come from the filesystem, so what is checked here is
 //! the half the database owns: the words put beside a file, and which posts

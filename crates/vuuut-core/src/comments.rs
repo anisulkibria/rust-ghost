@@ -13,7 +13,7 @@
 //! `comment` and `commentSnippet` profiles. `commentSnippet` is what the API
 //! exposes as `in_reply_to_snippet`, so its output is visitor-facing.
 
-use crate::{GhostError, Result};
+use crate::{VuuutError, Result};
 
 /// Ghost's `allowedTags` for comment HTML.
 const ALLOWED_TAGS: &[&str] = &["p", "br", "a", "blockquote"];
@@ -286,12 +286,12 @@ fn decode_entities(s: &str) -> String {
 /// Validate and normalise the HTML body of a comment, exactly as Ghost's
 /// `Comment.onSaving` does: sanitize, trim empty paragraphs, reject empty.
 ///
-/// Returns a [`GhostError::ValidationError`] carrying Ghost's own message
+/// Returns a [`VuuutError::ValidationError`] carrying Ghost's own message
 /// when nothing survives, because that string reaches the commenter.
 pub fn prepare_html(html: &str) -> Result<String> {
     let cleaned = trim_paragraphs(&sanitize_html(html)).trim().to_string();
     if cleaned.is_empty() {
-        return Err(GhostError::ValidationError {
+        return Err(VuuutError::ValidationError {
             message: "The body of a comment cannot be empty".into(),
             context: None,
         });

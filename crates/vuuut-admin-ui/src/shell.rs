@@ -253,13 +253,13 @@ pub(crate) const THEME_JS: &str = r#"
   // never offered to a browser that cannot drive it.
   root.classList.remove('no-js');
   var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-  window.ghostApplyTheme = function () {
+  window.vuuutApplyTheme = function () {
     var choice = root.dataset.theme;
     root.classList.toggle('dark', choice === 'dark' || (choice === 'system' && !!media && media.matches));
   };
-  window.ghostApplyTheme();
+  window.vuuutApplyTheme();
   if (media) {
-    var onChange = function () { if (root.dataset.theme === 'system') window.ghostApplyTheme(); };
+    var onChange = function () { if (root.dataset.theme === 'system') window.vuuutApplyTheme(); };
     if (media.addEventListener) media.addEventListener('change', onChange);
     else if (media.addListener) media.addListener(onChange);
   }
@@ -997,7 +997,7 @@ pub(crate) const JS: &str = r#"
   // Ghost's night shift does, rather than leaving the screen and the stored
   // preference disagreeing until the next page load.
   var menu = document.querySelector('.theme-menu');
-  if (!menu || !window.ghostApplyTheme) return;
+  if (!menu || !window.vuuutApplyTheme) return;
   var root = document.documentElement;
   var switching = null;
   function mark(choice) {
@@ -1025,7 +1025,7 @@ pub(crate) const JS: &str = r#"
     if (choice === previous) { menu.removeAttribute('open'); return; }
     root.classList.add('theme-switching');
     root.dataset.theme = choice;
-    window.ghostApplyTheme();
+    window.vuuutApplyTheme();
     mark(choice);
     menu.removeAttribute('open');
     fetch(menu.dataset.save, {
@@ -1039,7 +1039,7 @@ pub(crate) const JS: &str = r#"
     }).catch(function () {
       root.classList.add('theme-switching');
       root.dataset.theme = previous;
-      window.ghostApplyTheme();
+      window.vuuutApplyTheme();
       mark(previous);
     }).then(settle, settle);
   });

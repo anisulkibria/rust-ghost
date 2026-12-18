@@ -1,11 +1,11 @@
 use thiserror::Error;
 
-pub type Result<T> = std::result::Result<T, GhostError>;
+pub type Result<T> = std::result::Result<T, VuuutError>;
 
 /// Ghost error taxonomy, mirroring the Node error classes that the
 /// JSON API exposes (`errors: [{message, errorType, context}]`).
 #[derive(Debug, Error)]
-pub enum GhostError {
+pub enum VuuutError {
     #[error("{message}")]
     ValidationError { message: String, context: Option<String> },
     #[error("{message}")]
@@ -49,64 +49,67 @@ pub enum GhostError {
     DataImportError(String),
 }
 
-impl GhostError {
+/// The old name of [`VuuutError`]. Remove once nothing uses it.
+pub type GhostError = VuuutError;
+
+impl VuuutError {
     /// HTTP status code matching Ghost's error semantics.
     pub fn status_code(&self) -> u16 {
         match self {
-            GhostError::ValidationError { .. }
-            | GhostError::IncorrectUsage { .. }
-            | GhostError::BadRequest(_) => 422,
-            GhostError::NotFoundError { .. } => 404,
-            GhostError::UnauthorizedError { .. } => 401,
-            GhostError::NoPermissionError { .. } | GhostError::HostLimitError { .. } => 403,
+            VuuutError::ValidationError { .. }
+            | VuuutError::IncorrectUsage { .. }
+            | VuuutError::BadRequest(_) => 422,
+            VuuutError::NotFoundError { .. } => 404,
+            VuuutError::UnauthorizedError { .. } => 401,
+            VuuutError::NoPermissionError { .. } | VuuutError::HostLimitError { .. } => 403,
             _ => 500,
         }
     }
 
     pub fn error_type(&self) -> &'static str {
         match self {
-            GhostError::ValidationError { .. } => "ValidationError",
-            GhostError::NotFoundError { .. } => "NotFoundError",
-            GhostError::UnauthorizedError { .. } => "UnauthorizedError",
-            GhostError::NoPermissionError { .. } => "NoPermissionError",
-            GhostError::IncorrectUsage { .. } => "IncorrectUsageError",
-            GhostError::BadRequest(_) => "BadRequestError",
-            GhostError::HostLimitError { .. } => "HostLimitError",
-            GhostError::ThemeError(_) => "ThemeError",
-            GhostError::ConfigError(_) => "ConfigurationError",
-            GhostError::Io(_) | GhostError::Db(_) | GhostError::Internal(_) => "InternalServerError",
-            GhostError::Render(_) => "TemplateError",
-            GhostError::EmailError(_) => "EmailError",
-            GhostError::DataImportError(_) => "DataImportError",
+            VuuutError::ValidationError { .. } => "ValidationError",
+            VuuutError::NotFoundError { .. } => "NotFoundError",
+            VuuutError::UnauthorizedError { .. } => "UnauthorizedError",
+            VuuutError::NoPermissionError { .. } => "NoPermissionError",
+            VuuutError::IncorrectUsage { .. } => "IncorrectUsageError",
+            VuuutError::BadRequest(_) => "BadRequestError",
+            VuuutError::HostLimitError { .. } => "HostLimitError",
+            VuuutError::ThemeError(_) => "ThemeError",
+            VuuutError::ConfigError(_) => "ConfigurationError",
+            VuuutError::Io(_) | VuuutError::Db(_) | VuuutError::Internal(_) => "InternalServerError",
+            VuuutError::Render(_) => "TemplateError",
+            VuuutError::EmailError(_) => "EmailError",
+            VuuutError::DataImportError(_) => "DataImportError",
         }
     }
 
     pub fn message(&self) -> String {
         match self {
-            GhostError::ValidationError { message, .. } => message.clone(),
-            GhostError::NotFoundError { message, .. } => message.clone(),
-            GhostError::UnauthorizedError { message, .. } => message.clone(),
-            GhostError::NoPermissionError { message, .. } => message.clone(),
-            GhostError::BadRequest(m) => m.clone(),
-            GhostError::HostLimitError { message, .. } => message.clone(),
-            GhostError::IncorrectUsage { message, .. } => message.clone(),
-            GhostError::ThemeError(m) => m.clone(),
-            GhostError::ConfigError(m) => m.clone(),
-            GhostError::Db(m) => m.clone(),
-            GhostError::Render(m) => m.clone(),
-            GhostError::Internal(m) => m.clone(),
-            GhostError::EmailError(m) => m.clone(),
-            GhostError::DataImportError(m) => m.clone(),
-            GhostError::Io(e) => e.to_string(),
+            VuuutError::ValidationError { message, .. } => message.clone(),
+            VuuutError::NotFoundError { message, .. } => message.clone(),
+            VuuutError::UnauthorizedError { message, .. } => message.clone(),
+            VuuutError::NoPermissionError { message, .. } => message.clone(),
+            VuuutError::BadRequest(m) => m.clone(),
+            VuuutError::HostLimitError { message, .. } => message.clone(),
+            VuuutError::IncorrectUsage { message, .. } => message.clone(),
+            VuuutError::ThemeError(m) => m.clone(),
+            VuuutError::ConfigError(m) => m.clone(),
+            VuuutError::Db(m) => m.clone(),
+            VuuutError::Render(m) => m.clone(),
+            VuuutError::Internal(m) => m.clone(),
+            VuuutError::EmailError(m) => m.clone(),
+            VuuutError::DataImportError(m) => m.clone(),
+            VuuutError::Io(e) => e.to_string(),
         }
     }
 
     pub fn context(&self) -> Option<&str> {
         match self {
-            GhostError::ValidationError { context, .. }
-            | GhostError::NotFoundError { context, .. }
-            | GhostError::UnauthorizedError { context, .. }
-            | GhostError::NoPermissionError { context, .. } => context.as_deref(),
+            VuuutError::ValidationError { context, .. }
+            | VuuutError::NotFoundError { context, .. }
+            | VuuutError::UnauthorizedError { context, .. }
+            | VuuutError::NoPermissionError { context, .. } => context.as_deref(),
             _ => None,
         }
     }
@@ -120,7 +123,7 @@ impl GhostError {
         });
         // A host limit carries two extra fields Ghost's clients read: what the
         // limit was, and where to go about it.
-        if let GhostError::HostLimitError { details, help, .. } = self {
+        if let VuuutError::HostLimitError { details, help, .. } = self {
             body["errorDetails"] = details.clone();
             if let Some(help) = help {
                 body["help"] = serde_json::json!(help);
@@ -130,26 +133,26 @@ impl GhostError {
     }
 }
 
-impl serde::Serialize for GhostError {
+impl serde::Serialize for VuuutError {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
         self.to_api_json().serialize(serializer)
     }
 }
 
-impl From<serde_json::Error> for GhostError {
+impl From<serde_json::Error> for VuuutError {
     fn from(e: serde_json::Error) -> Self {
-        GhostError::BadRequest(format!("JSON error: {e}"))
+        VuuutError::BadRequest(format!("JSON error: {e}"))
     }
 }
 
-impl From<serde_yaml::Error> for GhostError {
+impl From<serde_yaml::Error> for VuuutError {
     fn from(e: serde_yaml::Error) -> Self {
-        GhostError::BadRequest(format!("YAML error: {e}"))
+        VuuutError::BadRequest(format!("YAML error: {e}"))
     }
 }
 
-impl From<hex::FromHexError> for GhostError {
+impl From<hex::FromHexError> for VuuutError {
     fn from(e: hex::FromHexError) -> Self {
-        GhostError::BadRequest(format!("hex error: {e}"))
+        VuuutError::BadRequest(format!("hex error: {e}"))
     }
 }

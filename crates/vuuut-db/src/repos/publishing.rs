@@ -1,6 +1,6 @@
 //! Copies and restorable snapshots keep content, metadata and assignments.
 use super::{posts, dberr};
-use vuuut_core::{models::Post, GhostError, Result};
+use vuuut_core::{models::Post, VuuutError, Result};
 use serde::{Serialize,Deserialize};
 use crate::Db;
 
@@ -97,7 +97,7 @@ pub async fn snapshot(pool:&Db,post:Post)->Result<Snapshot> {
     Ok(Snapshot{post,author_ids:authors,tag_ids:tags})
 }
 pub async fn duplicate(pool:&Db,id:&str,author_id:&str)->Result<Post> {
-    let post=posts::find_by_id(pool,id).await?.ok_or(GhostError::NotFoundError{message:"Post not found".into(),context:None})?;
+    let post=posts::find_by_id(pool,id).await?.ok_or(VuuutError::NotFoundError{message:"Post not found".into(),context:None})?;
     let mut input=snapshot(pool,post).await?.input();
     input.title=format!("{} (Copy)",input.title);input.slug=None;input.status="draft".into();input.published_at=None;
     posts::insert(pool,&input,author_id).await
@@ -106,8 +106,8 @@ pub async fn restore(pool:&Db,post_id:&str,revision_id:&str)->Result<Post> {
     crate::content::touch();
     let json:Option<crate::types::Text>=sqlx::query_scalar("SELECT snapshot FROM post_revisions WHERE id=? AND post_id=? AND snapshot IS NOT NULL")
         .bind(revision_id).bind(post_id).fetch_optional(pool).await.map_err(dberr)?;
-    let Some(json)=json else{return Err(GhostError::NotFoundError{message:"Revision not found".into(),context:None})};
-    let saved:Snapshot=serde_json::from_str(&json).map_err(|e|GhostError::Internal(e.to_string()))?;
+    let Some(json)=json else{return Err(VuuutError::NotFoundError{message:"Revision not found".into(),context:None})};
+    let saved:Snapshot=serde_json::from_str(&json).map_err(|e|VuuutError::Internal(e.to_string()))?;
     let n=saved.input();
     // Restoring changes content, never publication state or URL.
     posts::update(pool,post_id,&posts::PostChanges {

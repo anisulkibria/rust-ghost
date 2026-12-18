@@ -25,7 +25,7 @@
 //! and is what a path that is about to *use* something calls. A site that was
 //! moved to a smaller plan can be over a limit without anybody having done
 //! anything, and the second question is the one that notices.
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 use serde_json::Value;
 use crate::Db;
 use std::collections::BTreeMap;
@@ -392,7 +392,7 @@ impl Limits {
         // a refusal, and so does this: an allowlist check with nothing to
         // check is a bug at the call site, not a site over its plan.
         let Some(value) = value else {
-            return Err(GhostError::IncorrectUsage {
+            return Err(VuuutError::IncorrectUsage {
                 name: limit.name.clone(),
                 message: format!("The {} limit was checked without a value", limit.name),
             });
@@ -400,7 +400,7 @@ impl Limits {
         if allowed.iter().any(|a| a == value) {
             return Ok(());
         }
-        Err(GhostError::HostLimitError {
+        Err(VuuutError::HostLimitError {
             message: if limit.error.is_empty() {
                 format!("This action would exceed the {} limit on your current plan.", lower_words(&limit.name))
             } else {
@@ -411,11 +411,11 @@ impl Limits {
         })
     }
 
-    fn flag_error(&self, limit: &Limit) -> GhostError {
+    fn flag_error(&self, limit: &Limit) -> VuuutError {
         // The user-facing name of a flag drops the `limit` prefix the config
         // key carries: `limitStripeConnect` reads back as "stripe connect".
         let feature = lower_words(limit.name.strip_prefix("limit").unwrap_or(&limit.name));
-        GhostError::HostLimitError {
+        VuuutError::HostLimitError {
             message: if limit.error.is_empty() {
                 format!("Your plan does not support {feature}. Please upgrade to enable {feature}.")
             } else {
@@ -426,7 +426,7 @@ impl Limits {
         }
     }
 
-    fn max_error(&self, limit: &Limit, max: i64, count: i64) -> GhostError {
+    fn max_error(&self, limit: &Limit, max: i64, count: i64) -> VuuutError {
         let format = |n: i64| {
             // Uploads are configured in bytes and read back in megabytes,
             // because "this file is over the 5MB limit" is the sentence a
@@ -446,7 +446,7 @@ impl Limits {
                 .replace("{{count}}", &format(count))
                 .replace("{{name}}", &limit.name)
         };
-        GhostError::HostLimitError {
+        VuuutError::HostLimitError {
             message,
             details: serde_json::json!({ "name": limit.name, "limit": max, "total": count }),
             help: Some(self.help_link.clone()),

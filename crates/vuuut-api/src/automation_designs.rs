@@ -10,7 +10,7 @@ use axum::{
     routing::get,
     Json, Router,
 };
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 use serde_json::{json, Value};
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -20,18 +20,18 @@ pub fn router() -> Router<AppState> {
         )
         .route("/email-design-settings/{id}/", get(read_setting))
 }
-fn error(error: GhostError) -> Response {
+fn error(error: VuuutError) -> Response {
     (
         StatusCode::UNPROCESSABLE_ENTITY,
         Json(json!({"errors":[{"message":error.message(),"errorType":"ValidationError"}]})),
     )
         .into_response()
 }
-fn bad(message: &str) -> GhostError {
-    GhostError::BadRequest(message.into())
+fn bad(message: &str) -> VuuutError {
+    VuuutError::BadRequest(message.into())
 }
-fn db(error: sqlx::Error) -> GhostError {
-    GhostError::Db(error.to_string())
+fn db(error: sqlx::Error) -> VuuutError {
+    VuuutError::Db(error.to_string())
 }
 const COLORS: &[&str] = &[
     "background_color",
@@ -113,9 +113,9 @@ pub async fn apply(
     let Some(id) = id else {
         if let Some(settings)=state.settings.get("automated_email_design") {
             validate(&settings)?;
-            let mut value=serde_json::to_value(newsletter).map_err(|e|GhostError::Internal(e.to_string()))?;
+            let mut value=serde_json::to_value(newsletter).map_err(|e|VuuutError::Internal(e.to_string()))?;
             for (key,val) in settings.as_object().unwrap(){value[key]=val.clone();}
-            return serde_json::from_value(value).map_err(|e|GhostError::Internal(e.to_string()));
+            return serde_json::from_value(value).map_err(|e|VuuutError::Internal(e.to_string()));
         }
         return Ok(newsletter)
     };
@@ -132,11 +132,11 @@ pub async fn apply(
         serde_json::from_str(&settings).map_err(|_| bad("Invalid saved email design"))?;
     validate(&settings)?;
     let mut value =
-        serde_json::to_value(newsletter).map_err(|e| GhostError::Internal(e.to_string()))?;
+        serde_json::to_value(newsletter).map_err(|e| VuuutError::Internal(e.to_string()))?;
     for (key, val) in settings.as_object().unwrap() {
         value[key] = val.clone()
     }
-    serde_json::from_value(value).map_err(|e| GhostError::Internal(e.to_string()))
+    serde_json::from_value(value).map_err(|e| VuuutError::Internal(e.to_string()))
 }
 async fn authorize(
     state: &AppState,

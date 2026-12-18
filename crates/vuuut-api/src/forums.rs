@@ -90,7 +90,7 @@ async fn held(state: &AppState, s: &Settings, forum: &repo::Forum, author: &repo
     rules::holds(s.moderation, ForumModeration::from_key(&forum.moderation), published)
 }
 
-fn saving_failed(e: vuuut_core::GhostError) -> String {
+fn saving_failed(e: vuuut_core::VuuutError) -> String {
     tracing::error!("forums: saving a post failed: {}", e.message());
     "Your post could not be saved. Please try again.".to_string()
 }

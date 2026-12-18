@@ -1,4 +1,4 @@
-//! GScan — Ghost's theme validator, ported.
+//! VScan — Vuuut's theme validator, a port of Ghost's GScan.
 //!
 //! Ported from `gscan` 6.6.1, the tool Ghost runs when a theme is uploaded or
 //! activated. Rule codes, levels, wording and the fatal/non-fatal split are
@@ -20,12 +20,12 @@
 //! told so here.
 //!
 //! The rule table itself is generated from the real tool's own spec by
-//! `tools/gscan-rules.js` into [`crate::gscan_rules`] — codes, levels,
+//! `tools/vscan-rules.js` into [`crate::vscan_rules`] — codes, levels,
 //! fatal flags, regexes and wording. Transcribing 266 rules by hand is how a
 //! port drifts from the thing it claims to match. What is written here is the
 //! part gscan writes as code too: which check applies which rules, to which
 //! files, and what it says when one fires.
-use crate::gscan_rules::{self, Rule};
+use crate::vscan_rules::{self, Rule};
 use once_cell::sync::Lazy;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -100,7 +100,7 @@ impl Report {
 /// helper rather than each keeping its own list. Generated with the rules, so
 /// a helper added upstream arrives here by regenerating rather than by
 /// somebody noticing.
-pub use crate::gscan_rules::KNOWN_HELPERS;
+pub use crate::vscan_rules::KNOWN_HELPERS;
 
 /// `scan`, remembered until any file in the theme changes.
 ///
@@ -170,14 +170,14 @@ pub fn scan(theme_dir: &Path) -> Report {
 /// refusing to validate any theme at all. `every_generated_pattern_compiles`
 /// is what makes sure that path stays unused.
 static COMPILED: Lazy<HashMap<&'static str, regex::Regex>> = Lazy::new(|| {
-    gscan_rules::RULES
+    vscan_rules::RULES
         .iter()
         .filter_map(|rule| {
             let pattern = rule.regex?;
             match regex::Regex::new(pattern) {
                 Ok(compiled) => Some((rule.code, compiled)),
                 Err(error) => {
-                    tracing::warn!("gscan rule {} has an unusable pattern: {error}", rule.code);
+                    tracing::warn!("vscan rule {} has an unusable pattern: {error}", rule.code);
                     None
                 }
             }
@@ -191,7 +191,7 @@ static COMPILED: Lazy<HashMap<&'static str, regex::Regex>> = Lazy::new(|| {
 /// table — only the test is different — so there is one source for the text a
 /// theme author reads.
 fn rule_for(code: &str) -> Option<&'static Rule> {
-    gscan_rules::RULES.iter().find(|rule| rule.code == code)
+    vscan_rules::RULES.iter().find(|rule| rule.code == code)
 }
 
 /// Record a finding from a table rule, if it fired anywhere.
@@ -301,7 +301,7 @@ struct RuleSet {
 }
 
 static CATALOGUE: Lazy<RuleSet> = Lazy::new(|| {
-    let rules: Vec<&Rule> = gscan_rules::RULES
+    let rules: Vec<&Rule> = vscan_rules::RULES
         .iter()
         // GS050 is the Koenig stylesheet check, which has its own pass: it
         // searches one concatenated haystack and honours `card_assets`.
@@ -676,7 +676,7 @@ fn check_references(
 
     // Not supporting `{{@page.show_title_and_feature_image}}` means the
     // editor's per-post toggle silently does nothing on this theme.
-    let missing: Vec<String> = gscan_rules::PAGE_BUILDER_PROPERTIES
+    let missing: Vec<String> = vscan_rules::PAGE_BUILDER_PROPERTIES
         .iter()
         .filter(|property| !page_properties.contains(**property))
         .map(|property| format!("{}: {{{{@page.{property}}}}} is not used", page_template_ref(templates)))
@@ -691,7 +691,7 @@ fn check_references(
                 || path
                     .parts
                     .get(1)
-                    .is_some_and(|name| !gscan_rules::PAGE_BUILDER_PROPERTIES.contains(&name.as_str()))
+                    .is_some_and(|name| !vscan_rules::PAGE_BUILDER_PROPERTIES.contains(&name.as_str()))
         })
         .map(|path| format!("{}: @{}", at(path), path.parts.join(".")))
         .collect();
@@ -1167,8 +1167,8 @@ fn check_templates(templates: &[Template], reachable: &HashSet<String>, report: 
     let mut limit_over = Vec::new();
     let mut empty_translations = Vec::new();
     let mut inline_dynamic_partials = Vec::new();
-    let mut has_ghost_head = false;
-    let mut has_ghost_foot = false;
+    let mut has_head = false;
+    let mut has_foot = false;
 
     for template in templates {
         // GS005 — the template has to compile at all. Through the same
@@ -1185,10 +1185,10 @@ fn check_templates(templates: &[Template], reachable: &HashSet<String>, report: 
         let visited = reachable.contains(&template.name);
         // `{{vuuut_head}}` is the same helper under Vuuut's name.
         if visited && (template.source.contains("ghost_head") || template.source.contains("vuuut_head")) {
-            has_ghost_head = true;
+            has_head = true;
         }
         if visited && (template.source.contains("ghost_foot") || template.source.contains("vuuut_foot")) {
-            has_ghost_foot = true;
+            has_foot = true;
         }
         for (index, line) in template.source.lines().enumerate() {
             let at = || format!("{}:{}", template.name, index + 1);
@@ -1244,10 +1244,10 @@ fn check_templates(templates: &[Template], reachable: &HashSet<String>, report: 
     // directory with no templates is missing these helpers as surely as one
     // with templates that forgot them, and GS020's separate findings about
     // the missing files do not say anything about `{{ghost_head}}`.
-    if !has_ghost_head {
+    if !has_head {
         add_rule(report, "GS040-GH-REQ", vec!["default.hbs".into()]);
     }
-    if !has_ghost_foot {
+    if !has_foot {
         add_rule(report, "GS040-GF-REQ", vec!["default.hbs".into()]);
     }
 }
@@ -1376,7 +1376,7 @@ fn hash_value(body: &str, key: &str) -> Option<String> {
 
 /// The GS050 Koenig card rules, from the generated table.
 fn koenig_rules() -> impl Iterator<Item = &'static Rule> {
-    gscan_rules::RULES.iter().filter(|rule| rule.code.starts_with("GS050-"))
+    vscan_rules::RULES.iter().filter(|rule| rule.code.starts_with("GS050-"))
 }
 
 fn check_koenig_css(theme_dir: &Path, report: &mut Report) {
@@ -1520,7 +1520,7 @@ mod tests {
     /// GS010-PJ-GHOST-CARD-ASSETS-NOT-PRESENT, the two font properties for
     /// GS051, and `{{@page.show_title_and_feature_image}}` for GS110. The
     /// same files are checked against the real gscan in
-    /// `tests/gscan_parity.rs`, so this baseline cannot quietly become one
+    /// `tests/vscan_parity.rs`, so this baseline cannot quietly become one
     /// only this port considers clean.
     fn good() -> Vec<(&'static str, &'static str)> {
         vec![
@@ -1628,14 +1628,14 @@ mod tests {
     /// a hundred rules quietly did nothing while the suite stayed green.
     #[test]
     fn every_generated_pattern_compiles() {
-        let broken: Vec<&str> = gscan_rules::RULES
+        let broken: Vec<&str> = vscan_rules::RULES
             .iter()
             .filter(|rule| rule.regex.is_some_and(|p| regex::Regex::new(p).is_err()))
             .map(|rule| rule.code)
             .collect();
         assert_eq!(broken, Vec::<&str>::new(), "patterns that cannot be compiled");
         // And they are all actually loaded, not merely compilable.
-        let with_regex = gscan_rules::RULES.iter().filter(|r| r.regex.is_some()).count();
+        let with_regex = vscan_rules::RULES.iter().filter(|r| r.regex.is_some()).count();
         assert_eq!(COMPILED.len(), with_regex);
     }
 
@@ -1748,7 +1748,7 @@ mod tests {
         ];
 
         let mut unreached = Vec::new();
-        for rule in gscan_rules::RULES {
+        for rule in vscan_rules::RULES {
             let reached = rule.regex.is_some()
                 || rule.code.starts_with("GS050-")
                 || PACKAGE_RULES.contains(&rule.code)
@@ -1759,7 +1759,7 @@ mod tests {
             }
         }
         assert_eq!(unreached, Vec::<&str>::new(), "rules in the spec that no check applies");
-        assert_eq!(gscan_rules::RULES.len(), 266, "the whole v6 spec");
+        assert_eq!(vscan_rules::RULES.len(), 266, "the whole v6 spec");
         // Pinned so dropping a check cannot pass by being added to the
         // exemption list without anybody noticing.
         assert_eq!(NEEDS_SCOPE.len(), 9);
@@ -1942,7 +1942,7 @@ mod tests {
     #[test]
     fn every_package_rule_is_wired_up() {
         let deleted_in_v6 = ["GS010-PJ-GHOST-API", "GS010-PJ-GHOST-API-V01", "GS010-PJ-GHOST-API-V2"];
-        let mut from_spec: Vec<&str> = gscan_rules::RULES
+        let mut from_spec: Vec<&str> = vscan_rules::RULES
             .iter()
             .map(|rule| rule.code)
             .filter(|code| code.starts_with("GS010-"))
@@ -2178,7 +2178,7 @@ mod tests {
         impl Dir {
             pub fn new() -> Self {
                 let base = std::env::temp_dir().join(format!(
-                    "gscan-test-{}-{}",
+                    "vscan-test-{}-{}",
                     std::process::id(),
                     std::time::SystemTime::now()
                         .duration_since(std::time::UNIX_EPOCH)

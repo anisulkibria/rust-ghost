@@ -1,7 +1,7 @@
 //! Native object storage. Uploads retain a local original for resizing and backup.
 //! AWS Signature V4 is used directly; S3-compatible endpoints need no sidecar.
 use crate::AppState;
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 use sha2::{Digest, Sha256};
 fn hmac(key: &[u8], message: &str) -> Vec<u8> {
     let mut key = key.to_vec();
@@ -52,7 +52,7 @@ impl S3Storage {
         } else {
             &endpoint
         })
-        .map_err(|e| GhostError::ConfigError(e.to_string()))?;
+        .map_err(|e| VuuutError::ConfigError(e.to_string()))?;
         let bucket = read("bucket");
         let access = read("accessKeyId");
         let secret = read("secretAccessKey");
@@ -65,7 +65,7 @@ impl S3Storage {
             || access.is_empty()
             || secret.is_empty()
         {
-            return Err(GhostError::ConfigError(
+            return Err(VuuutError::ConfigError(
                 "S3 needs bucket, region, accessKeyId and secretAccessKey".into(),
             ));
         }
@@ -76,7 +76,7 @@ impl S3Storage {
         if asset_host.as_ref().is_some_and(|url| {
             !reqwest::Url::parse(url).is_ok_and(|u| matches!(u.scheme(), "http" | "https"))
         }) {
-            return Err(GhostError::ConfigError("Invalid S3 assetHost".into()));
+            return Err(VuuutError::ConfigError("Invalid S3 assetHost".into()));
         }
         Ok(Self {
             endpoint,
@@ -98,7 +98,7 @@ impl StorageAdapter for S3Storage {
         {
             let mut path = url
                 .path_segments_mut()
-                .map_err(|_| GhostError::ConfigError("Invalid S3 endpoint".into()))?;
+                .map_err(|_| VuuutError::ConfigError("Invalid S3 endpoint".into()))?;
             path.pop_if_empty().push(&self.bucket);
             for segment in key.split('/').filter(|s| !s.is_empty()) {
                 path.push(segment);
@@ -140,7 +140,7 @@ impl StorageAdapter for S3Storage {
             .timeout(std::time::Duration::from_secs(60))
             .redirect(reqwest::redirect::Policy::none())
             .build()
-            .map_err(|e| GhostError::BadRequest(e.to_string()))?;
+            .map_err(|e| VuuutError::BadRequest(e.to_string()))?;
         let mut request = client
             .put(url.clone())
             .header("authorization", authorization)
@@ -152,10 +152,10 @@ impl StorageAdapter for S3Storage {
         }
         let response =
             request.body(data.to_vec()).send().await.map_err(|_| {
-                GhostError::BadRequest("Object storage could not be reached".into())
+                VuuutError::BadRequest("Object storage could not be reached".into())
             })?;
         if !response.status().is_success() {
-            return Err(GhostError::BadRequest(format!(
+            return Err(VuuutError::BadRequest(format!(
                 "Object storage rejected the upload ({})",
                 response.status()
             )));
@@ -182,7 +182,7 @@ pub async fn publish_upload(
                 .publish(key, content_type, data)
                 .await
         }
-        _ => Err(GhostError::ConfigError(
+        _ => Err(VuuutError::ConfigError(
             "Unknown native storage adapter".into(),
         )),
     }

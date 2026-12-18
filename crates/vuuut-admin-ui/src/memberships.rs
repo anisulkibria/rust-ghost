@@ -98,7 +98,7 @@ async fn guard(state: &AppState, headers: &HeaderMap) -> Result<Actor, Response>
     require_role(state, headers, Role::Administrator).await
 }
 
-fn server_error(e: &vuuut_core::GhostError) -> Response {
+fn server_error(e: &vuuut_core::VuuutError) -> Response {
     tracing::error!("memberships admin: {}", e.message());
     (StatusCode::INTERNAL_SERVER_ERROR, "Something went wrong — check the logs.").into_response()
 }

@@ -3,8 +3,8 @@ pub mod apps;
 pub mod color;
 pub mod context;
 pub mod get_helper;
-pub mod gscan;
-pub mod gscan_rules;
+pub mod vscan;
+pub mod vscan_rules;
 pub mod helpers;
 pub mod language_switcher;
 /// Portal and Search in the admin's design: liquid glass over Material 3.

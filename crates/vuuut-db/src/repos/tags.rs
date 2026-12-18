@@ -1,5 +1,5 @@
 //! Tags repository.
-use vuuut_core::{dates, ids, models::Tag, slug, GhostError, Result};
+use vuuut_core::{dates, ids, models::Tag, slug, VuuutError, Result};
 use vuuut_nql::Expr;
 use crate::Db;
 use std::collections::BTreeSet;
@@ -221,7 +221,7 @@ pub async fn insert(pool: &Db, new: &NewTag) -> Result<Tag> {
         .execute(pool)
         .await
         .map_err(dberr)?;
-    find_by_id(pool, &id).await?.ok_or_else(|| GhostError::Internal("tag vanished".into()))
+    find_by_id(pool, &id).await?.ok_or_else(|| VuuutError::Internal("tag vanished".into()))
 }
 
 /// Every field Ghost's tag editor can change. `None` leaves the stored value
@@ -255,7 +255,7 @@ pub struct TagChanges {
 
 pub async fn update(pool: &Db, id: &str, changes: &TagChanges) -> Result<Tag> {
     crate::content::touch();
-    let existing = find_by_id(pool, id).await?.ok_or(vuuut_core::GhostError::NotFoundError { message: "not found".into(), context: None })?;
+    let existing = find_by_id(pool, id).await?.ok_or(vuuut_core::VuuutError::NotFoundError { message: "not found".into(), context: None })?;
     let now = dates::now_db();
 
     // A leading '#' is how Ghost marks a tag internal, so renaming into or
@@ -320,15 +320,15 @@ pub async fn update(pool: &Db, id: &str, changes: &TagChanges) -> Result<Tag> {
         .execute(pool)
         .await
         .map_err(dberr)?;
-    find_by_id(pool, id).await?.ok_or_else(|| GhostError::Internal("tag vanished".into()))
+    find_by_id(pool, id).await?.ok_or_else(|| VuuutError::Internal("tag vanished".into()))
 }
 
 pub async fn destroy(pool: &Db, id: &str) -> Result<()> {
     crate::content::touch();
-    sqlx::query("DELETE FROM posts_tags WHERE tag_id = ?").bind(id).execute(pool).await.map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
-    let res = sqlx::query("DELETE FROM tags WHERE id = ?").bind(id).execute(pool).await.map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+    sqlx::query("DELETE FROM posts_tags WHERE tag_id = ?").bind(id).execute(pool).await.map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
+    let res = sqlx::query("DELETE FROM tags WHERE id = ?").bind(id).execute(pool).await.map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     if res.rows_affected() == 0 {
-        return Err(vuuut_core::GhostError::NotFoundError { message: "not found".into(), context: None });
+        return Err(vuuut_core::VuuutError::NotFoundError { message: "not found".into(), context: None });
     }
     Ok(())
 }

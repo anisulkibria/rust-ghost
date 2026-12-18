@@ -177,7 +177,7 @@ fn no_content() -> Response {
 
 /// Ghost's error envelope. The widget surfaces `errors[0].message` verbatim
 /// in a toast, so these strings are visitor-facing.
-fn api_error(e: &vuuut_core::GhostError) -> Response {
+fn api_error(e: &vuuut_core::VuuutError) -> Response {
     private_json(
         StatusCode::from_u16(e.status_code()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
         json!({ "errors": [{
@@ -221,7 +221,7 @@ pub fn enabled(state: &AppState) -> Enabled {
 /// method is refused by configuration.
 fn check_enabled(state: &AppState) -> vuuut_core::Result<()> {
     if enabled(state) == Enabled::Off {
-        return Err(vuuut_core::GhostError::NoPermissionError {
+        return Err(vuuut_core::VuuutError::NoPermissionError {
             message: "Comments are not enabled for this site.".into(),
             context: None,
         });
@@ -260,7 +260,7 @@ pub async fn member_may_comment(state: &AppState, m: &Member) -> bool {
 
 async fn check_comment_access(state: &AppState, m: &Member) -> vuuut_core::Result<()> {
     if !member_may_comment(state, m).await {
-        return Err(vuuut_core::GhostError::NoPermissionError {
+        return Err(vuuut_core::VuuutError::NoPermissionError {
             message: "You do not have permission to comment on this post.".into(),
             context: None,
         });
@@ -271,7 +271,7 @@ async fn check_comment_access(state: &AppState, m: &Member) -> vuuut_core::Resul
 /// Reading is gated by `comments_visibility`.
 fn check_may_read(state: &AppState, m: Option<&Member>) -> vuuut_core::Result<()> {
     if !rules::may_read(&visibility(state), m.map(|m| m.status.as_str())) {
-        return Err(vuuut_core::GhostError::NoPermissionError {
+        return Err(vuuut_core::VuuutError::NoPermissionError {
             message: "Comments on this site are for members.".into(),
             context: None,
         });
@@ -285,10 +285,10 @@ async fn check_post_access(state: &AppState, post_id: &str, m: &Member) -> vuuut
         .bind(post_id)
         .fetch_optional(&state.db)
         .await
-        .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?
+        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?
         .flatten();
     let Some(visibility) = visibility else {
-        return Err(vuuut_core::GhostError::NotFoundError {
+        return Err(vuuut_core::VuuutError::NotFoundError {
             message: "Post not found.".into(),
             context: None,
         });
@@ -298,7 +298,7 @@ async fn check_post_access(state: &AppState, post_id: &str, m: &Member) -> vuuut
     if rules::check_post_tier_access(&visibility, Some(&m.status), &post_tiers, &member_tiers) {
         return Ok(());
     }
-    Err(vuuut_core::GhostError::NoPermissionError {
+    Err(vuuut_core::VuuutError::NoPermissionError {
         message: "You do not have permission to comment on this post.".into(),
         context: None,
     })
@@ -310,7 +310,7 @@ fn check_member_commenting(m: &Member) -> vuuut_core::Result<()> {
     if m.commenting.can_comment() {
         return Ok(());
     }
-    Err(vuuut_core::GhostError::NoPermissionError {
+    Err(vuuut_core::VuuutError::NoPermissionError {
         message: "Your commenting ability has been disabled.".into(),
         context: m.commenting.disabled_reason.clone(),
     })
@@ -805,10 +805,10 @@ pub async fn reply_to_comment(
     html: &str,
 ) -> vuuut_core::Result<repo::Comment> {
     let Some(parent) = repo::find_raw(&state.db, parent_id).await? else {
-        return Err(vuuut_core::GhostError::BadRequest("Comment could not be found".into()));
+        return Err(vuuut_core::VuuutError::BadRequest("Comment could not be found".into()));
     };
     if parent.parent_id.is_some() {
-        return Err(vuuut_core::GhostError::BadRequest("Can not reply to a reply".into()));
+        return Err(vuuut_core::VuuutError::BadRequest("Can not reply to a reply".into()));
     }
     check_post_access(state, &parent.post_id, member).await?;
 

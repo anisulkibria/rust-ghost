@@ -21,7 +21,7 @@
 //!   deleted.
 
 use vuuut_core::automations::{Action, ActionKind, Edge, Status, TriggerScope};
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 use crate::Db;
 use sqlx::{Any, QueryBuilder};
 
@@ -378,14 +378,14 @@ fn build_kind(
     match action_type {
         "wait" => Ok(ActionKind::Wait {
             wait_hours: wait_hours.ok_or_else(|| {
-                GhostError::Internal(format!("wait action {action_id} has no wait_hours"))
+                VuuutError::Internal(format!("wait action {action_id} has no wait_hours"))
             })?,
         }),
         "send_email" => Ok(ActionKind::SendEmail {
             subject: subject.unwrap_or_default(),
             lexical: lexical.unwrap_or_default(),
         }),
-        other => Err(GhostError::Internal(format!(
+        other => Err(VuuutError::Internal(format!(
             "unexpected automation action type {other}"
         ))),
     }

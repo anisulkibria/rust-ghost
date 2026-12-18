@@ -17,7 +17,7 @@
 //! does not mention is left alone.
 use crate::Db;
 use vuuut_core::database::Engine;
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 use serde_json::{json, Map, Value};
 use sqlx::any::AnyTypeInfoKind;
 use sqlx::{Column, Row, ValueRef};
@@ -32,8 +32,8 @@ const NEVER: &[&str] = &["_sqlx_migrations"];
 /// would mean re-sending every member signup in the backup.
 const TRIGGER_TARGETS: &[&str] = &["click_outbox"];
 
-fn db(e: sqlx::Error) -> GhostError {
-    GhostError::Db(e.to_string())
+fn db(e: sqlx::Error) -> VuuutError {
+    VuuutError::Db(e.to_string())
 }
 
 fn quoted(table: &str) -> String {
@@ -170,7 +170,7 @@ pub async fn restore(pool: &Db, snapshot: &Value, keep: &[&str]) -> Result<Count
     let source = snapshot
         .get("tables")
         .and_then(Value::as_object)
-        .ok_or_else(|| GhostError::BadRequest("This backup holds no database snapshot.".into()))?;
+        .ok_or_else(|| VuuutError::BadRequest("This backup holds no database snapshot.".into()))?;
 
     let mut conn = pool.acquire().await.map_err(db)?;
     if crate::pool::engine() == Engine::MySql {
@@ -231,7 +231,7 @@ async fn restore_on(conn: &mut sqlx::AnyConnection, source: &Map<String, Value>,
                     q = bind(q, cells.get(*i).unwrap_or(&Value::Null));
                 }
             }
-            q.execute(&mut *tx).await.map_err(|e| GhostError::Db(format!("restoring {table}: {e}")))?;
+            q.execute(&mut *tx).await.map_err(|e| VuuutError::Db(format!("restoring {table}: {e}")))?;
             counts.rows += chunk.len();
         }
     }
@@ -540,7 +540,7 @@ pub async fn merge_tools(pool: &Db, file: &Value) -> Result<Counts> {
     let source = file
         .get("tables")
         .and_then(Value::as_object)
-        .ok_or_else(|| GhostError::BadRequest("That tools file holds no tables.".into()))?;
+        .ok_or_else(|| VuuutError::BadRequest("That tools file holds no tables.".into()))?;
     let all_keys: Vec<&str> = TOOL_GROUPS.iter().map(|(k, ..)| *k).collect();
     let mut conn = pool.acquire().await.map_err(db)?;
     if crate::pool::engine() == Engine::MySql {
@@ -614,7 +614,7 @@ pub async fn merge_tools(pool: &Db, file: &Value) -> Result<Counts> {
                 for (i, _) in &used {
                     q = bind(q, cells.get(*i).unwrap_or(&Value::Null));
                 }
-                q.execute(&mut *tx).await.map_err(|e| GhostError::Db(format!("importing {table}: {e}")))?;
+                q.execute(&mut *tx).await.map_err(|e| VuuutError::Db(format!("importing {table}: {e}")))?;
                 counts.rows += 1;
             }
         }

@@ -148,7 +148,7 @@ fn error_response(status: StatusCode, message: &str) -> Response {
     (status, axum::Json(body)).into_response()
 }
 
-fn error_from(e: vuuut_core::GhostError) -> Response {
+fn error_from(e: vuuut_core::VuuutError) -> Response {
     let status = StatusCode::from_u16(e.status_code()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
     let body = json!({ "errors": [e.to_api_json()] });
     (status, axum::Json(body)).into_response()
@@ -520,10 +520,10 @@ async fn read_tag_by_id(
 // authors
 // ---------------------------------------------------------------------------
 
-async fn author_post_counts(state: &AppState) -> Result<HashMap<String, i64>, vuuut_core::GhostError> {
+async fn author_post_counts(state: &AppState) -> Result<HashMap<String, i64>, vuuut_core::VuuutError> {
     sqlx::query_as::<_, (String, i64)>("SELECT pa.author_id, COUNT(DISTINCT p.id) FROM posts_authors pa JOIN posts p ON p.id = pa.post_id WHERE p.status = 'published' AND p.type = 'post' GROUP BY pa.author_id")
         .fetch_all(&state.db).await.map(|rows| rows.into_iter().collect())
-        .map_err(|error| vuuut_core::GhostError::Db(error.to_string()))
+        .map_err(|error| vuuut_core::VuuutError::Db(error.to_string()))
 }
 
 fn sort_items(items: &mut [Value], order: Option<&str>) {

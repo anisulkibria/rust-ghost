@@ -10,11 +10,11 @@ use axum::{
     routing::{delete, get},
     Json, Router,
 };
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 use serde_json::{json, Value};
 use std::collections::HashMap;
-fn db(e: sqlx::Error) -> GhostError {
-    GhostError::Db(e.to_string())
+fn db(e: sqlx::Error) -> VuuutError {
+    VuuutError::Db(e.to_string())
 }
 pub fn router() -> Router<AppState> {
     let mut r = Router::new();
@@ -217,7 +217,7 @@ async fn reconcile(
         mg.base_url.trim_end_matches('/'),
         percent_encoding::utf8_percent_encode(&mg.domain, percent_encoding::NON_ALPHANUMERIC)
     );
-    let base = reqwest::Url::parse(&endpoint).map_err(|e| GhostError::BadRequest(e.to_string()))?;
+    let base = reqwest::Url::parse(&endpoint).map_err(|e| VuuutError::BadRequest(e.to_string()))?;
     let url = cursor
         .and_then(|u| reqwest::Url::parse(u).ok())
         .filter(|u| u.origin() == base.origin() && u.path().starts_with(base.path()))
@@ -226,7 +226,7 @@ async fn reconcile(
         .timeout(std::time::Duration::from_secs(20))
         .redirect(reqwest::redirect::Policy::none())
         .build()
-        .map_err(|e| GhostError::Internal(e.to_string()))?;
+        .map_err(|e| VuuutError::Internal(e.to_string()))?;
     let mut request = client.get(url).basic_auth("api", Some(&mg.api_key));
     if cursor.is_none() {
         request = request.query(&[
@@ -239,9 +239,9 @@ async fn reconcile(
     let response = request
         .send()
         .await
-        .map_err(|e| GhostError::EmailError(e.to_string()))?;
+        .map_err(|e| VuuutError::EmailError(e.to_string()))?;
     if !response.status().is_success() {
-        return Err(GhostError::EmailError(format!(
+        return Err(VuuutError::EmailError(format!(
             "Provider analytics returned {}",
             response.status()
         )));
@@ -249,7 +249,7 @@ async fn reconcile(
     let value: Value = response
         .json()
         .await
-        .map_err(|e| GhostError::EmailError(e.to_string()))?;
+        .map_err(|e| VuuutError::EmailError(e.to_string()))?;
     let items = value["items"].as_array().cloned().unwrap_or_default();
     for event in &items {
         let provider = event
@@ -261,7 +261,7 @@ async fn reconcile(
         if belongs {
             let response = crate::newsletter_events::ingest_provider_event(state, event).await;
             if !response.status().is_success() {
-                return Err(GhostError::EmailError(
+                return Err(VuuutError::EmailError(
                     "Could not store provider event".into(),
                 ));
             }

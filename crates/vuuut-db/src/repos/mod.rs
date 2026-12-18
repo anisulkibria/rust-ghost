@@ -73,9 +73,9 @@ pub mod webhooks;
 
 use vuuut_core::models::{Post, PostMeta, Tag, User};
 
-/// Map sqlx errors into GhostError (orphan rules forbid a From impl).
-pub(crate) fn dberr(e: sqlx::Error) -> vuuut_core::GhostError {
-    vuuut_core::GhostError::Db(e.to_string())
+/// Map sqlx errors into VuuutError (orphan rules forbid a From impl).
+pub(crate) fn dberr(e: sqlx::Error) -> vuuut_core::VuuutError {
+    vuuut_core::VuuutError::Db(e.to_string())
 }
 
 #[derive(Debug)]

@@ -564,8 +564,8 @@ All 266 are now ported.
 
 ### The table is generated, not transcribed
 
-`tools/gscan-rules.js` reads the real tool's merged v6 spec and emits
-`crates/vuuut-render/src/gscan_rules.rs`: every code, level, fatal flag,
+`tools/vscan-rules.js` reads the real tool's merged v6 spec and emits
+`crates/vuuut-render/src/vscan_rules.rs`: every code, level, fatal flag,
 regex, helper name and wording. Hand-copying 266 rules is how a port drifts
 from the thing it claims to match, so none of it is hand-copied. Three
 transformations are applied and each refuses rather than guesses:
@@ -616,7 +616,7 @@ gone: the 103-entry `KOENIG_CSS` list of card classes with their levels and
 `cardAsset` tags, and a second copy of `knownHelpers`. GS050, GS020, GS005 and
 the three original GS090 rules now take their level, fatal flag and wording
 from the same place as the other 260, so there is one source for every
-sentence a theme author reads. Net: `gscan.rs` carries more checks in fewer
+sentence a theme author reads. Net: `vscan.rs` carries more checks in fewer
 lines of data.
 
 ### Performance
@@ -637,7 +637,7 @@ twice, now one.
 warnings.
 
 The claim that matters is not "this port reports X" but "Ghost agrees", so
-`crates/vuuut-render/tests/gscan_parity.rs` runs **both tools** over the same
+`crates/vuuut-render/tests/vscan_parity.rs` runs **both tools** over the same
 themes and compares code for code and level for level. It skips rather than
 fails when the real gscan is not installed, so a contributor without a Ghost
 checkout does not see red; `GSCAN_PATH` overrides the search.

@@ -40,7 +40,7 @@ fn error(status: StatusCode, message: &str) -> Response {
     )
         .into_response()
 }
-fn failed(e: vuuut_core::GhostError) -> Response {
+fn failed(e: vuuut_core::VuuutError) -> Response {
     error(StatusCode::UNPROCESSABLE_ENTITY, &e.message())
 }
 async fn admin(state: &AppState, headers: &HeaderMap) -> std::result::Result<(), Response> {

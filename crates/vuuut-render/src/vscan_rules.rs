@@ -1,6 +1,6 @@
 //! Generated from gscan 6.6.1's merged v6 spec — do not hand-edit.
 //!
-//! Produced by `tools/gscan-rules.js`, which reads the real tool's own
+//! Produced by `tools/vscan-rules.js`, which reads the real tool's own
 //! `lib/specs/v6` (itself the union of v1 through v6) and emits this table.
 //! Transcribing 100-odd codes, levels, regexes and wordings by hand is how a
 //! port drifts from the tool it claims to match, so none of it is transcribed.
@@ -8,7 +8,7 @@
 //! The rule and detail texts are gscan's HTML flattened to plain text, since
 //! this port renders its report as text rather than into gscan's own UI.
 
-use crate::gscan::Level;
+use crate::vscan::Level;
 
 /// One regex-driven rule: the checks that are a pattern plus a message.
 pub struct Rule {
@@ -20,7 +20,7 @@ pub struct Rule {
     /// `None` where the test is not a single pattern — either upstream
     /// has no regex for it, or its regex needs a lookaround or
     /// backreference Rust's `regex` does not do. Those are implemented in
-    /// `gscan.rs` against this same code, and still take their level and
+    /// `vscan.rs` against this same code, and still take their level and
     /// wording from here.
     pub regex: Option<&'static str>,
     /// What to name in the failure message, when upstream names something.

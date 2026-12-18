@@ -119,7 +119,7 @@ fn err_coded(status: StatusCode, message: &str, error_type: &str, code: &str) ->
         .into_response()
 }
 
-fn from_ghost(e: vuuut_core::GhostError) -> Response {
+fn from_ghost(e: vuuut_core::VuuutError) -> Response {
     err(
         StatusCode::from_u16(e.status_code()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
         &e.message(),
@@ -863,7 +863,7 @@ fn validate_post_input(input: &Value, existing: Option<&vuuut_core::models::Post
     Ok(())
 }
 
-async fn resolve_tags(state: &AppState, values: &[Value], allow_create: bool) -> Result<Vec<String>, vuuut_core::GhostError> {
+async fn resolve_tags(state: &AppState, values: &[Value], allow_create: bool) -> Result<Vec<String>, vuuut_core::VuuutError> {
     let mut ids = Vec::new();
     for value in values {
         let id = if let Some(id) = value.get("id").and_then(Value::as_str) {
@@ -872,11 +872,11 @@ async fn resolve_tags(state: &AppState, values: &[Value], allow_create: bool) ->
             let slug = vuuut_core::slug::safe_string(name);
             match repos::tags::find_by_slug(&state.db, &slug).await? {
                 Some(tag) => tag.id,
-                None if !allow_create => return Err(vuuut_core::GhostError::NoPermissionError { message: "You do not have permission to create tags.".into(), context: None }),
+                None if !allow_create => return Err(vuuut_core::VuuutError::NoPermissionError { message: "You do not have permission to create tags.".into(), context: None }),
                 None => repos::tags::insert(&state.db, &repos::tags::NewTag {name: name.into(), ..Default::default()}).await?.id,
             }
         } else {
-            return Err(vuuut_core::GhostError::ValidationError {message: "Tags need an id or name".into(), context: None});
+            return Err(vuuut_core::VuuutError::ValidationError {message: "Tags need an id or name".into(), context: None});
         };
         if !ids.contains(&id) { ids.push(id); }
     }
@@ -1804,7 +1804,7 @@ async fn require_integration_admin(state: &AppState, headers: &HeaderMap) -> Res
     Ok(user)
 }
 
-pub(crate) async fn integration_json(state: &AppState, integration: &vuuut_core::models::Integration) -> Result<Value, vuuut_core::GhostError> {
+pub(crate) async fn integration_json(state: &AppState, integration: &vuuut_core::models::Integration) -> Result<Value, vuuut_core::VuuutError> {
     let mut value = serde_json::to_value(integration)?;
     value["api_keys"] = json!(repos::api_keys::find_by_integration(&state.db, &integration.id).await?);
     value["webhooks"] = json!(repos::webhooks::list_for_integration(&state.db, &integration.id).await?
@@ -1820,7 +1820,7 @@ async fn admin_browse_integrations(State(state): State<AppState>, headers: Heade
             let Some(item) = repos::integrations::find_by_id(&state.db, &item.id).await? else { continue };
             items.push(integration_json(&state, &item).await?);
         }
-        Ok::<_, vuuut_core::GhostError>(items)
+        Ok::<_, vuuut_core::VuuutError>(items)
     }.await;
     match result {
         Ok(items) => ok_json(json!({"integrations": items})),
@@ -1856,7 +1856,7 @@ async fn admin_add_integration(State(state): State<AppState>, headers: HeaderMap
         Ok(item) => {
             if let Some(icon) = input.get("icon_image").and_then(Value::as_str) {
                 if let Err(error) = sqlx::query("UPDATE integrations SET icon_image = ? WHERE id = ?").bind(icon).bind(&item.id).execute(&state.db).await {
-                    return from_ghost(vuuut_core::GhostError::Db(error.to_string()));
+                    return from_ghost(vuuut_core::VuuutError::Db(error.to_string()));
                 }
             }
             let item = match repos::integrations::find_by_id(&state.db, &item.id).await {
@@ -1887,7 +1887,7 @@ async fn admin_edit_integration(State(state): State<AppState>, Path(id): Path<St
     if let Err(error) = repos::integrations::update_custom(&state.db, &id, name, description).await { return from_ghost(error); }
     if let Some(icon) = input.get("icon_image") {
         if let Err(error) = sqlx::query("UPDATE integrations SET icon_image = ? WHERE id = ?").bind(icon.as_str()).bind(&id).execute(&state.db).await {
-            return from_ghost(vuuut_core::GhostError::Db(error.to_string()));
+            return from_ghost(vuuut_core::VuuutError::Db(error.to_string()));
         }
     }
     let _ = repos::actions::record(&state.db, "integration", &id, &user.id, "edited").await;

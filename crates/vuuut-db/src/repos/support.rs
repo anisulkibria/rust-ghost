@@ -71,7 +71,7 @@ pub async fn create_visitor(pool: &Db, v: &NewVisitor<'_>) -> Result<Visitor> {
     sqlx::query("INSERT INTO support_visitors (id, token_hash, name, email, member_id, blocked, ip_hash, user_agent, last_page, first_seen_at, last_seen_at) VALUES (?,?,?,?,?,0,?,?,?,?,?)")
         .bind(&id).bind(v.token_hash).bind(&v.input.name).bind(&v.input.email).bind(v.member_id).bind(v.ip_hash).bind(&ua).bind(&page).bind(&now).bind(&now)
         .execute(pool).await.map_err(dberr)?;
-    find_visitor(pool, &id).await.ok_or_else(|| vuuut_core::GhostError::Internal("visitor vanished".into()))
+    find_visitor(pool, &id).await.ok_or_else(|| vuuut_core::VuuutError::Internal("visitor vanished".into()))
 }
 
 /// Seen again, on `page`. Name and email are only ever filled in, never
@@ -227,7 +227,7 @@ pub async fn create(pool: &Db, visitor_id: &str, channel: &str, page_url: &str, 
             Err(e) => return Err(dberr(e)),
         }
     }
-    Err(vuuut_core::GhostError::Internal("could not number the conversation".into()))
+    Err(vuuut_core::VuuutError::Internal("could not number the conversation".into()))
 }
 
 /// Which conversations the inbox lists.

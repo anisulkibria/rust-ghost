@@ -1,7 +1,7 @@
 //! One test per data-moving migration of the table consolidation
 //! (`docs/table-consolidation.md`). Each builds a database as it was before
 //! the migration, puts rows in the old shape, migrates, and checks every row
-//! arrived where it should. Runs on MySQL too with `GHOST_TEST_MYSQL_URL`.
+//! arrived where it should. Runs on MySQL too with `VUUUT_TEST_MYSQL_URL`.
 use vuuut_db::{connect_test_at, pool::{migrate, migrate_to}, settings_store, SettingsCache};
 
 /// 0089: every non-Ghost setting moves from `settings` to `site_settings`

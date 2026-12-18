@@ -6,7 +6,7 @@ use vuuut_db::repos::gift_links;
 /// single-connection in-memory database cannot reproduce. SQLite gets a file —
 /// `pool::connect` applies the busy timeout and WAL that make its contention
 /// resolve rather than fail — and MySQL gets a database of its own from
-/// `GHOST_TEST_MYSQL_URL`, where the pool's four connections provide the same
+/// `VUUUT_TEST_MYSQL_URL`, where the pool's four connections provide the same
 /// contention. The file is returned for the caller to remove; the `TestDb` is
 /// returned so the MySQL database lives as long as the test does.
 async fn shared_db() -> (vuuut_db::Db, Option<std::path::PathBuf>, Option<vuuut_db::TestDb>) {

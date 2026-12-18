@@ -3,7 +3,7 @@
 //! Ghost's shape, kept whole: an offer discounts one tier at one cadence, by a
 //! percentage, a flat amount, or a free trial. The Stripe coupon that actually
 //! applies the discount is minted alongside and its id stored here.
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 use crate::Db;
 
 use super::dberr;
@@ -227,7 +227,7 @@ pub async fn create(pool: &Db, input: &OfferInput) -> Result<Offer> {
     .execute(pool)
     .await
     .map_err(dberr)?;
-    find_by_id(pool, &id).await?.ok_or_else(|| GhostError::Internal("offer vanished".into()))
+    find_by_id(pool, &id).await?.ok_or_else(|| VuuutError::Internal("offer vanished".into()))
 }
 
 /// Update an offer.
@@ -253,7 +253,7 @@ pub async fn update(pool: &Db, id: &str, input: &OfferInput) -> Result<Offer> {
     .execute(pool)
     .await
     .map_err(dberr)?;
-    find_by_id(pool, id).await?.ok_or_else(|| GhostError::Internal("offer vanished".into()))
+    find_by_id(pool, id).await?.ok_or_else(|| VuuutError::Internal("offer vanished".into()))
 }
 
 pub async fn set_active(pool: &Db, id: &str, active: bool) -> Result<()> {

@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use crate::helpers::{self, HelperDeps};
 use crate::preprocess;
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 
 /// package.json of a Ghost theme.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -233,7 +233,7 @@ impl ThemeState {
         let mut hb = self.hb.clone();
         hb.register_helper("block", Box::new(helpers::BlockHelper { blocks: blocks.clone() }));
         hb.register_helper("contentFor", Box::new(helpers::ContentFor { blocks }));
-        hb.render(template, data).map_err(|e| GhostError::Render(format!("template {template}: {e}")))
+        hb.render(template, data).map_err(|e| VuuutError::Render(format!("template {template}: {e}")))
     }
 
     /// Render `template` with `data` applying its layout (two-pass).
@@ -248,7 +248,7 @@ impl ThemeState {
 
         let inner = hb
             .render(template, data)
-            .map_err(|e| GhostError::Render(format!("template {template}: {e}")))?;
+            .map_err(|e| VuuutError::Render(format!("template {template}: {e}")))?;
 
         let layout = self
             .layouts
@@ -262,7 +262,7 @@ impl ThemeState {
 
         hb.register_helper("body", Box::new(BodyHelper { body: inner }));
         hb.render(&layout, data)
-            .map_err(|e| GhostError::Render(format!("layout {layout}: {e}")))
+            .map_err(|e| VuuutError::Render(format!("layout {layout}: {e}")))
     }
 }
 
@@ -284,10 +284,10 @@ impl handlebars::HelperDef for BodyHelper {
     }
 }
 
-/// gscan-lite: the minimum a directory needs to be a usable Ghost theme.
+/// vscan-lite: the minimum a directory needs to be a usable Ghost theme.
 /// Refuse a theme that cannot be activated, and say which rule refused it.
 ///
-/// Delegates to [`crate::gscan`], so the check is the same one the admin's
+/// Delegates to [`crate::vscan`], so the check is the same one the admin's
 /// theme screen reports in full and uses Ghost's own rule codes. Only fatal
 /// findings block: a theme with warnings — an unstyled Koenig card, a missing
 /// `{{ghost_foot}}` — still runs, and refusing it would be stricter than
@@ -297,9 +297,9 @@ pub fn validate(theme_dir: &Path) -> Result<()> {
         .file_name()
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_else(|| "theme".into());
-    let report = crate::gscan::scan_cached(theme_dir);
+    let report = crate::vscan::scan_cached(theme_dir);
     match report.fatal_message() {
-        Some(message) => Err(GhostError::ThemeError(format!("theme {name} — {message}"))),
+        Some(message) => Err(VuuutError::ThemeError(format!("theme {name} — {message}"))),
         None => Ok(()),
     }
 }
@@ -328,7 +328,7 @@ pub fn load_and_activate(
     let pkg: ThemePkg = if pkg_path.exists() {
         let raw = std::fs::read_to_string(&pkg_path)?;
         serde_json::from_str(&raw)
-            .map_err(|e| GhostError::ThemeError(format!("{} package.json: {e}", name)))?
+            .map_err(|e| VuuutError::ThemeError(format!("{} package.json: {e}", name)))?
     } else {
         ThemePkg {
             name: name.clone(),
@@ -367,7 +367,7 @@ pub fn load_and_activate(
     let partials_dir = theme_dir.join("partials");
     if partials_dir.is_dir() {
         for entry in walkdir::WalkDir::new(&partials_dir) {
-            let entry = entry.map_err(|e| GhostError::Io(std::io::Error::other(e.to_string())))?;
+            let entry = entry.map_err(|e| VuuutError::Io(std::io::Error::other(e.to_string())))?;
             let path = entry.path();
             if path.extension().and_then(|e| e.to_str()) == Some("hbs") {
                 let rel = path.strip_prefix(&partials_dir).unwrap_or(path);
@@ -376,14 +376,14 @@ pub fn load_and_activate(
                 // partials don't take layouts in express-hbs; drop any declaration
                 let (_, body) = preprocess::extract_layout(&src);
                 hb.register_partial(&pname, preprocess::prepare(&body))
-                    .map_err(|e| GhostError::ThemeError(format!("partial {pname}: {e}")))?;
+                    .map_err(|e| VuuutError::ThemeError(format!("partial {pname}: {e}")))?;
             }
         }
     }
 
     // theme templates
     for entry in walkdir::WalkDir::new(theme_dir).max_depth(1) {
-        let entry = entry.map_err(|e| GhostError::Io(std::io::Error::other(e.to_string())))?;
+        let entry = entry.map_err(|e| VuuutError::Io(std::io::Error::other(e.to_string())))?;
         let path = entry.path();
         if path.extension().and_then(|e| e.to_str()) != Some("hbs") {
             continue;
@@ -395,7 +395,7 @@ pub fn load_and_activate(
             layouts.insert(tname.clone(), l);
         }
         hb.register_template_string(&tname, preprocess::prepare(&body))
-            .map_err(|e| GhostError::ThemeError(format!("template {tname}: {e}")))?;
+            .map_err(|e| VuuutError::ThemeError(format!("template {tname}: {e}")))?;
         templates.push(tname.clone());
 
         // layouts referenced by templates are themselves templates
@@ -414,7 +414,7 @@ pub fn load_and_activate(
     let shop_dir = theme_dir.join(app);
     if shop_dir.is_dir() {
         for entry in walkdir::WalkDir::new(&shop_dir).max_depth(1) {
-            let entry = entry.map_err(|e| GhostError::Io(std::io::Error::other(e.to_string())))?;
+            let entry = entry.map_err(|e| VuuutError::Io(std::io::Error::other(e.to_string())))?;
             let path = entry.path();
             if path.extension().and_then(|e| e.to_str()) != Some("hbs") {
                 continue;
@@ -427,7 +427,7 @@ pub fn load_and_activate(
                 layouts.insert(tname.clone(), l);
             }
             hb.register_template_string(&tname, preprocess::prepare(&body))
-                .map_err(|e| GhostError::ThemeError(format!("template {tname}: {e}")))?;
+                .map_err(|e| VuuutError::ThemeError(format!("template {tname}: {e}")))?;
             templates.push(tname);
         }
     }
@@ -456,7 +456,7 @@ fn hash_assets(dir: &Path, prefix: &str, out: &mut HashMap<String, String>) -> R
         return Ok(());
     }
     for entry in walkdir::WalkDir::new(dir) {
-        let entry = entry.map_err(|e| GhostError::Io(std::io::Error::other(e.to_string())))?;
+        let entry = entry.map_err(|e| VuuutError::Io(std::io::Error::other(e.to_string())))?;
         let path = entry.path();
         if !path.is_file() {
             continue;

@@ -1,5 +1,5 @@
 //! The Newsletters repository's reporting half, on SQLite by default and on
-//! MySQL when GHOST_TEST_MYSQL_URL is set.
+//! MySQL when VUUUT_TEST_MYSQL_URL is set.
 //!
 //! Both engines matter here for three reasons, each the shape of thing that
 //! works on one and silently does nothing on the other:

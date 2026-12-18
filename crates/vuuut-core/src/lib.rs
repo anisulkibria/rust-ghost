@@ -73,7 +73,9 @@ pub mod windows;
 
 pub use config::Config;
 pub use database::{Engine, Target as DbTarget};
-pub use error::{GhostError, Result};
+pub use error::{VuuutError, Result};
+/// The old name, kept only until every in-progress file has moved over.
+pub use error::GhostError;
 
 /// The Ghost release this port tracks.
 ///

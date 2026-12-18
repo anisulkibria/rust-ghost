@@ -1,5 +1,5 @@
 //! The revision queries behind Post history, on SQLite by default and on
-//! MySQL when GHOST_TEST_MYSQL_URL is set.
+//! MySQL when VUUUT_TEST_MYSQL_URL is set.
 //!
 //! The ordering is the thing worth testing on both engines. `created_at_ts`
 //! is milliseconds and the id breaks a same-millisecond tie — which is not

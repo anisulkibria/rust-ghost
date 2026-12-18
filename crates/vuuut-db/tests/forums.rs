@@ -1,5 +1,5 @@
 //! The forums repository, on SQLite by default and on MySQL when
-//! GHOST_TEST_MYSQL_URL is set.
+//! VUUUT_TEST_MYSQL_URL is set.
 use vuuut_core::forums::ForumInput;
 use vuuut_db::pool::connect_test;
 use vuuut_db::repos::forums as repo;

@@ -1,5 +1,5 @@
 //! The firewall repository, on SQLite by default and on MySQL when
-//! GHOST_TEST_MYSQL_URL is set.
+//! VUUUT_TEST_MYSQL_URL is set.
 //!
 //! Two things here need both engines rather than just SQLite. Expiry is a
 //! **string** comparison against a timestamp built in Rust — the repo-layer

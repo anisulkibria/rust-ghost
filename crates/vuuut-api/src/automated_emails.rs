@@ -185,7 +185,7 @@ async fn edit(
 async fn design_data(state: &AppState) -> vuuut_core::Result<Value> {
     let newsletter = vuuut_db::repos::newsletters::default_newsletter(&state.db)
         .await?
-        .ok_or_else(|| vuuut_core::GhostError::BadRequest("Create a newsletter first".into()))?;
+        .ok_or_else(|| vuuut_core::VuuutError::BadRequest("Create a newsletter first".into()))?;
     let mut data = crate::automation_designs::design_values(&newsletter);
     if let Some(Value::Object(saved)) = state.settings.get("automated_email_design") {
         for (key, value) in saved {

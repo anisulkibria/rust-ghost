@@ -9,7 +9,7 @@ use reqwest::{Client, Url};
 use serde_json::{Value, json};
 use sha2::Sha256;
 use std::{collections::HashMap, sync::LazyLock, time::Duration};
-use vuuut_core::{GhostError, Result, ecom::PaymentMethod, ids};
+use vuuut_core::{VuuutError, Result, ecom::PaymentMethod, ids};
 use vuuut_db::repos::{ecom::Order, payments as repo};
 
 pub const POLAR_KEY: &str = "payments_polar_api_key";
@@ -26,8 +26,8 @@ static CLIENT: LazyLock<Client> = LazyLock::new(|| Client::builder()
     .build()
     .expect("payment HTTP client"));
 
-fn failed(message: &str) -> GhostError {
-    GhostError::BadRequest(message.into())
+fn failed(message: &str) -> VuuutError {
+    VuuutError::BadRequest(message.into())
 }
 
 fn credential(state: &AppState, key: &str) -> Option<String> {

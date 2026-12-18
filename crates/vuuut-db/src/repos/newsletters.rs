@@ -295,7 +295,7 @@ pub async fn update(pool: &Db, n: &Newsletter) -> Result<()> {
 pub async fn create(pool: &Db, name: &str) -> Result<Newsletter> {
     let name = name.trim();
     if name.is_empty() {
-        return Err(vuuut_core::GhostError::ValidationError {
+        return Err(vuuut_core::VuuutError::ValidationError {
             message: "A newsletter needs a name.".into(),
             context: None,
         });
@@ -332,7 +332,7 @@ pub async fn create(pool: &Db, name: &str) -> Result<Newsletter> {
 
     find_by_id(pool, &id)
         .await?
-        .ok_or_else(|| vuuut_core::GhostError::Db("newsletter vanished after insert".into()))
+        .ok_or_else(|| vuuut_core::VuuutError::Db("newsletter vanished after insert".into()))
 }
 
 async fn slug_taken(pool: &Db, slug: &str) -> bool {

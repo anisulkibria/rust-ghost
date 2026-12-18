@@ -1,5 +1,5 @@
 //! Institute Management System, on SQLite by default and on MySQL when
-//! GHOST_TEST_MYSQL_URL is set.
+//! VUUUT_TEST_MYSQL_URL is set.
 use vuuut_core::ims::{self as rules, ApplicationInput};
 use vuuut_db::pool::connect_test;
 use vuuut_db::repos::ims as repo;

@@ -7,10 +7,10 @@
 //! post's HTML is far longer than the ~16,000 characters a readable MySQL
 //! `VARCHAR` can hold, so there would be no schema that works.
 //!
-//! The MySQL half is skipped unless `GHOST_TEST_MYSQL_URL` names a server:
+//! The MySQL half is skipped unless `VUUUT_TEST_MYSQL_URL` names a server:
 //!
 //! ```sh
-//! GHOST_TEST_MYSQL_URL='mysql://root:rootpw@127.0.0.1:13306' \
+//! VUUUT_TEST_MYSQL_URL='mysql://root:rootpw@127.0.0.1:13306' \
 //!   cargo test -p vuuut-db --test long_text
 //! ```
 use vuuut_db::types::Text;
@@ -89,9 +89,9 @@ async fn a_long_text_column_round_trips_on_sqlite() {
 /// `Text` type exists for.
 #[tokio::test]
 async fn a_long_text_column_round_trips_on_mysql() {
-    let Some(server) = std::env::var("GHOST_TEST_MYSQL_URL").ok().filter(|s| !s.trim().is_empty())
+    let Some(server) = std::env::var("VUUUT_TEST_MYSQL_URL").ok().filter(|s| !s.trim().is_empty())
     else {
-        eprintln!("skipping: GHOST_TEST_MYSQL_URL is not set");
+        eprintln!("skipping: VUUUT_TEST_MYSQL_URL is not set");
         return;
     };
     install_default_drivers();

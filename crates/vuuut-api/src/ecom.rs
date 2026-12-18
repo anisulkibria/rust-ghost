@@ -205,9 +205,9 @@ pub async fn card_payment_settled(cfg: &vuuut_stripe::StripeConfig, order: &repo
 /// Refund `amount` of a card-paid order through Stripe. The order's
 /// `payment_ref` is the payment intent once paid.
 pub async fn refund_card(state: &AppState, order: &repo::Order, amount: i64) -> vuuut_core::Result<()> {
-    let Some(cfg) = stripe(state) else { return Err(vuuut_core::GhostError::BadRequest("Stripe is not connected.".into())) };
+    let Some(cfg) = stripe(state) else { return Err(vuuut_core::VuuutError::BadRequest("Stripe is not connected.".into())) };
     if !order.payment_ref.starts_with("pi_") {
-        return Err(vuuut_core::GhostError::BadRequest("This order has no Stripe payment to refund.".into()));
+        return Err(vuuut_core::VuuutError::BadRequest("This order has no Stripe payment to refund.".into()));
     }
     vuuut_stripe::refund_payment_intent(&cfg, &order.payment_ref, amount).await.map(|_| ())
 }

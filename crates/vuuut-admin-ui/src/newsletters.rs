@@ -92,7 +92,7 @@ async fn guard(state: &AppState, headers: &HeaderMap, writes: bool) -> Result<Ac
     Ok(actor)
 }
 
-fn server_error(e: &vuuut_core::GhostError) -> Response {
+fn server_error(e: &vuuut_core::VuuutError) -> Response {
     tracing::error!("newsletters admin: {}", e.message());
     (StatusCode::INTERNAL_SERVER_ERROR, "Something went wrong — check the logs.").into_response()
 }

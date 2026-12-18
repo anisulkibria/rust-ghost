@@ -63,7 +63,7 @@ async fn guard(state: &AppState, headers: &HeaderMap, writes: bool) -> Result<Ac
     Ok(actor)
 }
 
-fn server_error(e: &vuuut_core::GhostError) -> Response {
+fn server_error(e: &vuuut_core::VuuutError) -> Response {
     tracing::error!("seo admin: {}", e.message());
     (StatusCode::INTERNAL_SERVER_ERROR, "Something went wrong — check the logs.").into_response()
 }
@@ -373,7 +373,7 @@ fn tile(label: &str, value: &str, detail: &str) -> String {
 
 /// The audit, loaded and run. Both screens need all of it: the overview
 /// counts the findings and the content screen lists them.
-async fn report(state: &AppState) -> Result<(Vec<Entry>, Vec<Vec<Finding>>, i64), vuuut_core::GhostError> {
+async fn report(state: &AppState) -> Result<(Vec<Entry>, Vec<Vec<Finding>>, i64), vuuut_core::VuuutError> {
     let mut entries = repo::entries(&state.db, repo::ENTRY_LIMIT).await?;
     // NULL is the default language, which only the settings know; filled in
     // so the audit compares an English post stored as NULL with one stored

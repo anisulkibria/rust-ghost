@@ -12,7 +12,7 @@ use super::dberr;
 use crate::types::Text;
 use crate::Db;
 use vuuut_core::ecom::{self as rules, Address, CartLine, ProductOption};
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 use std::collections::HashMap;
 
 fn flag(b: bool) -> i64 {
@@ -389,7 +389,7 @@ pub async fn delete_product(pool: &Db, id: &str) -> Result<Vec<String>> {
 
 /// A draft copy, "Copy of …", with its variants (inventory reset to zero).
 pub async fn duplicate_product(pool: &Db, id: &str) -> Result<String> {
-    let Some(p) = find_product(pool, id).await? else { return Err(GhostError::BadRequest("No such product".into())) };
+    let Some(p) = find_product(pool, id).await? else { return Err(VuuutError::BadRequest("No such product".into())) };
     let vs = variants(pool, id).await;
     let links: Vec<String> = sqlx::query_scalar("SELECT collection_id FROM ecom_collection_products WHERE product_id = ?").bind(id).fetch_all(pool).await.unwrap_or_default();
     let input = ProductInput {
@@ -869,7 +869,7 @@ pub async fn save_customer(pool: &Db, id: Option<&str>, c: &CustomerInput) -> Re
     let email = c.email.to_lowercase();
     let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_customers WHERE email = ? AND id <> ?").bind(&email).bind(id.unwrap_or("")).fetch_one(pool).await.unwrap_or(0);
     if taken > 0 {
-        return Err(GhostError::BadRequest("Another customer already has that email.".into()));
+        return Err(VuuutError::BadRequest("Another customer already has that email.".into()));
     }
     let member: Option<String> = sqlx::query_scalar("SELECT id FROM members WHERE email = ?").bind(&email).fetch_optional(pool).await.ok().flatten();
     match id {
@@ -1192,7 +1192,7 @@ pub async fn place_order(pool: &Db, o: &NewOrder) -> Result<Order> {
                 if res.rows_affected() == 0 {
                     let _ = tx.rollback().await;
                     let name = if l.variant_title == rules::DEFAULT_VARIANT { l.title.clone() } else { format!("{} ({})", l.title, l.variant_title) };
-                    return Err(GhostError::BadRequest(format!("Sorry — there is not enough of “{name}” left in stock.")));
+                    return Err(VuuutError::BadRequest(format!("Sorry — there is not enough of “{name}” left in stock.")));
                 }
             }
             sqlx::query(&format!("INSERT INTO ecom_order_items ({I_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"))
@@ -1208,7 +1208,7 @@ pub async fn place_order(pool: &Db, o: &NewOrder) -> Result<Order> {
                 .bind(&id).bind(&now).bind(cart).execute(&mut *tx).await.map_err(dberr)?;
             if claimed.rows_affected() == 0 {
                 tx.rollback().await.map_err(dberr)?;
-                return Err(GhostError::BadRequest("This cart has already been checked out.".into()));
+                return Err(VuuutError::BadRequest("This cart has already been checked out.".into()));
             }
         }
         sqlx::query("INSERT INTO ecom_order_events (id, order_id, kind, message, actor, created_at) VALUES (?,?,?,?,?,?)")
@@ -1218,9 +1218,9 @@ pub async fn place_order(pool: &Db, o: &NewOrder) -> Result<Order> {
             .execute(&mut *tx).await.map_err(dberr)?;
         tx.commit().await.map_err(dberr)?;
         crate::content::touch();
-        return find_order(pool, &id).await.ok_or_else(|| GhostError::BadRequest("The order vanished".into()));
+        return find_order(pool, &id).await.ok_or_else(|| VuuutError::BadRequest("The order vanished".into()));
     }
-    Err(GhostError::BadRequest("Could not number the order; please try again.".into()))
+    Err(VuuutError::BadRequest("Could not number the order; please try again.".into()))
 }
 
 #[derive(Debug, Clone, Default)]
@@ -1480,7 +1480,7 @@ pub async fn discount_by_code(pool: &Db, code: &str) -> Option<Discount> {
 pub async fn save_discount(pool: &Db, id: Option<&str>, d: &DiscountInput) -> Result<String> {
     let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_discounts WHERE code = ? AND id <> ?").bind(&d.code).bind(id.unwrap_or("")).fetch_one(pool).await.unwrap_or(0);
     if taken > 0 {
-        return Err(GhostError::BadRequest("Another discount already uses that code.".into()));
+        return Err(VuuutError::BadRequest("Another discount already uses that code.".into()));
     }
     let now = dates::now_db();
     match id {
@@ -2074,7 +2074,7 @@ pub async fn issue_invoice(
             }
         }
     }
-    Err(GhostError::Internal("could not issue an invoice number".into()))
+    Err(VuuutError::Internal("could not issue an invoice number".into()))
 }
 
 /// How many invoices have been issued, and the highest number: for the

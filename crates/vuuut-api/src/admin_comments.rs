@@ -70,7 +70,7 @@ fn ok_json(body: Value) -> Response {
     (StatusCode::OK, [(header::CACHE_CONTROL, "private, no-cache, no-store")], Json(body)).into_response()
 }
 
-fn api_error(e: &vuuut_core::GhostError) -> Response {
+fn api_error(e: &vuuut_core::VuuutError) -> Response {
     err(
         StatusCode::from_u16(e.status_code()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
         &e.message(),
@@ -551,9 +551,9 @@ async fn save_commenting(
         .bind(member_id)
         .execute(&state.db)
         .await
-        .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     if res.rows_affected() == 0 {
-        return Err(vuuut_core::GhostError::NotFoundError {
+        return Err(vuuut_core::VuuutError::NotFoundError {
             message: "Unable to find member".into(),
             context: None,
         });

@@ -60,7 +60,7 @@ Count the tables a fresh database gets (what the guard test checks):
 The same on MySQL, which also runs the engine-parity check. This needs the
 throwaway MySQL server (§ Phase 0.3):
 
-    GHOST_TEST_MYSQL_URL='mysql://root:rootpw@127.0.0.1:13306' \
+    VUUUT_TEST_MYSQL_URL='mysql://root:rootpw@127.0.0.1:13306' \
       CARGO_INCREMENTAL=0 cargo test -p vuuut-db --test table_budget
 
 List every table with its columns, from a scratch database built from the

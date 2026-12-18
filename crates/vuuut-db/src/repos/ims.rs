@@ -1505,7 +1505,7 @@ pub async fn save_entry(pool: &Db, id: Option<&str>, e: &Entry) -> Result<String
     .iter()
     .map(|(k, v)| (k.to_string(), v.to_string()))
     .collect();
-    let input = vuuut_core::calendars::EntryInput::from_form(&form).map_err(vuuut_core::GhostError::BadRequest)?;
+    let input = vuuut_core::calendars::EntryInput::from_form(&form).map_err(vuuut_core::VuuutError::BadRequest)?;
     crate::repos::calendars::save_entry(pool, id, &cal.id, &input).await
 }
 

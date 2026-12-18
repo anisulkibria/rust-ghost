@@ -1,5 +1,5 @@
 //! The cookie consent repository, on SQLite by default and on MySQL when
-//! GHOST_TEST_MYSQL_URL is set.
+//! VUUUT_TEST_MYSQL_URL is set.
 //!
 //! The consent log is read back through sqlx `Any`, which cannot decode a
 //! MySQL `bool` — so `gpc` is a SMALLINT read as i64, and this round trip is

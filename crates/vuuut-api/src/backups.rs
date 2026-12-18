@@ -21,7 +21,7 @@
 
 use crate::AppState;
 use chrono::{DateTime, Datelike, Utc};
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -315,7 +315,7 @@ async fn create_locked(state: &AppState, kind: Kind, protect: Option<&str>, note
     let (snapshot, counts) = vuuut_db::snapshot::dump(&state.db).await?;
     let content = state.config.content_path();
     let dir = dir(state);
-    tokio::fs::create_dir_all(&dir).await.map_err(|e| GhostError::Internal(format!("Could not create the backups folder: {e}")))?;
+    tokio::fs::create_dir_all(&dir).await.map_err(|e| VuuutError::Internal(format!("Could not create the backups folder: {e}")))?;
     let now = Utc::now();
     let name = unique_name(&dir, now, kind);
     let manifest = json!({
@@ -334,19 +334,19 @@ async fn create_locked(state: &AppState, kind: Kind, protect: Option<&str>, note
     let tmp = tmp_path.clone();
     let written = tokio::task::spawn_blocking(move || write_archive(&tmp, &content, manifest, &snapshot))
         .await
-        .map_err(|e| GhostError::Internal(e.to_string()))?;
+        .map_err(|e| VuuutError::Internal(e.to_string()))?;
     if let Err(e) = written {
         let _ = std::fs::remove_file(&tmp_path);
         return Err(e);
     }
-    tokio::fs::rename(&tmp_path, &final_path).await.map_err(|e| GhostError::Internal(e.to_string()))?;
+    tokio::fs::rename(&tmp_path, &final_path).await.map_err(|e| VuuutError::Internal(e.to_string()))?;
     tracing::info!("backups: wrote {name}");
     prune(state, protect.or(Some(&name))).await;
-    describe(&final_path).ok_or_else(|| GhostError::Internal("The backup was written but cannot be read back.".into()))
+    describe(&final_path).ok_or_else(|| VuuutError::Internal("The backup was written but cannot be read back.".into()))
 }
 
-fn io(e: impl std::fmt::Display) -> GhostError {
-    GhostError::Internal(format!("Writing the backup failed: {e}"))
+fn io(e: impl std::fmt::Display) -> VuuutError {
+    VuuutError::Internal(format!("Writing the backup failed: {e}"))
 }
 
 fn write_archive(path: &Path, content: &Path, mut manifest: Value, snapshot: &Value) -> Result<()> {
@@ -405,8 +405,8 @@ fn write_archive(path: &Path, content: &Path, mut manifest: Value, snapshot: &Va
 
 pub async fn delete(state: &AppState, name: &str) -> Result<()> {
     let _guard = LOCK.lock().await;
-    let path = path_of(state, name).ok_or_else(|| GhostError::NotFoundError { message: "No such backup.".into(), context: None })?;
-    tokio::fs::remove_file(path).await.map_err(|e| GhostError::Internal(e.to_string()))
+    let path = path_of(state, name).ok_or_else(|| VuuutError::NotFoundError { message: "No such backup.".into(), context: None })?;
+    tokio::fs::remove_file(path).await.map_err(|e| VuuutError::Internal(e.to_string()))
 }
 
 /// Keep a backup file someone uploaded (taken on this site or another), once
@@ -415,30 +415,30 @@ pub async fn store_upload(state: &AppState, bytes: Vec<u8>) -> Result<Backup> {
     let _guard = LOCK.lock().await;
     let checked = tokio::task::spawn_blocking(move || -> Result<Vec<u8>> {
         let mut zip = zip::ZipArchive::new(std::io::Cursor::new(&bytes))
-            .map_err(|_| GhostError::BadRequest("That file is not a zip.".into()))?;
+            .map_err(|_| VuuutError::BadRequest("That file is not a zip.".into()))?;
         let mut text = String::new();
         zip.by_name("manifest.json")
-            .map_err(|_| GhostError::BadRequest("That zip is not a Vuuut backup — it has no manifest.json.".into()))?
+            .map_err(|_| VuuutError::BadRequest("That zip is not a Vuuut backup — it has no manifest.json.".into()))?
             .read_to_string(&mut text)
-            .map_err(|_| GhostError::BadRequest("The backup's manifest cannot be read.".into()))?;
-        let manifest: Value = serde_json::from_str(&text).map_err(|_| GhostError::BadRequest("The backup's manifest cannot be read.".into()))?;
+            .map_err(|_| VuuutError::BadRequest("The backup's manifest cannot be read.".into()))?;
+        let manifest: Value = serde_json::from_str(&text).map_err(|_| VuuutError::BadRequest("The backup's manifest cannot be read.".into()))?;
         if manifest.get("format").and_then(Value::as_u64) != Some(1) {
-            return Err(GhostError::BadRequest("This backup was made by a version that cannot be read here.".into()));
+            return Err(VuuutError::BadRequest("This backup was made by a version that cannot be read here.".into()));
         }
         if zip.by_name("database.json").is_err() {
-            return Err(GhostError::BadRequest("That backup holds no database.".into()));
+            return Err(VuuutError::BadRequest("That backup holds no database.".into()));
         }
         Ok(bytes)
     })
     .await
-    .map_err(|e| GhostError::Internal(e.to_string()))??;
+    .map_err(|e| VuuutError::Internal(e.to_string()))??;
     let dir = dir(state);
-    tokio::fs::create_dir_all(&dir).await.map_err(|e| GhostError::Internal(e.to_string()))?;
+    tokio::fs::create_dir_all(&dir).await.map_err(|e| VuuutError::Internal(e.to_string()))?;
     let name = unique_name(&dir, Utc::now(), Kind::Uploaded);
     let path = dir.join(&name);
-    tokio::fs::write(&path, checked).await.map_err(|e| GhostError::Internal(e.to_string()))?;
+    tokio::fs::write(&path, checked).await.map_err(|e| VuuutError::Internal(e.to_string()))?;
     prune(state, Some(&name)).await;
-    describe(&path).ok_or_else(|| GhostError::Internal("The upload was saved but cannot be read back.".into()))
+    describe(&path).ok_or_else(|| VuuutError::Internal("The upload was saved but cannot be read back.".into()))
 }
 
 /// What a restore did.
@@ -462,18 +462,18 @@ pub struct Restored {
 /// backup from before backups were switched on should not switch them off.
 pub async fn restore(state: &AppState, name: &str) -> Result<Restored> {
     let _guard = LOCK.lock().await;
-    let path = path_of(state, name).ok_or_else(|| GhostError::NotFoundError { message: "No such backup.".into(), context: None })?;
+    let path = path_of(state, name).ok_or_else(|| VuuutError::NotFoundError { message: "No such backup.".into(), context: None })?;
 
     let read_path = path.clone();
     let snapshot = tokio::task::spawn_blocking(move || -> Result<Value> {
-        let file = std::fs::File::open(&read_path).map_err(|e| GhostError::Internal(e.to_string()))?;
+        let file = std::fs::File::open(&read_path).map_err(|e| VuuutError::Internal(e.to_string()))?;
         let mut zip = zip::ZipArchive::new(std::io::BufReader::new(file))
-            .map_err(|_| GhostError::BadRequest("The backup file is damaged.".into()))?;
-        let entry = zip.by_name("database.json").map_err(|_| GhostError::BadRequest("That backup holds no database.".into()))?;
-        serde_json::from_reader(std::io::BufReader::new(entry)).map_err(|e| GhostError::BadRequest(format!("The backup's database cannot be read: {e}")))
+            .map_err(|_| VuuutError::BadRequest("The backup file is damaged.".into()))?;
+        let entry = zip.by_name("database.json").map_err(|_| VuuutError::BadRequest("That backup holds no database.".into()))?;
+        serde_json::from_reader(std::io::BufReader::new(entry)).map_err(|e| VuuutError::BadRequest(format!("The backup's database cannot be read: {e}")))
     })
     .await
-    .map_err(|e| GhostError::Internal(e.to_string()))??;
+    .map_err(|e| VuuutError::Internal(e.to_string()))??;
 
     let safety = create_locked(state, Kind::PreRestore, Some(name), "").await?;
     let schedule = Schedule::from_settings(state);
@@ -485,7 +485,7 @@ pub async fn restore(state: &AppState, name: &str) -> Result<Restored> {
     let content = state.config.content_path();
     let files = tokio::task::spawn_blocking(move || extract_content(&path, &content))
         .await
-        .map_err(|e| GhostError::Internal(e.to_string()))??;
+        .map_err(|e| VuuutError::Internal(e.to_string()))??;
 
     let mut warnings = Vec::new();
     if let Err(e) = state.settings.reload(&state.db).await {
@@ -529,15 +529,15 @@ pub async fn restore(state: &AppState, name: &str) -> Result<Restored> {
 /// no themes cannot leave the site without one. `redirects.yaml` is the one
 /// file whose absence is meaningful: no file then means no redirects now.
 fn extract_content(path: &Path, content: &Path) -> Result<usize> {
-    let file = std::fs::File::open(path).map_err(|e| GhostError::Internal(e.to_string()))?;
-    let mut zip = zip::ZipArchive::new(std::io::BufReader::new(file)).map_err(|_| GhostError::BadRequest("The backup file is damaged.".into()))?;
+    let file = std::fs::File::open(path).map_err(|e| VuuutError::Internal(e.to_string()))?;
+    let mut zip = zip::ZipArchive::new(std::io::BufReader::new(file)).map_err(|_| VuuutError::BadRequest("The backup file is damaged.".into()))?;
     let names: Vec<String> = zip.file_names().map(str::to_string).collect();
     for d in CONTENT_DIRS {
         let prefix = format!("content/{d}/");
         if names.iter().any(|n| n.starts_with(&prefix)) {
             let target = content.join(d);
             if target.exists() {
-                std::fs::remove_dir_all(&target).map_err(|e| GhostError::Internal(format!("Could not clear {d}: {e}")))?;
+                std::fs::remove_dir_all(&target).map_err(|e| VuuutError::Internal(format!("Could not clear {d}: {e}")))?;
             }
         }
     }
@@ -546,7 +546,7 @@ fn extract_content(path: &Path, content: &Path) -> Result<usize> {
     }
     let mut files = 0;
     for i in 0..zip.len() {
-        let mut entry = zip.by_index(i).map_err(|e| GhostError::Internal(e.to_string()))?;
+        let mut entry = zip.by_index(i).map_err(|e| VuuutError::Internal(e.to_string()))?;
         // `enclosed_name` refuses absolute paths and `..`, so an entry can
         // only ever land inside the content folder.
         let Some(rel) = entry.enclosed_name() else { continue };
@@ -560,10 +560,10 @@ fn extract_content(path: &Path, content: &Path) -> Result<usize> {
         }
         let out = content.join(rel);
         if let Some(parent) = out.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| GhostError::Internal(e.to_string()))?;
+            std::fs::create_dir_all(parent).map_err(|e| VuuutError::Internal(e.to_string()))?;
         }
-        let mut f = std::fs::File::create(&out).map_err(|e| GhostError::Internal(e.to_string()))?;
-        std::io::copy(&mut entry, &mut f).map_err(|e| GhostError::Internal(e.to_string()))?;
+        let mut f = std::fs::File::create(&out).map_err(|e| VuuutError::Internal(e.to_string()))?;
+        std::io::copy(&mut entry, &mut f).map_err(|e| VuuutError::Internal(e.to_string()))?;
         files += 1;
     }
     Ok(files)

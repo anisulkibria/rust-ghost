@@ -2009,8 +2009,8 @@ fn search_helper(site: &serde_json::Value, admin_origin: &str, frontend_key: &st
     )
 }
 
-pub struct GhostHead;
-impl HelperDef for GhostHead {
+pub struct VuuutHead;
+impl HelperDef for VuuutHead {
     fn call<'reg: 'rc, 'rc>(
         &self,
         h: &Helper<'rc>,
@@ -2332,8 +2332,8 @@ fn webmention_discovery(origin: &str) -> String {
     )
 }
 
-pub struct GhostFoot;
-impl HelperDef for GhostFoot {
+pub struct VuuutFoot;
+impl HelperDef for VuuutFoot {
     fn call<'reg: 'rc, 'rc>(
         &self,
         _h: &Helper<'rc>,
@@ -4035,10 +4035,10 @@ pub fn register_all(
     hb.register_helper("post_class", Box::new(PostClass));
     hb.register_helper("link_class", Box::new(LinkClass));
     // Vuuut's names, and Ghost's for Ghost themes: the same helpers.
-    hb.register_helper("vuuut_head", Box::new(GhostHead));
-    hb.register_helper("vuuut_foot", Box::new(GhostFoot));
-    hb.register_helper("ghost_head", Box::new(GhostHead));
-    hb.register_helper("ghost_foot", Box::new(GhostFoot));
+    hb.register_helper("vuuut_head", Box::new(VuuutHead));
+    hb.register_helper("vuuut_foot", Box::new(VuuutFoot));
+    hb.register_helper("ghost_head", Box::new(VuuutHead));
+    hb.register_helper("ghost_foot", Box::new(VuuutFoot));
     hb.register_helper("concat", Box::new(Concat));
     hb.register_helper("slider", Box::new(SliderHelper));
     hb.register_helper("table", Box::new(TableHelper));

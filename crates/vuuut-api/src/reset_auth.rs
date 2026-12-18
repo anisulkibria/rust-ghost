@@ -45,8 +45,8 @@ pub const LOCKED: &str = "locked";
 pub async fn reset_authentication(
     pool: &Db,
     actor_id: Option<&str>,
-) -> Result<ResetOutcome, vuuut_core::GhostError> {
-    let db = |e: sqlx::Error| vuuut_core::GhostError::Db(e.to_string());
+) -> Result<ResetOutcome, vuuut_core::VuuutError> {
+    let db = |e: sqlx::Error| vuuut_core::VuuutError::Db(e.to_string());
     let now = dates::now_db();
     let mut tx = pool.begin().await.map_err(db)?;
 

@@ -1,7 +1,7 @@
 //! Signed provider delivery events and persistent newsletter redirect links.
 use crate::{permissions::{self, Role}, AppState};
 use axum::{extract::{Path, Query, State}, http::{HeaderMap, StatusCode, Method}, response::{IntoResponse, Redirect, Response}, routing::{get,post}, Json, Router};
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 use serde::Serialize;
 use serde_json::{json,Value};
 use std::collections::HashMap;
@@ -186,10 +186,10 @@ pub async fn suppression(state:&AppState,email:&str)->Value {
     match found { Some((reason,created_at))=>json!({"suppressed":true,"info":{"reason":reason,"created_at":created_at}}),None=>json!({"suppressed":false,"info":null}) }
 }
 pub async fn remove_suppression(state:&AppState,email:&str)->Result<()> {
-    let mut tx=state.db.begin().await.map_err(|e|GhostError::Db(e.to_string()))?;
-    sqlx::query("DELETE FROM email_suppressions WHERE email = ?").bind(email).execute(&mut *tx).await.map_err(|e|GhostError::Db(e.to_string()))?;
-    sqlx::query("UPDATE members SET email_disabled = 0 WHERE lower(email) = lower(?)").bind(email).execute(&mut *tx).await.map_err(|e|GhostError::Db(e.to_string()))?;
-    tx.commit().await.map_err(|e|GhostError::Db(e.to_string()))?; Ok(())
+    let mut tx=state.db.begin().await.map_err(|e|VuuutError::Db(e.to_string()))?;
+    sqlx::query("DELETE FROM email_suppressions WHERE email = ?").bind(email).execute(&mut *tx).await.map_err(|e|VuuutError::Db(e.to_string()))?;
+    sqlx::query("UPDATE members SET email_disabled = 0 WHERE lower(email) = lower(?)").bind(email).execute(&mut *tx).await.map_err(|e|VuuutError::Db(e.to_string()))?;
+    tx.commit().await.map_err(|e|VuuutError::Db(e.to_string()))?; Ok(())
 }
 async fn mailgun(State(state):State<AppState>,Json(body):Json<Value>)->Response {
     let key=state.settings.get_str("mailgun_webhook_signing_key").unwrap_or_default();
@@ -321,13 +321,13 @@ pub async fn record_recipient(state:&AppState,r:RecipientRecord<'_>)->Result<()>
     // webhooks. Stored unbracketed so the two match.
     .bind(provider_id.map(|id|id.trim_matches(|c|c=='<'||c=='>')))
     .bind(&now).bind(&now)
-    .execute(&state.db).await.map_err(|e|GhostError::Db(e.to_string()))?;
+    .execute(&state.db).await.map_err(|e|VuuutError::Db(e.to_string()))?;
     // `email_count` is the denominator of the member's open rate, so it has
     // to move when a message actually goes out — otherwise every member's
     // rate stays null however many opens are recorded against them.
     if !failed {
         sqlx::query("UPDATE members SET email_count=email_count+1,updated_at=? WHERE id=?")
-            .bind(&now).bind(member_id).execute(&state.db).await.map_err(|e|GhostError::Db(e.to_string()))?;
+            .bind(&now).bind(member_id).execute(&state.db).await.map_err(|e|VuuutError::Db(e.to_string()))?;
     }
     // A refusal from the transport is a failure worth keeping separately from
     // the recipient row: this is the table the admin reads to say who was
@@ -367,7 +367,7 @@ pub async fn record_failure(state:&AppState,f:Failure<'_>)->Result<()> {
     .bind(ids::new_id()).bind(f.email_id).bind(f.batch_id).bind(f.member_id).bind(f.recipient_id)
     .bind(f.code).bind(f.enhanced_code).bind(f.message).bind(f.severity).bind(f.event_id)
     .bind(dates::now_db())
-    .execute(&state.db).await.map_err(|e|GhostError::Db(e.to_string()))?;
+    .execute(&state.db).await.map_err(|e|VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 
@@ -378,7 +378,7 @@ pub async fn create_batch(state:&AppState,email_id:&str,segment:&str,recipient_c
     let now=dates::now_db();
     sqlx::query("INSERT INTO email_batches (id,email_id,status,member_segment,recipient_count,created_at,updated_at) VALUES (?,?,'pending',?,?,?,?)")
         .bind(&id).bind(email_id).bind(segment).bind(recipient_count as i64).bind(&now).bind(&now)
-        .execute(&state.db).await.map_err(|e|GhostError::Db(e.to_string()))?;
+        .execute(&state.db).await.map_err(|e|VuuutError::Db(e.to_string()))?;
     Ok(id)
 }
 
@@ -393,7 +393,7 @@ pub async fn settle_batch(
     sqlx::query("UPDATE email_batches SET status=?,provider_id=?,submitted_count=?,error_message=?,updated_at=? WHERE id=?")
         .bind(if error.is_none() && submitted>0 {"submitted"} else {"failed"})
         .bind(provider_id).bind(submitted as i64).bind(error).bind(dates::now_db()).bind(batch_id)
-        .execute(&state.db).await.map_err(|e|GhostError::Db(e.to_string()))?;
+        .execute(&state.db).await.map_err(|e|VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 
@@ -406,16 +406,16 @@ pub async fn settle_batch(
 /// first is the one whose `rows_affected` is non-zero.
 pub async fn record_open(state:&AppState,email_id:&str,member_uuid:&str)->Result<bool> {
     let now=dates::now_db();
-    let mut tx=state.db.begin().await.map_err(|e|GhostError::Db(e.to_string()))?;
+    let mut tx=state.db.begin().await.map_err(|e|VuuutError::Db(e.to_string()))?;
     let updated=sqlx::query("UPDATE email_recipients SET opened_at=?,updated_at=? WHERE email_id=? AND member_uuid=? AND opened_at IS NULL")
         .bind(&now).bind(&now).bind(email_id).bind(member_uuid).execute(&mut *tx).await
-        .map_err(|e|GhostError::Db(e.to_string()))?;
+        .map_err(|e|VuuutError::Db(e.to_string()))?;
     if updated.rows_affected()==0 {
-        tx.commit().await.map_err(|e|GhostError::Db(e.to_string()))?;
+        tx.commit().await.map_err(|e|VuuutError::Db(e.to_string()))?;
         return Ok(false);
     }
     sqlx::query("UPDATE emails SET opened_count=opened_count+1,updated_at=? WHERE id=?")
-        .bind(&now).bind(email_id).execute(&mut *tx).await.map_err(|e|GhostError::Db(e.to_string()))?;
+        .bind(&now).bind(email_id).execute(&mut *tx).await.map_err(|e|VuuutError::Db(e.to_string()))?;
     // The member's own counters, which the `email_opened_count` and
     // `email_open_rate` NQL filters read. The rate is only meaningful once
     // something has been sent, so it stays null until then.
@@ -425,8 +425,8 @@ pub async fn record_open(state:&AppState,email_id:&str,member_uuid:&str)->Result
         "UPDATE members SET email_open_rate=CASE WHEN email_count>0 THEN ROUND((email_opened_count+1)*100.0/email_count) ELSE NULL END, \
          email_opened_count=email_opened_count+1, updated_at=? WHERE uuid=?",
     )
-    .bind(&now).bind(member_uuid).execute(&mut *tx).await.map_err(|e|GhostError::Db(e.to_string()))?;
-    tx.commit().await.map_err(|e|GhostError::Db(e.to_string()))?;
+    .bind(&now).bind(member_uuid).execute(&mut *tx).await.map_err(|e|VuuutError::Db(e.to_string()))?;
+    tx.commit().await.map_err(|e|VuuutError::Db(e.to_string()))?;
     Ok(true)
 }
 
@@ -516,9 +516,9 @@ async fn track_links_for(state:&AppState,post_id:&str,edition:Option<&str>,html:
         if url.contains("%%{") || url.contains("/unsubscribe/") || !valid_url(&url) { continue; }
         let id=ids::random_hex(16); let now=dates::now_db();
         sqlx::query(vuuut_db::dialect::sql("INSERT INTO newsletter_links (id,post_id,from_url,to_url,created_at,updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(post_id,from_url) DO NOTHING"))
-            .bind(&id).bind(post_id).bind(&url).bind(&url).bind(&now).bind(&now).execute(&state.db).await.map_err(|e|GhostError::Db(e.to_string()))?;
+            .bind(&id).bind(post_id).bind(&url).bind(&url).bind(&now).bind(&now).execute(&state.db).await.map_err(|e|VuuutError::Db(e.to_string()))?;
         let id:String=sqlx::query_scalar("SELECT id FROM newsletter_links WHERE post_id=? AND from_url=?")
-            .bind(post_id).bind(&url).fetch_one(&state.db).await.map_err(|e|GhostError::Db(e.to_string()))?;
+            .bind(post_id).bind(&url).fetch_one(&state.db).await.map_err(|e|VuuutError::Db(e.to_string()))?;
         output.push_str(&html[previous..matched.start()]);
         let suffix=edition.map(|id|{let mut u=reqwest::Url::parse("http://localhost/").unwrap();u.query_pairs_mut().append_pair("e",id);format!("&amp;{}&amp;k=%%{{key}}%%",u.query().unwrap_or_default())}).unwrap_or_default();
         output.push_str(&format!("href=\"{}/r/{id}/?m=%%{{uuid}}%%{suffix}\"",state.site_url())); previous=matched.end();

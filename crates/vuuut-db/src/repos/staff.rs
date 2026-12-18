@@ -5,7 +5,7 @@
 //! Owner role is special — it is never assignable and never revocable, only
 //! transferred — so it is deliberately absent from `ASSIGNABLE_ROLES`.
 
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 use crate::Db;
 
 use super::dberr;
@@ -74,14 +74,14 @@ pub async fn list_staff(pool: &Db) -> Result<Vec<StaffMember>> {
 /// before inserting rather than accumulating roles.
 pub async fn set_role(pool: &Db, user_id: &str, role: &str) -> Result<()> {
     if !is_assignable_role(role) {
-        return Err(GhostError::BadRequest(format!("{role} is not a role you can assign")));
+        return Err(VuuutError::BadRequest(format!("{role} is not a role you can assign")));
     }
     let role_id: String = sqlx::query_scalar("SELECT id FROM roles WHERE name = ?")
         .bind(role)
         .fetch_optional(pool)
         .await
         .map_err(dberr)?
-        .ok_or_else(|| GhostError::BadRequest(format!("unknown role {role}")))?;
+        .ok_or_else(|| VuuutError::BadRequest(format!("unknown role {role}")))?;
 
     sqlx::query("DELETE FROM roles_users WHERE user_id = ?")
         .bind(user_id)
@@ -163,7 +163,7 @@ pub async fn find_invite_by_token(pool: &Db, token: &str) -> Result<Option<Invit
 /// after the invite was reissued.
 pub async fn create_invite(pool: &Db, email: &str, role: &str) -> Result<Invite> {
     if !is_assignable_role(role) {
-        return Err(GhostError::BadRequest(format!("{role} is not a role you can assign")));
+        return Err(VuuutError::BadRequest(format!("{role} is not a role you can assign")));
     }
     let email = email.trim().to_lowercase();
     let taken: Option<String> = sqlx::query_scalar("SELECT id FROM users WHERE lower(email) = ?")
@@ -172,14 +172,14 @@ pub async fn create_invite(pool: &Db, email: &str, role: &str) -> Result<Invite>
         .await
         .map_err(dberr)?;
     if taken.is_some() {
-        return Err(GhostError::BadRequest("Someone with that email is already on the team.".into()));
+        return Err(VuuutError::BadRequest("Someone with that email is already on the team.".into()));
     }
     let role_id: String = sqlx::query_scalar("SELECT id FROM roles WHERE name = ?")
         .bind(role)
         .fetch_optional(pool)
         .await
         .map_err(dberr)?
-        .ok_or_else(|| GhostError::BadRequest(format!("unknown role {role}")))?;
+        .ok_or_else(|| VuuutError::BadRequest(format!("unknown role {role}")))?;
 
     sqlx::query("DELETE FROM invites WHERE lower(email) = ?")
         .bind(&email)
@@ -207,7 +207,7 @@ pub async fn create_invite(pool: &Db, email: &str, role: &str) -> Result<Invite>
 
     find_invite_by_token(pool, &token)
         .await?
-        .ok_or_else(|| GhostError::Internal("invite vanished".into()))
+        .ok_or_else(|| VuuutError::Internal("invite vanished".into()))
 }
 
 pub async fn mark_invite_sent(pool: &Db, id: &str) -> Result<()> {
@@ -256,7 +256,7 @@ pub async fn admin_count(pool: &Db) -> Result<i64> {
 /// person's posts keep their author rather than being orphaned by a delete.
 pub async fn set_user_status(pool: &Db, user_id: &str, status: &str) -> Result<()> {
     if !matches!(status, "active" | "inactive") {
-        return Err(GhostError::BadRequest("unknown status".into()));
+        return Err(VuuutError::BadRequest("unknown status".into()));
     }
     sqlx::query("UPDATE users SET status = ?, updated_at = ? WHERE id = ?")
         .bind(status)

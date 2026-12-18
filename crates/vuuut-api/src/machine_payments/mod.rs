@@ -11,14 +11,14 @@ use axum::{
 };
 use base64::Engine;
 pub use config::Config;
-use vuuut_core::{dates, models::Post, GhostError, Result};
+use vuuut_core::{dates, models::Post, VuuutError, Result};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-fn bad(message: &str) -> GhostError {
-    GhostError::BadRequest(message.into())
+fn bad(message: &str) -> VuuutError {
+    VuuutError::BadRequest(message.into())
 }
-fn db_error(error: sqlx::Error) -> GhostError {
-    GhostError::Db(error.to_string())
+fn db_error(error: sqlx::Error) -> VuuutError {
+    VuuutError::Db(error.to_string())
 }
 fn hash(value: &str) -> String {
     hex::encode(Sha256::digest(value.as_bytes()))

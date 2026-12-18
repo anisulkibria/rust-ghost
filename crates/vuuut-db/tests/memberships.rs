@@ -1,5 +1,5 @@
 //! The Memberships repository, on SQLite by default and on MySQL when
-//! GHOST_TEST_MYSQL_URL is set.
+//! VUUUT_TEST_MYSQL_URL is set.
 //!
 //! Both engines matter here for three reasons, each the shape of thing that
 //! works on one and silently does nothing on the other:

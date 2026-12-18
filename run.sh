@@ -198,7 +198,7 @@ seed-languages) "$BIN" seed-languages ;;
 build) cargo build --release ;;
 upgrade) cargo build --locked --release; "$0" restart ;;
 rebuild) cargo clean && cargo build --release ;;
-# With .env loaded, so GHOST_REFERENCE_DIR / GSCAN_PATH / GHOST_TEST_MYSQL_URL
+# With .env loaded, so GHOST_REFERENCE_DIR / GSCAN_PATH / VUUUT_TEST_MYSQL_URL
 # reach the tests without being typed each time.
 test) shift; cargo test --workspace "$@" ;;
 log) tail -f "$LOG" ;;

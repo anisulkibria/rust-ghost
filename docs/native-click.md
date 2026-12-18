@@ -41,7 +41,7 @@ lifecycle and retry contract is maintained in the adjacent Vuuut-click project:
 `docs/GHOST_INTEGRATION.md`. The optional `tests/native-bridge` suite there runs
 all three real adapters and desktop/phone/consent browser checks against isolated
 databases. CMS `ghost-db --test click_outbox` and the native payment-webhook
-headless test also run on MySQL via `GHOST_TEST_MYSQL_URL`.
+headless test also run on MySQL via `VUUUT_TEST_MYSQL_URL`.
 
 
 Priority 3 adds lazy native report views for content/period comparisons,

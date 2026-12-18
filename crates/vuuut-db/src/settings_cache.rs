@@ -1,6 +1,6 @@
 //! In-memory settings cache, refreshed from the settings table and kept
 //! fresh via explicit invalidation (the Rust port of shared/settings-cache).
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 use serde_json::Value;
 use crate::Db;
 use std::collections::HashMap;
@@ -22,7 +22,7 @@ impl SettingsCache {
         )
         .fetch_all(pool)
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
         let mut map = HashMap::new();
         for (key, value, typ, _flags) in rows {
             // `settings.value` is long enough to be MEDIUMTEXT on MySQL, which
@@ -240,7 +240,7 @@ impl SettingsCache {
     pub async fn set_site_currency(&self, pool: &Db, code: &str) -> Result<()> {
         use vuuut_core::currency::{self, minor_unit_scale};
         let Some(code) = currency::normalize(code) else {
-            return Err(GhostError::BadRequest("Choose a currency.".into()));
+            return Err(VuuutError::BadRequest("Choose a currency.".into()));
         };
         let mut tx = pool.begin().await.map_err(crate::repos::dberr)?;
         // Serialize concurrent currency changes on the seeded store setting.
@@ -265,7 +265,7 @@ impl SettingsCache {
                 let query = format!("SELECT COUNT(*) FROM {table} WHERE {condition}");
                 let count = sqlx::query_scalar::<_, i64>(&query).fetch_one(&mut *tx).await.map_err(crate::repos::dberr)?;
                 if count > 0 {
-                    return Err(GhostError::BadRequest("Adjust fractional course or listing prices before choosing a whole-unit currency.".into()));
+                    return Err(VuuutError::BadRequest("Adjust fractional course or listing prices before choosing a whole-unit currency.".into()));
                 }
             }
         }
@@ -288,7 +288,7 @@ impl SettingsCache {
                 let check = format!("SELECT COUNT(*) FROM {table} WHERE ({predicate}) AND ({invalid})");
                 let count = sqlx::query_scalar::<_, i64>(&check).fetch_one(&mut *tx).await.map_err(crate::repos::dberr)?;
                 if count > 0 {
-                    return Err(GhostError::BadRequest("Adjust store prices, shipping rates, or discounts that cannot be represented in this currency.".into()));
+                    return Err(VuuutError::BadRequest("Adjust store prices, shipping rates, or discounts that cannot be represented in this currency.".into()));
                 }
                 let arithmetic = if new_scale == 1 { "/ 100" } else { "* 100" };
                 let update = format!("UPDATE {table} SET {column} = {column} {arithmetic} WHERE {predicate}");
@@ -300,7 +300,7 @@ impl SettingsCache {
         let tip_scale = minor_unit_scale(&old_tips.to_ascii_uppercase());
         let amount = amount.checked_mul(new_scale).filter(|value| value % tip_scale == 0)
             .map(|value| value / tip_scale)
-            .ok_or_else(|| GhostError::BadRequest("Adjust the suggested tip before choosing this currency.".into()))?;
+            .ok_or_else(|| VuuutError::BadRequest("Adjust the suggested tip before choosing this currency.".into()))?;
         let mut saved = Vec::new();
         for (key, value) in [
             (currency::SETTING, serde_json::json!(code)),
@@ -316,10 +316,10 @@ impl SettingsCache {
 
     fn check_writable(&self, key: &str) -> Result<()> {
         if key == vuuut_core::currency::SETTING {
-            return Err(GhostError::BadRequest("Change the site currency under Payments settings.".into()));
+            return Err(VuuutError::BadRequest("Change the site currency under Payments settings.".into()));
         }
         if self.is_locked(key) {
-            return Err(GhostError::NoPermissionError { message: "Email delivery is managed by your hosting provider".into(), context: None });
+            return Err(VuuutError::NoPermissionError { message: "Email delivery is managed by your hosting provider".into(), context: None });
         }
         Ok(())
     }
@@ -348,9 +348,9 @@ async fn write_setting<'e>(
         .bind(key)
         .execute(executor)
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     if res.rows_affected() == 0 {
-        return Err(GhostError::BadRequest(format!("unknown setting: {key}")));
+        return Err(VuuutError::BadRequest(format!("unknown setting: {key}")));
     }
     Ok(normalized)
 }

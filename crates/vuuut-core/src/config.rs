@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-use crate::{GhostError, Result};
+use crate::{VuuutError, Result};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Config {
@@ -237,7 +237,7 @@ impl Config {
         if user_file.exists() {
             let raw = std::fs::read_to_string(&user_file)?;
             let val: serde_json::Value = serde_json::from_str(&raw)
-                .map_err(|e| GhostError::ConfigError(format!("{}: {e}", user_file.display())))?;
+                .map_err(|e| VuuutError::ConfigError(format!("{}: {e}", user_file.display())))?;
             merge_into(&mut merged, val);
         }
 
@@ -245,19 +245,19 @@ impl Config {
         apply_env_overrides(&mut merged);
 
         let mut cfg: Config = serde_json::from_value(merged)
-            .map_err(|e| GhostError::ConfigError(format!("invalid config: {e}")))?;
+            .map_err(|e| VuuutError::ConfigError(format!("invalid config: {e}")))?;
         cfg.env = env;
         cfg.base_dir = base_dir;
 
         // Normalisations mirroring Ghost's config sanitation
         if !cfg.url.contains("://") {
-            return Err(GhostError::ConfigError(format!("url needs a protocol: {}", cfg.url)));
+            return Err(VuuutError::ConfigError(format!("url needs a protocol: {}", cfg.url)));
         }
         // The path component of `url` becomes the base path the whole app
         // mounts under, so an unusable one has to be a boot failure with a
         // readable reason rather than a site that 404s everywhere.
         crate::url::normalize(&cfg.url_path()).map_err(|e| {
-            GhostError::ConfigError(format!("config url '{}': {e}", cfg.url))
+            VuuutError::ConfigError(format!("config url '{}': {e}", cfg.url))
         })?;
         Ok(cfg)
     }
@@ -326,7 +326,7 @@ impl Config {
                 let need = |field: &str, value: Option<&str>| -> Result<String> {
                     value.map(str::trim).filter(|v| !v.is_empty()).map(str::to_string).ok_or_else(
                         || {
-                            GhostError::ConfigError(format!(
+                            VuuutError::ConfigError(format!(
                                 "database.client is \"{}\" but database.connection.{field} \
                                  is missing",
                                 self.database.client
@@ -433,7 +433,7 @@ impl Config {
             "manual" | "file" | "files" => {
                 let o = opts.clone().unwrap_or_default();
                 let (Some(cert), Some(key)) = (o.cert.clone(), o.key.clone()) else {
-                    return Err(GhostError::ConfigError(
+                    return Err(VuuutError::ConfigError(
                         "ssl mode \"manual\" needs both \"cert\" and \"key\" (paths to PEM files)".into(),
                     ));
                 };
@@ -446,7 +446,7 @@ impl Config {
                     false => o.domains.clone(),
                 };
                 if !self.host_is_public() && o.domains.is_empty() {
-                    return Err(GhostError::ConfigError(format!(
+                    return Err(VuuutError::ConfigError(format!(
                         "automatic certificates need a public domain, but url is '{}'. \
                          Use a real hostname, or for local HTTPS set \
                          ssl.mode to \"manual\" with your own cert and key.",
@@ -465,7 +465,7 @@ impl Config {
                 }
             }
             other => {
-                return Err(GhostError::ConfigError(format!(
+                return Err(VuuutError::ConfigError(format!(
                     "unknown ssl mode '{other}' (expected \"auto\", \"manual\" or \"off\")"
                 )))
             }
@@ -475,7 +475,7 @@ impl Config {
         // Serving HTTPS on a url that says http:// would make every link the
         // site writes point at a port that is not listening.
         if is_tls && self.url.starts_with("http://") {
-            return Err(GhostError::ConfigError(format!(
+            return Err(VuuutError::ConfigError(format!(
                 "ssl is on but url is '{}' — change it to 'https://{}'",
                 self.url,
                 self.url.trim_start_matches("http://")

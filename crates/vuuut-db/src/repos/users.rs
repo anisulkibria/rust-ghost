@@ -1,5 +1,5 @@
 //! Users (staff) repository.
-use vuuut_core::{dates, ids, models::User, slug, GhostError, Result};
+use vuuut_core::{dates, ids, models::User, slug, VuuutError, Result};
 use crate::Db;
 use std::collections::BTreeSet;
 
@@ -141,7 +141,7 @@ async fn unique_slug(pool: &Db, base: &str, self_id: Option<&str>) -> Result<Str
 pub async fn setup_owner(pool: &Db, name: &str, email: &str, password_hash: &str) -> Result<User> {
     let mut owner = find_owner(pool)
         .await?
-        .ok_or_else(|| GhostError::Internal("placeholder owner missing".into()))?;
+        .ok_or_else(|| VuuutError::Internal("placeholder owner missing".into()))?;
     let now = dates::now_db();
     let slug_ = unique_slug(pool, name, Some(&owner.id)).await?;
     sqlx::query("UPDATE users SET name = ?, email = ?, password = ?, slug = ?, status = 'active', updated_at = ? WHERE id = ?")
@@ -156,7 +156,7 @@ pub async fn setup_owner(pool: &Db, name: &str, email: &str, password_hash: &str
         .map_err(dberr)?;
     owner = find_by_id(pool, &owner.id)
         .await?
-        .ok_or_else(|| GhostError::Internal("owner vanished".into()))?;
+        .ok_or_else(|| VuuutError::Internal("owner vanished".into()))?;
     Ok(owner)
 }
 
@@ -198,7 +198,7 @@ pub struct UserChanges {
 }
 
 pub async fn update(pool: &Db, id: &str, changes: &UserChanges) -> Result<User> {
-    let existing = find_by_id(pool, id).await?.ok_or(vuuut_core::GhostError::NotFoundError { message: "not found".into(), context: None })?;
+    let existing = find_by_id(pool, id).await?.ok_or(vuuut_core::VuuutError::NotFoundError { message: "not found".into(), context: None })?;
     let now = dates::now_db();
     let name = changes.name.clone().unwrap_or(existing.name.clone().unwrap_or_default());
     let existing_slug = existing.slug.clone().unwrap_or_default();
@@ -247,14 +247,14 @@ pub async fn update(pool: &Db, id: &str, changes: &UserChanges) -> Result<User> 
         .execute(pool)
         .await
         .map_err(dberr)?;
-    find_by_id(pool, id).await?.ok_or_else(|| GhostError::Internal("user vanished".into()))
+    find_by_id(pool, id).await?.ok_or_else(|| VuuutError::Internal("user vanished".into()))
 }
 
 /// Update by slug — the staff profile routes address users that way.
 pub async fn update_by_slug(pool: &Db, slug_: &str, changes: &UserChanges) -> Result<User> {
     let user = find_by_slug(pool, slug_)
         .await?
-        .ok_or(vuuut_core::GhostError::NotFoundError { message: "not found".into(), context: None })?;
+        .ok_or(vuuut_core::VuuutError::NotFoundError { message: "not found".into(), context: None })?;
     update(pool, &user.id, changes).await
 }
 
@@ -286,9 +286,9 @@ pub async fn insert_staff(pool: &Db, name: &str, email: &str, password_hash: &st
             .bind(&id)
             .execute(pool)
             .await
-            .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+            .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     }
-    find_by_id(pool, &id).await?.ok_or_else(|| GhostError::Internal("user vanished".into()))
+    find_by_id(pool, &id).await?.ok_or_else(|| VuuutError::Internal("user vanished".into()))
 }
 
 pub async fn update_last_seen(pool: &Db, id: &str) -> Result<()> {
@@ -312,7 +312,7 @@ pub async fn set_accessibility(pool: &Db, id: &str, accessibility: &str) -> Resu
         .bind(id)
         .execute(pool)
         .await
-        .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 
@@ -325,7 +325,7 @@ pub async fn verify_password(pool: &Db, email: &str, password: &str) -> Result<O
     let password = password.to_string();
     let ok = tokio::task::spawn_blocking(move || bcrypt::verify(&password, &hash).unwrap_or(false))
         .await
-        .map_err(|e| GhostError::Internal(e.to_string()))?;
+        .map_err(|e| VuuutError::Internal(e.to_string()))?;
     if ok {
         Ok(Some(user))
     } else {

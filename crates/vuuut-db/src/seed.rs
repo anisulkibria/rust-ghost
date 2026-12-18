@@ -72,7 +72,7 @@ async fn seed_settings(pool: &Db) -> Result<()> {
             .bind(&now)
             .execute(pool)
             .await
-            .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+            .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     }
 
     // Dynamic secret settings (Ghost generates these at first boot).
@@ -97,7 +97,7 @@ async fn seed_settings(pool: &Db) -> Result<()> {
             .bind(&now)
             .execute(pool)
             .await
-            .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+            .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     }
     Ok(())
 }
@@ -141,7 +141,7 @@ async fn seed_roles_and_permissions(pool: &Db) -> Result<()> {
             .bind(&now)
             .execute(pool)
             .await
-            .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+            .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     }
 
     // Core permission set + role mapping (simplified matrix: staff roles
@@ -180,12 +180,12 @@ async fn seed_roles_and_permissions(pool: &Db) -> Result<()> {
             .bind(&now)
             .execute(pool)
             .await
-            .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+            .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     }
 
     // role → permissions
     let roles: Vec<(String, String)> =
-        sqlx::query_as("SELECT id, name FROM roles").fetch_all(pool).await.map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+        sqlx::query_as("SELECT id, name FROM roles").fetch_all(pool).await.map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     let by_name = |n: &str| roles.iter().find(|(_, name)| name == n).map(|(id, _)| id.clone());
 
     for (role_name, predicate) in [
@@ -244,7 +244,7 @@ async fn seed_roles_and_permissions(pool: &Db) -> Result<()> {
                     .bind(pid)
                     .execute(pool)
                     .await
-                    .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+                    .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
             }
         }
     }
@@ -255,7 +255,7 @@ async fn seed_roles_and_permissions(pool: &Db) -> Result<()> {
 async fn seed_owner(pool: &Db) -> Result<()> {
     let now = dates::now_db();
     let owner_id = ids::new_id();
-    let password = bcrypt::hash(&ids::random_hex(12), 10).map_err(|e| vuuut_core::GhostError::Internal(e.to_string()))?;
+    let password = bcrypt::hash(&ids::random_hex(12), 10).map_err(|e| vuuut_core::VuuutError::Internal(e.to_string()))?;
     sqlx::query("INSERT INTO users (id, name, slug, password, email, status, visibility, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
         .bind(&owner_id)
         // A placeholder until setup names the real owner — and it is credited
@@ -271,12 +271,12 @@ async fn seed_owner(pool: &Db) -> Result<()> {
         .bind(&now)
         .execute(pool)
         .await
-        .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
 
     let role_id: Option<String> = sqlx::query_scalar("SELECT id FROM roles WHERE name = 'Owner'")
         .fetch_optional(pool)
         .await
-        .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     if let Some(role_id) = role_id {
         sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)")
             .bind(&ids::new_id())
@@ -284,7 +284,7 @@ async fn seed_owner(pool: &Db) -> Result<()> {
             .bind(&owner_id)
             .execute(pool)
             .await
-            .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+            .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     }
     Ok(())
 }
@@ -294,7 +294,7 @@ async fn seed_content(pool: &Db) -> Result<()> {
     let owner_id: String = sqlx::query_scalar("SELECT user_id FROM roles_users ru JOIN roles r ON r.id = ru.role_id WHERE r.name = 'Owner' LIMIT 1")
         .fetch_one(pool)
         .await
-        .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
 
     // News tag
     let tag_id = ids::new_id();
@@ -306,7 +306,7 @@ async fn seed_content(pool: &Db) -> Result<()> {
         .bind(&now)
         .execute(pool)
         .await
-        .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
 
     // Free + default tiers
     for (name, slug, monthly, yearly, typ) in [
@@ -325,7 +325,7 @@ async fn seed_content(pool: &Db) -> Result<()> {
             .bind(&now)
             .execute(pool)
             .await
-            .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+            .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     }
 
     // Default newsletter, named after the site. The title is whatever
@@ -346,7 +346,7 @@ async fn seed_content(pool: &Db) -> Result<()> {
         .bind(&now)
         .execute(pool)
         .await
-        .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
 
     // Fixture posts: "Coming soon" (post) + "About this site" (page)
     let coming_soon_md = "### Welcome!\n\nThis is your brand new site. You can start editing it right now from the admin area.\n\nHead to [the admin area](/vuuut) to start publishing.";
@@ -357,7 +357,7 @@ async fn seed_content(pool: &Db) -> Result<()> {
         ("about", "About this site", "page", about_md),
     ] {
         let post_id = ids::new_id();
-        let html = ghost_render_placeholder(md);
+        let html = render_placeholder(md);
         let plaintext = html_plain(&html);
         let reading_time = ((plaintext.split_whitespace().count() as f64 / 213.0).ceil() as i64).max(1);
         let published = dates::to_db_string(&chrono::Utc::now());
@@ -377,14 +377,14 @@ async fn seed_content(pool: &Db) -> Result<()> {
             .bind(&owner_id)
             .execute(pool)
             .await
-            .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+            .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
         sqlx::query("INSERT INTO posts_authors (id, post_id, author_id, sort_order) VALUES (?, ?, ?, 0)")
             .bind(&ids::new_id())
             .bind(&post_id)
             .bind(&owner_id)
             .execute(pool)
             .await
-            .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+            .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
         if slug == "coming-soon" {
             sqlx::query("INSERT INTO posts_tags (id, post_id, tag_id, sort_order) VALUES (?, ?, ?, 0)")
                 .bind(&ids::new_id())
@@ -392,7 +392,7 @@ async fn seed_content(pool: &Db) -> Result<()> {
                 .bind(&tag_id)
                 .execute(pool)
                 .await
-                .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+                .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
         }
     }
     Ok(())
@@ -423,7 +423,7 @@ async fn seed_integrations(pool: &Db) -> Result<()> {
             .bind(&now)
             .execute(pool)
             .await
-            .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+            .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
 
         let secret_len = if key_type == "admin" { 64 } else { 26 };
         let role_id: Option<String> = match role {
@@ -431,7 +431,7 @@ async fn seed_integrations(pool: &Db) -> Result<()> {
                 .bind(role)
                 .fetch_optional(pool)
                 .await
-                .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?,
+                .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?,
             None => None,
         };
         let secret = ids::random_hex(secret_len / 2 + if secret_len % 2 == 1 { 1 } else { 0 });
@@ -445,12 +445,12 @@ async fn seed_integrations(pool: &Db) -> Result<()> {
             .bind(&now)
             .execute(pool)
             .await
-            .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+            .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     }
     Ok(())
 }
 
-fn ghost_render_placeholder(md: &str) -> String {
+fn render_placeholder(md: &str) -> String {
     // comrak lives in vuuut-render; avoid the dependency here by doing the
     // trivially equivalent conversion for the two fixture documents.
     let mut html = String::new();
@@ -525,7 +525,7 @@ pub async fn populate_missing_settings(pool: &Db) -> Result<()> {
                 .bind(&now)
                 .execute(pool)
                 .await
-                .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+                .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
         }
     }
     // A site already using one denomination can adopt it without repricing.
@@ -583,7 +583,7 @@ pub async fn ensure_default_automations(pool: &Db) -> Result<()> {
         .bind(&now)
         .execute(pool)
         .await
-        .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?
+        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?
         .rows_affected();
         if inserted > 0 {
             tracing::info!("created default automation '{slug}'");
@@ -625,12 +625,12 @@ pub async fn ensure_builtin_integrations(pool: &Db) -> Result<()> {
         .bind(&now)
         .execute(pool)
         .await
-        .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
 
         let role_id: Option<String> = sqlx::query_scalar("SELECT id FROM roles WHERE name = 'Admin Integration'")
             .fetch_optional(pool)
             .await
-            .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+            .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
         sqlx::query(
             "INSERT INTO api_keys (id, type, secret, role_id, integration_id, created_at, updated_at) \
              VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -644,7 +644,7 @@ pub async fn ensure_builtin_integrations(pool: &Db) -> Result<()> {
         .bind(&now)
         .execute(pool)
         .await
-        .map_err(|e| vuuut_core::GhostError::Db(e.to_string()))?;
+        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
         tracing::info!("created builtin integration '{slug}'");
     }
     Ok(())

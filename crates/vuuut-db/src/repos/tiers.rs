@@ -15,7 +15,7 @@ pub async fn post_tier_ids(pool: &Db, post_id: &str) -> Result<Vec<String>> {
 }
 
 pub async fn validate_post_tiers(pool: &Db, visibility: &str, ids: &[String]) -> Result<()> {
-    let invalid = |message: &str| vuuut_core::GhostError::ValidationError { message: message.into(), context: Some("tiers".into()) };
+    let invalid = |message: &str| vuuut_core::VuuutError::ValidationError { message: message.into(), context: Some("tiers".into()) };
     if !matches!(visibility, "public" | "members" | "paid" | "tiers") { return Err(invalid("Invalid post visibility.")); }
     for id in ids {
         let found: bool = sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM products WHERE id = ? AND type = 'paid')")

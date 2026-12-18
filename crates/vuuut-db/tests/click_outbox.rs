@@ -1,5 +1,5 @@
 //! Transactional capture is tested on SQLite by default and on MySQL when
-//! GHOST_TEST_MYSQL_URL is set. Only opaque row identifiers leave the worker.
+//! VUUUT_TEST_MYSQL_URL is set. Only opaque row identifiers leave the worker.
 use vuuut_db::pool::connect_test;
 #[tokio::test]
 async fn captures_only_committed_facts_and_deduplicates_newsletter_activity() {

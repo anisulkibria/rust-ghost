@@ -22,10 +22,10 @@ use crate::{Db, SettingsCache};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use vuuut_core::dummies::Kind;
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 
-fn dberr(e: sqlx::Error) -> GhostError {
-    GhostError::Db(e.to_string())
+fn dberr(e: sqlx::Error) -> VuuutError {
+    VuuutError::Db(e.to_string())
 }
 
 /// The table a kind's rows live in. Navigation lives in `settings`.
@@ -70,7 +70,7 @@ pub async fn create_batch(pool: &Db, label: &str, summary: &str, created_by: &st
 /// was edited.
 pub async fn record(pool: &Db, batch_id: &str, kind: Kind, item_id: &str) -> Result<()> {
     let fingerprint = current_fingerprint(pool, kind, item_id).await?
-        .ok_or_else(|| GhostError::Internal("Generated item is missing".into()))?;
+        .ok_or_else(|| VuuutError::Internal("Generated item is missing".into()))?;
     record_with(pool, batch_id, kind, item_id, &fingerprint).await
 }
 

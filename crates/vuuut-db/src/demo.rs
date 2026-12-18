@@ -7,7 +7,7 @@
 //!
 //! Re-running it replaces the demo posts rather than duplicating them, so it
 //! is safe to run after editing `assets/demo-content.json`.
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 use serde::Deserialize;
 use crate::Db;
 
@@ -70,8 +70,8 @@ pub struct DemoSummary {
     pub replaced: usize,
 }
 
-fn db(e: sqlx::Error) -> GhostError {
-    GhostError::Db(e.to_string())
+fn db(e: sqlx::Error) -> VuuutError {
+    VuuutError::Db(e.to_string())
 }
 
 /// Insert (or replace) the demo tags and posts.
@@ -244,7 +244,7 @@ async fn owner_id(pool: &Db) -> Result<String> {
     )
     .fetch_one(pool)
     .await
-    .map_err(|_| GhostError::Internal("no owner user — seed the database first".into()))
+    .map_err(|_| VuuutError::Internal("no owner user — seed the database first".into()))
 }
 
 /// Port of `@tryghost/helpers` estimatedReadingTimeInMinutes: 275 words a

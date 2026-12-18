@@ -14,7 +14,7 @@
 //! The parser produces an [`Expr`]; callers either compile it to
 //! parameterized SQL ([`compile`]) or evaluate it in memory against a
 //! serialized resource ([`evaluate`]) for routing ownership checks.
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 use serde_json::Value;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -140,7 +140,7 @@ fn lex(input: &str) -> Result<Vec<Tok>> {
                     i += 1;
                 }
                 if i >= chars.len() {
-                    return Err(GhostError::BadRequest("unterminated quote in filter".into()));
+                    return Err(VuuutError::BadRequest("unterminated quote in filter".into()));
                 }
                 i += 1; // closing quote
                 value_pos = false;
@@ -221,22 +221,22 @@ impl Parser {
                 self.next();
                 let e = self.parse_or()?;
                 if self.next() != Some(Tok::RParen) {
-                    return Err(GhostError::BadRequest("expected ) in filter".into()));
+                    return Err(VuuutError::BadRequest("expected ) in filter".into()));
                 }
                 Ok(e)
             }
             Some(Tok::Word(_)) => self.parse_statement(),
-            _ => Err(GhostError::BadRequest("unexpected token in filter".into())),
+            _ => Err(VuuutError::BadRequest("unexpected token in filter".into())),
         }
     }
 
     fn parse_statement(&mut self) -> Result<Expr> {
         let key = match self.next() {
             Some(Tok::Word(w)) => w,
-            _ => return Err(GhostError::BadRequest("expected key in filter".into())),
+            _ => return Err(VuuutError::BadRequest("expected key in filter".into())),
         };
         if self.next() != Some(Tok::Colon) {
-            return Err(GhostError::BadRequest(format!("expected ':' after key {key}")));
+            return Err(VuuutError::BadRequest(format!("expected ':' after key {key}")));
         }
         // optional comparator directly after the colon: key:>value
         let cmp = match self.peek() {
@@ -299,7 +299,7 @@ impl Parser {
                             self.next();
                             break;
                         }
-                        None => return Err(GhostError::BadRequest("unterminated [ in filter".into())),
+                        None => return Err(VuuutError::BadRequest("unterminated [ in filter".into())),
                         _ => {
                             items.push(self.parse_value()?);
                             if self.peek() == Some(&Tok::Comma) {
@@ -310,7 +310,7 @@ impl Parser {
                 }
                 Ok(NqlValue::List(items))
             }
-            other => Err(GhostError::BadRequest(format!("unexpected filter value: {other:?}"))),
+            other => Err(VuuutError::BadRequest(format!("unexpected filter value: {other:?}"))),
         }
     }
 }
@@ -318,16 +318,16 @@ impl Parser {
 /// Parse a filter string into an expression tree.
 pub fn parse(input: &str) -> Result<Expr> {
     if input.trim().is_empty() {
-        return Err(GhostError::BadRequest("empty filter".into()));
+        return Err(VuuutError::BadRequest("empty filter".into()));
     }
     let toks = lex(input)?;
     if toks.is_empty() {
-        return Err(GhostError::BadRequest("empty filter".into()));
+        return Err(VuuutError::BadRequest("empty filter".into()));
     }
     let mut p = Parser { toks, pos: 0 };
     let e = p.parse_or()?;
     if p.pos != p.toks.len() {
-        return Err(GhostError::BadRequest("trailing tokens in filter".into()));
+        return Err(VuuutError::BadRequest("trailing tokens in filter".into()));
     }
     Ok(e)
 }
@@ -406,8 +406,8 @@ fn exists(sql: &str) -> Result<Col> {
     Ok(Col::Exists { sql: sql.to_string() })
 }
 
-fn unknown(key: &str) -> GhostError {
-    GhostError::ValidationError {
+fn unknown(key: &str) -> VuuutError {
+    VuuutError::ValidationError {
         message: format!("filter key not recognised: {key}"),
         context: None,
     }
@@ -529,7 +529,7 @@ pub fn column_for(resource: &str, key: &str) -> Result<Col> {
             "posts" => exists("EXISTS (SELECT 1 FROM posts_authors pa JOIN posts p ON p.id = pa.post_id WHERE pa.author_id = users.id AND p.status {op} {v})"),
             _ => Err(unknown(key)),
         },
-        _ => Err(GhostError::BadRequest(format!("unsupported resource {resource}"))),
+        _ => Err(VuuutError::BadRequest(format!("unsupported resource {resource}"))),
     }
 }
 

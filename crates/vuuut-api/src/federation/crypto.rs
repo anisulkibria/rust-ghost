@@ -19,7 +19,7 @@ pub fn digest(body: &str) -> String {
 }
 pub fn sign(private: &str, message: &str) -> vuuut_core::Result<String> {
     let key = RsaPrivateKey::from_pkcs8_pem(private)
-        .map_err(|e| vuuut_core::GhostError::Internal(e.to_string()))?;
+        .map_err(|e| vuuut_core::VuuutError::Internal(e.to_string()))?;
     Ok(B64.encode(
         SigningKey::<Sha256>::new(key)
             .sign(message.as_bytes())

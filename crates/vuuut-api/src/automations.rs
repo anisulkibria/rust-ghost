@@ -64,7 +64,7 @@ fn err(status: StatusCode, message: &str, error_type: &str) -> Response {
         .into_response()
 }
 
-fn api_error(e: &vuuut_core::GhostError) -> Response {
+fn api_error(e: &vuuut_core::VuuutError) -> Response {
     (
         StatusCode::from_u16(e.status_code()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
         Json(json!({ "errors": [{
@@ -225,8 +225,8 @@ struct Submission {
     edges: Vec<Edge>,
 }
 
-fn validation(message: &str, property: &str) -> vuuut_core::GhostError {
-    vuuut_core::GhostError::ValidationError {
+fn validation(message: &str, property: &str) -> vuuut_core::VuuutError {
+    vuuut_core::VuuutError::ValidationError {
         message: message.to_string(),
         context: Some(property.to_string()),
     }

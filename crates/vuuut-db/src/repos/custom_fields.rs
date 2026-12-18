@@ -11,7 +11,7 @@ use super::dberr;
 use crate::Db;
 use serde_json::Value;
 use vuuut_core::custom_fields::{FieldDef, GroupDef, Location};
-use vuuut_core::{dates, ids, GhostError, Result};
+use vuuut_core::{dates, ids, VuuutError, Result};
 
 #[derive(Clone, Debug)]
 pub struct Group {
@@ -86,7 +86,7 @@ pub async fn keys_taken(pool: &Db, except: Option<&str>) -> Vec<String> {
 }
 
 fn fields_json(def: &GroupDef) -> Result<String> {
-    serde_json::to_string(&def.fields).map_err(|e| GhostError::Internal(e.to_string()))
+    serde_json::to_string(&def.fields).map_err(|e| VuuutError::Internal(e.to_string()))
 }
 
 pub async fn insert(pool: &Db, def: &GroupDef, source: &str) -> Result<String> {

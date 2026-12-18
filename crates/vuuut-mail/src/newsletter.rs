@@ -27,7 +27,7 @@
 //! Three `{{else if}}` chains in `styles.hbs` are written as nested
 //! `{{else}}{{#if}}`, which handlebars-rust parses and means the same thing.
 
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 use vuuut_db::repos::newsletters::Newsletter;
 use handlebars::{handlebars_helper, Handlebars};
 use once_cell::sync::Lazy;
@@ -401,7 +401,7 @@ impl NewsletterEmail<'_> {
         let data = self.template_data();
         let html = REGISTRY
             .render("newsletter", &data)
-            .map_err(|e| GhostError::Render(format!("newsletter render failed: {e}")))?;
+            .map_err(|e| VuuutError::Render(format!("newsletter render failed: {e}")))?;
         Ok(post_process(&html, self.design().background_is_dark))
     }
 

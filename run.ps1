@@ -404,7 +404,7 @@ switch ($command) {
     'build' { Invoke-Cargo @('build', '--release') }
     'upgrade' { Invoke-Cargo @('build', '--locked', '--release'); Stop-Server; $script:code = 0; Start-Server }
     'rebuild' { Invoke-Cargo @('clean'); Invoke-Cargo @('build', '--release') }
-    # With .env loaded, so GHOST_REFERENCE_DIR / GSCAN_PATH / GHOST_TEST_MYSQL_URL
+    # With .env loaded, so GHOST_REFERENCE_DIR / GSCAN_PATH / VUUUT_TEST_MYSQL_URL
     # reach the tests without being typed each time.
     'test' { Invoke-Cargo (@('test', '--workspace') + $rest) }
     'log' {
