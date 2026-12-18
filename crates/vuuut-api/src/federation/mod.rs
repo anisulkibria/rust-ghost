@@ -133,12 +133,9 @@ async fn collection(state: &AppState, kind: &str) -> Response {
     if !enabled(state) {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let table = if kind == "followers" {
-        "federation_followers"
-    } else {
-        "federation_following"
-    };
-    let count: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table}"))
+    let relation = if kind == "followers" { "follower" } else { "following" };
+    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM federation_relations WHERE kind=?")
+        .bind(relation)
         .fetch_one(&state.db)
         .await
         .unwrap_or(0);
@@ -237,7 +234,7 @@ async fn enqueue(state: &AppState, body: &Value, inboxes: &[String]) -> Result<(
     Ok(())
 }
 async fn follower_inboxes(state: &AppState) -> Vec<String> {
-    sqlx::query_scalar("SELECT DISTINCT inbox FROM federation_followers")
+    sqlx::query_scalar("SELECT DISTINCT inbox FROM federation_relations WHERE kind='follower'")
         .fetch_all(&state.db)
         .await
         .unwrap_or_default()
@@ -275,7 +272,7 @@ async fn inbox(
     else {
         return StatusCode::BAD_REQUEST.into_response();
     };
-    let blocked: bool = sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM federation_blocks WHERE actor=?)")
+    let blocked: bool = sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM federation_relations WHERE kind='block' AND actor=?)")
             .bind(actor)
             .fetch_one(&state.db)
             .await
@@ -342,7 +339,7 @@ async fn receive(
             if object_id(object) != Some(local_actor) {
                 return Err(bad("Follow addressed to another actor"));
             }
-            sqlx::query(vuuut_db::dialect::sql("INSERT INTO federation_followers (actor,inbox,follow_id,created_at) VALUES (?,?,?,?) ON CONFLICT(actor) DO UPDATE SET inbox=excluded.inbox,follow_id=excluded.follow_id")).bind(&actor.id).bind(&actor.inbox).bind(id).bind(&now).execute(&mut *tx).await.map_err(db_error)?;
+            sqlx::query(vuuut_db::dialect::sql("INSERT INTO federation_relations (kind,actor,inbox,follow_id,accepted,created_at) VALUES ('follower',?,?,?,1,?) ON CONFLICT(kind,actor) DO UPDATE SET inbox=excluded.inbox,follow_id=excluded.follow_id")).bind(&actor.id).bind(&actor.inbox).bind(id).bind(&now).execute(&mut *tx).await.map_err(db_error)?;
             let mut accept = json!({"@context":"https://www.w3.org/ns/activitystreams","id":format!("{}/activities/{}",local_actor.trim_end_matches("/actor"),ids::uuid_v4()),"type":"Accept","actor":local_actor,"object":activity});
             accept["to"] = json!([actor.id]);
             accept["cc"] = json!([]);
@@ -352,14 +349,14 @@ async fn receive(
             let follow = object_id(object).unwrap_or("");
             let result = if kind == "Accept" {
                 sqlx::query(
-                    "UPDATE federation_following SET accepted=1 WHERE actor=? AND follow_id=?",
+                    "UPDATE federation_relations SET accepted=1 WHERE kind='following' AND actor=? AND follow_id=?",
                 )
                 .bind(&actor.id)
                 .bind(follow)
                 .execute(&mut *tx)
                 .await
             } else {
-                sqlx::query("DELETE FROM federation_following WHERE actor=? AND follow_id=?")
+                sqlx::query("DELETE FROM federation_relations WHERE kind='following' AND actor=? AND follow_id=?")
                     .bind(&actor.id)
                     .bind(follow)
                     .execute(&mut *tx)
@@ -369,7 +366,7 @@ async fn receive(
         }
         "Undo" => {
             let original = object_id(object).unwrap_or("");
-            sqlx::query("DELETE FROM federation_followers WHERE actor=? AND follow_id=?")
+            sqlx::query("DELETE FROM federation_relations WHERE kind='follower' AND actor=? AND follow_id=?")
                 .bind(&actor.id)
                 .bind(original)
                 .execute(&mut *tx)
@@ -726,7 +723,7 @@ mod receive_tests {
         receive(&db, local, &actor, follow["id"].as_str().unwrap(), &follow)
             .await
             .unwrap();
-        let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM federation_followers")
+        let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM federation_relations WHERE kind='follower'")
             .fetch_one(&db)
             .await
             .unwrap();
@@ -743,7 +740,7 @@ mod receive_tests {
         receive(&db, local, &actor, follow["id"].as_str().unwrap(), &follow)
             .await
             .unwrap();
-        let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM federation_followers")
+        let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM federation_relations WHERE kind='follower'")
             .fetch_one(&db)
             .await
             .unwrap();

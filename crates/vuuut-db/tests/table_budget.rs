@@ -17,7 +17,7 @@ use vuuut_core::database::Engine;
 use vuuut_db::snapshot::{tool_tables, TOOL_GROUPS};
 
 /// Tables a fresh database has, not counting `_sqlx_migrations`.
-const BUDGET: usize = 276;
+const BUDGET: usize = 274;
 
 /// Ghost's own schema plus Social web and automations: migrations 0001–0009.
 /// The consolidation leaves these alone.
@@ -29,9 +29,9 @@ const CORE: &[&str] = &[
     "automations", "benefits", "brute", "comment_likes", "comment_reports", "comments",
     "custom_theme_settings", "email_batches", "email_delivery_events", "email_design_settings",
     "email_recipient_failures", "email_recipients", "email_suppressions", "email_verifications", "emails",
-    "export_requests", "federation_activities", "federation_actors", "federation_blocks",
-    "federation_deliveries", "federation_followers", "federation_following", "federation_interactions",
-    "federation_objects", "federation_received", "gift_jobs", "gift_links",
+    "export_requests", "federation_activities", "federation_actors",
+    "federation_deliveries", "federation_interactions", "federation_objects",
+    "federation_received", "federation_relations", "gift_jobs", "gift_links",
     "integrations", "invites", "labels", "machine_payment_attempts", "machine_payment_replay_store",
     "mail_send_events", "mail_send_periods", "members", "members_cancel_events", "members_created_events",
     "members_email_change_events", "members_feedback", "members_labels", "members_login_events",

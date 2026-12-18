@@ -722,7 +722,7 @@ async fn native_social_identity_notes_and_gated_exports_are_persistent() {
     let (_,cookie)=f.staff("Author","social-author").await;
     let response=f.app.clone().oneshot(Request::builder().method("POST").uri("/admin/social/notes/").header("cookie",cookie).header("content-type","application/json").body(Body::from(json!({"text":"Unauthorized note"}).to_string())).unwrap()).await.unwrap();assert_eq!(response.status(),StatusCode::FORBIDDEN);
     let response=public.clone().oneshot(Request::builder().method("POST").uri("/.ghost/activitypub/inbox").header("content-type","application/json").body(Body::from(json!({"id":"https://remote.example.test/follow","actor":"https://remote.example.test/actor","type":"Follow","object":actor["id"]}).to_string())).unwrap()).await.unwrap();assert_eq!(response.status(),StatusCode::UNAUTHORIZED);
-    let followers:i64=sqlx::query_scalar("SELECT COUNT(*) FROM federation_followers").fetch_one(&f.state.db).await.unwrap();assert_eq!(followers,0);
+    let followers:i64=sqlx::query_scalar("SELECT COUNT(*) FROM federation_relations WHERE kind='follower'").fetch_one(&f.state.db).await.unwrap();assert_eq!(followers,0);
 }
 
 #[tokio::test]

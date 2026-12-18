@@ -40,11 +40,11 @@ point and be picked up again from here alone.
 | | |
 |---|---|
 | **Current phase** | 2, the review (phases 0 and 1 done) |
-| **Next step** | 2.12: `federation_relations` (followers + following + blocks → 1) |
-| **Tables now** | 276 (+ `_sqlx_migrations`) |
+| **Next step** | 2.13: `network_likes` / `network_reports` / `network_notifications` |
+| **Tables now** | 274 (+ `_sqlx_migrations`) |
 | **Target** | about 260 |
-| **Migration files now** | 99 per engine (0001–0099) |
-| **Next free migration number** | 0100 |
+| **Migration files now** | 100 per engine (0001–0100) |
+| **Next free migration number** | 0101 |
 | **Branch** | `table-consolidation` (one commit per step in phase 2) |
 | **Last updated** | 2026-12-18 |
 
@@ -115,6 +115,20 @@ repo don't travel:
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-18, **step 2.12 done** (276 → 274, migration 0100).
+  - `federation_relations(kind, actor, inbox, follow_id, accepted,
+    created_at)`, primary key `(kind, actor)`, index `(kind, created_at)`.
+    `kind`: `'follower'` (accepted stored as 1), `'following'`, `'block'`
+    (inbox and follow_id ''). The same actor can be on two lists, which is
+    why `kind` is in the key.
+  - Rewritten: `vuuut-api` `federation/mod.rs`, `ops.rs`, `admin.rs`;
+    `vuuut-admin-ui/src/social.rs`; headless test. The follower upsert's
+    conflict target is now `(kind, actor)`. "Not followed and not blocked"
+    checks became one `kind IN ('following','block')` subquery.
+  - `schema_kinds::BOOL_COLUMNS` entry moved to `federation_relations`
+    (the list is binary-searched, kept sorted).
+  - Verified: m0100 and `table_budget` on SQLite and MySQL; vuuut-api
+    lib 226/226, headless 75/75; admin-ui `social_media` 6/6, lib social 7/7.
 - 2026-12-18, **step 2.11 done** (277 → 276, migration 0099).
   - `community_relations(kind, from_id, to_id, created_at)`, primary key
     `(kind, from_id, to_id)`, index `(kind, to_id)`. `kind` is `'follow'`
@@ -869,7 +883,9 @@ issue found during phases 1 and 2: the deleted test themes, the
 `dummies` lantern/earshot test, `languages_nav`, `admin_branding`, the
 media SVG and site_search tests, `ghost_head`, the ecom address and cart
 badge tests, and the MySQL `tests/ims.rs` and `tests/community.rs`
-(comment_count) failures. Then pause.
+(comment_count) failures, and the admin-ui test that leaves `me-*.png`
+uploads in `crates/vuuut-admin-ui/content/images/` (they were nearly
+committed twice). Then pause.
 
 **Deleted test themes (on `main`, commit `5714e69` "3 more themes"):** about
 226 tests in vuuut-admin-ui and vuuut-front load `content/themes/atrium`

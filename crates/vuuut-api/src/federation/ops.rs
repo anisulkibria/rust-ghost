@@ -78,8 +78,8 @@ pub async fn notes(
         Feed::Reader => {
             sqlx::query_as(
                 "SELECT id,actor,content,url,in_reply_to,published_at,local FROM federation_objects o \
-                 WHERE o.deleted=0 AND (o.local=1 OR EXISTS(SELECT 1 FROM federation_following f \
-                   WHERE f.actor=o.actor AND f.accepted=1)) \
+                 WHERE o.deleted=0 AND (o.local=1 OR EXISTS(SELECT 1 FROM federation_relations f \
+                   WHERE f.kind='following' AND f.actor=o.actor AND f.accepted=1)) \
                  ORDER BY o.published_at DESC,o.id DESC LIMIT ? OFFSET ?",
             )
             .bind(per_page)
@@ -218,13 +218,13 @@ pub async fn accounts(
     // Booleans are 0/1 integers; `Any` does not decode one as a `bool`.
     let rows: Vec<(String, i64, String)> = match relation {
         Relation::Followers => sqlx::query_as(
-            "SELECT actor,1,created_at FROM federation_followers ORDER BY created_at DESC LIMIT ? OFFSET ?",
+            "SELECT actor,1,created_at FROM federation_relations WHERE kind='follower' ORDER BY created_at DESC LIMIT ? OFFSET ?",
         ),
         Relation::Following => sqlx::query_as(
-            "SELECT actor,accepted,created_at FROM federation_following ORDER BY created_at DESC LIMIT ? OFFSET ?",
+            "SELECT actor,accepted,created_at FROM federation_relations WHERE kind='following' ORDER BY created_at DESC LIMIT ? OFFSET ?",
         ),
         Relation::Blocked => sqlx::query_as(
-            "SELECT actor,1,created_at FROM federation_blocks ORDER BY created_at DESC LIMIT ? OFFSET ?",
+            "SELECT actor,1,created_at FROM federation_relations WHERE kind='block' ORDER BY created_at DESC LIMIT ? OFFSET ?",
         ),
     }
     .bind(per_page)
@@ -242,9 +242,9 @@ pub async fn accounts(
     let mut trouble: HashMap<String, String> = HashMap::new();
     if relation == Relation::Following {
         let failed = sqlx::query_as::<_, (String, String)>(
-            "SELECT f.actor, d.last_error FROM federation_following f \
+            "SELECT f.actor, d.last_error FROM federation_relations f \
              JOIN federation_deliveries d ON d.activity_id = f.follow_id \
-             WHERE f.accepted = 0 AND d.delivered_at IS NULL AND d.last_error IS NOT NULL",
+             WHERE f.kind = 'following' AND f.accepted = 0 AND d.delivered_at IS NULL AND d.last_error IS NOT NULL",
         )
         .fetch_all(pool)
         .await
@@ -351,8 +351,8 @@ pub async fn summary(pool: &vuuut_db::Db) -> (i64, i64, i64) {
         sqlx::query_scalar::<_, i64>(sql).fetch_one(pool).await.unwrap_or(0)
     };
     (
-        one("SELECT COUNT(*) FROM federation_followers").await,
-        one("SELECT COUNT(*) FROM federation_following WHERE accepted=1").await,
+        one("SELECT COUNT(*) FROM federation_relations WHERE kind='follower'").await,
+        one("SELECT COUNT(*) FROM federation_relations WHERE kind='following' AND accepted=1").await,
         one("SELECT COUNT(*) FROM federation_objects WHERE local=1 AND deleted=0").await,
     )
 }
@@ -456,7 +456,7 @@ pub async fn delete_note(state: &AppState, uuid: &str) -> Result<()> {
         return Err(bad("That note no longer exists"));
     }
     let activity = activity_body(state, "Delete", json!({"id":object,"type":"Tombstone"}));
-    let inboxes = sqlx::query_scalar::<_, String>("SELECT DISTINCT inbox FROM federation_followers")
+    let inboxes = sqlx::query_scalar::<_, String>("SELECT DISTINCT inbox FROM federation_relations WHERE kind='follower'")
         .fetch_all(&mut *tx)
         .await
         .unwrap_or_default();
@@ -478,7 +478,7 @@ pub async fn follow(state: &AppState, handle: &str) -> Result<profiles::Profile>
         return Err(bad("Cannot follow the publication itself"));
     }
     let blocked: bool =
-        sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM federation_blocks WHERE actor=?)")
+        sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM federation_relations WHERE kind='block' AND actor=?)")
             .bind(&actor.id)
             .fetch_one(&state.db)
             .await
@@ -490,7 +490,7 @@ pub async fn follow(state: &AppState, handle: &str) -> Result<profiles::Profile>
     // what every list will render them with.
     profiles::store(&state.db, &actor.id, &actor.profile).await;
     let exists: bool =
-        sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM federation_following WHERE actor=?)")
+        sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM federation_relations WHERE kind='following' AND actor=?)")
             .bind(&actor.id)
             .fetch_one(&state.db)
             .await
@@ -502,7 +502,7 @@ pub async fn follow(state: &AppState, handle: &str) -> Result<profiles::Profile>
     activity["to"] = json!([actor.id]);
     activity["cc"] = json!([]);
     let mut tx = state.db.begin().await.map_err(db_error)?;
-    sqlx::query("INSERT INTO federation_following (actor,inbox,follow_id,created_at) VALUES (?,?,?,?)")
+    sqlx::query("INSERT INTO federation_relations (kind,actor,inbox,follow_id,created_at) VALUES ('following',?,?,?,?)")
         .bind(&actor.id)
         .bind(&actor.inbox)
         .bind(activity["id"].as_str().unwrap_or_default())
@@ -518,7 +518,7 @@ pub async fn follow(state: &AppState, handle: &str) -> Result<profiles::Profile>
 /// Stop following an account.
 pub async fn unfollow(state: &AppState, actor: &str) -> Result<()> {
     let existing = sqlx::query_as::<_, (String, String)>(
-        "SELECT inbox,follow_id FROM federation_following WHERE actor=?",
+        "SELECT inbox,follow_id FROM federation_relations WHERE kind='following' AND actor=?",
     )
     .bind(actor)
     .fetch_optional(&state.db)
@@ -537,7 +537,7 @@ pub async fn unfollow(state: &AppState, actor: &str) -> Result<()> {
     activity["cc"] = json!([]);
     let mut tx = state.db.begin().await.map_err(db_error)?;
     enqueue_tx(&mut tx, &activity, &[inbox]).await?;
-    sqlx::query("DELETE FROM federation_following WHERE actor=?")
+    sqlx::query("DELETE FROM federation_relations WHERE kind='following' AND actor=?")
         .bind(actor)
         .execute(&mut *tx)
         .await
@@ -625,21 +625,19 @@ pub async fn set_block(state: &AppState, actor: &str, blocked: bool) -> Result<(
     }
     let mut tx = state.db.begin().await.map_err(db_error)?;
     if blocked {
-        sqlx::query(vuuut_db::dialect::sql("INSERT OR IGNORE INTO federation_blocks (actor,created_at) VALUES (?,?)"))
+        sqlx::query(vuuut_db::dialect::sql("INSERT OR IGNORE INTO federation_relations (kind,actor,created_at) VALUES ('block',?,?)"))
             .bind(actor)
             .bind(dates::now_db())
             .execute(&mut *tx)
             .await
             .map_err(db_error)?;
-        for table in ["federation_followers", "federation_following"] {
-            sqlx::query(&format!("DELETE FROM {table} WHERE actor=?"))
-                .bind(actor)
-                .execute(&mut *tx)
-                .await
-                .map_err(db_error)?;
-        }
+        sqlx::query("DELETE FROM federation_relations WHERE kind IN ('follower','following') AND actor=?")
+            .bind(actor)
+            .execute(&mut *tx)
+            .await
+            .map_err(db_error)?;
     } else {
-        sqlx::query("DELETE FROM federation_blocks WHERE actor=?")
+        sqlx::query("DELETE FROM federation_relations WHERE kind='block' AND actor=?")
             .bind(actor)
             .execute(&mut *tx)
             .await
@@ -673,9 +671,9 @@ pub async fn suggestions(pool: &vuuut_db::Db, local_actor: &str, limit: i64) -> 
 
     // Followers who are not followed back. The clearest signal there is.
     let followers = sqlx::query_scalar::<_, String>(
-        "SELECT f.actor FROM federation_followers f \
-         WHERE NOT EXISTS(SELECT 1 FROM federation_following g WHERE g.actor=f.actor) \
-           AND NOT EXISTS(SELECT 1 FROM federation_blocks b WHERE b.actor=f.actor) \
+        "SELECT f.actor FROM federation_relations f \
+         WHERE f.kind='follower' \
+           AND NOT EXISTS(SELECT 1 FROM federation_relations g WHERE g.kind IN ('following','block') AND g.actor=f.actor) \
          ORDER BY f.created_at DESC LIMIT ?",
     )
     .bind(limit)
@@ -688,8 +686,7 @@ pub async fn suggestions(pool: &vuuut_db::Db, local_actor: &str, limit: i64) -> 
     let in_feed = sqlx::query_scalar::<_, String>(
         "SELECT o.actor FROM federation_objects o \
          WHERE o.local=0 AND o.deleted=0 \
-           AND NOT EXISTS(SELECT 1 FROM federation_following g WHERE g.actor=o.actor) \
-           AND NOT EXISTS(SELECT 1 FROM federation_blocks b WHERE b.actor=o.actor) \
+           AND NOT EXISTS(SELECT 1 FROM federation_relations g WHERE g.kind IN ('following','block') AND g.actor=o.actor) \
          GROUP BY o.actor ORDER BY COUNT(*) DESC LIMIT ?",
     )
     .bind(limit)

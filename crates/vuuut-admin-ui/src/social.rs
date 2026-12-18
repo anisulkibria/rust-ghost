@@ -1164,13 +1164,13 @@ pub(crate) async fn social_account_page(
         vuuut_api::federation::profiles::refresh(&state.db, target, signer.as_ref()).await;
 
     let following: bool =
-        sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM federation_following WHERE actor=?)")
+        sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM federation_relations WHERE kind='following' AND actor=?)")
             .bind(target)
             .fetch_one(&state.db)
             .await
             .unwrap_or(0) != 0;
     let blocked: bool =
-        sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM federation_blocks WHERE actor=?)")
+        sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM federation_relations WHERE kind='block' AND actor=?)")
             .bind(target)
             .fetch_one(&state.db)
             .await

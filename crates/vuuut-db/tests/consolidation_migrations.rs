@@ -467,3 +467,36 @@ async fn m0099_merges_community_follows_and_blocks() {
         assert!(sqlx::query(&format!("SELECT 1 FROM {old}")).fetch_optional(&db).await.is_err(), "{old} is gone");
     }
 }
+
+#[tokio::test]
+async fn m0100_merges_the_federation_relationship_tables() {
+    let test = connect_test_at(99).await.unwrap();
+    let db = test.pool();
+    let actor = "https://remote.example/users/a";
+    sqlx::query("INSERT INTO federation_followers (actor, inbox, follow_id, created_at) VALUES (?, 'https://remote.example/inbox', 'f1', '2026-01-01 00:00:00')")
+        .bind(actor).execute(&db).await.unwrap();
+    sqlx::query("INSERT INTO federation_following (actor, inbox, follow_id, accepted, created_at) VALUES (?, 'https://remote.example/inbox', 'f2', 1, '2026-01-02 00:00:00'), \
+                 ('https://remote.example/users/b', 'https://remote.example/inbox', 'f3', 0, '2026-01-03 00:00:00')")
+        .bind(actor).execute(&db).await.unwrap();
+    sqlx::query("INSERT INTO federation_blocks (actor, created_at) VALUES ('https://spam.example/users/x', '2026-01-04 00:00:00')")
+        .execute(&db).await.unwrap();
+
+    migrate_to(&db, 100).await.unwrap();
+
+    let rows: Vec<(String, String, String, String, i64)> =
+        sqlx::query_as("SELECT kind, actor, inbox, follow_id, accepted FROM federation_relations ORDER BY kind, actor")
+            .fetch_all(&db).await.unwrap();
+    assert_eq!(
+        rows,
+        vec![
+            ("block".into(), "https://spam.example/users/x".into(), "".into(), "".into(), 0),
+            ("follower".into(), actor.into(), "https://remote.example/inbox".into(), "f1".into(), 1),
+            ("following".into(), actor.into(), "https://remote.example/inbox".into(), "f2".into(), 1),
+            ("following".into(), "https://remote.example/users/b".into(), "https://remote.example/inbox".into(), "f3".into(), 0),
+        ],
+        "the same actor can be a follower and followed; both rows survive"
+    );
+    for old in ["federation_followers", "federation_following", "federation_blocks"] {
+        assert!(sqlx::query(&format!("SELECT 1 FROM {old}")).fetch_optional(&db).await.is_err(), "{old} is gone");
+    }
+}
