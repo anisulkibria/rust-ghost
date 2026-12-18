@@ -1114,24 +1114,30 @@ pub async fn save_scores(pool: &Db, exam_id: &str, subject_id: &str, rows: &[(St
 // grade scale
 // ---------------------------------------------------------------------------
 
-#[derive(Debug, Clone, Default, sqlx::FromRow)]
-struct GradeRow {
-    letter: String,
-    min_percent: i64,
-    point: f64,
-    remark: String,
-}
+/// The `site_settings` key holding a custom grade scale: a JSON array of
+/// `{letter, min_percent, point, remark}`. Absent or empty means the
+/// default for the kind of institute. (Was the `ims_grades` table until
+/// migration 0096.)
+pub const GRADE_SCALE_KEY: &str = "ims_grade_scale";
 
 /// The stored scale, highest first. Empty means "use the default for this
 /// kind of institute" — see [`scale`].
 pub async fn stored_scale(pool: &Db) -> Vec<Grade> {
-    sqlx::query_as::<_, GradeRow>("SELECT letter, min_percent, point, remark FROM ims_grades ORDER BY min_percent DESC")
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .map(|g| Grade { letter: g.letter, min_percent: g.min_percent, point: g.point, remark: g.remark })
-        .collect()
+    let Some(raw) = crate::settings_store::get(pool, GRADE_SCALE_KEY).await else { return Vec::new() };
+    let rows: Vec<serde_json::Value> = serde_json::from_str(&raw).unwrap_or_default();
+    let mut grades: Vec<Grade> = rows
+        .iter()
+        .filter_map(|g| {
+            Some(Grade {
+                letter: g.get("letter")?.as_str()?.to_string(),
+                min_percent: g.get("min_percent").and_then(|v| v.as_i64()).unwrap_or(0),
+                point: g.get("point").and_then(|v| v.as_f64()).unwrap_or(0.0),
+                remark: g.get("remark").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+            })
+        })
+        .collect();
+    grades.sort_by(|a, b| b.min_percent.cmp(&a.min_percent));
+    grades
 }
 
 /// The scale in force.
@@ -1140,16 +1146,14 @@ pub async fn scale(pool: &Db, kind: rules::Kind) -> Vec<Grade> {
     if s.is_empty() { rules::default_scale(kind) } else { s }
 }
 
+/// Store a custom scale; an empty one means "the default".
 pub async fn save_scale(pool: &Db, grades: &[Grade]) -> Result<()> {
     touch();
-    sqlx::query("DELETE FROM ims_grades").execute(pool).await.map_err(dberr)?;
-    let now = now();
-    for g in grades {
-        sqlx::query("INSERT INTO ims_grades (id, letter, min_percent, point, remark, created_at, updated_at) VALUES (?,?,?,?,?,?,?)")
-            .bind(ids::new_id()).bind(&g.letter).bind(g.min_percent).bind(g.point).bind(&g.remark).bind(&now).bind(&now)
-            .execute(pool).await.map_err(dberr)?;
-    }
-    Ok(())
+    let json: Vec<serde_json::Value> = grades
+        .iter()
+        .map(|g| serde_json::json!({"letter": g.letter, "min_percent": g.min_percent, "point": g.point, "remark": g.remark}))
+        .collect();
+    crate::settings_store::put(pool, "ims", GRADE_SCALE_KEY, &serde_json::Value::Array(json).to_string(), "array").await
 }
 
 // ---------------------------------------------------------------------------

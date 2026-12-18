@@ -40,11 +40,11 @@ point and be picked up again from here alone.
 | | |
 |---|---|
 | **Current phase** | 2, the review (phases 0 and 1 done) |
-| **Next step** | 2.6: `ims_grades` → `site_settings` |
-| **Tables now** | 286 (+ `_sqlx_migrations`) |
+| **Next step** | 2.7: `affiliate_orders` → `affiliate_referrals` (check first) |
+| **Tables now** | 285 (+ `_sqlx_migrations`) |
 | **Target** | about 260 |
-| **Migration files now** | 95 per engine (0001–0095) |
-| **Next free migration number** | 0096 |
+| **Migration files now** | 96 per engine (0001–0096) |
+| **Next free migration number** | 0097 |
 | **Branch** | `table-consolidation` (one commit per step in phase 2) |
 | **Last updated** | 2026-12-18 |
 
@@ -82,6 +82,17 @@ repo don't travel:
 - **Run test suites with `--no-fail-fast`.** Plain `cargo test` stops at
   the first failing binary, and a few binaries have known failures (§ Known
   failures).
+- **Tests needing the deleted test themes** (`atrium`, `plinth`,
+  `sundial`; about 226 tests in admin-ui and front): restore them from git
+  into /tmp and link them in for the run only. Never commit the links.
+
+      rm -rf /tmp/fixture-themes && mkdir -p /tmp/fixture-themes
+      git archive 5714e69^ content/themes/atrium content/themes/plinth \
+        content/themes/sundial | tar -x -C /tmp/fixture-themes
+      for t in atrium plinth sundial; do ln -s /tmp/fixture-themes/content/themes/$t content/themes/$t; done
+      # … cargo test …
+      for t in atrium plinth sundial; do rm content/themes/$t; done
+
 - **Tests needing `content/themes/source`:** symlink a copy of Ghost's
   Source theme into `content/themes/` for the run, then remove it.
 - **`translate.py` must not be run.** MySQL twins are written by hand.
@@ -100,6 +111,22 @@ repo don't travel:
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-18, **step 2.6 done** (286 → 285, migration 0096
+  `ims_grade_scale_setting`).
+  - `ims_grades` became the setting `ims_grade_scale`: a JSON array in
+    `site_settings`, group `ims`, type `array`. No row means the default
+    scale.
+  - `repos::ims::{stored_scale, save_scale}` keep their signatures. The
+    reader sorts highest first, since MySQL's `JSON_ARRAYAGG` doesn't
+    guarantee order.
+  - **Found:** tool exports never carried settings. Added to step 2.9.
+  - Verified:
+    - `m0096` passes on SQLite and MySQL. It covers a custom scale and a
+      default scale (no row).
+    - vuuut-db `ims` passes on SQLite. On MySQL it fails as before (line
+      33, a program lookup; on the pre-existing list).
+    - admin-ui `ims`: 4 of 4 passed, with the deleted test themes linked
+      in temporarily (recipe in § Resuming elsewhere).
 - 2026-12-18, **step 2.5 done** (286, no table change; migration 0095
   `event_ticket_lines`).
   - `event_registrations.lines` → `ticket_lines` (MySQL reserved word).
@@ -458,6 +485,15 @@ delete the permission log sooner than the Permissions tool promises.
 `(table, filter)` pairs, as described in § What a shared table needs. Test:
 exporting one app from a shared table carries only that app's rows, and
 importing it doesn't touch other apps' rows.
+
+**Also in 2.9: tool exports must carry the tool's settings.** Today a
+tool export holds only tables, never `site_settings` rows. Phase 1 moved
+forms, CRM, podcast, portfolio and CDN config into settings, and 2.6 moved
+the IMS grade scale, so those no longer travel with a tool export. Fix: each
+`TOOL_GROUPS` entry also names its settings group (`ims`, `forms`, `crm`,
+…). The export carries that group's rows from `site_settings`, **except
+rows flagged `SECRET`**, and import upserts them by key. Test it with the
+grade scale and forms config.
 
 **2.10 `categories`** (−6). Seven per-app category tables with the same
 shape (`id, name, slug, description, tint, sort_order, created_at,

@@ -295,3 +295,29 @@ async fn column_names(db: &vuuut_db::Db, table: &str) -> Vec<String> {
         .unwrap(),
     }
 }
+
+/// 0096: a custom grade scale moves into `site_settings` and reads back the
+/// same; a site that kept the default gets no row and still uses it.
+#[tokio::test]
+async fn m0096_moves_the_grade_scale_into_settings() {
+    use vuuut_db::repos::ims;
+    // A site with a custom scale.
+    let test = connect_test_at(95).await.unwrap();
+    let db = test.pool();
+    sqlx::query("INSERT INTO ims_grades (id, letter, min_percent, point, remark, created_at, updated_at) VALUES \
+                 ('g1', 'P', 50, 1.0, 'Pass', '2026-01-01', '2026-01-01'), ('g2', 'D', 80, 2.5, '', '2026-01-01', '2026-01-01')")
+        .execute(&db).await.unwrap();
+    migrate_to(&db, 96).await.unwrap();
+    let scale = ims::stored_scale(&db).await;
+    let got: Vec<(String, i64, f64, String)> = scale.into_iter().map(|g| (g.letter, g.min_percent, g.point, g.remark)).collect();
+    assert_eq!(got, vec![("D".into(), 80, 2.5, "".into()), ("P".into(), 50, 1.0, "Pass".into())]);
+    assert!(sqlx::query("SELECT 1 FROM ims_grades").fetch_optional(&db).await.is_err(), "ims_grades is gone");
+
+    // A site on the default scale.
+    let test = connect_test_at(95).await.unwrap();
+    let db = test.pool();
+    migrate_to(&db, 96).await.unwrap();
+    let rows: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM site_settings WHERE `key` = 'ims_grade_scale'").fetch_one(&db).await.unwrap();
+    assert_eq!(rows, 0);
+    assert!(ims::stored_scale(&db).await.is_empty(), "no row means the default");
+}
