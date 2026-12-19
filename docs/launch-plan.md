@@ -328,7 +328,7 @@ them as one token the owner pastes back (`api/src/stripe_connect.rs`).
   `https://stripe.vuuut.com/` (live and test), and keep the platform's
   `client_id` (`ca_…`, public) and secret key (private: the broker's server
   only, never a repo).
-- [ ] 5b.3 **The app:** a new sibling repo `../vuuut-stripe` (Rust, axum,
+- [x] 5b.3 **The app:** a new sibling repo `../vuuut-stripe` (Rust, axum,
   same style as vuuut-pro), deployed at `stripe.vuuut.com`:
   - `GET /` with `code` + `state` from Stripe: exchange the code at
     `connect.stripe.com/oauth/token` with the platform secret, then show the
@@ -339,12 +339,23 @@ them as one token the owner pastes back (`api/src/stripe_connect.rs`).
   - A plain error page for every Stripe error; logs without keys.
   - Config by env (`VUUUT_STRIPE_CLIENT_ID`, `VUUUT_STRIPE_SECRET`,
     test-mode twins); a systemd unit and an nginx block like vuuut-pro's.
+  Done (local repo `../vuuut-stripe`, commit `3f8e6e1`, no remote yet):
+  axum app on 127.0.0.1:1985; picks the live or test secret from the
+  site's `state` (`{"mode"}`), falls back live → test when unreadable;
+  only the secrets are configured (`VUUUT_STRIPE_SECRET`,
+  `VUUUT_STRIPE_TEST_SECRET`): the `client_id`s are public and live in the
+  CMS. `no-store`/`no-referrer`/strict CSP, `X-Real-IP` rate limit,
+  nginx access log off (the query carries the code). 14 tests against a
+  fake Stripe. Deploy files in `deploy/`; still to deploy (needs 5b.2).
 - [ ] 5b.4 **The CMS side:** `stripe_connect.rs` uses Vuuut's `client_id`
   and `REDIRECT_URI = https://stripe.vuuut.com`; tests updated; Settings →
   Membership text unchanged otherwise. Manual key entry stays as the
   alternative.
-- [ ] 5b.5 **vuuut-pro:** tenants use the same broker; check its billing
+- [x] 5b.5 **vuuut-pro:** tenants use the same broker; check its billing
   code does not also point at Ghost.
+  Done: tenants run the CMS, so they use its broker; pro-billing has no
+  Ghost hosts (two ghost.org mentions in `pro-core/src/plans.rs` are
+  comments).
 - [ ] 5b.6 **End to end** in Stripe test mode: connect from a dev site,
   token pasted, a test checkout, a webhook received.
 
@@ -571,6 +582,10 @@ green on `main`.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-19: 5b.3 broker built in `../vuuut-stripe` (14 tests, clippy
+  clean, key and error pages checked in Chrome); 5b.5 checked. 5b.4 waits
+  for the user's Connect `client_id`s (5b.2). 5b.1 quick check: payments +
+  api 308 passed, 0 failed.
 - 2026-12-19: 5b.1 crate rename `vuuut-stripe` → `vuuut-payments`
   (workspace check clean).
 - 2026-12-19: 5.1d admin and certificate fonts self-hosted; Wayletter's
