@@ -39,7 +39,7 @@ pub fn is_objectid(s: &str) -> bool {
 
 /// An id derived from `seed`, stable across runs and installs.
 ///
-/// For rows this port synthesises rather than stores — an export projecting
+/// For rows Vuuut synthesises rather than stores — an export projecting
 /// `members.offer_id` back into Ghost's `offer_redemptions` shape is the
 /// case. A random id there would make every export of the same site look
 /// like a different set of redemptions, so re-importing one would duplicate

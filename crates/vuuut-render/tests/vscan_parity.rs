@@ -1,6 +1,6 @@
 //! VScan against the real GScan.
 //!
-//! The unit tests in `vscan.rs` say what this port reports. They cannot say
+//! The unit tests in `vscan.rs` say what Vuuut reports. They cannot say
 //! whether Ghost agrees, and that is the only claim that matters for a theme
 //! an author will also upload to a real Ghost. So this builds themes on disk,
 //! runs both tools over them, and compares code for code and level for level.
@@ -11,7 +11,7 @@
 //! overrides the search.
 //!
 //! When this disagrees, the real tool is right by definition. Three findings
-//! in this port started as "obviously the tidier behaviour" and turned out to
+//! in Vuuut started as "obviously the tidier behaviour" and turned out to
 //! be wrong: a missing `package.json` fails every rule about it rather than
 //! one, `{{ghost_head}}` is reported even for a theme with no templates at
 //! all, and gscan's v6 spec carries every deprecation rule from v1 onwards
@@ -256,7 +256,7 @@ fn the_package_metadata_rules_agree() {
 
 /// A theme with no `package.json` at all.
 ///
-/// This is the case that corrected a wrong assumption in this port: it fails
+/// This is the case that corrected a wrong assumption in Vuuut: it fails
 /// every rule about the file, not just "it is missing".
 #[test]
 fn a_theme_with_no_package_json_agrees() {
@@ -266,7 +266,7 @@ fn a_theme_with_no_package_json_agrees() {
 }
 
 /// Whatever themes this machine happens to have, as the broadest check
-/// available: real themes, written by other people, not shaped to this port's
+/// available: real themes, written by other people, not shaped to Vuuut's
 /// expectations.
 #[test]
 fn the_installed_themes_agree() {

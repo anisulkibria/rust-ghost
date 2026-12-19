@@ -1,6 +1,6 @@
 //! Mobiledoc → Lexical conversion, for content written before Ghost 5.
 //!
-//! Ported from `@tryghost/kg-converters` (`mobiledoc-to-lexical.js`, 1.2.8),
+//! Matches `@tryghost/kg-converters` (`mobiledoc-to-lexical.js`, 1.2.8),
 //! which Ghost calls from `Post.onSaving`. Ghost no longer renders Mobiledoc
 //! at all: a post still stored that way is converted on its next save and the
 //! `mobiledoc` column is cleared. Without this, an imported or legacy post
@@ -359,7 +359,7 @@ fn card_section(section: &[Value], mobiledoc: &Value) -> Option<Value> {
     }
     // A callout's background colour is written into a class name, so a value
     // that is not a bare token would break the markup. Upstream drops it to
-    // white, and so does the Lexical renderer in this port.
+    // white, and so does the Lexical renderer in Vuuut.
     if name == "callout" {
         let bad = payload
             .get("backgroundColor")

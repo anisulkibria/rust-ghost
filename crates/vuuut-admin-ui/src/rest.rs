@@ -156,7 +156,7 @@ fn theme_json(theme: &vuuut_api::themes::InstalledTheme) -> Value {
         "name": theme.name,
         "package": {"name": theme.name, "version": theme.version},
         "active": theme.active,
-        // Ghost reports gscan's findings here. This port runs its own
+        // Ghost reports gscan's findings here. Vuuut runs its own
         // template check, so a problem is reported as one error rather than
         // as gscan's rule codes, which it does not have.
         "errors": theme.error.as_ref().map(|e| json!([{"level": "error", "message": e}])).unwrap_or_else(|| json!([])),
@@ -568,7 +568,7 @@ async fn request_export(
 ///
 /// Not an upstream route; upstream's equivalent state lives on its host. A
 /// queued export is useless without a way to find out whether it finished, so
-/// the port answers for its own.
+/// Vuuut answers for its own.
 async fn browse_exports(State(state): State<AppState>, headers: HeaderMap) -> Response {
     if let Err(r) = require_role(&state, &headers, crate::Role::Administrator).await {
         return r;

@@ -128,7 +128,7 @@ mod tests {
     /// compares unresolved components and so could not see the `..` at all.
     #[test]
     fn a_relative_segment_cannot_climb_out_of_the_directory_being_served() {
-        let base = std::env::temp_dir().join("ghost-serve-file-test/assets");
+        let base = std::env::temp_dir().join("vuuut-serve-file-test/assets");
         let inside = base.join("built");
         std::fs::create_dir_all(&inside).unwrap();
         std::fs::write(inside.join("screen.css"), "body{}").unwrap();
@@ -146,7 +146,7 @@ mod tests {
             assert!(resolve_within(&base, climb).is_none(), "{climb} must not resolve");
         }
 
-        let _ = std::fs::remove_dir_all(std::env::temp_dir().join("ghost-serve-file-test"));
+        let _ = std::fs::remove_dir_all(std::env::temp_dir().join("vuuut-serve-file-test"));
     }
 
     #[test]

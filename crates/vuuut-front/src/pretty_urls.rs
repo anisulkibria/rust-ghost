@@ -1,6 +1,6 @@
 //! One address per page.
 //!
-//! This is the port of Ghost's `prettyUrls` middleware stack
+//! This matches Ghost's `prettyUrls` middleware stack
 //! (`core/server/web/shared/middleware/pretty-urls.js`), which was missing —
 //! and its absence was the largest single SEO defect on the site. Every page
 //! answered **200 at two different URLs**:

@@ -12,7 +12,7 @@
 //! rather than the member id, signing out can invalidate every existing
 //! session for a member by rotating that one column.
 //!
-//! What this port does not have is Stripe, so the paid flows
+//! What Vuuut does not have is Stripe, so the paid flows
 //! (`create-stripe-*`, subscription updates) answer with an explicit error
 //! rather than a silent failure. Free membership — signup, signin, account,
 //! newsletter preferences, signout — works end to end.
@@ -111,7 +111,7 @@ pub fn members_router() -> Router<AppState> {
         .route("/members/api/recommendations/{id}/clicked/", post(recommendation_clicked))
         .route("/members/api/recommendations/{id}/subscribed", post(recommendation_subscribed))
         .route("/members/api/recommendations/{id}/subscribed/", post(recommendation_subscribed))
-        // Paid flows need Stripe, which this port has no credentials for.
+        // Paid flows need Stripe, which Vuuut has no credentials for.
         .route("/members/api/create-stripe-checkout-session", post(create_checkout_session))
         .route("/members/api/create-stripe-checkout-session/", post(create_checkout_session))
         .route("/members/api/create-stripe-update-session", post(create_billing_portal))
@@ -1842,7 +1842,7 @@ async fn read_announcement(State(state): State<AppState>, headers: HeaderMap) ->
         json!({
             // The widget writes this into the bar as HTML. Ghost's own
             // announcement field is a rich-text input that stores HTML
-            // already; this port's Settings → Site field takes Markdown, so
+            // already; Vuuut's Settings → Site field takes Markdown, so
             // it is converted here rather than at save time — a site that has
             // had an announcement written for a while keeps working, and the
             // stored value stays the thing the author typed.
@@ -2861,7 +2861,7 @@ async fn create_member(
 
 /// Portal calls this to learn whether anyone is signed in, and forwards the
 /// body to Stripe endpoints as proof of identity. Ghost returns a JWT signed
-/// with the members keypair; this port signs with the theme secret, since
+/// with the members keypair; Vuuut signs with the theme secret, since
 /// nothing but this server verifies it.
 async fn get_identity(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let Some(member) = current_member(&state, &headers).await else {
@@ -3092,7 +3092,7 @@ async fn put_member_newsletters(
 }
 
 /// Ghost removes the address from its bulk-mail suppression list here. There
-/// is no suppression list in this port, so report success — the member's
+/// is no suppression list in Vuuut, so report success — the member's
 /// subscriptions are already the only thing gating delivery.
 async fn delete_suppression(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let Some(member) = current_member(&state, &headers).await else {

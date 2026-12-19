@@ -2,7 +2,7 @@
 //! description, the canonical link, the Open Graph and Twitter card tags, and
 //! the schema.org JSON-LD block.
 //!
-//! This is the port of Ghost's `core/frontend/meta/*` — `get-meta.js` and the
+//! This matches Ghost's `core/frontend/meta/*` — `get-meta.js` and the
 //! twenty small resolvers around it — pulled out of `{{ghost_head}}` into one
 //! place that takes plain JSON and returns strings. Nothing here touches the
 //! database, the HTTP layer or handlebars, so every rule below is directly

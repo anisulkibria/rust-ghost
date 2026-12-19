@@ -1046,7 +1046,7 @@ fn ghost_head_links_the_announcement_bar_widget() {
     empty["site"]["announcement_content"] = json!("");
     assert!(!render("{{ghost_head}}", &empty).contains("announcement-bar"), "empty content");
 
-    // And it is no longer in the foot, where this port used to render it.
+    // And it is no longer in the foot, where Vuuut used to render it.
     assert!(!render("{{ghost_foot}}", &data).contains("announcement"), "foot");
 }
 
@@ -1371,7 +1371,7 @@ fn meta_title_resolves_the_routed_post_from_the_layout() {
 
 /// `{{price}}` goes through `Intl.NumberFormat` in Ghost, which groups
 /// thousands — a yearly plan printed without grouping reads as `$1200`.
-/// Ported from core/frontend/helpers/price.js.
+/// Matches core/frontend/helpers/price.js.
 #[test]
 fn price_formats_the_way_intl_does() {
     let data = json!({});

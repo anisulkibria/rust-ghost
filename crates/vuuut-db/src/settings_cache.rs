@@ -1,5 +1,5 @@
 //! In-memory settings cache, refreshed from the settings table and kept
-//! fresh via explicit invalidation (the Rust port of shared/settings-cache).
+//! fresh via explicit invalidation.
 use vuuut_core::{VuuutError, Result};
 use serde_json::Value;
 use crate::Db;

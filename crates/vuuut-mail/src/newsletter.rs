@@ -1,4 +1,4 @@
-//! Newsletter rendering, ported from Ghost's `email-service`.
+//! Newsletter rendering.
 //!
 //! The templates in `assets/email-templates/` are Ghost's own
 //! (`core/server/services/email-service/email-templates/` plus
@@ -60,7 +60,7 @@ handlebars_helper!(hb_or: |*args| args.iter().any(|v| js_truthy(v)));
 handlebars_helper!(hb_not: |*args| args.iter().any(|v| !js_truthy(v)));
 handlebars_helper!(hb_eq: |a: Json, b: Json| a == b);
 
-// Ghost's i18n helper. This port has no translation catalogue, so the key
+// Ghost's i18n helper. Vuuut has no translation catalogue, so the key
 // *is* the English string — all that is left to do is interpolate the named
 // arguments, exactly as i18next would.
 //
@@ -122,7 +122,7 @@ static REGISTRY: Lazy<Handlebars<'static>> = Lazy::new(|| {
 });
 
 // ---------------------------------------------------------------------------
-// design resolution — a port of email-rendering/email-design.js
+// design resolution — as email-rendering/email-design.js does
 // ---------------------------------------------------------------------------
 
 const DEFAULT_ACCENT_COLOR: &str = "#15212A";

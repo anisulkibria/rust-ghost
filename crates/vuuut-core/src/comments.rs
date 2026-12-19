@@ -450,7 +450,7 @@ fn scheme_allowed(url: &str) -> bool {
 /// collapse the first run of them that remains down to a single blank line.
 ///
 /// The one-run-only behaviour is not an oversight to fix: Ghost's `replace`
-/// has no `g` flag, and this port matches what Ghost stores.
+/// has no `g` flag, and Vuuut matches what Ghost stores.
 fn trim_paragraphs(s: &str) -> String {
     let runs = empty_paragraph_runs(s);
     let mut s = s.to_string();

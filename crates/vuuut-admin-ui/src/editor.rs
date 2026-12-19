@@ -171,7 +171,7 @@ impl Editor<'_> {
 
 /// Whether a `mobiledoc` column holds anything worth converting.
 ///
-/// Rows written by this port carry the placeholder `{}` — and Ghost's own
+/// Rows written by Vuuut carry the placeholder `{}` — and Ghost's own
 /// empty document has a `sections` array with nothing in it. Either way there
 /// is no content, and treating it as content would shadow the HTML a seeded or
 /// imported post does have.
@@ -550,7 +550,7 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
     // starts open; the rest stand folded, one summary line each, so the rail
     // reads as a menu of what there is to set rather than a wall of forms.
     // Publishing, holding the status select that stands in for Ghost's header
-    // publish flow, is this port's own.
+    // publish flow, is Vuuut's own.
     let mut side = String::new();
 
     // Feature image: an image box — upload or Unsplash while empty, a

@@ -11,7 +11,7 @@
 //! what stops them drifting apart.
 //!
 //! One process, one task. A multi-process deployment would need a lock in the
-//! table (Ghost uses a job row for this); the port serves a site from a single
+//! table (Ghost uses a job row for this); Vuuut serves a site from a single
 //! binary, so the loop is the whole scheduler.
 
 use vuuut_api::AppState;

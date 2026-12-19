@@ -24,7 +24,7 @@ pub fn router()->Router<AppState>{
                 .route(&format!("/email_previews/{resource}/{{id}}{suffix}"),get(preview_handler).post(test_email));
         }
         // Ghost bulk-edits with PUT rather than POSTing to `/bulk/`. The
-        // slashed form already carries this port's own POST, so only the
+        // slashed form already carries Vuuut's own POST, so only the
         // method it is missing is added there.
         router=router
             .route(&format!("/{resource}/bulk"),axum::routing::put(bulk).post(bulk))
@@ -100,7 +100,7 @@ async fn restore(State(state):State<AppState>,headers:HeaderMap,Path((id,revisio
 }
 async fn bulk(State(state):State<AppState>,headers:HeaderMap,OriginalUri(uri):OriginalUri,Query(q):Query<HashMap<String,String>>,Json(body):Json<Value>)->Response {
     let user=match permissions::require(&state,&headers,Role::Editor).await{Ok(u)=>u,Err(r)=>return r};
-    // Two body shapes reach here: this port's own `{ids, action, …}`, which
+    // Two body shapes reach here: Vuuut's own `{ids, action, …}`, which
     // the admin's post list sends, and Ghost's `{bulk:{action, meta:{…}}}`,
     // which its SDK sends to the same operation. Accepting both is the point
     // of carrying Ghost's path as well — a path that rejects every Ghost

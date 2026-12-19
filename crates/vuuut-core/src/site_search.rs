@@ -8,7 +8,7 @@
 //!   server publishes (`/vuuut/api/content/search-index/*`). It cannot be
 //!   configured, so everything that can be changed about it is *what goes
 //!   into those feeds*: [`Settings::admits`] and [`sodo_excerpt`].
-//! * **Vuuut search** — this port's own engine. Ranking happens on the
+//! * **Vuuut search** — Vuuut's own engine. Ranking happens on the
 //!   server ([`rank`]), so the body of a post can be searched without
 //!   shipping every body to every visitor, a synonym list and field weights
 //!   apply, results can be filtered by type and tag, and the queries people

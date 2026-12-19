@@ -1,5 +1,5 @@
 //! vuuut-routing: routes.yaml / redirects.yaml parsing, URL matching and
-//! template resolution — the port of Ghost's RouterManager.
+//! template resolution.
 pub mod redirects;
 pub mod routes_yaml;
 pub mod tree;

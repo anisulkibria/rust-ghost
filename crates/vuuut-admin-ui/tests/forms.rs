@@ -31,7 +31,7 @@ async fn fixture_with(extra_settings: Vec<(String, serde_json::Value)>) -> (vuuu
     let config = serde_json::from_value(serde_json::json!({
         "url": ORIGIN, "server": {},
         "database": {"connection": {"filename": ":memory:"}},
-        "paths": {"contentPath": std::env::temp_dir().join(format!("ghost-forms-test-{}", vuuut_core::ids::new_id())).to_string_lossy()}
+        "paths": {"contentPath": std::env::temp_dir().join(format!("vuuut-forms-test-{}", vuuut_core::ids::new_id())).to_string_lossy()}
     }))
     .unwrap();
     let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();

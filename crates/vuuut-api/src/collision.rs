@@ -1,6 +1,6 @@
 //! Update-collision protection for post saves.
 //!
-//! Ported from `@tryghost/bookshelf-collision`, which Ghost registers for the
+//! Matches `@tryghost/bookshelf-collision`, which Ghost registers for the
 //! `posts` table only. The problem it solves: two editors open the same post,
 //! both save, and the second save silently overwrites the first — no error,
 //! no trace, and the first author's work is only recoverable from revision
@@ -26,7 +26,7 @@ const IGNORED: &[&str] =
     &["created_at", "updated_at", "author_id", "id", "published_by", "updated_by", "html", "plaintext", "uuid"];
 
 /// Compare two timestamps the way upstream's `moment(...).diff(...) !== 0`
-/// does, after normalising the two spellings this port stores and serves.
+/// does, after normalising the two spellings Vuuut stores and serves.
 ///
 /// The API hands out `2026-10-30T09:30:58.000Z` and the column holds
 /// `2026-10-30 09:30:58`, so a client that echoes back exactly what it was

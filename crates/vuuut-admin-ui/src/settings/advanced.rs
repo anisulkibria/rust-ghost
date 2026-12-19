@@ -597,7 +597,7 @@ pub(crate) async fn write_export_archive<W: std::io::Write + std::io::Seek>(
         }
         if want("routes") {
             // At the archive root, where Ghost writes them, so an export
-            // from here restores into Ghost and not only back into this port.
+            // from here restores into Ghost and not only back into Vuuut.
             for file in ["routes.yaml", "redirects.yaml"] {
                 if let Ok(bytes) = std::fs::read(state.config.content_path().join(file)) {
                     zip.start_file(file, opts).ok()?;

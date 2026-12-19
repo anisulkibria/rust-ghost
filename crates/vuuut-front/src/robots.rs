@@ -1,6 +1,6 @@
 //! `/robots.txt` — the first file a crawler asks for.
 //!
-//! This port served one only on a private site, where the gate in
+//! Vuuut served one only on a private site, where the gate in
 //! [`crate::private`] answers with `Disallow: /` before anything else runs. A
 //! public site returned the theme's 404 page: HTML, 404, and no `Sitemap:`
 //! line anywhere, so the sitemap index was discoverable only by guessing or

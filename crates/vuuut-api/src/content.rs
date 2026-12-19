@@ -82,7 +82,7 @@ pub fn content_router(state: AppState) -> Router<AppState> {
 
 /// Rate-limit rejected Content API keys, per caller address.
 ///
-/// Ported from upstream's `brute.contentApiKey`: the budget is generous (99
+/// Matches upstream's `brute.contentApiKey`: the budget is generous (99
 /// free tries an hour) because this is a public, cacheable API that a busy
 /// site hits constantly, and it only counts **rejected** requests — the block
 /// is reset whenever a request comes back under 400. Without that reset an

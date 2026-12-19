@@ -708,7 +708,7 @@ mod serve_plan_tests {
 
     #[test]
     fn a_url_with_no_port_falls_back_to_the_default() {
-        // And the default is not Ghost's 2368, so this port and a stock
+        // And the default is not Ghost's 2368, so Vuuut and a stock
         // Ghost install can run on one machine at the same time. Pinned
         // because the whole point of the number is that it does not collide.
         assert_eq!(DEFAULT_PORT, 1971);

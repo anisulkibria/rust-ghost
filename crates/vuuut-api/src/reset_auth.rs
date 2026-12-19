@@ -1,6 +1,6 @@
 //! "Reset all authentication" — the break-glass action for a compromised site.
 //!
-//! Ported from `core/server/auth/reset-authentication.js`. It assumes the worst
+//! Matches `core/server/auth/reset-authentication.js`. It assumes the worst
 //! has already happened, so it revokes everything an attacker could be holding
 //! rather than only the thing that is known to have leaked:
 //!
@@ -14,7 +14,7 @@
 //!   resets — is destroyed, including links already sitting in an inbox.
 //!
 //! The counts come back so the caller can report what happened. Upstream also
-//! reschedules its job adapter against the new scheduler key; this port's
+//! reschedules its job adapter against the new scheduler key; Vuuut's
 //! scheduling is in-process and re-reads its key, so there is no equivalent
 //! step to take.
 use vuuut_core::{dates, ids};

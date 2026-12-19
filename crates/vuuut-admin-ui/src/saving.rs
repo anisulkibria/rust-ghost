@@ -1365,7 +1365,7 @@ pub(crate) struct Prepared {
 }
 
 /// Whether the provider should be asked to track opens and clicks on its
-/// side. Separate from this port's own pixel and redirects, which work on
+/// side. Separate from Vuuut's own pixel and redirects, which work on
 /// every transport.
 pub(crate) struct SendOptions {
     track_opens: bool,

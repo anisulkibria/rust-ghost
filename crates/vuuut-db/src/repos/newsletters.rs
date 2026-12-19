@@ -177,7 +177,7 @@ pub async fn default_newsletter(pool: &Db) -> Result<Option<Newsletter>> {
 /// titled Acme.
 ///
 /// Ghost's fixture calls it "Default Newsletter" and hides the name in the
-/// email header, so nobody ever reads it. This port shows the name, and a
+/// email header, so nobody ever reads it. Vuuut shows the name, and a
 /// subscriber should see the publication they subscribed to rather than a
 /// line out of a fixture file.
 pub fn default_name(site_title: &str) -> String {

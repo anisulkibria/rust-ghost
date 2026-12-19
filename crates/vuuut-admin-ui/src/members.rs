@@ -560,7 +560,7 @@ pub(crate) struct ImportTally {
 /// Matching is by email, which is the member's identity: a row whose address
 /// already exists updates that member rather than creating a duplicate.
 /// Unknown columns are ignored, so a file exported from Ghost — which carries
-/// more columns than this port uses — imports cleanly.
+/// more columns than Vuuut uses — imports cleanly.
 /// Where a stashed upload waits between the mapping screen and the import.
 ///
 /// The browser cannot hold the file across two posts, and re-uploading it to

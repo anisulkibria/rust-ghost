@@ -243,7 +243,7 @@ pub async fn browse(pool: &Db, statuses: &[&str]) -> Result<Vec<AutomationSummar
 /// Classify every run of one automation and count the buckets.
 ///
 /// Ghost reads these from Tinybird when it is configured and falls back to
-/// SQL otherwise; this port only has the fallback, so it is the whole story
+/// SQL otherwise; Vuuut only has the fallback, so it is the whole story
 /// here. The classification is Ghost's: a run with any pending step is in
 /// progress, one whose steps all finished is complete, and anything else
 /// exited early.

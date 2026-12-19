@@ -2,7 +2,7 @@
 //!
 //! `cargo run --example vscan-report -p vuuut-render -- content/themes/source`
 //!
-//! Exists because comparing this port against the real `gscan` is the only
+//! Exists because comparing Vuuut against the real `gscan` is the only
 //! way to know the two agree, and that comparison wants a report on stdout
 //! rather than a test assertion. `tests/vscan_parity.rs` automates the same
 //! comparison; this is for looking at one theme by hand.

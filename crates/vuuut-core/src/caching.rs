@@ -205,7 +205,7 @@ impl Bypass {
 // `vuuut-cart`: a visitor with a cart sees its count on every store page.
 /// `vuuut-portfolio-unlock` opens password-protected case studies, so a page
 /// read with it must never be stored and served to somebody without it.
-pub const PERSONAL_COOKIES: [&str; 7] = ["vuuut-members-ssr", "vuuut-admin-session", "ghost-private", "ghost-members-ssr", "ghost-admin-api-session", "vuuut-cart", "vuuut-portfolio-unlock"];
+pub const PERSONAL_COOKIES: [&str; 7] = ["vuuut-members-ssr", "vuuut-admin-session", "vuuut-private", "ghost-members-ssr", "ghost-admin-api-session", "vuuut-cart", "vuuut-portfolio-unlock"];
 
 /// Parameters that only say where a reader came from.
 fn tracking(param: &str) -> bool {

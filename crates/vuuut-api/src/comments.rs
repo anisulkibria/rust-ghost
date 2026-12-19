@@ -432,7 +432,7 @@ fn member_json(m: &CommentMember, public: bool) -> Value {
         o.insert("email".into(), json!(m.email));
     }
     o.insert("expertise".into(), json!(m.expertise));
-    // Ghost serves a Gravatar here, which this port does not resolve; the
+    // Ghost serves a Gravatar here, which Vuuut does not resolve; the
     // widget falls back to a generated initial bubble.
     o.insert("avatar_image".into(), Value::Null);
     if !public {

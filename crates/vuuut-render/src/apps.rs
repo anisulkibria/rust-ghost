@@ -8,7 +8,7 @@
 //! themes get byte-identical script tags to a real Ghost install.
 //!
 //! Keeping these current is not cosmetic: Portal reads the Content API and
-//! `/members/api/*` shapes this port serves, and a pin several minors behind
+//! `/members/api/*` shapes Vuuut serves, and a pin several minors behind
 //! means the site loads an app written against a contract the server has
 //! already moved past.
 //!

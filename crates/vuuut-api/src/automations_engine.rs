@@ -2,7 +2,7 @@
 //! the sender that delivers the emails on the way.
 //!
 //! Ghost drives this from a domain event plus an in-memory timer, waking on
-//! each signup and at the moment the next step comes due. This port runs one
+//! each signup and at the moment the next step comes due. Vuuut runs one
 //! process serving one site, so the same job is a single task on a short
 //! tick — the design the scheduled-post publisher next door already uses.
 //! The tick is only a floor: [`request_poll`] nudges it awake the instant a

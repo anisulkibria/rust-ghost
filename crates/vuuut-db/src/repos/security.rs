@@ -242,7 +242,7 @@ pub async fn expire_sessions(db: &Db, max_age_secs: i64, idle_secs: i64) -> Resu
 
 /// Drop sessions whose user no longer exists.
 ///
-/// `sessions.user_id` has no foreign key — it predates this port — so
+/// `sessions.user_id` has no foreign key — it predates Vuuut — so
 /// deleting a staff member leaves their sessions behind. [`sessions`] already
 /// hides them, but a row that resolves to nobody is still a row that
 /// `repos::sessions::get_user` will happily return a user id from, and the

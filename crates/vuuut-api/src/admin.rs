@@ -493,7 +493,7 @@ pub async fn current_user(state: &AppState, headers: &HeaderMap) -> Option<vuuut
 /// The staff user an Admin API key acts as.
 ///
 /// Ghost gives an integration key its own "Admin Integration" role rather
-/// than a user. This port's Admin API gates on a user rather than a role, so
+/// than a user. Vuuut's Admin API gates on a user rather than a role, so
 /// a key that names no user acts as the owner — which is the authority Ghost
 /// grants an admin integration anyway. A key is only ever created from the
 /// Integrations screen, which already requires an administrator.
@@ -897,7 +897,7 @@ fn post_tiers(input: &Value) -> Result<Option<Vec<String>>, Response> {
 }
 
 /// Whether a `mobiledoc` value holds content, rather than being the empty
-/// placeholder this port writes or an empty Ghost document.
+/// placeholder Vuuut writes or an empty Ghost document.
 pub(crate) fn mobiledoc_has_content(raw: &str) -> bool {
     let raw = raw.trim();
     if raw.is_empty() || raw == "{}" {

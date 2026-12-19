@@ -1,7 +1,7 @@
 //! When a post revision is kept, and how many are kept — Ghost's rule, with
 //! Ghost's two numbers.
 //!
-//! Ported from `core/server/lib/post-revisions.js` and the two constants in
+//! Matches `core/server/lib/post-revisions.js` and the two constants in
 //! `core/server/models/post.js` that configure it:
 //!
 //! ```js

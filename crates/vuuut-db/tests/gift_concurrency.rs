@@ -19,7 +19,7 @@ async fn shared_db() -> (vuuut_db::Db, Option<std::path::PathBuf>, Option<vuuut_
         (test_db.pool(), None, Some(test_db))
     } else {
         let file =
-            std::env::temp_dir().join(format!("ghost-gifts-{}.sqlite", vuuut_core::ids::new_id()));
+            std::env::temp_dir().join(format!("vuuut-gifts-{}.sqlite", vuuut_core::ids::new_id()));
         let pool = vuuut_db::pool::connect(&file).await.unwrap();
         (pool, Some(file), None)
     }

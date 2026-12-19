@@ -80,7 +80,7 @@ async fn fixture() -> Fixture {
         ("title".into(), serde_json::json!("Media test")),
         ("timezone".into(), serde_json::json!("Etc/UTC")),
     ]));
-    let content = std::env::temp_dir().join(format!("ghost-media-test-{}", vuuut_core::ids::new_id()));
+    let content = std::env::temp_dir().join(format!("vuuut-media-test-{}", vuuut_core::ids::new_id()));
     std::fs::create_dir_all(&content).unwrap();
     let config = serde_json::from_value(serde_json::json!({
         "url": ORIGIN, "server": {},

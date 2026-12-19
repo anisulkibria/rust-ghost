@@ -41,7 +41,7 @@ use serde_json::Value;
 pub const BOOL_SETTINGS: &[(&str, bool)] = &[
     // Emit the og/twitter/article tags and the schema.org JSON-LD block.
     ("seo_structured_data", true),
-    // Append " - {site title}" to a post or page title, which this port used
+    // Append " - {site title}" to a post or page title, which Vuuut used
     // to do unconditionally. Ghost does not, so the default is off.
     ("seo_append_site_title", false),
     // `<meta name="robots" content="noindex,follow">` on archives. Off: a tag

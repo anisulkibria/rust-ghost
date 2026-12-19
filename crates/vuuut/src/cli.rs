@@ -1152,7 +1152,7 @@ mod service_tests {
     /// The bug this guards: a second install overwriting the first one's unit.
     #[test]
     fn refuses_to_overwrite_another_sites_unit() {
-        let dir = std::env::temp_dir().join(format!("ghost-unit-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("vuuut-unit-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("ghost.service");
 

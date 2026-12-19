@@ -2109,7 +2109,7 @@ impl HelperDef for VuuutHead {
         // a page in the results that says "Page not found" — cheap to prevent.
         // Neither is followed: there is nothing on either worth crawling.
         //
-        // The three archive switches are this port's own and all default to
+        // The three archive switches are Vuuut's own and all default to
         // off (see `vuuut_core::seo::BOOL_SETTINGS`). Those keep `follow`:
         // telling a crawler not to *list* a tag archive is not a reason to
         // stop it reaching the posts on it.
@@ -3717,7 +3717,7 @@ impl HelperDef for CancelLink {
 
 /// `{{recommendations}}` — renders the recommendations partial.
 ///
-/// Ported from `core/frontend/helpers/recommendations.js`, including its
+/// Matches `core/frontend/helpers/recommendations.js`, including its
 /// options: `limit` (default 5), `order` (default `created_at desc`), `filter`
 /// and `page`. The helper runs its own browse rather than reading a fixed list
 /// off the scope, which is what makes those options mean anything — before,

@@ -159,7 +159,7 @@ impl CommentEmail {
             .map_err(|e| VuuutError::Render(e.to_string()))
     }
 
-    /// The plain-text alternative, ported from Ghost's `*.txt.js`.
+    /// The plain-text alternative, matching Ghost's `*.txt.js`.
     ///
     /// The leading and trailing whitespace is deliberate where Ghost has it:
     /// these are template literals, and the newlines inside them are visible

@@ -89,7 +89,7 @@ async fn the_session_list_names_the_person_their_role_and_their_status() {
 
 #[tokio::test]
 async fn a_session_whose_user_was_deleted_is_not_listed_and_can_be_swept() {
-    // `sessions.user_id` has no foreign key — it predates this port — so
+    // `sessions.user_id` has no foreign key — it predates Vuuut — so
     // deleting a staff member leaves their sessions behind. The list drops
     // them because "who is signed in" is not answered by a row that resolves
     // to nobody; the sweep removes them.

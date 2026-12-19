@@ -1,8 +1,8 @@
 //! Brute-force protection for the authentication endpoints.
 //!
-//! Ported from Ghost's `express-brute` setup — `web/shared/middleware/brute.js`
+//! Matches Ghost's `express-brute` setup — `web/shared/middleware/brute.js`
 //! and `api/spam-prevention.js` — with the budgets from `config/defaults.json`.
-//! State lives in the `brute` table, which this port already carried in
+//! State lives in the `brute` table, which Vuuut already carried in
 //! upstream's shape and nothing used.
 //!
 //! The algorithm is express-brute's, and the shape of it matters:

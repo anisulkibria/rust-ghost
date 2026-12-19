@@ -1,15 +1,15 @@
-//! VScan — Vuuut's theme validator, a port of Ghost's GScan.
+//! VScan — Vuuut's theme validator.
 //!
-//! Ported from `gscan` 6.6.1, the tool Ghost runs when a theme is uploaded or
+//! Its rules follow `gscan` 6.6.1, the tool Ghost runs when a theme is uploaded or
 //! activated. Rule codes, levels, wording and the fatal/non-fatal split are
 //! upstream's, so a code reported here can be looked up in Ghost's own
 //! documentation and the answer applies.
 //!
-//! Scope: gscan carries 266 rules, and all of them are ported.
+//! Scope: gscan carries 266 rules, and VScan carries all of them.
 //!
 //! An earlier cut of this module left out the ~100 `GS001-DEPR-*` rules on the
 //! reasoning that they are an upgrade catalogue for Ghost 1.x–5.x themes and
-//! so do not apply to a port that does not claim to run those themes. Reading
+//! so do not apply to a checker that does not claim to run those themes. Reading
 //! gscan more closely showed that reasoning to be wrong, and in an instructive
 //! way: its `specs/v6` is `_.merge({}, previousRules, rules)` over v5, which
 //! merges v4, and so on down to v1. **Every deprecation rule is live when
@@ -527,7 +527,7 @@ struct DataPath {
 
 /// Every `@…` path in every template, with its position.
 ///
-/// gscan walks a real Handlebars AST for this. The port reads the mustache
+/// gscan walks a real Handlebars AST for this. Vuuut reads the mustache
 /// bodies it already parses, which reaches the same paths for every form a
 /// theme actually writes: the path of a statement (`{{@custom.x}}`), an
 /// argument to a block (`{{#if @custom.x}}`), a subexpression
@@ -1130,7 +1130,7 @@ fn templates_from(files: &[ThemeFile]) -> Vec<Template> {
 /// stray `.hbs` partials reaches *nothing*, so gscan reports its
 /// `{{ghost_head}}` as missing even though the text is right there in
 /// `partials/ghost_head.hbs` — because Ghost would never render that file.
-/// Scanning every file instead made this port disagree with gscan in both
+/// Scanning every file instead made Vuuut disagree with gscan in both
 /// directions at once: it stayed quiet about the missing `{{ghost_head}}`,
 /// and it reported unknown globals out of partials gscan never looked at.
 fn reachable_templates(templates: &[Template]) -> HashSet<String> {
@@ -1172,7 +1172,7 @@ fn check_templates(templates: &[Template], reachable: &HashSet<String>, report: 
 
     for template in templates {
         // GS005 — the template has to compile at all. Through the same
-        // preprocessing the renderer applies, or constructs this port
+        // preprocessing the renderer applies, or constructs Vuuut
         // rewrites before parsing would be reported as syntax errors.
         let mut hb = handlebars::Handlebars::new();
         let prepared = crate::preprocess::prepare(&template.source);
@@ -1521,7 +1521,7 @@ mod tests {
     /// GS051, and `{{@page.show_title_and_feature_image}}` for GS110. The
     /// same files are checked against the real gscan in
     /// `tests/vscan_parity.rs`, so this baseline cannot quietly become one
-    /// only this port considers clean.
+    /// only Vuuut considers clean.
     fn good() -> Vec<(&'static str, &'static str)> {
         vec![
             // `card_assets: true` and the two untagged width classes are
@@ -1643,7 +1643,7 @@ mod tests {
     ///
     /// Ghost renders routable templates and whatever they pull in, so that is
     /// the set gscan walks for GS040 and the data-path checks. Scanning every
-    /// file instead made this port disagree with gscan in both directions on
+    /// file instead made Vuuut disagree with gscan in both directions on
     /// a real theme: quiet about a missing `{{ghost_head}}`, and reporting
     /// unknown globals out of files gscan never opened.
     #[test]

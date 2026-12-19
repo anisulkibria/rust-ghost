@@ -77,7 +77,7 @@ pub use error::{VuuutError, Result};
 /// The old name, kept only until every in-progress file has moved over.
 pub use error::GhostError;
 
-/// The Ghost release this port tracks.
+/// The Ghost release Vuuut tracks.
 ///
 /// Ghost reports two forms of its own version and they are not
 /// interchangeable: `@tryghost/version` exposes `full` (`6.75.0`), which is

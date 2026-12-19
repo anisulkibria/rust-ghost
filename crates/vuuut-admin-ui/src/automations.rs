@@ -1,7 +1,7 @@
 //! Automations: the list, and the flow editor.
 //!
 //! Ghost draws the chain as a React Flow canvas — a trigger node, a column of
-//! wait and email nodes, an exit node. This is the same model in the port's
+//! wait and email nodes, an exit node. This is the same model in Vuuut's
 //! own idiom: the chain is a vertical list of cards, each a small form, with
 //! the trigger pinned at the top and the exit at the bottom. The shape a
 //! reader walks is identical; only the drawing differs.
@@ -12,7 +12,7 @@
 //! than by two that might disagree.
 //!
 //! Email bodies are written in Markdown here and stored as Ghost's
-//! `email_lexical` — wrapped in a Koenig markdown card, the same way the port
+//! `email_lexical` — wrapped in a Koenig markdown card, the same way Vuuut
 //! carries markdown for posts. A body written here opens in Ghost's own
 //! editor, and one written in Ghost renders here.
 

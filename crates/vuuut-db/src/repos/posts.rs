@@ -519,7 +519,7 @@ pub async fn generate_unique_slug(pool: &Db, title: &str, post_type: &str, self_
 
 /// Return a content field to stored form before it is persisted.
 ///
-/// Everything this port serves carries the install's base path, so content
+/// Everything Vuuut serves carries the install's base path, so content
 /// round-tripped through the editor or the Admin API comes back with
 /// `/blog/content/images/…` in it. Normalizing on the way in keeps the base
 /// path out of the database, so moving the site to a different path stays a
@@ -827,7 +827,7 @@ pub async fn update(pool: &Db, id: &str, changes: &PostChanges) -> Result<Post> 
     //
     // The four fields compared are the four Ghost compares: the body, the
     // title, the feature image and the excerpt. They are read against
-    // `existing`, which in this port's convention is exactly what the
+    // `existing`, which in Vuuut's convention is exactly what the
     // snapshot below would hold — so "nothing changed" means "the version we
     // would keep is the one we already have".
     let next_lexical = pick(&changes.lexical, &existing.lexical, "lexical");

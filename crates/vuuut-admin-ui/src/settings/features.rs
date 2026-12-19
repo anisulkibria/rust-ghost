@@ -125,7 +125,7 @@ pub(crate) async fn features_page(State(state): State<AppState>, headers: Header
     let beta_rows = labs_flag_rows(&flags, BETA_FLAGS, "features-form");
 
     // Said plainly, once: a switch here sets the same flag Ghost would set,
-    // and your theme can read it — but none of this port's own features are
+    // and your theme can read it — but none of Vuuut's own features are
     // gated on one yet, so turning a flag on will not by itself change how
     // the admin or the site behaves. Better stated than implied.
     let honoured_note = "Each switch sets the flag Ghost stores under the same name, and your theme can read any of \

@@ -1,7 +1,7 @@
 //! Private site: the whole frontend behind a shared access code.
 //!
 //! Ghost's `is_private` mode (core/shared/private-site-access). A visitor
-//! without a valid `ghost-private` cookie is bounced to `/private/`, where one
+//! without a valid `vuuut-private` cookie is bounced to `/private/`, where one
 //! access code — not an account — lets them in.
 //!
 //! The cookie carries a salt and `sha256(code + salt)` rather than the code
@@ -20,7 +20,7 @@ use std::collections::HashMap;
 
 use crate::render::{member_context, render_template, RenderCtx};
 
-const COOKIE: &str = "ghost-private";
+const COOKIE: &str = "vuuut-private";
 /// Ghost keeps the private session for 30 days.
 const MAX_AGE_SECS: i64 = 30 * 24 * 60 * 60;
 

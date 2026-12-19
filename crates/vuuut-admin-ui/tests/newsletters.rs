@@ -45,7 +45,7 @@ async fn fixture_with(
         "url": ORIGIN, "server": {},
         "database": {"connection": {"filename": ":memory:"}},
         "paths": {"contentPath": std::env::temp_dir()
-            .join(format!("ghost-newsletters-test-{}", vuuut_core::ids::new_id()))
+            .join(format!("vuuut-newsletters-test-{}", vuuut_core::ids::new_id()))
             .to_string_lossy()}
     }))
     .unwrap();

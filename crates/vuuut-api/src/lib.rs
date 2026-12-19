@@ -92,7 +92,7 @@ pub use state::AppState;
 /// A [`vuuut_core::VuuutError`] as Ghost's JSON error envelope, at the status
 /// the error itself declares.
 ///
-/// Most of this port's handlers build their own error bodies, which is fine
+/// Most of Vuuut's handlers build their own error bodies, which is fine
 /// when there is one way to fail. The limit checks are different: any create
 /// path can refuse for a reason that carries `errorDetails` and a `help` link,
 /// and spelling that out at each call site is how the shapes drift apart.

@@ -2,7 +2,7 @@
 //!
 //! Ghost keeps eleven of these tables and merges them into one feed, which is
 //! what the member detail page shows and what `GET /members/events` serves.
-//! This records the same events at the points where this port already changes
+//! This records the same events at the points where Vuuut already changes
 //! a member, and merges the same way.
 //!
 //! Two things are being answered here, and they are easy to confuse:

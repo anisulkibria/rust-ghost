@@ -36,7 +36,7 @@ const TABLES: &[&str] = &[
 /// are the operational state around it — who read what, which emails went
 /// where, every member event, every automation run. Ghost excludes them from
 /// the portable export and includes them when the caller asks for a complete
-/// one, and this is that list, narrowed to the tables this port actually has.
+/// one, and this is that list, narrowed to the tables Vuuut actually has.
 ///
 /// A table named here that does not exist is skipped rather than failing, so
 /// the list can stay in upstream's order and a schema addition needs no
@@ -129,7 +129,7 @@ pub const BACKUP_TABLES: &[&str] = &[
     "tinybird_syncs",
     "stripe_checkout_config",
     "stripe_checkout_config_tiers",
-    // This port's own operational state, which a complete backup is no more
+    // Vuuut's own operational state, which a complete backup is no more
     // complete without than it is without the tables above.
     "page_views",
     "publishing_workflows",
@@ -946,7 +946,7 @@ mod tests {
 
         let exported = export(&source).await.unwrap();
         let data = &exported["db"][0]["data"];
-        // Ghost keeps these in a table of their own; this port keeps the link
+        // Ghost keeps these in a table of their own; Vuuut keeps the link
         // on the member. The export speaks Ghost's shape so a Ghost install
         // reading it sees the redemption.
         let redemptions = data["offer_redemptions"].as_array().expect("projected");

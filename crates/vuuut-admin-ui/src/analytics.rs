@@ -1506,7 +1506,7 @@ pub(crate) async fn analytics_growth_tab(state: &AppState, range: &AnalyticsRang
     let new_members: i64 = days.iter().map(|d| d.views).sum();
 
     // Ghost attributes signups to the post or source that brought them in;
-    // this port records the signup source, which is the part it has.
+    // Vuuut records the signup source, which is the part it has.
     let sources: String = sqlx::query_as::<_, (String, i64)>(
         "SELECT source, COUNT(*) AS n FROM members_created_events \
          WHERE created_at >= ? GROUP BY source ORDER BY n DESC LIMIT 10",

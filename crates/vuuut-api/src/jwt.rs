@@ -2,7 +2,7 @@
 //!
 //! The admin's feedback widget is the caller that makes this necessary: the
 //! token goes to an external service, which checks it against a standard JWT
-//! library. The port's other signed blobs are only ever verified by this
+//! library. Vuuut's other signed blobs are only ever verified by this
 //! server, so they could get away with a hex signature; a real JWT cannot —
 //! the signature is base64url with no padding, like the two segments before
 //! it, and a hex one is rejected outright.

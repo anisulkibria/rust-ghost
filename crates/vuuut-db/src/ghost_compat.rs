@@ -1,7 +1,7 @@
 //! Reshape a content export so stock Ghost's importer accepts it.
 //!
 //! The regular export ([`crate::transfer::export`]) is Ghost-*shaped* but
-//! carries this port's own schema: extra columns, extra settings groups, and
+//! carries Vuuut's own schema: extra columns, extra settings groups, and
 //! nullable columns Ghost declares `NOT NULL`. Vuuut's importer takes all of
 //! that back; Ghost's does not, and it fails the whole import with
 //! "One or more errors occurred". Reproduced against Ghost 6.76, the failures

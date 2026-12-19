@@ -1,7 +1,7 @@
 //! Settings → Comments: the moderation screen.
 //!
 //! Ghost's equivalent is a React route at `/vuuut/#/comments`. This is the
-//! same job in the port's own idiom: a flat list of every comment on the
+//! same job in Vuuut's own idiom: a flat list of every comment on the
 //! site, newest first, filterable by what a moderator actually goes looking
 //! for — reported comments, hidden ones, or everything by one member.
 //!

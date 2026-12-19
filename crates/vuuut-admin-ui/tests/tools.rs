@@ -61,7 +61,7 @@ async fn fixture_with_theme(theme: &str) -> Fixture {
         ("title".into(), serde_json::json!("Languages test")),
         ("timezone".into(), serde_json::json!("Etc/UTC")),
     ]));
-    let content = std::env::temp_dir().join(format!("ghost-tools-test-{}", vuuut_core::ids::new_id()));
+    let content = std::env::temp_dir().join(format!("vuuut-tools-test-{}", vuuut_core::ids::new_id()));
     std::fs::create_dir_all(&content).unwrap();
     let config = serde_json::from_value(serde_json::json!({
         "url": ORIGIN, "server": {},

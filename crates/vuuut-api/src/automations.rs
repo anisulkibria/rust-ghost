@@ -5,12 +5,12 @@
 //! `services/automations/automations-api.ts`, so an external tool written
 //! against Ghost's API works here unchanged.
 //!
-//! Two deliberate differences from Ghost, both because of what this port
+//! Two deliberate differences from Ghost, both because of what Vuuut
 //! does not have:
 //!
 //! * **Stats come from SQL, not Tinybird.** Ghost reads run statistics from
 //!   its analytics warehouse and keeps a SQL fallback for the automation
-//!   list. This port only ever has the fallback, so `runs` and
+//!   list. Vuuut only ever has the fallback, so `runs` and
 //!   `performance-stats` answer from the local tables rather than returning
 //!   the error Ghost gives when Tinybird is unconfigured — an answer the
 //!   publisher can act on beats a 500 they cannot.
@@ -160,7 +160,7 @@ pub fn automation_json(a: &repo::Automation, last_run_at: Option<&str>) -> Value
         },
     );
     // Ghost returns actions in storage order and leaves the ordering to the
-    // edges; the port sorts them into running order as a convenience, since
+    // edges; Vuuut sorts them into running order as a convenience, since
     // the list is what the admin screen renders directly.
     let actions = rules::ordered_actions(
         &a.actions

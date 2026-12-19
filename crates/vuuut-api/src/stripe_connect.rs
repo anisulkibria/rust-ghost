@@ -1,6 +1,6 @@
 //! Stripe Connect's OAuth handshake and key adoption.
 //!
-//! A port of Ghost's `services/members/stripe-connect.js` plus the part of
+//! Matches Ghost's `services/members/stripe-connect.js` plus the part of
 //! `settings-bread-service` that turns the returned token into the five
 //! `stripe_connect_*` settings.
 //!
@@ -30,7 +30,7 @@ use vuuut_db::Db;
 pub const STATE_PROP: &str = "stripe-connect-state";
 
 /// When the nonce was minted. Not upstream's — an express session expires on
-/// its own cookie, while this port keeps long-lived session rows, so without
+/// its own cookie, while Vuuut keeps long-lived session rows, so without
 /// a stamp a `state` would stay redeemable for as long as the admin stayed
 /// signed in.
 const STARTED_PROP: &str = "stripe-connect-started-at";
@@ -189,7 +189,7 @@ pub struct SecureKey {
 /// Decode and verify the blob the admin pasted back.
 ///
 /// `expected` is the nonce from [`pending_state`]. The state check is
-/// upstream's; the shape checks after it are this port's, and they are here
+/// upstream's; the shape checks after it are Vuuut's, and they are here
 /// because the next step spends real time and a real Stripe API call on these
 /// strings — a truncated paste should fail at the form, naming what is wrong.
 pub fn decode_secure_key(encoded: &str, expected: &str) -> Result<SecureKey, &'static str> {

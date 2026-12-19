@@ -1,6 +1,6 @@
 //! Shipping operational rows to Tinybird, incrementally.
 //!
-//! Ported from Ghost's `services/tinybird-sync`. The port already had SQL
+//! Matches Ghost's `services/tinybird-sync`. Vuuut already had SQL
 //! analytics and a read-token endpoint; what it did not have was the pipeline
 //! that *puts* data in the warehouse, which is what made the analytics
 //! upstream reads from unavailable here.

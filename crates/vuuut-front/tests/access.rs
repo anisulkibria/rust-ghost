@@ -341,7 +341,7 @@ async fn markdown_and_public_indexes_never_export_protected_bodies() {
 #[tokio::test]
 async fn theme_image_urls_resize_and_convert_without_stretching_portraits() {
     let f=Fixture::new().await;
-    let directory=std::env::temp_dir().join(format!("ghost-native-images-{}",vuuut_core::ids::uuid_v4()));
+    let directory=std::env::temp_dir().join(format!("vuuut-native-images-{}",vuuut_core::ids::uuid_v4()));
     std::fs::create_dir_all(directory.join("images")).unwrap();
     let image=image::DynamicImage::ImageRgb8(image::RgbImage::new(600,900));image.save_with_format(directory.join("images/portrait.png"),image::ImageFormat::Png).unwrap();
     let mut state=f.state.clone();let mut config=state.config.as_ref().clone();config.paths.content_path=directory.to_string_lossy().to_string();state.config=Arc::new(config);

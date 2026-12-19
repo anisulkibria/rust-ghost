@@ -488,7 +488,7 @@ pub(crate) async fn fire_tag_link_webhooks(
 /// `site.changed` — Ghost's whole-site invalidation event.
 ///
 /// Ghost raises it whenever a response carries `X-Cache-Invalidate: /*`,
-/// which is its way of saying the rendered site is now different. This port
+/// which is its way of saying the rendered site is now different. Vuuut
 /// has no such header, so it is raised from the saves that mean the same
 /// thing: settings, navigation, code injection, the active theme and the
 /// routing files. Cache purges and static rebuilds hang off this event, so a

@@ -48,7 +48,7 @@ fn apply_limit_cap(raw: &str) -> i64 {
     match raw.parse::<i64>() {
         Ok(n) if n > 0 && n <= MAX_LIMIT => n,
         // A non-positive limit is not a request for everything; the rest of
-        // this port reads it as "unset" and so does this.
+        // Vuuut reads it as "unset" and so does this.
         Ok(n) if n <= 0 => 15,
         // Above the cap, or not a number at all, both land on the cap.
         _ => MAX_LIMIT,
@@ -288,7 +288,7 @@ fn path_alias(path: &str) -> &str {
 
 /// Replace `{{path.to.value}}` inside a filter with the value(s) from scope.
 ///
-/// Ported from upstream `resolvePaths`. Every lookup yields a *list* of
+/// Matches upstream `resolvePaths`. Every lookup yields a *list* of
 /// matches joined with commas, which is what makes `tags:[{{post.tags}}]`
 /// expand to `tags:[one,two,three]`. `@`-prefixed paths read the Handlebars
 /// globals (`@site`, `@custom`, …) instead of the current scope.
@@ -327,7 +327,7 @@ fn interpolate_filter(filter: &str, scope: &Value, globals: &Value) -> String {
 
 /// Resolve a path like `post.tags[*].slug` to every value it matches.
 ///
-/// Ported from upstream `querySimplePath`. The wildcard is the reason this
+/// Matches upstream `querySimplePath`. The wildcard is the reason this
 /// returns a list: `tags[*]` flattens the array into the working set so the
 /// following `.slug` applies to each element. `tags[0]` keeps the single
 /// element, and a path that matches nothing yields an empty list rather than
@@ -1757,7 +1757,7 @@ async fn browse_courses(
 
 /// The NQL filter Ghost's `prev_post`/`next_post` browse with.
 ///
-/// Ported from `core/frontend/helpers/prev_post.js`, including its asymmetry:
+/// Matches `core/frontend/helpers/prev_post.js`, including its asymmetry:
 /// the previous post is looked for at `published_at:<=` and the next at `>`,
 /// with the current post kept out by slug either way. That is what makes two
 /// posts sharing a timestamp still resolve to each other instead of to
@@ -1869,7 +1869,7 @@ impl HelperDef for PrevNextPost {
 
 /// `{{#collection "slug"}}` — a posts browse scoped to a routing collection.
 ///
-/// Ported from `core/frontend/helpers/collection.js`, and faithful to a
+/// Matches `core/frontend/helpers/collection.js`, and faithful to a
 /// surprise in it: upstream's `parseOptions` returns **only** a limit, and the
 /// collection slug is forwarded to the posts controller as an option that
 /// nothing in the model layer reads (it reaches only the cache key). So in

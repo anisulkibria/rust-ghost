@@ -2,7 +2,7 @@
 //!
 //! Ghost serves these from Tinybird, a column store it ships events to, and
 //! falls back to its own database for the member and revenue figures. There
-//! is no Tinybird here, so every one of these is a query over this port's own
+//! is no Tinybird here, so every one of these is a query over Vuuut's own
 //! tables — `page_views` for traffic, the member event tables for growth,
 //! `email_recipients` and `newsletter_clicks` for what a newsletter did.
 //!

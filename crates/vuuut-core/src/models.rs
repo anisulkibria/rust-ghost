@@ -15,7 +15,7 @@ pub struct Post {
     pub slug: Option<String>,
     pub mobiledoc: Option<String>,
     pub lexical: Option<String>,
-    /// markdown source for posts authored in the ghost-rust editor
+    /// markdown source for posts authored in the Vuuut editor
     pub markdown: Option<String>,
     pub html: Option<String>,
     pub plaintext: Option<String>,

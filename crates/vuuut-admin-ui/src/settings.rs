@@ -699,7 +699,7 @@ pub(crate) const SOCIAL_ACCOUNTS: &[(&str, &str)] = &[
     ("linkedin", "LinkedIn"),
 ];
 
-/// The Ghost release this port tracks. Reported on the About page and
+/// The Ghost release Vuuut tracks. Reported on the About page and
 /// stamped into the export file's meta.
 ///
 /// Re-exported from `vuuut-core` rather than declared here: `/members/api/site`
@@ -739,7 +739,7 @@ pub(crate) const BETA_FLAGS: &[(&str, &str, &str)] = &[
 ///
 /// Titles and descriptions are Ghost's own, so a flag reads here as it does
 /// there. `automations` sat with the beta flags until 6.73 moved it here —
-/// this port's own Automations system is switched on in Settings → Features
+/// Vuuut's own Automations system is switched on in Settings → Features
 /// and has never been gated on the flag, so the move is cosmetic parity.
 pub(crate) const PRIVATE_FLAGS: &[(&str, &str, &str)] = &[
     ("automations", "Automations", "Build flows that react to what members do."),
@@ -826,7 +826,7 @@ pub(crate) const ACCESS_CODE_WORDS: &[&str] = &[
     "wild",
 ];
 
-/// Ghost's `word###` access code, off the same CSPRNG the rest of the port
+/// Ghost's `word###` access code, off the same CSPRNG the rest of Vuuut
 /// mints secrets with.
 pub(crate) fn generate_access_code() -> String {
     let word = ACCESS_CODE_WORDS

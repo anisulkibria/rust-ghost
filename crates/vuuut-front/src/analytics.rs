@@ -1,4 +1,4 @@
-//! Page-view tracking — this port's take on Ghost's `web_analytics`.
+//! Page-view tracking.
 //!
 //! A middleware around the public site records one row per successful HTML
 //! response, tagged with a daily salted fingerprint (the basis for the

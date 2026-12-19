@@ -1721,7 +1721,7 @@ async fn the_rest_surface_ghosts_clients_expect_is_reachable() {
     // Ghost's own spelling of a gift link and of a bulk edit.
     let (status,gift)=f.request("POST",&format!("/admin/posts/{post_id}/gift_links/"),Value::Null,None).await;
     assert_eq!(status,StatusCode::OK,"{gift}");
-    // Ghost's body shape, not this port's, since the path is Ghost's.
+    // Ghost's body shape, not Vuuut's, since the path is Ghost's.
     let (status,bulk)=f.request("PUT","/admin/posts/bulk/",json!({"bulk":{"action":"draft","meta":{"ids":[post_id]}}}),None).await;
     assert!(status.is_success(),"{bulk}");
     let status_now:String=sqlx::query_scalar("SELECT status FROM posts WHERE id=?").bind(&post_id).fetch_one(&f.state.db).await.unwrap();
@@ -1944,7 +1944,7 @@ async fn host_limits_refuse_a_create_and_say_what_the_limit_was() {
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["config"]["hostSettings"]["billing"]["url"], "https://billing.example/upgrade", "{body}");
     assert_eq!(body["config"]["hostSettings"]["limits"]["limitSocialWeb"]["disabled"], true, "{body}");
-    // Analytics is this port's own, not a column store's.
+    // Analytics is Vuuut's own, not a column store's.
     assert_eq!(body["config"]["stats"]["provider"], "native", "{body}");
     // And the shipped labs flags read true whatever is stored.
     assert_eq!(body["config"]["labs"]["editorReact"], true, "{body}");
@@ -1978,7 +1978,7 @@ async fn an_announcement_is_served_only_to_the_audience_it_was_set_for() {
     sqlx::query(vuuut_db::dialect::sql("INSERT INTO members (id,uuid,transient_id,email,name,status,created_at) VALUES ('pm','pu','pt','paid@example.test','P','comped',datetime('now'))"))
         .execute(&state.db).await.unwrap();
 
-    // Markdown in, HTML out: this port's Settings → Site field takes
+    // Markdown in, HTML out: Vuuut's Settings → Site field takes
     // Markdown, and the widget writes HTML into the bar.
     let ask = |state: AppState, cookie: Option<&'static str>| async move {
         let app = vuuut_api::members::members_router().with_state(state.clone());

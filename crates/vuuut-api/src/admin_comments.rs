@@ -81,7 +81,7 @@ fn api_error(e: &vuuut_core::VuuutError) -> Response {
 /// Only Administrators and the Owner may read or moderate comments.
 ///
 /// Ghost grants the `comment` permission set to `Administrator`, `Admin
-/// Integration` and `Super Editor` — and to nothing below. This port's role
+/// Integration` and `Super Editor` — and to nothing below. Vuuut's role
 /// model folds `Super Editor` into `Editor`, so honouring the fixture
 /// literally would hand moderation to every Editor; requiring Administrator
 /// is the conservative reading, and the one that cannot over-grant.

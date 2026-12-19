@@ -158,7 +158,7 @@ async fn fixture(port: u16) -> (vuuut_db::TestDb, vuuut_api::AppState, String) {
     // A content directory of its own, with the source theme copied in, so
     // theme listing and the backup below act on this test's own files rather
     // than on the repository's.
-    let content = std::env::temp_dir().join(format!("ghost-rust-test-{}", vuuut_core::ids::new_id()));
+    let content = std::env::temp_dir().join(format!("vuuut-rust-test-{}", vuuut_core::ids::new_id()));
     let theme_source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/margin");
     copy_tree(&theme_source, &content.join("themes").join("margin"));
     let config = serde_json::from_value(serde_json::json!({

@@ -2,7 +2,7 @@
 //! it back.
 //!
 //! Ghost calls these "Post history" and "Page history" and reaches them from
-//! the editor's settings menu. This port reaches them from a panel in the
+//! the editor's settings menu. Vuuut reaches them from a panel in the
 //! editor's settings column, which is where everything else about an entry is
 //! set, and the panel links through to the screen below.
 //!

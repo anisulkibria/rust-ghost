@@ -603,7 +603,7 @@ pub fn builtin_cookies() -> Vec<Declared> {
         own("vuuut_consent", "Up to 13 months", "Remembers the choices made in this banner.", Category::Necessary),
         own("vuuut-members-ssr", "6 months", "Keeps a member signed in.", Category::Necessary),
         own("vuuut-members-ssr.sig", "6 months", "Proves the sign-in cookie was issued by this site.", Category::Necessary),
-        own("ghost-private", "Until the browser closes", "Lets a visitor through a password-protected site.", Category::Necessary),
+        own("vuuut-private", "Until the browser closes", "Lets a visitor through a password-protected site.", Category::Necessary),
         own("vuuut-popups (local storage)", "Until cleared", "Remembers which popups have been closed so they are not shown again.", Category::Preferences),
     ]
 }

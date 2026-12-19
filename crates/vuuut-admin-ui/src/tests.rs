@@ -1160,7 +1160,7 @@ fn a_binary_file_is_listed_but_marked() {
 
 #[test]
 fn the_export_bundle_offers_ghosts_components() {
-    // Ghost's five synchronous components, then media, then this port's
+    // Ghost's five synchronous components, then media, then Vuuut's
     // extended-state component for a full backup.
     let keys: Vec<&str> = EXPORT_COMPONENTS.iter().map(|(k, _, _, _)| *k).collect();
     assert_eq!(keys, ["content", "members", "analytics", "themes", "routes", "media", "state"]);
@@ -1187,7 +1187,7 @@ fn post_analytics_columns_only_promise_what_is_measured() {
 
 #[test]
 fn media_archives_include_audio_video_images_and_files() {
-    let root=std::env::temp_dir().join(format!("ghost-media-export-{}",vuuut_core::ids::new_id()));
+    let root=std::env::temp_dir().join(format!("vuuut-media-export-{}",vuuut_core::ids::new_id()));
     let config: vuuut_core::config::Config=serde_json::from_value(serde_json::json!({
         "url":"https://example.test","server":{},"database":{"connection":{"filename":":memory:"}},
         "paths":{"contentPath":root}

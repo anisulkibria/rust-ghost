@@ -120,7 +120,7 @@ out.push('//! Transcribing 100-odd codes, levels, regexes and wordings by hand i
 out.push('//! port drifts from the tool it claims to match, so none of it is transcribed.');
 out.push('//!');
 out.push('//! The rule and detail texts are gscan\'s HTML flattened to plain text, since');
-out.push('//! this port renders its report as text rather than into gscan\'s own UI.');
+out.push('//! Vuuut renders its report as text rather than into gscan\'s own UI.');
 out.push('');
 out.push('use crate::vscan::Level;');
 out.push('');

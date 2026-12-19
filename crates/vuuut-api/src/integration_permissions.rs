@@ -1,8 +1,8 @@
 //! What an integration's API key is allowed to do.
 //!
-//! Ported from Ghost's `services/permissions/permissions-data.js`. The
+//! Matches Ghost's `services/permissions/permissions-data.js`. The
 //! problem it solves is specific and worth stating: an integration key that
-//! names no staff user resolves to the **owner** in this port, and the
+//! names no staff user resolves to the **owner** in Vuuut, and the
 //! five-level role hierarchy then waves it through everything. Ghost does not
 //! work that way. An "Admin Integration" there is a role of its own with an
 //! explicit action/resource matrix, and that matrix deliberately withholds

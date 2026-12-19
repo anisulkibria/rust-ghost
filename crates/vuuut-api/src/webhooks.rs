@@ -158,7 +158,7 @@ const RETRY_BASE_DELAY_MS: u64 = 300;
 /// appended**, not the body alone, and the header carries the scheme and that
 /// timestamp alongside the digest. A receiver following Ghost's documented
 /// verification — recompute `hmac(secret, body + t)` and compare — rejected
-/// every delivery this port sent.
+/// every delivery Vuuut sent.
 ///
 /// The timestamp is also what makes the signature replay-resistant: it is
 /// inside the MAC, so it cannot be changed without invalidating it.
@@ -372,7 +372,7 @@ mod tests {
 
         // The signed message is body + timestamp, which is what Ghost's
         // documented verification recomputes. Signing the body alone — what
-        // this port used to do — produces a different digest, and every
+        // Vuuut used to do — produces a different digest, and every
         // receiver following the docs rejected it.
         assert_eq!(digest, hmac_hex("s3cret", r#"{"a":1}1700000000000"#));
         assert_ne!(digest, hmac_hex("s3cret", r#"{"a":1}"#));

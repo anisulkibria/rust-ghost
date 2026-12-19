@@ -465,7 +465,7 @@ pub(crate) const PIXEL:&[u8]=&[
 /// The open-tracking pixel.
 ///
 /// Ghost gets opens from Mailgun, which injects its own pixel and reports the
-/// result. This port also sends over SMTP and direct-to-MX, where there is no
+/// result. Vuuut also sends over SMTP and direct-to-MX, where there is no
 /// provider to ask, so it serves the pixel itself — and the Mailgun webhook
 /// below feeds the same counter, so a Mailgun site gets provider-grade data
 /// without double-counting.

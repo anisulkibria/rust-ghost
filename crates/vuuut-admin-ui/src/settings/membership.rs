@@ -368,7 +368,7 @@ pub(crate) fn portal_link_row(name: &str, link: &str, attr: &str) -> String {
 }
 
 /// Every Portal destination the site answers, as a link and as a data
-/// attribute — Ghost's Settings → Portal → Links, which this port had nowhere
+/// attribute — Ghost's Settings → Portal → Links, which Vuuut had nowhere
 /// to show.
 ///
 /// Rows are gated on what the site can actually do: with no Stripe connection

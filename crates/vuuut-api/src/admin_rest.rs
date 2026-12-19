@@ -1,6 +1,6 @@
 //! The rest of Ghost's Admin API.
 //!
-//! These endpoints existed in this port only as HTML forms in the admin, or
+//! These endpoints existed in Vuuut only as HTML forms in the admin, or
 //! not at all. A form handler is not an API: Ghost's own SDK, Zapier, a
 //! deploy script and every third-party integration speak REST, and a feature
 //! reachable only through a rendered page is unavailable to all of them.
@@ -282,7 +282,7 @@ async fn config(State(state): State<AppState>, headers: HeaderMap) -> Response {
         // force, and where to go about them. Null on a self-hosted install,
         // which is how a client tells the two situations apart.
         "hostSettings": host_settings(&state),
-        // Web analytics is served from this port's own `page_views` table
+        // Web analytics is served from Vuuut's own `page_views` table
         // rather than from a column store, so the descriptor Ghost uses to
         // point its admin at Tinybird points at this server instead. `id` is
         // the site's own uuid, as Ghost's is.
@@ -384,7 +384,7 @@ async fn verifications(State(state): State<AppState>, headers: HeaderMap, Json(b
     if token.is_empty() {
         return error(StatusCode::UNPROCESSABLE_ENTITY, "A verification token is required.");
     }
-    // The only setting this port gates behind a token is the members support
+    // The only setting Vuuut gates behind a token is the members support
     // address, which is verified where it is changed. Anything else has
     // nothing to confirm, and saying so is better than pretending.
     error(StatusCode::NOT_FOUND, "There is no pending change for that token.")
@@ -533,7 +533,7 @@ async fn label_by_slug(State(state): State<AppState>, headers: HeaderMap, Path(s
 /// It is a redirect rather than a JSON document because the client's job here
 /// is to put a browser in front of Stripe, and a body describing where to go
 /// would have every client re-implement the hop. The earlier version of this
-/// endpoint reported connection status instead — honest about what the port
+/// endpoint reported connection status instead — honest about what Vuuut
 /// did at the time, but it meant Ghost's own admin, pointed at this backend,
 /// had no way to start a connection at all.
 ///
@@ -847,7 +847,7 @@ async fn flush_gift_reminders(State(state): State<AppState>, headers: HeaderMap)
 /// `PUT /schedules/{resource}/{id}` — publish something that was scheduled.
 ///
 /// Ghost's scheduler is a separate process that calls back in at the due
-/// time. This port schedules in-process, so the endpoint exists for the
+/// time. Vuuut schedules in-process, so the endpoint exists for the
 /// external caller Ghost's clients expect — and it refuses anything that is
 /// not actually due, so it cannot be used to publish early.
 async fn publish_scheduled(

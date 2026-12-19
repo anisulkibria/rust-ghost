@@ -6,7 +6,7 @@
 //! port drifts from the tool it claims to match, so none of it is transcribed.
 //!
 //! The rule and detail texts are gscan's HTML flattened to plain text, since
-//! this port renders its report as text rather than into gscan's own UI.
+//! Vuuut renders its report as text rather than into gscan's own UI.
 
 use crate::vscan::Level;
 
