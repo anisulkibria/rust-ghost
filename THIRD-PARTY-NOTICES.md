@@ -57,11 +57,34 @@ load them from a CDN. Copied unchanged from the `umd` builds on jsDelivr.
   editor (`@tryghost/koenig-lexical` 1.8.51).
 - **Source:** https://github.com/TryGhost/Koenig
 - **Licence:** MIT. Copyright (c) 2013-2026 Ghost Foundation.
-- **Modified:** the three Unsplash credit links say `utm_source=vuuut`
-  instead of `ghost`, as Unsplash requires the registered app's name.
+- **Modified:**
+  - The three Unsplash credit links say `utm_source=vuuut` instead of
+    `ghost`, as Unsplash requires the registered app's name.
+  - The Markdown card loads Font Awesome and the spell-check dictionaries
+    from beside the bundle (the files below) instead of maxcdn and jsDelivr.
+    A line at the top of the bundle records its own URL for this.
+  - Its help links point to https://vuuut.com/helpdesk/.
+  - Left as they are, because Vuuut never runs them: emoji-mart's jsDelivr
+    fallbacks (the emoji data is bundled and the native set is used) and
+    the `static.ghost.org` images in Koenig's email templates (Vuuut
+    renders cards with `target: 'html'` and builds emails itself).
 - **Bundled inside it:** Lexical (MIT, Meta Platforms, Inc.) and Koenig's
   other npm dependencies, under their own permissive licences (see Koenig's
   `package.json`).
+
+## Markdown card: Font Awesome and spell-check dictionary
+
+- **Files:** `crates/vuuut-admin-ui/assets/font-awesome-4.7.0.min.css` and
+  `fontawesome-webfont-4.7.0.woff2` (the Markdown card's toolbar icons),
+  `spellcheck-en_US.aff` and `spellcheck-en_US.dic` (its spell checker).
+  They're served with the editor at `/vuuut/assets/<version>/`.
+- **Font Awesome 4.7.0** by Dave Gandy (http://fontawesome.io): the font is
+  under the SIL Open Font License 1.1 and the CSS under MIT. The CSS keeps
+  only the woff2 source. Licence: `font-awesome-LICENSE.txt`.
+- **en_US dictionary:** Hunspell en_US from SCOWL, the copy distributed with
+  codemirror-spell-checker 1.1.2 (MIT), converted from Latin-1 to UTF-8. Copyright 2000-2018 Kevin Atkinson
+  and others, under the permissive SCOWL and Ispell (BSD) terms in
+  `spellcheck-en_US-LICENSE.txt`.
 
 ## gscan
 

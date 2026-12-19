@@ -14,7 +14,7 @@ use super::*;
 /// editor (and a word count that never counts) until its cache expired.
 macro_rules! koenig_version {
     () => {
-        "1.8.52"
+        "1.8.53"
     };
 }
 pub(crate) const KOENIG_VERSION: &str = koenig_version!();
@@ -54,6 +54,26 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
         "noto-sans-bengali-OFL.txt" => {
             let license = include_str!("../assets/noto-sans-bengali-OFL.txt");
             return ([(header::CONTENT_TYPE, "text/plain; charset=utf-8")], license).into_response();
+        }
+        // The Markdown card's toolbar icons and spell checker. Upstream fetches
+        // these from maxcdn and jsDelivr; the bundle now asks for them here,
+        // beside itself (see THIRD-PARTY-NOTICES.md).
+        "fontawesome-webfont-4.7.0.woff2" => {
+            let font = include_bytes!("../assets/fontawesome-webfont-4.7.0.woff2");
+            return ([(header::CONTENT_TYPE, "font/woff2"), immutable], font.as_slice()).into_response();
+        }
+        "font-awesome-4.7.0.min.css" => {
+            let css = include_str!("../assets/font-awesome-4.7.0.min.css");
+            return ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), immutable], css).into_response();
+        }
+        "spellcheck-en_US.aff" | "spellcheck-en_US.dic" | "font-awesome-LICENSE.txt" | "spellcheck-en_US-LICENSE.txt" => {
+            let text = match file.as_str() {
+                "spellcheck-en_US.aff" => include_str!("../assets/spellcheck-en_US.aff"),
+                "spellcheck-en_US.dic" => include_str!("../assets/spellcheck-en_US.dic"),
+                "font-awesome-LICENSE.txt" => include_str!("../assets/font-awesome-LICENSE.txt"),
+                _ => include_str!("../assets/spellcheck-en_US-LICENSE.txt"),
+            };
+            return ([(header::CONTENT_TYPE, "text/plain; charset=utf-8"), immutable], text).into_response();
         }
         _ => {}
     }

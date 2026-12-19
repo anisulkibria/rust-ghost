@@ -230,6 +230,31 @@ async fn the_stylesheet_is_linked_at_a_hashed_url_and_served_there() {
     assert_eq!(std::str::from_utf8(&body).unwrap(), super::CSS);
 }
 
+/// The Markdown card's icons and spell checker come from beside the bundle,
+/// not maxcdn or jsDelivr. The bundle finds them from its own script URL, so
+/// they must stay in the same versioned folder.
+#[tokio::test]
+async fn the_markdown_cards_icons_and_dictionaries_are_served_with_the_editor() {
+    let bundle = include_str!("../assets/koenig-lexical.umd.js");
+    for host in ["maxcdn.bootstrapcdn.com", "codemirror.spell-checker", "ghost.org/help", "ghost.org/docs"] {
+        assert!(!bundle.contains(host), "the editor reaches {host} again");
+    }
+    assert!(bundle.starts_with("/* Vuuut:") && bundle.contains("window.__vuuutKoenigAssets="));
+    for (file, kind) in [
+        ("font-awesome-4.7.0.min.css", "text/css; charset=utf-8"),
+        ("fontawesome-webfont-4.7.0.woff2", "font/woff2"),
+        ("spellcheck-en_US.aff", "text/plain; charset=utf-8"),
+        ("spellcheck-en_US.dic", "text/plain; charset=utf-8"),
+    ] {
+        assert!(bundle.contains(&format!("{{window.__vuuutKoenigAssets}}/{file}")) || file.ends_with(".woff2"), "{file} not referenced");
+        let response = super::admin_asset(axum::extract::Path((super::KOENIG_VERSION.to_string(), file.to_string()))).await;
+        assert_eq!(response.status(), super::StatusCode::OK, "{file}");
+        assert_eq!(response.headers()[header::CONTENT_TYPE], kind, "{file}");
+    }
+    let css = include_str!("../assets/font-awesome-4.7.0.min.css");
+    assert!(css.contains("url('fontawesome-webfont-4.7.0.woff2')") && !css.contains("../fonts/"));
+}
+
 /// The account block in the rail is `<span class="avatar">A</span>` next to a
 /// `<div>` of name and address. Both rules that style that text were written
 /// as descendant selectors — `.who span`, `.who-link span` — and a span is

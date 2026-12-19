@@ -252,12 +252,25 @@ names real products go.
   Done 2026-12-19: Portal 2.72.67, Sodo Search 1.9.11 (+css), comments-ui
   1.6.463, signup-form 0.4.12, announcement-bar 1.1.680 and Leaflet 1.9.4 in
   `vuuut-front/assets/apps/`, served at `/public/apps/<name>-<version>`.
-- [ ] 5.1b **Admin editor only** (staff, not visitors): the Koenig bundle
+- [x] 5.1b **Admin editor only** (staff, not visitors): the Koenig bundle
   loads emoji-mart data (`@latest`) and codemirror spell-check dictionaries
   from jsDelivr, four icons from `static.ghost.org`, and links to
   `ghost.org/help/…` and `ghost.org/docs/config/#tenor`. Vendoring means
   rewriting URLs inside the minified bundle (base-path aware); do it as one
   careful change with the editor tested by hand.
+  Done (editor assets 1.8.53): checked live in Chrome first. Emoji made
+  no outside requests (data is bundled, native set), and the email
+  templates' `static.ghost.org` images never run (the bridge renders
+  `target: 'html'`); both are left in place and noted. The Markdown card
+  did reach out: spell-check dictionaries (jsDelivr) **and Font Awesome
+  4.7 (maxcdn, not in the original list)**. Both are now in
+  `admin-ui/assets/` beside the bundle. The bundle records its own URL in a
+  first line (`window.__vuuutKoenigAssets`, so it's base-path aware). The
+  dictionary is converted from Latin-1 to UTF-8; the CDN served it as UTF-8,
+  so accented words were broken before. The 4 help links now point to
+  vuuut.com/helpdesk. Checked in Chrome on a scratch site: no outside
+  requests, toolbar icons render, the spell-check toggle marks 7/7
+  misspellings.
 - [x] 5.2 **Unsplash key.** `DEFAULT_UNSPLASH_KEY` in
   `admin-ui/src/editor.rs` is Ghost's. Replace it with Vuuut's Access Key
   (answer 0.7). Check the editor sends Unsplash's required attribution and
@@ -582,6 +595,9 @@ green on `main`.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-19: 5.1b editor assets self-hosted (Font Awesome + en_US
+  dictionary beside the Koenig bundle, help links → vuuut.com/helpdesk);
+  new admin-ui test pins it.
 - 2026-12-19: 5b.3 broker built in `../vuuut-stripe` (14 tests, clippy
   clean, key and error pages checked in Chrome); 5b.5 checked. 5b.4 waits
   for the user's Connect `client_id`s (5b.2). 5b.1 quick check: payments +
