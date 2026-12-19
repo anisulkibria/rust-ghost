@@ -165,7 +165,7 @@ fn site_routes(state: AppState) -> Router {
         .route("/public/apps/{*file}", get(public_app))
         .route("/public/staff-toolbar.js", get(|axum::extract::State(state): axum::extract::State<AppState>| async move {
             use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
-            let script = vuuut_core::dev_asset!(include_str!("staff_toolbar.js"), "staff_toolbar.js").replace("base+'vuuut/", &format!("base+'{}/", state.admin_slug()));
+            let script = vuuut_core::dev_asset!(include_str!("../assets/staff_toolbar.js"), "../assets/staff_toolbar.js").replace("base+'vuuut/", &format!("base+'{}/", state.admin_slug()));
             ([(CONTENT_TYPE, "text/javascript; charset=utf-8"), (CACHE_CONTROL, "no-store")], script)
         }))
         .route("/public/comment-counts.min.js", get(comment_counts::comment_counts_js))

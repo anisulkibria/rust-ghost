@@ -390,7 +390,7 @@ No URL, table or settings-key changes. One commit per row.
 | 6.5 | `properties_idx` (core, api) vs `property_idx` (db) | `property_feeds` everywhere (matches the table) | **Done:** core, api, db repo + test, and admin-ui `properties/feeds.rs`. Settings keys `properties_idx_*`, table `property_idx_runs` and `/properties/idx/` URLs unchanged. |
 | 6.6 | admin-ui `calendars.rs`, `calendar_all.rs`, `calendar_apps.rs` | `calendars/` folder | **Done:** `calendars.rs` + `calendars/{all,apps}.rs`. |
 | 6.7 | api `announce.rs` (publish pings) beside `announcements.rs` | `pings.rs` |**Done.** |
-| 6.8 | `.js` inside `src/` (`front/src/staff_toolbar.js`, `render/src/transistor.js`); `db/src/ghost_schema.json` | each crate's `assets/` | |
+| 6.8 | `.js` inside `src/` (`front/src/staff_toolbar.js`, `render/src/transistor.js`); `db/src/ghost_schema.json` | each crate's `assets/` || **Done:** `front/assets/staff_toolbar.js`, `render/assets/transistor.js`, `db/assets/ghost_schema.json`. Not moved: core's `builder/builder.{css,js}` and `menus/mega/*.json`, which sit beside the one module that uses them (and core's dev-asset test pins the builder path). |
 
 **Done when:** tests pass after each row.
 
@@ -595,6 +595,7 @@ green on `main`.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-19: 6.8 stray `src/` files → `assets/`.
 - 2026-12-19: 6.7 api `announce` → `pings` (seo tests pass).
 - 2026-12-19: 6.6 calendars folder (calendar tests pass).
 - 2026-12-19: 6.5 `property_feeds` (property tests pass).

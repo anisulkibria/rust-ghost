@@ -1478,7 +1478,7 @@ pub fn form_placeholder(form_id: &str) -> Option<String> {
 fn transistor_html(node:&Value)->String {
     let url="https://partner.transistor.fm/ghost/embed/%7Buuid%7D";
     let attrs=r#"width="100%" height="370" frameborder="no" scrolling="no" seamless="""#;
-    let inner=format!(r#"<iframe {attrs} title="Transistor podcasts" data-src="{url}" data-kg-transistor-embed=""></iframe><script>{}</script><noscript><iframe {attrs} src="{url}"></iframe></noscript>"#,include_str!("transistor.js"));
+    let inner=format!(r#"<iframe {attrs} title="Transistor podcasts" data-src="{url}" data-kg-transistor-embed=""></iframe><script>{}</script><noscript><iframe {attrs} src="{url}"></iframe></noscript>"#,include_str!("../assets/transistor.js"));
     let web=node.pointer("/visibility/web");
     let non_member=web.and_then(|v|v["nonMember"].as_bool()).unwrap_or(false);
     let segment=web.and_then(|v|v["memberSegment"].as_str()).unwrap_or("status:free,status:-free");

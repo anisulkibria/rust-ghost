@@ -13,7 +13,7 @@
 //!   `Validation (isIn) failed for group`;
 //! - settings whose `type` differs (`navigation` is an `array` in Ghost).
 //!
-//! The fix is driven by `ghost_schema.json`, generated from Ghost's own
+//! The fix is driven by `assets/ghost_schema.json`, generated from Ghost's own
 //! `schema.js` and `default-settings.json`, so it states Ghost's rules rather
 //! than guessing at them: every row keeps only the columns Ghost has, NULLs in
 //! NOT NULL columns take Ghost's default, values outside an `isIn` list fall
@@ -26,7 +26,7 @@ use std::sync::OnceLock;
 /// Ghost's rules for the tables the content export carries.
 fn spec() -> &'static Value {
     static SPEC: OnceLock<Value> = OnceLock::new();
-    SPEC.get_or_init(|| serde_json::from_str(include_str!("ghost_schema.json")).expect("ghost_schema.json is valid JSON"))
+    SPEC.get_or_init(|| serde_json::from_str(include_str!("../assets/ghost_schema.json")).expect("ghost_schema.json is valid JSON"))
 }
 
 /// The Ghost version the embedded rules were generated from.
