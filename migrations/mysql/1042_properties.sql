@@ -1,0 +1,173 @@
+-- properties: generated from the legacy migrations by crates/vuuut-db/tests/squash.rs.
+-- Do not edit; add a new migration instead.
+SET FOREIGN_KEY_CHECKS = 0;
+
+CREATE TABLE `properties` (
+  `id` varchar(24) NOT NULL,
+  `slug` varchar(191) NOT NULL,
+  `title` varchar(200) NOT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'draft',
+  `purpose` varchar(10) NOT NULL DEFAULT 'sale',
+  `market` varchar(20) NOT NULL DEFAULT 'available',
+  `type_id` varchar(24) DEFAULT NULL,
+  `agent_id` varchar(24) DEFAULT NULL,
+  `reference` varchar(40) NOT NULL DEFAULT '',
+  `price_cents` bigint NOT NULL DEFAULT '0',
+  `price_poa` smallint NOT NULL DEFAULT '0',
+  `price_prefix` varchar(40) NOT NULL DEFAULT '',
+  `rent_period` varchar(10) NOT NULL DEFAULT '',
+  `deposit_cents` bigint NOT NULL DEFAULT '0',
+  `service_charge_cents` bigint NOT NULL DEFAULT '0',
+  `tax_cents` bigint NOT NULL DEFAULT '0',
+  `summary` varchar(300) NOT NULL DEFAULT '',
+  `description` mediumtext,
+  `description_lexical` mediumtext,
+  `description_html` mediumtext,
+  `image` varchar(500) NOT NULL DEFAULT '',
+  `gallery` mediumtext,
+  `bedrooms` int NOT NULL DEFAULT '0',
+  `bathrooms` int NOT NULL DEFAULT '0',
+  `half_baths` int NOT NULL DEFAULT '0',
+  `rooms` int NOT NULL DEFAULT '0',
+  `parking` int NOT NULL DEFAULT '0',
+  `area` bigint NOT NULL DEFAULT '0',
+  `lot_area` bigint NOT NULL DEFAULT '0',
+  `year_built` int NOT NULL DEFAULT '0',
+  `floors` int NOT NULL DEFAULT '0',
+  `energy_rating` varchar(10) NOT NULL DEFAULT '',
+  `available_from` varchar(12) NOT NULL DEFAULT '',
+  `address` varchar(200) NOT NULL DEFAULT '',
+  `neighborhood` varchar(80) NOT NULL DEFAULT '',
+  `city` varchar(80) NOT NULL DEFAULT '',
+  `region` varchar(80) NOT NULL DEFAULT '',
+  `postal_code` varchar(20) NOT NULL DEFAULT '',
+  `country` varchar(60) NOT NULL DEFAULT '',
+  `latitude` varchar(20) NOT NULL DEFAULT '',
+  `longitude` varchar(20) NOT NULL DEFAULT '',
+  `hide_address` smallint NOT NULL DEFAULT '0',
+  `features` varchar(600) NOT NULL DEFAULT '',
+  `extra_features` mediumtext,
+  `floor_plans` mediumtext,
+  `open_houses` mediumtext,
+  `video_url` varchar(500) NOT NULL DEFAULT '',
+  `tour_url` varchar(500) NOT NULL DEFAULT '',
+  `brochure_url` varchar(500) NOT NULL DEFAULT '',
+  `featured` smallint NOT NULL DEFAULT '0',
+  `keywords` varchar(200) NOT NULL DEFAULT '',
+  `seo_title` varchar(80) NOT NULL DEFAULT '',
+  `seo_description` varchar(320) NOT NULL DEFAULT '',
+  `views` bigint NOT NULL DEFAULT '0',
+  `enquiries` bigint NOT NULL DEFAULT '0',
+  `published_at` varchar(32) DEFAULT NULL,
+  `closed_at` varchar(32) DEFAULT NULL,
+  `created_at` varchar(32) NOT NULL,
+  `updated_at` varchar(32) NOT NULL,
+  `source` varchar(20) NOT NULL DEFAULT 'manual',
+  `feed_id` varchar(24) DEFAULT NULL,
+  `listing_key` varchar(120) NOT NULL DEFAULT '',
+  `mls_number` varchar(60) NOT NULL DEFAULT '',
+  `list_office` varchar(191) NOT NULL DEFAULT '',
+  `list_agent` varchar(191) NOT NULL DEFAULT '',
+  `list_date` varchar(32) NOT NULL DEFAULT '',
+  `mls_updated_at` varchar(40) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `slug` (`slug`),
+  KEY `properties_status_idx` (`status`,`purpose`,`market`),
+  KEY `properties_type_idx` (`type_id`),
+  KEY `properties_agent_idx` (`agent_id`),
+  KEY `properties_city_idx` (`city`),
+  KEY `properties_price_idx` (`price_cents`),
+  KEY `properties_feed_idx` (`feed_id`,`listing_key`),
+  KEY `properties_source_idx` (`source`,`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `property_enquiries` (
+  `id` varchar(24) NOT NULL,
+  `property_id` varchar(24) DEFAULT NULL,
+  `agent_id` varchar(24) DEFAULT NULL,
+  `kind` varchar(10) NOT NULL DEFAULT 'info',
+  `status` varchar(20) NOT NULL DEFAULT 'new',
+  `name` varchar(120) NOT NULL,
+  `email` varchar(191) NOT NULL,
+  `phone` varchar(40) NOT NULL DEFAULT '',
+  `message` mediumtext,
+  `preferred_date` varchar(12) NOT NULL DEFAULT '',
+  `preferred_time` varchar(12) NOT NULL DEFAULT '',
+  `note` mediumtext,
+  `created_at` varchar(32) NOT NULL,
+  `updated_at` varchar(32) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `property_enquiries_status_idx` (`status`,`created_at`),
+  KEY `property_enquiries_property_idx` (`property_id`),
+  KEY `property_enquiries_email_idx` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `property_feeds` (
+  `id` varchar(24) NOT NULL,
+  `name` varchar(191) NOT NULL,
+  `kind` varchar(20) NOT NULL DEFAULT 'reso',
+  `url` varchar(500) NOT NULL,
+  `token` varchar(2000) NOT NULL DEFAULT '',
+  `resource` varchar(60) NOT NULL DEFAULT 'Property',
+  `odata_filter` varchar(1000) NOT NULL DEFAULT '',
+  `office_id` varchar(60) NOT NULL DEFAULT '',
+  `mls_name` varchar(191) NOT NULL DEFAULT '',
+  `mls_logo` varchar(500) NOT NULL DEFAULT '',
+  `disclaimer` mediumtext,
+  `auto_publish` smallint NOT NULL DEFAULT '1',
+  `include_closed` smallint NOT NULL DEFAULT '0',
+  `sync_minutes` bigint NOT NULL DEFAULT '360',
+  `status` varchar(20) NOT NULL DEFAULT 'active',
+  `last_sync_at` varchar(32) DEFAULT NULL,
+  `last_full_at` varchar(32) DEFAULT NULL,
+  `last_status` varchar(20) NOT NULL DEFAULT '',
+  `last_message` varchar(1000) NOT NULL DEFAULT '',
+  `created_at` varchar(32) NOT NULL,
+  `updated_at` varchar(32) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `property_idx_runs` (
+  `id` varchar(24) NOT NULL,
+  `feed_id` varchar(24) NOT NULL,
+  `full_sync` smallint NOT NULL DEFAULT '0',
+  `started_at` varchar(32) NOT NULL,
+  `finished_at` varchar(32) DEFAULT NULL,
+  `added` bigint NOT NULL DEFAULT '0',
+  `updated` bigint NOT NULL DEFAULT '0',
+  `removed` bigint NOT NULL DEFAULT '0',
+  `skipped` bigint NOT NULL DEFAULT '0',
+  `status` varchar(20) NOT NULL DEFAULT 'running',
+  `message` varchar(1000) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  KEY `property_idx_runs_feed_idx` (`feed_id`,`started_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `property_saved_searches` (
+  `id` varchar(24) NOT NULL,
+  `member_id` varchar(24) NOT NULL,
+  `name` varchar(191) NOT NULL,
+  `query` varchar(1000) NOT NULL DEFAULT '',
+  `frequency` varchar(20) NOT NULL DEFAULT 'daily',
+  `last_checked_at` varchar(32) DEFAULT NULL,
+  `last_sent_at` varchar(32) DEFAULT NULL,
+  `created_at` varchar(32) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `property_saved_searches_member_idx` (`member_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `property_alerts` (
+  `search_id` varchar(24) NOT NULL,
+  `property_id` varchar(24) NOT NULL,
+  `sent_at` varchar(32) NOT NULL,
+  PRIMARY KEY (`search_id`,`property_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `property_favorites` (
+  `member_id` varchar(24) NOT NULL,
+  `property_id` varchar(24) NOT NULL,
+  `created_at` varchar(32) NOT NULL,
+  PRIMARY KEY (`member_id`,`property_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+SET FOREIGN_KEY_CHECKS = 1;

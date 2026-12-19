@@ -1,7 +1,7 @@
 //! Metadata for stored files, and finding where one is used.
 //!
-//! The library's contents come from the filesystem, not from here — see
-//! `migrations/sqlite/0012_media.sql` for why. This repo owns the one table
+//! The library's contents come from the filesystem, not from here — see migration
+//! 0012 in `migrations/legacy/sqlite.sql` for why. This repo owns the one table
 //! that does exist (`media_meta`, the words put beside a file) and the one
 //! question about media that only the database can answer: which posts point
 //! at a given URL.

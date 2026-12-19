@@ -29,8 +29,8 @@
 //! out of date about this.
 //!
 //! The only thing the module writes is the nine settings its own page offers
-//! — see `migrations/sqlite/0015_security.sql`, which creates their rows and
-//! says why two of their defaults deliberately change behaviour. None of them
+//! — see migration 0015 in `migrations/legacy/sqlite.sql`, which created their
+//! rows and says why two of their defaults deliberately change behaviour. None of them
 //! is a secret, so none needs a config table of its own.
 //!
 //! ## Who may see it

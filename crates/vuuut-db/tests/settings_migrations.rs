@@ -66,13 +66,8 @@ async fn upgrade_repairs_reversed_rows_and_keeps_saved_preferences() {
             .unwrap();
     }
 
-    // Both embedded migrations use the same SQL, including on MySQL.
-    let migration =
-        include_str!("../../../migrations/sqlite/0036_repair_caching_directory_settings.sql");
-    assert_eq!(
-        migration,
-        include_str!("../../../migrations/mysql/0036_repair_caching_directory_settings.sql")
-    );
+    // Both engines' archived 0036 use the same SQL (see LEGACY_*).
+    assert_eq!(legacy("sqlite", 36), legacy("mysql", 36));
     migrate(&db).await.unwrap();
     let settings = SettingsCache::load(&db).await.unwrap();
     assert_eq!(settings.get("cache_ttl"), Some(json!(300)));
@@ -114,14 +109,14 @@ async fn upgrades_change_original_page_sizes_and_preserve_saved_choices() {
         (
             "ecom_per_page",
             37,
-            include_str!("../../../migrations/sqlite/0038_ecom_page_size_default.sql"),
-            include_str!("../../../migrations/mysql/0038_ecom_page_size_default.sql"),
+            legacy("sqlite", 38),
+            legacy("mysql", 38),
         ),
         (
             "directory_per_page",
             38,
-            include_str!("../../../migrations/sqlite/0039_directory_page_size_default.sql"),
-            include_str!("../../../migrations/mysql/0039_directory_page_size_default.sql"),
+            legacy("sqlite", 39),
+            legacy("mysql", 39),
         ),
     ] {
         assert_eq!(sqlite, mysql);
@@ -144,4 +139,18 @@ async fn upgrades_change_original_page_sizes_and_preserve_saved_choices() {
             assert_eq!(settings.get(key), Some(json!(expected)));
         }
     }
+}
+
+/// One archived legacy migration's text, from either engine's archive
+/// (`vuuut_db::pool::legacy_sql` only reads the engine in use).
+fn legacy(engine: &str, version: i64) -> String {
+    let archive = match engine {
+        "sqlite" => include_str!("../../../migrations/legacy/sqlite.sql"),
+        _ => include_str!("../../../migrations/legacy/mysql.sql"),
+    };
+    let mark = format!("-- legacy: {version:04} ");
+    let at = archive.find(&mark).expect("archived");
+    let line_end = at + archive[at..].find('\n').unwrap();
+    let len: usize = archive[at..line_end].rsplit(' ').next().unwrap().parse().unwrap();
+    archive[line_end + 1..line_end + 1 + len].to_string()
 }

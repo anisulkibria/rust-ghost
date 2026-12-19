@@ -1,6 +1,6 @@
 //! Opening the site's database, on either engine.
 //!
-//! A site runs on SQLite — one file, no setup, which is what `ghost serve`
+//! A site runs on SQLite — one file, no setup, which is what `vuuut serve`
 //! does out of the box — or on MySQL, which is what a host provisions when it
 //! puts many sites on one server. Which one is decided by
 //! [`vuuut_core::Config::db_target`] from the `database` block, and the query
@@ -281,7 +281,7 @@ async fn connect_test_upto(version: Option<i64>) -> Result<TestDb> {
     install_default_drivers();
     // `new_id` is 24 hex characters: valid as an unquoted identifier on
     // MySQL, and unique across every test in every binary of a run.
-    let name = format!("ghost_test_{}", vuuut_core::ids::new_id());
+    let name = format!("vuuut_test_{}", vuuut_core::ids::new_id());
     let admin = AnyPool::connect(&format!("{server}/mysql"))
         .await
         .map_err(|e| VuuutError::Db(format!("could not reach the test MySQL server: {e}")))?;
@@ -405,8 +405,77 @@ pub fn migrator() -> sqlx::migrate::Migrator {
 
 /// Apply the embedded migrations up to and including `version`. For
 /// migration tests that check one step without the later ones on top.
+///
+/// A `version` below [`SQUASHED_FROM`] names a legacy migration: the database
+/// is built from the archive up to it and left on the legacy ledger, the
+/// shape every consolidation test starts from.
 pub async fn migrate_to(pool: &Db, version: i64) -> Result<()> {
     migrate_upto(pool, Some(version)).await
+}
+
+/// The first version of the squashed migrations. Everything below it lives
+/// in `migrations/legacy/` (see [`legacy_migrator`]).
+pub const SQUASHED_FROM: i64 = 1000;
+
+/// The migrations from before the phase 3 squash (0001–0105), for the engine
+/// in use, rebuilt from `migrations/legacy/<engine>.sql`.
+///
+/// Each one has the exact text it had as a file, so its checksum matches the
+/// ledger row an older database already holds.
+pub fn legacy_migrator() -> sqlx::migrate::Migrator {
+    let archive = match engine() {
+        Engine::Sqlite => include_str!("../../../migrations/legacy/sqlite.sql"),
+        Engine::MySql => include_str!("../../../migrations/legacy/mysql.sql"),
+    };
+    let migrations = parse_legacy(archive)
+        .into_iter()
+        .map(|(version, name, sql)| {
+            sqlx::migrate::Migration::new(
+                version,
+                std::borrow::Cow::Owned(name.replace('_', " ")),
+                sqlx::migrate::MigrationType::Simple,
+                std::borrow::Cow::Borrowed(sql),
+                false,
+            )
+        })
+        .collect::<Vec<_>>();
+    sqlx::migrate::Migrator {
+        migrations: std::borrow::Cow::Owned(migrations),
+        ignore_missing: false,
+        locking: true,
+        no_tx: false,
+    }
+}
+
+/// One legacy migration's text, by version, for tests that run a single old
+/// migration again (repairs that must be safe to repeat).
+pub fn legacy_sql(version: i64) -> Option<&'static str> {
+    let archive = match engine() {
+        Engine::Sqlite => include_str!("../../../migrations/legacy/sqlite.sql"),
+        Engine::MySql => include_str!("../../../migrations/legacy/mysql.sql"),
+    };
+    parse_legacy(archive).into_iter().find(|(v, ..)| *v == version).map(|(.., sql)| sql)
+}
+
+/// Split the archive: each migration follows a line
+/// `-- legacy: <version> <name> <bytes>` and is exactly that many bytes long.
+fn parse_legacy(archive: &'static str) -> Vec<(i64, &'static str, &'static str)> {
+    const MARK: &str = "-- legacy: ";
+    let mut out = Vec::new();
+    let mut at = archive.find(MARK).expect("the legacy archive has migrations");
+    while at < archive.len() {
+        let line_end = at + archive[at..].find('\n').expect("a marker line ends");
+        let mut parts = archive[at + MARK.len()..line_end].split(' ');
+        let (Some(v), Some(name), Some(len)) = (parts.next(), parts.next(), parts.next()) else {
+            panic!("bad legacy marker at byte {at}");
+        };
+        let (v, len): (i64, usize) = (v.parse().expect("version"), len.parse().expect("length"));
+        let body = &archive[line_end + 1..line_end + 1 + len];
+        out.push((v, name, body));
+        // the body, then the newline the archive puts between migrations
+        at = line_end + 1 + len + 1;
+    }
+    out
 }
 
 /// Apply the embedded migrations, stopping after `version` when one is given.
@@ -415,7 +484,14 @@ pub async fn migrate_to(pool: &Db, version: i64) -> Result<()> {
 /// later plain [`migrate`] carries on from there, since sqlx skips what the
 /// ledger already has.
 async fn migrate_upto(pool: &Db, version: Option<i64>) -> Result<()> {
-    let mut migrator = migrator();
+    if let Some(v) = version.filter(|v| *v < SQUASHED_FROM) {
+        return run_upto(legacy_migrator(), pool, Some(v)).await;
+    }
+    leave_legacy(pool).await?;
+    run_upto(migrator(), pool, version).await
+}
+
+async fn run_upto(mut migrator: sqlx::migrate::Migrator, pool: &Db, version: Option<i64>) -> Result<()> {
     if let Some(v) = version {
         if !migrator.iter().any(|m| m.version == v) {
             return Err(VuuutError::Db(format!("there is no migration {v} to stop at")));
@@ -424,6 +500,60 @@ async fn migrate_upto(pool: &Db, version: Option<i64>) -> Result<()> {
         migrator.migrations = std::borrow::Cow::Owned(kept);
     }
     migrator.run(pool).await.map_err(|e| VuuutError::Db(format!("migration failed: {e}")))
+}
+
+/// Move a database built by the legacy migrations onto the squashed ones.
+///
+/// Runs only when the ledger holds a version below [`SQUASHED_FROM`]. First
+/// the archived migrations it lacks are applied (each recorded, so a crash
+/// resumes); the schema is then exactly what the squashed files build. Then,
+/// in one transaction, the ledger's rows are replaced by the squashed
+/// versions with the checksums sqlx expects, and sqlx carries on from there.
+async fn leave_legacy(pool: &Db) -> Result<()> {
+    let has_ledger = match engine() {
+        Engine::Sqlite => sqlx::query_scalar::<_, i64>(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '_sqlx_migrations'",
+        ),
+        Engine::MySql => sqlx::query_scalar::<_, i64>(
+            "SELECT COUNT(*) FROM information_schema.tables \
+             WHERE table_schema = DATABASE() AND table_name = '_sqlx_migrations'",
+        ),
+    }
+    .fetch_one(pool)
+    .await
+    .map_err(|e| VuuutError::Db(format!("could not read the migration ledger: {e}")))?;
+    if has_ledger == 0 {
+        return Ok(());
+    }
+    let legacy: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM _sqlx_migrations WHERE version < ?")
+        .bind(SQUASHED_FROM)
+        .fetch_one(pool)
+        .await
+        .map_err(|e| VuuutError::Db(format!("could not read the migration ledger: {e}")))?;
+    if legacy == 0 {
+        return Ok(());
+    }
+    run_upto(legacy_migrator(), pool, None).await?;
+
+    let fail = |e: sqlx::Error| VuuutError::Db(format!("could not move the migration ledger: {e}"));
+    let mut tx = pool.begin().await.map_err(fail)?;
+    sqlx::query("DELETE FROM _sqlx_migrations").execute(&mut *tx).await.map_err(fail)?;
+    for m in migrator().iter() {
+        sqlx::query(
+            "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) \
+             VALUES (?, ?, ?, ?, 0)",
+        )
+        .bind(m.version)
+        .bind(m.description.to_string())
+        .bind(true)
+        .bind(m.checksum.to_vec())
+        .execute(&mut *tx)
+        .await
+        .map_err(fail)?;
+    }
+    tx.commit().await.map_err(fail)?;
+    tracing::info!("migrations: moved the ledger from the legacy migrations to the squashed ones");
+    Ok(())
 }
 
 #[cfg(test)]

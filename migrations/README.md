@@ -3,8 +3,9 @@
 Two directories, one per database engine. Which one runs is decided at startup
 by `vuuut_core::Config::db_target` and applied by `vuuut_db::pool::migrate`.
 
-    sqlite/   the source of truth — edit these
-    mysql/    generated — do not edit by hand
+    sqlite/    the SQLite schema
+    mysql/     its MySQL twin
+    legacy/    the migrations from before the squash, one archive per engine
 
 ## Why two
 
@@ -14,63 +15,71 @@ no partial indexes, silently *ignores* a column-level `REFERENCES` clause, and
 needs `MEDIUMTEXT` where SQLite's unbounded `TEXT` suffices. Writing one
 dialect for both would mean a schema that is worse on both.
 
-## The files
-
-| File | Keep? | Why |
-|---|---|---|
-| `translate.py` | **required** | Generates `mysql/` from `sqlite/`. The only thing keeping the two in step. |
-| `column_kinds.py` | **required** | Records which columns hold a date and which hold a boolean. |
-
-`column_kinds.py` is not a convenience — it is the only remaining record of
-that information. Ghost's original SQLite schema declared those columns
-`DATETIME` and `BOOLEAN`, and code could read the type back with
-`PRAGMA table_info`. Those declarations had to change, because sqlx's `Any`
-driver accepts only Null/Integer/Float/Blob/Text from SQLite and rejects
-`DATETIME` and `BOOLEAN` outright. The schema now says `TEXT` and `INTEGER`,
-so the meaning lives in this file. Deleting it loses it.
-
 ## The files in each directory
 
-Eleven, grouped by subject. They were consolidated before the first release
-from 42 migrations that had been added one at a time, so no database built from
-the older numbering is supported.
+Forty-nine, one per subject, each with a one-word name, numbered from 1001:
 
-    0001_init         0005_members    0009_apps
-    0002_analytics    0006_payments   0010_click
-    0003_publishing   0007_social     0011_forms
-    0004_email        0008_automations
+    1001 content       1018 cookies       1035 support
+    1002 staff         1019 ads           1036 affiliates
+    1003 settings      1020 social        1037 crm
+    1004 integrations  1021 workflows     1038 ecom
+    1005 members       1022 builder       1039 directory
+    1006 payments      1023 demos         1040 lms
+    1007 email         1024 fields        1041 booking
+    1008 comments      1025 sliders       1042 properties
+    1009 growth        1026 tables        1043 podcast
+    1010 analytics     1027 menus         1044 portfolio
+    1011 federation    1028 polls         1045 events
+    1012 automations   1029 notices       1046 community
+    1013 click         1030 reviews       1047 forums
+    1014 media         1031 calendars     1048 jobs
+    1015 security      1032 maps          1049 ims
+    1016 forms         1033 people
+    1017 popups        1034 categories
 
-These eleven are applied history, like any migration: **do not edit them or add
-to them.** A schema change is a new file, `0012_…` onward.
+1001–1015 are core, 1016–1037 tools, 1038–1049 apps. They were **generated**
+on 2026-12-19 from the 105 migrations that came before (phase 3 of
+`docs/table-consolidation.md`) by `crates/vuuut-db/tests/squash.rs`, which
+builds a database from the legacy archive and writes each table's final DDL,
+indexes, triggers and seeded rows into the file that owns it. The same file's
+tests prove both engines' squashed files build exactly the legacy schema.
+
+These are applied history now: **do not edit them.** A schema change is a new
+file, `1050_<name>.sql` onward, in both directories.
+
+## Older databases
+
+A database created before the squash has a ledger of versions 0001–0105.
+`pool::migrate` sees that, replays the archived migrations it lacks from
+`legacy/<engine>.sql`, then swaps its ledger for 1001–1049 in one transaction
+and carries on as normal. Each archived migration sits under a marker line
+`-- legacy: <version> <name> <bytes>` with its exact original text, so the
+checksums an older database holds still match. Do not edit the archives.
+
+The archives can be deleted once no database anywhere has a ledger below 1000
+(check with `select min(version) from _sqlx_migrations`).
 
 ## Changing the schema
 
-1. Add your migration to `sqlite/`, in Ghost's own dialect.
-   > **Not at present.** The generator stops at a statement in
-   > `0004_email.sql` it cannot translate (it has since `0036`, before the
-   > consolidation), and by then has rewritten the files before it. Until it is
-   > fixed, write the MySQL twin of a new migration by hand and skip step 2.
-
-2. Run the generator:
-
-       cd migrations && python3 -I translate.py
-
-   It rewrites every file in `mysql/` and regenerates
-   `../crates/vuuut-db/src/schema_kinds.rs`.
-3. Check it: `cargo test -p vuuut-db --test schema_parity`, which fails if the
-   two schemas have drifted or if a column was added in a type MySQL cannot
-   return — see `vuuut_db::types` for what those are.
+1. Add `1050_<name>.sql` to `sqlite/` and write its MySQL twin in `mysql/` by
+   hand. `translate.py` is broken and must not be run: it would rewrite the
+   files in `mysql/`.
+2. Check it: `cargo test -p vuuut-db --test schema_parity` and
+   `--test table_budget` (with `VUUUT_TEST_MYSQL_URL` set for MySQL), which
+   fail if the two schemas have drifted or if a column was added in a type
+   MySQL cannot return — see `vuuut_db::types`.
 
 **A new setting** that Ghost doesn't define goes in `site_settings`, not
-`settings` (split by `0089_site_settings`). Seed its row with
-`INSERT … WHERE NOT EXISTS` into `site_settings`, and add it to
-`crates/vuuut-db/assets/default-settings.json`. Code routes by key through
-`vuuut_db::settings_store`.
+`settings`. Seed its row with `INSERT … WHERE NOT EXISTS` into
+`site_settings`, and add it to `crates/vuuut-db/assets/default-settings.json`.
+Code routes by key through `vuuut_db::settings_store`.
 
-**Table consolidation is in progress** (`docs/table-consolidation.md`). A new
-table must fit that plan; `crates/vuuut-db/tests/table_budget.rs` fails on
-any table it doesn't know.
+**A new table** must fit `docs/table-consolidation.md`;
+`crates/vuuut-db/tests/table_budget.rs` fails on any table it doesn't know.
 
-A new column holding long text must be added to `LONG` or `MEDIUM` in
-`translate.py`; anything in `LONG` is `MEDIUMTEXT` on MySQL and has to be read
-through `vuuut_db::types::long`, because MySQL sends it as a blob.
+A new column holding long text is `MEDIUMTEXT` on MySQL and has to be read
+through `vuuut_db::types::Text`, because MySQL sends it as a blob.
+
+`column_kinds.py` records which columns hold a date and which a boolean (the
+schema says `TEXT` and `INTEGER`, because the `Any` driver rejects `DATETIME`
+and `BOOLEAN`). Keep it; it is the only record of that.

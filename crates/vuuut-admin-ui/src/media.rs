@@ -18,7 +18,7 @@
 //!
 //! What the filesystem cannot hold is the words put beside a file. Those live
 //! in `media_meta`, keyed by stored path, and a file nobody has described has
-//! no row at all. See `migrations/sqlite/0012_media.sql`.
+//! no row at all. See migration 0012 in `migrations/legacy/sqlite.sql`.
 //!
 //! The walk is bounded: at most [`SCAN_FILES`] files and [`SCAN_DIRS`]
 //! directories, after which the page says so rather than growing without

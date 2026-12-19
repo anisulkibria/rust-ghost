@@ -125,7 +125,7 @@ impl<'q> Encode<'q, Any> for Text {
 /// columns are long.
 ///
 /// Use it for the columns listed as `MEDIUMTEXT` in
-/// `migrations/mysql/0001_init.sql` — post and email bodies, editor formats,
+/// `migrations/mysql/1001_content.sql` and the other core files — post and email bodies, editor formats,
 /// code injection, theme settings. A short `VARCHAR` arrives as text on both
 /// engines and needs nothing.
 pub fn long(row: &sqlx::any::AnyRow, column: &str) -> sqlx::Result<String> {

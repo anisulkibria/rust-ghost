@@ -232,7 +232,7 @@ went to Analytics, so "home" was two screens depending on how you arrived.
 |---|---|---|
 | Rules | [crates/vuuut-core/src/forms.rs](../crates/vuuut-core/src/forms.rs) | Pure domain rules — field types, bounds, normalization, validation. No DB, no HTTP. |
 | Data | [crates/vuuut-db/src/repos/forms.rs](../crates/vuuut-db/src/repos/forms.rs) | Every query. Structs for rows. Nothing else talks to these tables. |
-| Schema | [migrations/sqlite/0011_forms.sql](../migrations/sqlite/0011_forms.sql) | Tables, indexes, the one-row config table. |
+| Schema | [migrations/sqlite/1016_forms.sql](../migrations/sqlite/1016_forms.sql) | Tables, indexes, the one-row config table. |
 | Public | [crates/vuuut-api/src/forms.rs](../crates/vuuut-api/src/forms.rs) | The internet-facing half: render into a page, accept a response, rate limits, tokens. |
 | Public assets | `crates/vuuut-api/assets/forms.{js,css}` | Shipped to visitors' browsers. |
 | Admin | [crates/vuuut-admin-ui/src/forms.rs](../crates/vuuut-admin-ui/src/forms.rs) | Every admin screen, handler and its page HTML. 1,120 lines. |
@@ -493,13 +493,13 @@ does. **Post-redirect-get everywhere**: a POST never renders a page.
 
 ### 11. Migrations: new file, never an edit
 
-`migrations/sqlite/00NN_<module>.sql`, next free number, with comments saying
+`migrations/sqlite/10NN_<module>.sql` (one-word name), next free number, with comments saying
 what each column is for and what the enum-ish strings may be. An applied
 migration can never be edited — sqlx checksums them; a change breaks boot with
 "previously applied but has been modified". Add another file instead.
 
 `migrations/translate.py` used to generate the MySQL twins, but it stops part
-way (at `0004_email.sql`) and must not be run, so write `migrations/mysql/00NN_*.sql` by hand to match. Use
+way (at `0004_email.sql`) and must not be run, so write `migrations/mysql/10NN_*.sql` by hand to match. Use
 `VARCHAR(n)` with explicit lengths, `TEXT` for JSON blobs (read through
 `types::Text`), `INTEGER` for booleans, `TEXT` for dates. Index what you
 filter and sort on. `ON DELETE CASCADE` for children, and still list children
@@ -546,7 +546,7 @@ choice was made, especially where the obvious alternative is wrong.
 [ ] crates/vuuut-core/src/<module>.rs             — pure rules, if any
 [ ] crates/vuuut-db/src/repos/<module>.rs         — all queries
 [ ] crates/vuuut-api/src/<module>.rs              — public router, if any
-[ ] migrations/sqlite/00NN_<module>.sql + mysql twin
+[ ] migrations/sqlite/10NN_<module>.sql + mysql twin
 [ ] crates/vuuut-admin-ui/assets/<module>-*.js    — hashed URL, no build step
 [ ] crates/vuuut-admin-ui/assets/admin.css        — one labelled block, prefixed
 [ ] crates/vuuut-admin-ui/tests/<module>.rs       — end-to-end, refusals first
