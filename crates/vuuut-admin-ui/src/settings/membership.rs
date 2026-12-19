@@ -151,7 +151,7 @@ pub(crate) async fn tier_edit_page(
     };
     let is_free = ttype == "free";
     let benefits = tier_benefits(&state, &tid).await.join("\n");
-    let stripe_on = vuuut_stripe::StripeConfig::from_settings(&state.settings).is_some();
+    let stripe_on = vuuut_payments::StripeConfig::from_settings(&state.settings).is_some();
 
     // A paid tier is only sellable once Stripe can take the money.
     let price_note = if is_free {
@@ -322,7 +322,7 @@ pub(crate) async fn tier_edit_save(
         let missing_prices: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM products WHERE id = ? AND ((monthly_price > 0 AND monthly_price_id IS NULL) OR (yearly_price > 0 AND yearly_price_id IS NULL))")
             .bind(&tid).fetch_one(&state.db).await.unwrap_or(0);
         if changed || missing_prices > 0 {
-            if let Some(cfg) = vuuut_stripe::StripeConfig::from_settings(&state.settings) {
+            if let Some(cfg) = vuuut_payments::StripeConfig::from_settings(&state.settings) {
                 if let Err(e) = sync_tier_to_stripe(&state, &cfg, &tid, name, &currency, monthly, yearly).await {
                     return tier_flash(&tid, "error", &format!("Saved, but Stripe was not updated: {}", e.message()));
                 }
@@ -334,7 +334,7 @@ pub(crate) async fn tier_edit_save(
 
 /// Create the Stripe product and prices for a tier and record their ids.
 pub(crate) async fn sync_tier_to_stripe(
-    state: &AppState, cfg: &vuuut_stripe::StripeConfig, tier_id: &str, name: &str,
+    state: &AppState, cfg: &vuuut_payments::StripeConfig, tier_id: &str, name: &str,
     currency: &str, monthly: Option<i64>, yearly: Option<i64>,
 ) -> vuuut_core::Result<()> {
     vuuut_api::stripe_tiers::sync_tier(state, cfg, tier_id, name, currency, monthly, yearly).await
@@ -813,7 +813,7 @@ addresses like <code>hello@spam.xyz</code>. Members who already signed up are no
 
     // Stripe is what unlocks paid members, and gifts and tips both bill
     // through it — Ghost hides each of these sections until it is connected.
-    let stripe_on = vuuut_stripe::StripeConfig::from_settings(&state.settings).is_some();
+    let stripe_on = vuuut_payments::StripeConfig::from_settings(&state.settings).is_some();
     let site_url = state.site_url();
     let site_url = site_url.trim_end_matches('/');
 
@@ -975,7 +975,7 @@ engines and asks every visitor for one shared access code.</p>
                 let current = vuuut_core::memberships::offered_plans(
                     &get("members_signup_access", "all"),
                     &current,
-                    vuuut_stripe::StripeConfig::from_settings(&state.settings).is_some(),
+                    vuuut_payments::StripeConfig::from_settings(&state.settings).is_some(),
                 );
                 chip_set(
                     "portal_plans",
@@ -1115,7 +1115,7 @@ pub(crate) async fn membership_save(State(state): State<AppState>, headers: Head
         .collect();
     // Open signup with nothing that can be sold would leave Portal saying
     // "invite-only": keep the free plan on in that case.
-    let plans = vuuut_core::memberships::offered_plans(&access, &plans, vuuut_stripe::StripeConfig::from_settings(&state.settings).is_some());
+    let plans = vuuut_core::memberships::offered_plans(&access, &plans, vuuut_payments::StripeConfig::from_settings(&state.settings).is_some());
     let default_plan = one_of(get("portal_default_plan"), &["monthly", "yearly"], "monthly".into());
     let default_plan = if plans.contains(&default_plan) {
         default_plan

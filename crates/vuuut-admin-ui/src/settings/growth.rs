@@ -1051,18 +1051,18 @@ pub(crate) async fn offer_save(
     // changed discount is always a new one; the old is left in place for the
     // subscriptions already carrying it.
     if input.discount_type != "trial" {
-        let Some(cfg) = vuuut_stripe::StripeConfig::from_settings(&state.settings) else {
+        let Some(cfg) = vuuut_payments::StripeConfig::from_settings(&state.settings) else {
             return offer_flash(&id, "error", "Connect Stripe before saving an offer's discount.");
         };
         let discount = if input.discount_type == "fixed" {
-            vuuut_stripe::Discount::Fixed {
+            vuuut_payments::Discount::Fixed {
                 amount_cents: input.discount_amount,
                 currency: input.currency.as_deref().unwrap_or("usd"),
             }
         } else {
-            vuuut_stripe::Discount::Percent(input.discount_amount)
+            vuuut_payments::Discount::Percent(input.discount_amount)
         };
-        match vuuut_stripe::create_coupon(
+        match vuuut_payments::create_coupon(
             &cfg,
             &input.name,
             discount,

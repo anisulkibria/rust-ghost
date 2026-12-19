@@ -29,7 +29,7 @@ async fn read(State(state): State<AppState>, headers: HeaderMap) -> Response {
         return r;
     }
     let config = Config::load(&state);
-    let stripe = vuuut_stripe::StripeConfig::from_settings(&state.settings);
+    let stripe = vuuut_payments::StripeConfig::from_settings(&state.settings);
     // Everything `serve` checks before it will issue a challenge, so the page
     // can name the one thing that is missing instead of leaving the owner to
     // probe a paid `.md` URL and guess.
@@ -61,7 +61,7 @@ async fn save(
     if let Err(e) = config.validate() {
         return failure(e);
     }
-    if config.enabled && vuuut_stripe::StripeConfig::from_settings(&state.settings).is_none() {
+    if config.enabled && vuuut_payments::StripeConfig::from_settings(&state.settings).is_none() {
         return failure(bad("Connect Stripe before enabling machine payments"));
     }
     if config.enabled && state.settings.get_bool("is_private") {
@@ -174,10 +174,10 @@ async fn deposit(
         return failure(bad("Choose Base or Tempo"));
     }
     if config::address(&state, network).is_none() {
-        let Some(stripe) = vuuut_stripe::StripeConfig::from_settings(&state.settings) else {
+        let Some(stripe) = vuuut_payments::StripeConfig::from_settings(&state.settings) else {
             return failure(bad("Connect Stripe first"));
         };
-        let address = match vuuut_stripe::machine_deposit_address(&stripe, network).await {
+        let address = match vuuut_payments::machine_deposit_address(&stripe, network).await {
             Ok(value) => value,
             Err(e) => return failure(e),
         };

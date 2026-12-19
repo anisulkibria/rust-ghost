@@ -33,7 +33,7 @@ fn stripe_method(
     if config.stripe_profile_id.is_empty() || config.amount < 50 {
         return Ok(None);
     }
-    let Some(stripe) = vuuut_stripe::StripeConfig::from_settings(&state.settings) else {
+    let Some(stripe) = vuuut_payments::StripeConfig::from_settings(&state.settings) else {
         return Ok(None);
     };
     let Some(secret) = config::secret(state) else {
@@ -67,7 +67,7 @@ fn tempo_method(
     let Some(secret) = config::secret(state) else {
         return Ok(None);
     };
-    let stripe = vuuut_stripe::StripeConfig::from_settings(&state.settings)
+    let stripe = vuuut_payments::StripeConfig::from_settings(&state.settings)
         .ok_or_else(|| bad("Connect Stripe first"))?;
     if stripe.is_live() == config.tempo_testnet {
         return Ok(None);
@@ -108,7 +108,7 @@ fn install_crypto() {
 /// method is quietly unavailable, which is otherwise only discoverable by
 /// requesting a paid `.md` URL and getting no challenge back.
 pub(crate) fn method_status(state: &AppState, config: &Config) -> Value {
-    let stripe = vuuut_stripe::StripeConfig::from_settings(&state.settings);
+    let stripe = vuuut_payments::StripeConfig::from_settings(&state.settings);
     let connected = stripe.is_some();
     let live_keys = stripe.as_ref().is_some_and(|stripe| stripe.is_live());
     let secret = config::secret(state).is_some();
@@ -331,7 +331,7 @@ pub async fn serve(
         || !state.settings.get_bool("llms_enabled")
         || post.status != "published"
         || !matches!(post.visibility.as_str(), "paid" | "tiers")
-        || vuuut_stripe::StripeConfig::from_settings(&state.settings).is_none()
+        || vuuut_payments::StripeConfig::from_settings(&state.settings).is_none()
     {
         return None;
     }
@@ -588,12 +588,12 @@ async fn settle_stripe(
     if credential.payload["externalId"].as_str() != Some(&post.id) {
         return Err(bad("Payment reference does not match this article"));
     }
-    let stripe = vuuut_stripe::StripeConfig::from_settings(&state.settings)
+    let stripe = vuuut_payments::StripeConfig::from_settings(&state.settings)
         .ok_or_else(|| bad("Stripe is unavailable"))?;
     let idempotency = format!("mpp_{}_{}", credential.challenge.id, token);
     let payment = tokio::time::timeout(
         std::time::Duration::from_secs(30),
-        vuuut_stripe::machine_payment_intent(
+        vuuut_payments::machine_payment_intent(
             &stripe,
             token,
             config.amount,

@@ -26,7 +26,7 @@ fn stripe_flash(kind: &str, message: &str) -> Response {
 fn stripe_card(state: &AppState) -> String {
     // Stripe connection card. Ghost(Pro) does this over Stripe Connect OAuth;
     // a self-hosted site pastes its own keys, which is what this offers.
-    match vuuut_stripe::StripeConfig::from_settings(&state.settings) {
+    match vuuut_payments::StripeConfig::from_settings(&state.settings) {
         Some(cfg) => {
             let who = state.settings.get_str("stripe_connect_display_name").unwrap_or_default();
             let account = state.settings.get_str("stripe_connect_account_id").unwrap_or_default();
@@ -184,7 +184,7 @@ pub(crate) fn stripe_webhook_secret_form(site_url: &str) -> String {
 <p class="muted" style="margin:10px 0 0">Testing locally? Run this and paste the <code>whsec_…</code> it prints:</p>
 <p class="muted" style="margin:6px 0 0"><code style="display:block;white-space:pre-wrap;word-break:break-all">stripe listen --events {events} --forward-to {url}/members/webhooks/stripe/</code></p>
 <p class="muted" style="margin:6px 0 0">Recent Stripe CLI versions require <code>--events</code> (or <code>--all-snapshot</code>).</p>"#,
-        events = vuuut_stripe::WEBHOOK_EVENTS.join(","),
+        events = vuuut_payments::WEBHOOK_EVENTS.join(","),
         url = esc(site_url),
     )
 }
@@ -252,9 +252,9 @@ pub(crate) async fn stripe_deactivate_webhook(State(state): State<AppState>, hea
         return r;
     }
     let mut note = String::new();
-    if let Some(cfg) = vuuut_stripe::StripeConfig::from_settings(&state.settings) {
+    if let Some(cfg) = vuuut_payments::StripeConfig::from_settings(&state.settings) {
         if let Some(id) = state.settings.get_str("members_stripe_webhook_id").filter(|i| !i.is_empty()) {
-            if let Err(e) = vuuut_stripe::delete_webhook(&cfg, &id).await {
+            if let Err(e) = vuuut_payments::delete_webhook(&cfg, &id).await {
                 // Local-only secrets (from `stripe listen`) have no endpoint
                 // to delete, and a deleted one is already gone — neither is
                 // worth failing over, but say so rather than implying the
@@ -284,9 +284,9 @@ pub(crate) async fn stripe_disconnect(State(state): State<AppState>, headers: He
         return stripe_flash("error", vuuut_api::stripe_connect::HAS_SUBSCRIPTIONS);
     }
     // Remove the registered webhook first, while the key still works.
-    if let Some(cfg) = vuuut_stripe::StripeConfig::from_settings(&state.settings) {
+    if let Some(cfg) = vuuut_payments::StripeConfig::from_settings(&state.settings) {
         if let Some(id) = state.settings.get_str("members_stripe_webhook_id").filter(|i| !i.is_empty()) {
-            let _ = vuuut_stripe::delete_webhook(&cfg, &id).await;
+            let _ = vuuut_payments::delete_webhook(&cfg, &id).await;
         }
     }
     for k in [

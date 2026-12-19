@@ -785,7 +785,7 @@ pub(crate) async fn profile_page(
     // Ghost's Email notifications tab gates the growth toggles on the edited
     // user being an administrator, and half of them on Stripe being set up.
     let target_is_admin = Role::from_name(&role).is_admin();
-    let stripe_on = vuuut_stripe::StripeConfig::from_settings(&state.settings).is_some();
+    let stripe_on = vuuut_payments::StripeConfig::from_settings(&state.settings).is_some();
     let admin_card = if manage && role != "Owner" {
         let suspended = target.status.as_deref() == Some("inactive");
         let self_note = if is_self {

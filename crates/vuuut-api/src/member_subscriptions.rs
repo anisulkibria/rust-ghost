@@ -72,7 +72,7 @@ pub(super) async fn update(State(state): State<AppState>, Path(id): Path<String>
         let allowed: bool = sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM products WHERE active = 1 AND type = 'paid' AND (monthly_price_id = ? OR yearly_price_id = ?))")
             .bind(&price).bind(&price).fetch_one(&state.db).await.unwrap_or(0) != 0;
         if !allowed { return api_error(StatusCode::BAD_REQUEST,"That plan is unavailable.","BadRequestError"); }
-        let current = match vuuut_stripe::get_subscription(&cfg, &id).await { Ok(v)=>v, Err(e)=>return api_error(StatusCode::BAD_GATEWAY,&e.message(),"StripeError") };
+        let current = match vuuut_payments::get_subscription(&cfg, &id).await { Ok(v)=>v, Err(e)=>return api_error(StatusCode::BAD_GATEWAY,&e.message(),"StripeError") };
         let Some(item) = current.pointer("/items/data/0/id").and_then(Value::as_str) else { return api_error(StatusCode::BAD_GATEWAY,"Subscription item not found.","StripeError"); };
         form.push(("items[0][id]".into(), item.into()));
         form.push(("items[0][price]".into(), price));
@@ -81,14 +81,14 @@ pub(super) async fn update(State(state): State<AppState>, Path(id): Path<String>
     } else if let Some(cancel) = cancel {
         form.push(("cancel_at_period_end".into(), cancel.to_string()));
     } else if smart {
-        let current = match vuuut_stripe::get_subscription(&cfg, &id).await { Ok(v)=>v, Err(e)=>return api_error(StatusCode::BAD_GATEWAY,&e.message(),"StripeError") };
+        let current = match vuuut_payments::get_subscription(&cfg, &id).await { Ok(v)=>v, Err(e)=>return api_error(StatusCode::BAD_GATEWAY,&e.message(),"StripeError") };
         if matches!(current["status"].as_str(), Some("past_due"|"unpaid")) {
-            return finish(&state, vuuut_stripe::cancel_subscription(&cfg, &id).await).await;
+            return finish(&state, vuuut_payments::cancel_subscription(&cfg, &id).await).await;
         }
         form.push(("cancel_at_period_end".into(), "true".into()));
     } else { return api_error(StatusCode::BAD_REQUEST,"Choose a subscription change.","BadRequestError"); }
     if !reason.is_empty() { form.push(("metadata[cancellation_reason]".into(),reason.into())); }
-    finish(&state, vuuut_stripe::update_subscription(&cfg,&id,&form).await).await
+    finish(&state, vuuut_payments::update_subscription(&cfg,&id,&form).await).await
 }
 
 async fn finish(state: &AppState, result: vuuut_core::Result<Value>) -> Response {
@@ -108,5 +108,5 @@ pub(super) async fn apply_offer(State(state): State<AppState>, Path(id): Path<St
     if !applicable { return api_error(StatusCode::BAD_REQUEST,"This offer does not apply to your subscription.","BadRequestError"); }
     let Some(coupon) = offer.stripe_coupon_id else { return api_error(StatusCode::BAD_REQUEST,"This offer is unavailable.","BadRequestError"); };
     let Some(cfg) = stripe_cfg(&state) else { return stripe_unavailable().await; };
-    finish(&state, vuuut_stripe::update_subscription(&cfg,&id,&[("coupon".into(),coupon),("cancel_at_period_end".into(),"false".into()),("metadata[vuuut_offer_id]".into(),offer.id)]).await).await
+    finish(&state, vuuut_payments::update_subscription(&cfg,&id,&[("coupon".into(),coupon),("cancel_at_period_end".into(),"false".into()),("metadata[vuuut_offer_id]".into(),offer.id)]).await).await
 }

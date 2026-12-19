@@ -122,7 +122,7 @@ pub async fn page(
         body.push_str(r#"<form class="inline-form" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0" method="post" action="/vuuut/analytics/click/"><button class="btn tonal" name="action" value="test">Test connection</button> <button class="btn tonal" name="action" value="retry">Retry event deliveries</button></form>"#);
     }
     if actor.role == Role::Owner
-        && vuuut_stripe::StripeConfig::from_settings(&state.settings).is_some()
+        && vuuut_payments::StripeConfig::from_settings(&state.settings).is_some()
     {
         body.push_str(r#"<section class="card padded"><h2>Payment events</h2><p>Renewal and refund reporting requires invoice.payment_succeeded and charge.refunded in the CMS Stripe webhook. Update an existing endpoint after upgrading this CMS.</p><form class="inline-form" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0" method="post" action="/vuuut/analytics/click/"><button class="btn tonal" name="action" value="webhooks">Update Stripe webhook events</button></form></section>"#);
     }

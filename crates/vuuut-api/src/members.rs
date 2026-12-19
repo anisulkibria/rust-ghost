@@ -159,8 +159,8 @@ fn no_content() -> Response {
 // Stripe: checkout, billing portal and the webhook that settles them
 // ---------------------------------------------------------------------------
 
-fn stripe_cfg(state: &AppState) -> Option<vuuut_stripe::StripeConfig> {
-    vuuut_stripe::StripeConfig::from_settings(&state.settings)
+fn stripe_cfg(state: &AppState) -> Option<vuuut_payments::StripeConfig> {
+    vuuut_payments::StripeConfig::from_settings(&state.settings)
 }
 
 #[derive(serde::Deserialize, Default)]
@@ -333,14 +333,14 @@ async fn create_checkout_session(
         None => None,
     };
     let offer = offer.filter(|offer| offer.product_id == tier.0);
-    let checkout_offer = offer.as_ref().map(|o| vuuut_stripe::CheckoutOffer {
+    let checkout_offer = offer.as_ref().map(|o| vuuut_payments::CheckoutOffer {
         offer_id: &o.id,
         coupon_id: o.stripe_coupon_id.as_deref(),
         trial_days: (o.discount_type.as_deref() == Some("trial"))
             .then(|| o.discount_amount.unwrap_or(0).max(0) as u32),
     });
 
-    match vuuut_stripe::create_checkout_session(
+    match vuuut_payments::create_checkout_session(
         &cfg,
         &price_id,
         Some(&email),
@@ -390,7 +390,7 @@ async fn create_billing_portal(State(state): State<AppState>, headers: HeaderMap
     let Some(customer) = customer else {
         return api_error(StatusCode::BAD_REQUEST, "You do not have a billing account yet.", "BadRequestError");
     };
-    match vuuut_stripe::create_billing_portal_session(&cfg, &customer, &state.site_url()).await {
+    match vuuut_payments::create_billing_portal_session(&cfg, &customer, &state.site_url()).await {
         Ok(url) => private_json(StatusCode::OK, json!({ "url": url })),
         Err(e) => api_error(StatusCode::BAD_REQUEST, &e.message(), "BadRequestError"),
     }
@@ -710,7 +710,7 @@ async fn gift_checkout(state: &AppState, headers: &HeaderMap, req: &CheckoutRequ
     );
 
     let product_name = format!("Gift subscription — {} ({})", tier.name, gift_duration_label(entry.0));
-    match vuuut_stripe::create_gift_checkout_session(
+    match vuuut_payments::create_gift_checkout_session(
         &cfg,
         amount,
         &tier.currency,
@@ -988,7 +988,7 @@ async fn gift_redeem(State(state): State<AppState>, Path(token): Path<String>, h
 /// in settings (Ghost caches the same in its `stripe_prices` table). The
 /// price's amount is donor-set on the checkout page — `custom_unit_amount`
 /// — with the site's suggested amount as the preset.
-async fn donation_price(state: &AppState, cfg: &vuuut_stripe::StripeConfig) -> Result<String, vuuut_core::VuuutError> {
+async fn donation_price(state: &AppState, cfg: &vuuut_payments::StripeConfig) -> Result<String, vuuut_core::VuuutError> {
     let currency = vuuut_core::currency::donations(|key| state.settings.get_str(key))
         .unwrap_or_else(|| vuuut_core::currency::DEFAULT.into());
 
@@ -1023,12 +1023,12 @@ async fn donation_price(state: &AppState, cfg: &vuuut_stripe::StripeConfig) -> R
         .and_then(|c| c.get("product"))
         .and_then(|p| p.as_str())
         .map(str::to_string);
-    let product = vuuut_stripe::ensure_product(cfg, &nickname, product.as_deref()).await?;
+    let product = vuuut_payments::ensure_product(cfg, &nickname, product.as_deref()).await?;
     let preset = state
         .settings
         .get_str("donations_suggested_amount")
         .and_then(|v| v.trim().parse::<i64>().ok());
-    let price = vuuut_stripe::create_donation_price(cfg, &product, &currency, preset, &nickname).await?;
+    let price = vuuut_payments::create_donation_price(cfg, &product, &currency, preset, &nickname).await?;
     let _ = state
         .settings
         .set(
@@ -1101,7 +1101,7 @@ async fn donation_checkout(state: &AppState, headers: &HeaderMap, req: &Checkout
         .filter(|n| !n.trim().is_empty())
         .unwrap_or_else(|| "Add a personal note".to_string());
 
-    match vuuut_stripe::create_donation_checkout_session(
+    match vuuut_payments::create_donation_checkout_session(
         &cfg,
         &price,
         email.as_deref(),
@@ -1137,7 +1137,7 @@ async fn stripe_webhook(State(state): State<AppState>, headers: HeaderMap, body:
         .unwrap_or_default();
     // Unsigned or badly-signed payloads are refused before being parsed —
     // otherwise anyone could post themselves a paid subscription.
-    if !vuuut_stripe::verify_webhook_signature(&body, sig, &cfg.webhook_secret, 300) {
+    if !vuuut_payments::verify_webhook_signature(&body, sig, &cfg.webhook_secret, 300) {
         tracing::warn!("stripe: rejected a webhook with an invalid signature");
         return (StatusCode::BAD_REQUEST, "invalid signature").into_response();
     }
@@ -1206,7 +1206,7 @@ pub fn compact_url_history_for_test(history: Option<&Value>) -> Option<String> {
 }
 
 /// A completed checkout: find or create the member, attach the customer.
-async fn handle_checkout_completed(state: &AppState, cfg: &vuuut_stripe::StripeConfig, obj: &Value) -> vuuut_core::Result<()> {
+async fn handle_checkout_completed(state: &AppState, cfg: &vuuut_payments::StripeConfig, obj: &Value) -> vuuut_core::Result<()> {
     // Metadata keys are `vuuut_*`; the `ghost_*` reads cover Stripe objects
     // created by Ghost before a site moved here.
     if ["/metadata/vuuut_checkout_preview", "/metadata/ghost_checkout_preview"]
@@ -1304,7 +1304,7 @@ async fn handle_checkout_completed(state: &AppState, cfg: &vuuut_stripe::StripeC
     // The session carries only the subscription id, so fetch the real thing
     // rather than guessing its state.
     if let Some(sub_id) = obj.get("subscription").and_then(|s| s.as_str()) {
-        let sub=vuuut_stripe::get_subscription(cfg, sub_id).await?;
+        let sub=vuuut_payments::get_subscription(cfg, sub_id).await?;
         handle_subscription_change(state, &sub).await?;
     }
     Ok(())
@@ -1341,12 +1341,12 @@ async fn handle_invoice_paid(state: &AppState, invoice: &Value) -> vuuut_core::R
 
 /// A charge reports cumulative refunds; each individual successful refund
 /// is a separate idempotent fact. Replaying the cumulative list is harmless.
-async fn handle_refunds(state:&AppState,cfg:&vuuut_stripe::StripeConfig,charge:&Value)->vuuut_core::Result<()> {
+async fn handle_refunds(state:&AppState,cfg:&vuuut_payments::StripeConfig,charge:&Value)->vuuut_core::Result<()> {
     let customer=charge.get("customer").and_then(Value::as_str).unwrap_or("");
     let member:Option<String>=sqlx::query_scalar("SELECT member_id FROM members_stripe_customers WHERE customer_id=? LIMIT 1")
         .bind(customer).fetch_optional(&state.db).await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
     let refunds=if charge.pointer("/refunds/has_more").and_then(Value::as_bool)==Some(true) {
-        vuuut_stripe::charge_refunds(cfg,charge.get("id").and_then(Value::as_str).unwrap_or("")).await?
+        vuuut_payments::charge_refunds(cfg,charge.get("id").and_then(Value::as_str).unwrap_or("")).await?
     } else {charge.pointer("/refunds/data").and_then(Value::as_array).cloned().unwrap_or_default()};
     if let Some(member)=member {
         for refund in &refunds {

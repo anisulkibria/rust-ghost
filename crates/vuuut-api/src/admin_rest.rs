@@ -1101,11 +1101,11 @@ async fn disconnect_stripe(State(state): State<AppState>, headers: HeaderMap) ->
     if crate::stripe_connect::has_paid_members(&state.db).await {
         return error(StatusCode::BAD_REQUEST, crate::stripe_connect::HAS_SUBSCRIPTIONS);
     }
-    if let Some(cfg) = vuuut_stripe::StripeConfig::from_settings(&state.settings) {
+    if let Some(cfg) = vuuut_payments::StripeConfig::from_settings(&state.settings) {
         if let Some(id) =
             state.settings.get_str("members_stripe_webhook_id").filter(|i| !i.is_empty())
         {
-            let _ = vuuut_stripe::delete_webhook(&cfg, &id).await;
+            let _ = vuuut_payments::delete_webhook(&cfg, &id).await;
         }
     }
     for key in [

@@ -5,7 +5,7 @@ pub fn requirement(state: &AppState, config: &Config) -> Option<Value> {
     if !config.x402_enabled {
         return None;
     }
-    let stripe = vuuut_stripe::StripeConfig::from_settings(&state.settings)?;
+    let stripe = vuuut_payments::StripeConfig::from_settings(&state.settings)?;
     if stripe.is_live() != (config.x402_network == "eip155:8453") {
         return None;
     }

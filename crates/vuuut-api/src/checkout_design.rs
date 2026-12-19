@@ -135,10 +135,10 @@ async fn branding(State(state): State<AppState>, headers: HeaderMap) -> Response
     if let Err(r) = authorize(&state, &headers).await {
         return r;
     }
-    let Some(config) = vuuut_stripe::StripeConfig::from_settings(&state.settings) else {
+    let Some(config) = vuuut_payments::StripeConfig::from_settings(&state.settings) else {
         return failure("Connect Stripe first");
     };
-    match vuuut_stripe::checkout_branding(&config,&state.site_url()).await{Ok(branding)=>Json(json!({"checkout_branding":[{"display_name":branding["display_name"],"design":branding}]})).into_response(),Err(e)=>failure(&e.message())}
+    match vuuut_payments::checkout_branding(&config,&state.site_url()).await{Ok(branding)=>Json(json!({"checkout_branding":[{"display_name":branding["display_name"],"design":branding}]})).into_response(),Err(e)=>failure(&e.message())}
 }
 async fn preview(
     State(state): State<AppState>,
@@ -154,7 +154,7 @@ async fn preview(
     if !matches!(cadence, "month" | "year") {
         return failure("Choose a billing cadence");
     }
-    let Some(mut config) = vuuut_stripe::StripeConfig::from_settings(&state.settings) else {
+    let Some(mut config) = vuuut_payments::StripeConfig::from_settings(&state.settings) else {
         return failure("Connect Stripe first");
     };
     if input.get("design").is_some() {
@@ -198,7 +198,7 @@ async fn preview(
     let Some(price) = price else {
         return failure("The selected plan has no price");
     };
-    match vuuut_stripe::checkout_preview(&config, &price, &state.site_url()).await {
+    match vuuut_payments::checkout_preview(&config, &price, &state.site_url()).await {
         Ok(url) => Json(json!({"checkout_preview":[{"url":url}]})).into_response(),
         Err(e) => failure(&e.message()),
     }

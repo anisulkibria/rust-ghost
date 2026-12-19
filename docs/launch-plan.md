@@ -278,12 +278,17 @@ names real products go.
   Self-host the fonts in `assets/fonts/` like the other themes do.
   Done: 8 woff2 files (latin + latin-ext) and both OFL licences in
   `wayletter/assets/fonts/`, `@font-face` at the top of `screen.css`.
-- [ ] 5.1d **Other Google Fonts:** the admin shell (`admin-ui/src/shell.rs`:
+- [x] 5.1d **Other Google Fonts:** the admin shell (`admin-ui/src/shell.rs`:
   Outfit, Fraunces, Roboto Mono; staff only), the LMS certificate page
   (`front/src/lms.rs`: Fraunces, Inter; public), and the page builder when
   a layout picks a Google font (`core/src/builder/mod.rs`; the site owner's
   choice). Self-host the first two; for the builder, offer to download a
   chosen Google font into the site instead of linking Google.
+  Done for the admin and certificates: woff2 files, OFL texts and two
+  stylesheets (`admin.css`, `certificate.css`) in
+  `front/assets/apps/fonts/`, served at `/public/apps/fonts/`. The
+  builder's "Load Google Fonts" stays the owner's choice; downloading a
+  font into the site is a later feature.
 - [ ] 5.5 **Stripe Connect** moves to Vuuut's own broker: see phase 5b.
 - [x] 5.6 **Official Ghost themes list** (`api/src/themes.rs`, thumbnails
   from `ghost.org/images/marketplace`). It installs Ghost's free themes from
@@ -312,10 +317,12 @@ Ghost's broker `stripe.ghost.org`, which turns the code into keys and shows
 them as one token the owner pastes back (`api/src/stripe_connect.rs`).
 `vuuut-stripe` replaces Ghost's broker with Vuuut's.
 
-- [ ] 5b.1 **Name.** Rename the CMS crate `crates/vuuut-stripe` (the Stripe
+- [x] 5b.1 **Name.** Rename the CMS crate `crates/vuuut-stripe` (the Stripe
   API client) to **`vuuut-payments`** (confirmed): directory, package name,
   `vuuut_stripe::` paths in every crate, docs and memory notes. The sibling
   app then takes the name `vuuut-stripe`.
+  Done: `crates/vuuut-payments`, 92 paths in vuuut-api and vuuut-admin-ui.
+  vuuut-pro and vuuut-cli never used the crate.
 - [ ] 5b.2 **The user, in Stripe:** create Vuuut's Connect platform (Stripe
   Dashboard → Connect, Standard accounts, OAuth on), set the redirect URI to
   `https://stripe.vuuut.com/` (live and test), and keep the platform's
@@ -564,6 +571,11 @@ green on `main`.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-19: 5b.1 crate rename `vuuut-stripe` → `vuuut-payments`
+  (workspace check clean).
+- 2026-12-19: 5.1d admin and certificate fonts self-hosted; Wayletter's
+  fonts self-hosted (5.1c). Front + admin-ui tests: 755 passed, 1 failed
+  (the known `theme_files` demo test).
 - 2026-12-19: phase 5 (all but 5.1b/5.1c and 5.5/5b). Explore → vuuut.com
   (`EXPLORE_URL`, payload gains `vuuut`); help and integrations links →
   vuuut.com/helpdesk; Unsplash key swapped and credits tagged `vuuut`

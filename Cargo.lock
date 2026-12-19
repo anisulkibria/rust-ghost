@@ -8542,9 +8542,9 @@ dependencies = [
  "vuuut-front",
  "vuuut-mail",
  "vuuut-nql",
+ "vuuut-payments",
  "vuuut-render",
  "vuuut-routing",
- "vuuut-stripe",
  "zip",
 ]
 
@@ -8590,9 +8590,9 @@ dependencies = [
  "vuuut-db",
  "vuuut-mail",
  "vuuut-nql",
+ "vuuut-payments",
  "vuuut-render",
  "vuuut-routing",
- "vuuut-stripe",
  "walkdir",
  "webp",
  "zip",
@@ -8705,6 +8705,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "vuuut-payments"
+version = "7.0.0"
+dependencies = [
+ "chrono",
+ "hex",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tracing",
+ "vuuut-core",
+ "vuuut-db",
+]
+
+[[package]]
 name = "vuuut-render"
 version = "7.0.0"
 dependencies = [
@@ -8742,21 +8757,6 @@ dependencies = [
  "tokio",
  "vuuut-core",
  "vuuut-nql",
-]
-
-[[package]]
-name = "vuuut-stripe"
-version = "7.0.0"
-dependencies = [
- "chrono",
- "hex",
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tracing",
- "vuuut-core",
- "vuuut-db",
 ]
 
 [[package]]

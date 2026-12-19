@@ -317,7 +317,7 @@ async fn write_tier(
     if sqlx::query("UPDATE products SET name=?,slug=?,type=?,active=?,visibility=?,description=?,currency=?,monthly_price=?,yearly_price=?,trial_days=?,welcome_page_url=?,updated_at=? WHERE id=?")
         .bind(name).bind(slug).bind(kind).bind(status=="active").bind(visibility).bind(data["description"].as_str()).bind(&currency).bind(monthly).bind(yearly).bind(trial).bind(data["welcome_page_url"].as_str()).bind(now).bind(&id).execute(&state.db).await.is_err(){return error(StatusCode::UNPROCESSABLE_ENTITY,"Could not save tier")}
     if kind == "paid" {
-        if let Some(cfg) = vuuut_stripe::StripeConfig::from_settings(&state.settings) {
+        if let Some(cfg) = vuuut_payments::StripeConfig::from_settings(&state.settings) {
             if let Err(e) =
                 crate::stripe_tiers::sync_tier(&state, &cfg, &id, name, &currency, monthly, yearly)
                     .await
@@ -437,16 +437,16 @@ async fn write_offer(
         return error(StatusCode::UNPROCESSABLE_ENTITY, "Choose an offer duration");
     }
     let coupon = if kind != "trial" {
-        if let Some(cfg) = vuuut_stripe::StripeConfig::from_settings(&state.settings) {
+        if let Some(cfg) = vuuut_payments::StripeConfig::from_settings(&state.settings) {
             let discount = if kind == "percent" {
-                vuuut_stripe::Discount::Percent(amount)
+                vuuut_payments::Discount::Percent(amount)
             } else {
-                vuuut_stripe::Discount::Fixed {
+                vuuut_payments::Discount::Fixed {
                     amount_cents: amount,
                     currency: &currency,
                 }
             };
-            match vuuut_stripe::create_coupon(&cfg, &name, discount, &duration, months).await {
+            match vuuut_payments::create_coupon(&cfg, &name, discount, &duration, months).await {
                 Ok(id) => Some(id),
                 Err(e) => return failed(e),
             }

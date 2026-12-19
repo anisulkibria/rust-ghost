@@ -9,7 +9,7 @@ members = [
     "crates/vuuut-api",
     "crates/vuuut-admin-ui",
     "crates/vuuut-mail",
-    "crates/vuuut-stripe",
+    "crates/vuuut-payments",
     "crates/vuuut-front",
     "crates/vuuut",
 ]
@@ -30,7 +30,7 @@ vuuut-render = { path = "crates/vuuut-render" }
 vuuut-api = { path = "crates/vuuut-api" }
 vuuut-admin-ui = { path = "crates/vuuut-admin-ui" }
 vuuut-mail = { path = "crates/vuuut-mail" }
-vuuut-stripe = { path = "crates/vuuut-stripe" }
+vuuut-payments = { path = "crates/vuuut-payments" }
 vuuut-front = { path = "crates/vuuut-front" }
 
 tokio = { version = "1", features = ["full"] }

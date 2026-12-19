@@ -1,7 +1,7 @@
 //! Keep locally configured tiers backed by usable Stripe products and prices.
 use crate::AppState;
 use vuuut_core::{VuuutError, Result};
-use vuuut_stripe::StripeConfig;
+use vuuut_payments::StripeConfig;
 
 fn db_error(error: sqlx::Error) -> VuuutError { VuuutError::Db(error.to_string()) }
 
@@ -19,7 +19,7 @@ pub async fn sync_tier(
         .bind(tier_id).fetch_optional(&state.db).await.map_err(db_error)?;
     let product_id = match existing {
         Some(id) => id,
-        None => vuuut_stripe::ensure_product(cfg, name, None).await?,
+        None => vuuut_payments::ensure_product(cfg, name, None).await?,
     };
     let now = vuuut_core::dates::now_db();
     let mapped: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM stripe_products WHERE product_id = ? AND stripe_product_id = ?")
@@ -37,7 +37,7 @@ pub async fn sync_tier(
         let price_id = match cached {
             Some(id) => id,
             None => {
-                let id = vuuut_stripe::create_price(cfg, &product_id, currency, amount, interval).await?;
+                let id = vuuut_payments::create_price(cfg, &product_id, currency, amount, interval).await?;
                 sqlx::query("INSERT INTO stripe_prices (id, stripe_price_id, stripe_product_id, active, nickname, amount, currency, `interval`, type, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?, ?, ?, 'recurring', ?, ?)")
                     .bind(vuuut_core::ids::new_id()).bind(&id).bind(&product_id).bind(interval)
                     .bind(amount).bind(currency).bind(interval).bind(&now).bind(&now)

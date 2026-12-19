@@ -219,7 +219,7 @@ async fn start_payment(state: &AppState, service: &repo::Service, b: &repo::Book
     let manage = manage_url(state, &s, b);
     let success = vuuut_core::url::absolute(&state.site_url(), &vuuut_core::url::base(&s.paths.public_path(&format!("/book/paid/{}/", b.token)))) + "?session={CHECKOUT_SESSION_ID}";
     let label = format!("{} — {}", service.name, rules::day_label(b.start(), tz(state, &s)));
-    match vuuut_stripe::create_shop_checkout_session(&cfg, &b.id, &label, b.price_cents, &s.currency, &b.email, &success, &manage).await {
+    match vuuut_payments::create_shop_checkout_session(&cfg, &b.id, &label, b.price_cents, &s.currency, &b.email, &success, &manage).await {
         Ok((_, url)) => Some(url),
         Err(e) => {
             tracing::warn!("booking: Stripe checkout for {} failed: {}", b.r#ref, e.message());
@@ -235,7 +235,7 @@ pub async fn settle_payment(state: &AppState, b: &repo::Booking, session: &str) 
         return true;
     }
     let Some(cfg) = crate::ecom::stripe(state) else { return false };
-    let Ok(v) = vuuut_stripe::get_checkout_session(&cfg, session).await else { return false };
+    let Ok(v) = vuuut_payments::get_checkout_session(&cfg, session).await else { return false };
     let ok = v["payment_status"].as_str() == Some("paid") && v["client_reference_id"].as_str() == Some(b.id.as_str()) && v["amount_total"].as_i64() == Some(b.price_cents);
     if !ok {
         return false;

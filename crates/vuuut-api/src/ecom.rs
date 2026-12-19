@@ -21,8 +21,8 @@ pub fn paths(state: &AppState) -> rules::Paths {
 }
 
 /// The Stripe configuration, if the site has keys.
-pub fn stripe(state: &AppState) -> Option<vuuut_stripe::StripeConfig> {
-    vuuut_stripe::StripeConfig::from_settings(&state.settings)
+pub fn stripe(state: &AppState) -> Option<vuuut_payments::StripeConfig> {
+    vuuut_payments::StripeConfig::from_settings(&state.settings)
 }
 
 fn esc(s: &str) -> String {
@@ -183,19 +183,19 @@ pub async fn shipped(state: &AppState, o: &repo::Order) {
 /// Start a Stripe Checkout for an order: `(session id, URL)`.
 #[allow(clippy::too_many_arguments)]
 pub async fn start_card_payment(
-    cfg: &vuuut_stripe::StripeConfig,
+    cfg: &vuuut_payments::StripeConfig,
     order: &repo::Order,
     label: &str,
     success_url: &str,
     cancel_url: &str,
 ) -> vuuut_core::Result<(String, String)> {
-    vuuut_stripe::create_shop_checkout_session(cfg, &order.id, label, order.total_cents, &order.currency, &order.email, success_url, cancel_url).await
+    vuuut_payments::create_shop_checkout_session(cfg, &order.id, label, order.total_cents, &order.currency, &order.email, success_url, cancel_url).await
 }
 
 /// Whether the Checkout Session `session` paid `order` in full, asked of
 /// Stripe. `Some(reference)` (the payment intent) when it did.
-pub async fn card_payment_settled(cfg: &vuuut_stripe::StripeConfig, order: &repo::Order, session: &str) -> Option<String> {
-    let v = vuuut_stripe::get_checkout_session(cfg, session).await.ok()?;
+pub async fn card_payment_settled(cfg: &vuuut_payments::StripeConfig, order: &repo::Order, session: &str) -> Option<String> {
+    let v = vuuut_payments::get_checkout_session(cfg, session).await.ok()?;
     let paid = v["payment_status"].as_str() == Some("paid");
     let ours = v["client_reference_id"].as_str() == Some(order.id.as_str());
     let amount = v["amount_total"].as_i64() == Some(order.total_cents);
@@ -209,7 +209,7 @@ pub async fn refund_card(state: &AppState, order: &repo::Order, amount: i64) -> 
     if !order.payment_ref.starts_with("pi_") {
         return Err(vuuut_core::VuuutError::BadRequest("This order has no Stripe payment to refund.".into()));
     }
-    vuuut_stripe::refund_payment_intent(&cfg, &order.payment_ref, amount).await.map(|_| ())
+    vuuut_payments::refund_payment_intent(&cfg, &order.payment_ref, amount).await.map(|_| ())
 }
 
 // ---------------------------------------------------------------------------

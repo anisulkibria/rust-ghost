@@ -542,7 +542,7 @@ async fn stripe_sync_repairs_missing_tier_ids_and_reuses_unchanged_prices() {
         sqlx::query(vuuut_db::dialect::sql("INSERT INTO stripe_prices (id, stripe_price_id, stripe_product_id, active, amount, currency, `interval`, type, created_at, updated_at) VALUES (?, ?, 'prod_fixture', 1, ?, 'usd', ?, 'recurring', datetime('now'), datetime('now'))"))
             .bind(id).bind(id).bind(amount).bind(interval).execute(&f.state.db).await.unwrap();
     }
-    let cfg = vuuut_stripe::StripeConfig {secret_key: "sk_test_never_sent".into(), publishable_key: String::new(), webhook_secret: String::new(), checkout_design: None};
+    let cfg = vuuut_payments::StripeConfig {secret_key: "sk_test_never_sent".into(), publishable_key: String::new(), webhook_secret: String::new(), checkout_design: None};
     for _ in 0..2 {
         vuuut_api::stripe_tiers::sync_tier(&f.state, &cfg, &tier, "Fixture", "USD", Some(500), Some(5000)).await.unwrap();
     }
@@ -2392,8 +2392,8 @@ async fn native_payment_webhooks_are_durable_idempotent_and_do_not_double_count_
     assert_eq!(sqlx::query_scalar::<_,i64>("SELECT COUNT(*) FROM members_payment_events WHERE member_id='native-pay'").fetch_one(&f.state.db).await.unwrap(),2);
     sqlx::raw_sql("DROP TRIGGER fail_native_payment").execute(&f.state.db).await.unwrap();
     assert_eq!(send("invoice.paid",retry).await.unwrap().status(),StatusCode::OK);
-    assert!(vuuut_stripe::WEBHOOK_EVENTS.contains(&"invoice.payment_succeeded"));
-    assert!(vuuut_stripe::WEBHOOK_EVENTS.contains(&"charge.refunded"));
+    assert!(vuuut_payments::WEBHOOK_EVENTS.contains(&"invoice.payment_succeeded"));
+    assert!(vuuut_payments::WEBHOOK_EVENTS.contains(&"charge.refunded"));
 }
 
 #[tokio::test]

@@ -476,14 +476,14 @@ pub async fn retry(state: &AppState) -> Result<()> {
 
 /// Explicit owner-requested upgrade of an existing Stripe webhook subscription.
 pub async fn sync_stripe_webhooks(state: &AppState) -> Result<()> {
-    let cfg = vuuut_stripe::StripeConfig::from_settings(&state.settings)
+    let cfg = vuuut_payments::StripeConfig::from_settings(&state.settings)
         .ok_or_else(|| fail("Connect Stripe first"))?;
     let id = state
         .settings
         .get_str("members_stripe_webhook_id")
         .filter(|v| !v.is_empty())
         .ok_or_else(|| fail("Register the Stripe webhook in payment settings first"))?;
-    vuuut_stripe::update_webhook_events(&cfg, &id)
+    vuuut_payments::update_webhook_events(&cfg, &id)
         .await
         .map_err(|_| fail("Stripe could not update the webhook event subscription; try again"))
 }

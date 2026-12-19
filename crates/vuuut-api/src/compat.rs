@@ -744,7 +744,7 @@ async fn create_subscription(
     if let Err(r) = permissions::require(&state, &headers, Role::Administrator).await {
         return r;
     }
-    let Some(cfg) = vuuut_stripe::StripeConfig::from_settings(&state.settings) else {
+    let Some(cfg) = vuuut_payments::StripeConfig::from_settings(&state.settings) else {
         return bad("Configure Stripe first");
     };
     let data = body.pointer("/subscriptions/0").unwrap_or(&body);
@@ -767,7 +767,7 @@ async fn create_subscription(
     let Some(customer) = customer else {
         return bad("Member has no Stripe customer");
     };
-    match vuuut_stripe::create_subscription(&cfg, &customer, price).await {
+    match vuuut_payments::create_subscription(&cfg, &customer, price).await {
         Ok(sub) => match crate::members::handle_subscription_change(&state, &sub).await {
             Ok(()) => crate::admin_members::read(State(state), headers, Path(id)).await,
             Err(e) => crate::error_json(&e),
@@ -792,7 +792,7 @@ async fn edit_subscription(
     {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let Some(cfg) = vuuut_stripe::StripeConfig::from_settings(&state.settings) else {
+    let Some(cfg) = vuuut_payments::StripeConfig::from_settings(&state.settings) else {
         return bad("Configure Stripe first");
     };
     let data = body.pointer("/subscriptions/0").unwrap_or(&body);
@@ -800,9 +800,9 @@ async fn edit_subscription(
         return bad("Choose cancel_at_period_end");
     };
     let result = if data["status"] == "canceled" {
-        vuuut_stripe::cancel_subscription(&cfg, &subscription).await
+        vuuut_payments::cancel_subscription(&cfg, &subscription).await
     } else {
-        vuuut_stripe::update_subscription(
+        vuuut_payments::update_subscription(
             &cfg,
             &subscription,
             &[("cancel_at_period_end".into(), cancel.to_string())],

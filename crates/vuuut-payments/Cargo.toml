@@ -1,5 +1,5 @@
 [package]
-name = "vuuut-stripe"
+name = "vuuut-payments"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

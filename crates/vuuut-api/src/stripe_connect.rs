@@ -262,10 +262,10 @@ pub async fn adopt_keys(
     if !publishable.is_empty() && !publishable.starts_with("pk_") {
         return Err("The publishable key should start with pk_.".into());
     }
-    let account = vuuut_stripe::verify_account(&secret).await.map_err(|e| e.message())?;
+    let account = vuuut_payments::verify_account(&secret).await.map_err(|e| e.message())?;
 
     let old_account = state.settings.get_str("stripe_connect_account_id").unwrap_or_default();
-    let old_live = vuuut_stripe::StripeConfig::from_settings(&state.settings).map(|cfg| cfg.is_live());
+    let old_live = vuuut_payments::StripeConfig::from_settings(&state.settings).map(|cfg| cfg.is_live());
     let account_changed = old_account != account.id || old_live != Some(account.livemode);
 
     if account_changed {
@@ -288,9 +288,9 @@ pub async fn adopt_keys(
 
         // Keep a working endpoint or local Stripe CLI secret when reconnecting
         // the same account and mode. A different account must not inherit it.
-        if let Some(old_cfg) = vuuut_stripe::StripeConfig::from_settings(&state.settings) {
+        if let Some(old_cfg) = vuuut_payments::StripeConfig::from_settings(&state.settings) {
             if let Some(id) = state.settings.get_str("members_stripe_webhook_id").filter(|id| !id.is_empty()) {
-                let _ = vuuut_stripe::delete_webhook(&old_cfg, &id).await;
+                let _ = vuuut_payments::delete_webhook(&old_cfg, &id).await;
             }
         }
         for key in ["members_stripe_webhook_id", "members_stripe_webhook_secret", "stripe_checkout_setup_error"] {
@@ -314,7 +314,7 @@ pub async fn adopt_keys(
         return Err("Could not save the Stripe settings — check the logs.".into());
     }
 
-    let cfg = vuuut_stripe::StripeConfig {
+    let cfg = vuuut_payments::StripeConfig {
         secret_key: secret,
         publishable_key: String::new(),
         webhook_secret: String::new(),
@@ -333,7 +333,7 @@ pub async fn adopt_keys(
         .get_str("members_stripe_webhook_secret")
         .is_some_and(|secret| !secret.is_empty());
     if !have_hook {
-        match vuuut_stripe::create_webhook(&cfg, &hook_url).await {
+        match vuuut_payments::create_webhook(&cfg, &hook_url).await {
             Ok((id, whsec)) => {
                 let _ = state.settings.set(&state.db, "members_stripe_webhook_id", &serde_json::json!(id)).await;
                 let _ = state.settings.set(&state.db, "members_stripe_webhook_secret", &serde_json::json!(whsec)).await;
