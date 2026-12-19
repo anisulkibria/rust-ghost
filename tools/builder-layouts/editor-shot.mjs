@@ -4,11 +4,15 @@
 //
 //   node editor-shot.mjs PORT POST_ID OUT_PREFIX "text to click" ["more text" …]
 //   (text "" = no click, just the canvas)
-import { chromium } from '/Users/anisulkibria/Documents/Rust/Ghost/vuuut-click/node_modules/playwright/index.mjs';
+// Playwright: `npm install playwright` in this repo, or set PLAYWRIGHT to the
+// path of an installed copy's index.mjs.
+const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright');
 
 const [port, postId, out, ...targets] = process.argv.slice(2);
 const base = `http://localhost:${port}`;
-const executablePath = `${process.env.HOME}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`;
+// Playwright's own browser (`npx playwright install chromium`), or the
+// browser at CHROME_PATH.
+const executablePath = process.env.CHROME_PATH || undefined;
 const browser = await chromium.launch({ executablePath });
 const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
 const page = await ctx.newPage();

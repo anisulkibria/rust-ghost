@@ -7,14 +7,16 @@
 // Chrome's raw XML tree and that is the finding.
 //
 // Run from the vuuut checkout with the dev server up:
-//   node tools/shot-sitemap.mjs [baseUrl] [outDir]
-import { chromium } from '/Users/anisulkibria/Documents/Rust/Ghost/vuuut-click/node_modules/playwright/index.mjs';
+//   node tools/screenshots/sitemap.mjs [baseUrl] [outDir]
+// Playwright: `npm install playwright` in this repo, or set PLAYWRIGHT to the
+// path of an installed copy's index.mjs.
+const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright');
 
 const base = process.argv[2] || 'http://localhost:1971';
 const outDir = process.argv[3] || '/tmp/sitemap-shots';
-const executablePath =
-  process.env.CHROME_PATH ||
-  `${process.env.HOME}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`;
+// Playwright's own browser (`npx playwright install chromium`), or the
+// browser at CHROME_PATH.
+const executablePath = process.env.CHROME_PATH || undefined;
 
 const pages = [
   ['index', '/sitemap.xml'],

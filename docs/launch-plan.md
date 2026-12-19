@@ -13,7 +13,7 @@ Written 2026-12-19, after the table consolidation (phases 0–3, see
 
 | | |
 |---|---|
-| **Current phase** | Stage 1: phases 1–4 done (3.4/3.5/4.4-agency wait for the user's commits); phase 8 next, then the stage 1 full test |
+| **Current phase** | Stage 1: phases 1–4 done (3.4/3.5/4.4-agency wait for the user's commits); phase 8 done (8.2/8.5 partly wait for the user); stage 1 full test next |
 | **Branch** | `table-consolidation` (merged to `main` in phase 10) |
 | **Last updated** | 2026-12-19 |
 
@@ -364,24 +364,24 @@ No URL, table or settings-key changes. One commit per row.
 
 ## Phase 8: docs and tools
 
-- [ ] 8.1 Ghost-port history: `ghost-feature-audit.md`,
+- [x] 8.1 (deleted, user's choice) Ghost-port history: `ghost-feature-audit.md`,
   `ghost-feature-audit-2026-10-29.md`, `ghost-feature-audit-2026-10-30.md`,
   `parity-implementation-progress.md`, `native-parity-worklog.md` → delete
   (git keeps them) or `docs/archive/`. Ask the user which.
-- [ ] 8.2 Theme-developer guides → `docs/themes/` (`events-for-themes.md`,
+- [ ] 8.2 (done except moving `podcast-and-portfolio-for-themes.md`, the user's file) Theme-developer guides → `docs/themes/` (`events-for-themes.md`,
   `people-for-themes.md`, `podcast-and-portfolio-for-themes.md`), plus a new
   index of every `{{#get}}` resource and helper Vuuut adds over Ghost's,
   with `{{vuuut_head}}`/`{{vuuut_foot}}`.
-- [ ] 8.3 README (38 KB): keep a short overview and quick start; move
+- [x] 8.3 README (38 KB): keep a short overview and quick start; move
   install/deploy to `docs/install.md` and the configuration reference to
   `docs/configuration.md`. **The README covers all three major OSes**
   (the user): Linux, macOS and Windows each get install, build-from-source,
   run (`run.sh` / `run.ps1` / `run.cmd`), where data lives, and running as
   a service (systemd on Linux, launchd on macOS, a Windows service or Task
   Scheduler). Every command shown is tested on that OS (phase 9.5).
-- [ ] 8.4 `docs/table-consolidation.md` (1,100+ lines, finished): trim to the
+- [x] 8.4 `docs/table-consolidation.md` (1,100+ lines, finished): trim to the
   outcome and rules for new tables; the step logs live in git history.
-- [ ] 8.5 `tools/`: per-theme demo generators (`*-demo.py`,
+- [ ] 8.5 (screenshots done; the demo generators wait for the user's `brightside-demo.py` commit, which loads `theme-demo-content.py` from its own folder) `tools/`: per-theme demo generators (`*-demo.py`,
   `theme-demo-content.py`) → `tools/demos/`; screenshot scripts
   (`shot-*.mjs`) → `tools/screenshots/`. Fix paths that call them
   (`run.sh`, docs, memory notes).
@@ -532,6 +532,21 @@ green on `main`.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-19: phase 8. Deleted the five Ghost-port docs (user). Theme
+  guides in `docs/themes/` (`events.md`, `people.md`) with a new index
+  `docs/themes/README.md`: `{{vuuut_head}}`, the seven placeholder helpers,
+  custom fields, every added `{{#get}}` resource by tool. README 901 → ~150
+  lines: overview, quick start for Linux, macOS and Windows (tools, clone,
+  run, data location, run scripts), doc index; the rest moved verbatim to
+  `docs/install.md` (+ new "Running as a service": systemd, launchd plist,
+  Windows Task Scheduler), `docs/configuration.md` (+ MySQL) and
+  `docs/development.md` (stale test count and flux note fixed).
+  `table-consolidation.md` 1,122 → 100 lines (kept its name: the legacy
+  migration archives cite it and can't change). Screenshot scripts →
+  `tools/screenshots/`; they and `builder-layouts/editor-shot.mjs` no longer
+  hard-code a local Playwright or Chrome path (`PLAYWRIGHT`, `CHROME_PATH`).
+  No tracked file contains a personal path now. The three-OS commands are
+  still untested on Linux and Windows (9.5).
 - 2026-12-19: flaky under load: admin-ui `tests/dummies.rs`
   `removal_keeps_tags_in_use_by_other_batches_and_edits_with_the_same_timestamp`
   failed once in a parallel run and passed 3/3 alone (phase 9.1). Phase 3

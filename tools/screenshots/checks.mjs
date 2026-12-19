@@ -2,13 +2,15 @@
 // unticked row and a ticked one, in one frame, at 4x so the drawn box can
 // actually be judged.
 //
-//   node tools/shot-checks.mjs [baseUrl]
-import { chromium } from '/Users/anisulkibria/Documents/Rust/Ghost/vuuut-click/node_modules/playwright/index.mjs';
+//   node tools/screenshots/checks.mjs [baseUrl]
+// Playwright: `npm install playwright` in this repo, or set PLAYWRIGHT to the
+// path of an installed copy's index.mjs.
+const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright');
 
 const base = process.argv[2] || 'http://localhost:1975';
-const executablePath =
-  process.env.CHROME_PATH ||
-  `${process.env.HOME}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`;
+// Playwright's own browser (`npx playwright install chromium`), or the
+// browser at CHROME_PATH.
+const executablePath = process.env.CHROME_PATH || undefined;
 
 const browser = await chromium.launch({ executablePath });
 

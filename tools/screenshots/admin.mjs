@@ -4,15 +4,17 @@
 // notes): the first visit completes `/vuuut/setup/` if the site has no owner,
 // so a fresh database is all this needs.
 //
-//   node tools/shot-admin.mjs [baseUrl] [outDir] [paths…]
-import { chromium } from '/Users/anisulkibria/Documents/Rust/Ghost/vuuut-click/node_modules/playwright/index.mjs';
+//   node tools/screenshots/admin.mjs [baseUrl] [outDir] [paths…]
+// Playwright: `npm install playwright` in this repo, or set PLAYWRIGHT to the
+// path of an installed copy's index.mjs.
+const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright');
 
 const base = process.argv[2] || 'http://localhost:1975';
 const outDir = process.argv[3] || '/tmp/admin-shots';
 const argPaths = process.argv.slice(4);
-const executablePath =
-  process.env.CHROME_PATH ||
-  `${process.env.HOME}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`;
+// Playwright's own browser (`npx playwright install chromium`), or the
+// browser at CHROME_PATH.
+const executablePath = process.env.CHROME_PATH || undefined;
 
 const OWNER = { name: 'Ada Lovelace', email: 'owner@example.com', password: 'polish-pass-123456' };
 
