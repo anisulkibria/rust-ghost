@@ -1,0 +1,354 @@
+# Launch plan
+
+Everything to do before Vuuut's first public release, in phases. Work one
+phase at a time, in order, and tick each task as it is done. Each phase ends
+with tests and one commit (more for big phases). Update § Status and the log
+at the bottom as work goes.
+
+Written 2026-12-19, after the table consolidation (phases 0–3, see
+`table-consolidation.md`) and the Ghost → Vuuut rebrand.
+
+## Status
+
+| | |
+|---|---|
+| **Current phase** | Not started. Phase 0 needs the user's answers |
+| **Branch** | `table-consolidation` (merged to `main` in phase 10) |
+| **Last updated** | 2026-12-19 |
+
+## Rules for every phase
+
+- **The user edits the same working tree.** Stage explicit paths only (a list
+  file + `xargs git add --`); never `git add -A`, never `git stash -u`. Leave
+  the user's in-progress files alone (today: brightside, `portfolio*.rs`,
+  `dummies.rs`, `dummies/theme_files.rs`, `brightside-demo.py`,
+  `podcast-and-portfolio-for-themes.md`).
+- **Test before each commit:** `CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
+  CARGO_INCREMENTAL=0 cargo test --workspace --no-fail-fast`. Known failures
+  are listed in phase 9; anything else is a regression.
+- Renames: behaviour stays the same. URLs, table names and settings keys
+  don't change unless the task says so.
+- `translate.py` must not be run (phase 1 deletes it).
+- If the disk fills, delete `target/debug` only.
+
+---
+
+## Phase 0: decisions (the user)
+
+These block later phases. Everything else can start without them.
+
+| # | Question | Needed by | Default if no answer |
+|---|---|---|---|
+| 0.1 | Copyright holder name and year for `LICENSE` | phase 2 | — (must ask) |
+| 0.2 | Vuuut's own version number for the first release | phase 3 | `1.0.0` |
+| 0.3 | Where the admin Themes page should point instead of ghost-theme.com | phase 3 | remove the link |
+| 0.4 | Importer brand names (WordPress, Substack, Medium, Blogger, Shopify CSV): keep, like the Ghost import/export? | phase 4 | keep |
+| 0.5 | Builder's Elementor CSS translation (`.elementor-*` classes in pasted CSS → Vuuut's): keep as a compatibility feature, or remove? | phase 4 | remove |
+| 0.6 | Help URL to replace `ghost.org/help/` | phase 5 | remove the link |
+| 0.7 | Unsplash: register a Vuuut app and give the key, or turn the built-in key off (sites add their own)? | phase 5 | off |
+| 0.8 | Stripe Connect: create Vuuut's own Connect platform, or drop one-click Connect (sites paste their keys)? | phase 5 | paste keys |
+
+---
+
+## Phase 1: quick clean-up
+
+Small, safe, no behaviour change.
+
+- [ ] 1.1 `tools/mysql-test-cleanup.sh` still deletes `ghost_test_%`; test
+  databases are now `vuuut_test_…` (since the rebrand). Fix the prefix.
+- [ ] 1.2 Untrack the five committed `.pyc` files
+  (`migrations/__pycache__`, `tools/__pycache__`,
+  `tools/builder-layouts/__pycache__`); add `__pycache__/` and `*.pyc` to
+  `.gitignore`.
+- [ ] 1.3 Delete `migrations/translate.py` (broken; running it would now
+  overwrite the 49 generated MySQL files) and `migrations/column_kinds.py`
+  (it only fed `translate.py`; `crates/vuuut-db/src/schema_kinds.rs` is the
+  record). Update `migrations/README.md`, `docs/module-pattern.md` and the
+  user's standing note about `translate.py`.
+- [ ] 1.4 `tools/builder-layouts/`: delete the generators for deleted themes
+  (`ridgecap.py`, `tempra.py`, `breezeway.py`, `bitewing.py`, `hvac.py`,
+  `roofing.py`) and their `snapshots/`. Check `README.md` and `lib.py` there
+  for references first; ask before deleting if any live theme uses them.
+- [ ] 1.5 `crates/vuuut-admin-ui/tests/koenig-saving.cjs`: 13 of 14 checks
+  fail. Fix it, or delete it if it tests a flow that no longer exists.
+- [ ] 1.6 `crates/vuuut-admin-ui/src/modules.rs`: what is left of the old
+  Modules hub. Move its analytics helpers into `analytics.rs`, keep the
+  redirect where routes live, delete the file.
+- [ ] 1.7 `Cargo.toml` comments still say "this port" / name Ghost as what
+  the crate tracks; reword (the version itself is phase 3).
+
+**Done when:** tests pass; `git ls-files | grep pyc` is empty.
+
+---
+
+## Phase 2: licence and third-party notices
+
+Vuuut started from Ghost's MIT-licensed code and ships vendored Ghost pieces
+(Koenig editor bundle, newsletter email templates). MIT requires keeping
+Ghost's copyright notice. There is no `LICENSE` file today, though
+`Cargo.toml` says MIT.
+
+- [ ] 2.1 `LICENSE`: MIT, Vuuut's copyright (answer 0.1).
+- [ ] 2.2 `THIRD-PARTY-NOTICES.md`: Ghost (MIT, its copyright line), Koenig
+  (MIT), React (MIT), Noto Sans Bengali (OFL, file already in assets),
+  DB-IP country lite (CC BY 4.0, needs attribution), the email templates,
+  emoji data and anything else found by 2.3.
+- [ ] 2.3 Inventory every vendored file: `crates/*/assets/**` (admin-ui is
+  4.5 MB, api 1.5 MB, front 0.7 MB), `*.umd.js`, `*.min.js`, fonts, the
+  `.mmdb`. Record source and licence for each in 2.2.
+- [ ] 2.4 Bundled themes: each theme's `package.json` has a `license`
+  field. Make them consistent and correct.
+- [ ] 2.5 Demo content images: the theme demos hotlink `images.unsplash.com`.
+  Fine under the Unsplash licence, but note it in 2.2 and check none are
+  committed copies without a licence.
+
+**Done when:** every vendored file has a line in the notices.
+
+---
+
+## Phase 3: Vuuut's own identity (leftovers from the rebrand)
+
+- [ ] 3.1 **Version.** The workspace version is `6.75.0`, Ghost's number.
+  Give Vuuut its own (answer 0.2) in `Cargo.toml`. Keep
+  `vuuut_core::GHOST_VERSION` only where Ghost clients and themes check it
+  (Admin API site info, `Content-Version`, theme `engines.ghost`). Show
+  Vuuut's version in the admin (About / footer) and in `vuuut --version`.
+- [ ] 3.2 **User-Agents still saying Ghost:** `api/src/mentions.rs`
+  (`Ghost/… Webmention`) and `api/src/federation/network.rs`
+  (`NativeGhost/… ActivityPub`). Use `Vuuut/<version>`. Check every
+  `user_agent(` for consistency.
+- [ ] 3.3 **Admin Themes page** advertises the ghost-theme.com store
+  (`admin-ui/src/themes.rs:173` and the card list at `:296`). Point it at
+  answer 0.3.
+- [ ] 3.4 **Brightside** still uses `{{ghost_head}}`/`{{ghost_foot}}`;
+  switch to `{{vuuut_head}}`/`{{vuuut_foot}}` (after the user commits their
+  Brightside work).
+- [ ] 3.5 **`GhostError` alias:** move the user's `dummies.rs` and
+  `theme_files.rs` to `VuuutError` (after they commit), then delete the
+  alias in `vuuut-core/src/error.rs` and `lib.rs`.
+- [ ] 3.6 **Stale test:** `vuuut-render/tests/helpers.rs`
+  `ghost_head_emits_the_essential_tags` expects generator `Ghost 6.75`;
+  the helper emits `Vuuut`. Fix the test.
+- [ ] 3.7 Remaining Ghost wording in user-facing text: grep the admin UI
+  strings for "Ghost" that is not about Ghost import/export or Ghost-theme
+  compatibility, and reword.
+
+**Done when:** `rg -i 'ghost' crates --type rust` shows only compatibility,
+import/export and Ghost-owned service code (listed in the rebrand memory).
+
+---
+
+## Phase 4: other brand names
+
+Rule, same as for Ghost: a brand name stays only where the feature *is*
+about that brand. Comparisons, borrowed names and demo content that
+names real products go.
+
+**Keep (necessary):**
+- Importers and exporters that name their source: WordPress (WXR),
+  Substack, Medium, Blogger, Shopify product CSV (`core/src/shopify_csv.rs`
+  and the themes' `demo/*-products.csv`, which are in that format). Subject
+  to answer 0.4.
+- Real services Vuuut connects to — the user: "not the payment processor
+  etc". Payment processors (Stripe, Gumroad, PayPal and any other payment
+  method), mail providers (Mailgun, SMTP hosts), and integrations (Slack,
+  Zapier, Unsplash, Transistor, Pintura, FirstPromoter, Tinybird) keep
+  their names everywhere: settings, labels, code, docs.
+- Social link types users fill in: X, Instagram, Facebook, LinkedIn,
+  YouTube, TikTok, Threads, Bluesky, Mastodon, Behance, Dribbble, Patreon.
+
+**Remove or replace:**
+- [ ] 4.1 `admin-ui/src/tool_finder.rs`: the admin search synonyms include
+  competitor names (Calendly, Eventbrite, LearnDash, Bookly, Intercom,
+  Zendesk, HubSpot, Salesforce, Discourse, Mailchimp…). Remove them and keep
+  the generic words. Keep the importer names (WordPress, Substack…) only on
+  the Backups/import entry, per 0.4.
+- [ ] 4.2 Code comments and UI text comparing a tool to a product ("like
+  Calendly", "Eventbrite-style", "Discourse-like", "LearnDash", "Bookly",
+  "Elementor-Pro-style"): reword to say what the tool does.
+  Files found: `core/src/booking.rs`, `core/src/events.rs`,
+  `core/src/forums.rs`, `core/src/lms.rs`, `admin-ui/src/booking/services.rs`,
+  `admin-ui/src/events/editor.rs`, `core/src/podcast.rs`,
+  `admin-ui/src/podcast/shows.rs`.
+- [ ] 4.3 Builder Elementor CSS translation in
+  `core/src/builder/vbuilder/style.rs:712-717`, per answer 0.5.
+- [ ] 4.4 Demo and sample content naming real products: Figma, Webflow,
+  Notion in `admin-ui/src/portfolio/sample.rs`, `portfolio/agency.rs`
+  (user's file: wait for their commit), `jobs/sample.rs`,
+  `core/src/portfolio.rs`, `front/src/jobs.rs`,
+  `tools/theme-demo-content.py`. Replace with generic skills ("design
+  tools", "prototyping") or fictional names.
+- [ ] 4.5 Halyard theme: `partials/bento.hbs` and `partials/tour-screens.hbs`
+  show HubSpot, Salesforce, Zendesk, Notion as integrations. Use fictional
+  names.
+- [ ] 4.6 Full sweep, wider than the list above: check theme demo JSON,
+  docs, README and memory notes for any other product or company name
+  (WooCommerce, Avada, Divi, Squarespace, Wix, Webflow, Kajabi, Teachable…).
+  Record what was kept and why in the log.
+
+**Done when:** a grep for the names in 4.1–4.6 finds only the "keep" list.
+
+---
+
+## Phase 5: services and scripts that still belong to Ghost
+
+- [ ] 5.1 **Public scripts from Ghost's CDN.** Portal (signup/login),
+  comments-ui, sodo-search, signup-form and announcement-bar load from
+  `cdn.jsdelivr.net/ghost/…`. Every visitor's browser calls a third party
+  (privacy/GDPR), and a Ghost release can change a live site. Vendor pinned
+  copies into `vuuut-front/assets/`, serve them from `/public/…` with a
+  content hash, and keep the system-skin injection working
+  (`render/src/system_skin.rs`). Check each package's licence (phase 2).
+  Also vendor the admin editor's emoji data and spell-check dictionaries
+  (also jsDelivr/unpkg).
+- [ ] 5.2 **Unsplash key.** `DEFAULT_UNSPLASH_KEY` in
+  `admin-ui/src/editor.rs` is Ghost's. Per answer 0.7.
+- [ ] 5.3 **Help link.** `DEFAULT_HELP_LINK` in `vuuut-db/src/limits.rs`
+  (`ghost.org/help/`). Per answer 0.6.
+- [ ] 5.4 **Integrations directory link.** Settings → Integrations has
+  "Browse integrations" → `ghost.org/integrations/`. Remove it or point it
+  at Vuuut's docs.
+- [ ] 5.5 **Stripe Connect.** `api/src/stripe_connect.rs` uses Ghost's
+  broker `stripe.ghost.org`. Per answer 0.8: either Vuuut's own Connect
+  platform (redirect URI, client id, a small broker endpoint) or remove the
+  Connect button and keep manual keys. This is the biggest item here.
+- [ ] 5.6 **Official Ghost themes list** (`api/src/themes.rs`, thumbnails
+  from `ghost.org/images/marketplace`). It installs Ghost's free themes from
+  GitHub. Keep (Ghost-theme compatibility is a feature) but label it as
+  Ghost's themes, or remove. Decide with the user when reached.
+- [ ] 5.7 Explore (`api/src/explore.rs`) is off and posts to Ghost's
+  directory if turned on. Delete the Ghost endpoint code, or leave it off
+  until Vuuut has its own.
+
+**Done when:** a public page loads no script from a Ghost URL (check the
+network tab on the dev site), and no server code calls a Ghost host except
+for importing from a Ghost site.
+
+---
+
+## Phase 6: names that disagree (code only)
+
+No URL, table or settings-key changes. One commit per row.
+
+| # | Now | To | Notes |
+|---|---|---|---|
+| 6.1 | `dummies` in admin-ui (`dummies.rs`, `dummies/`), core, `db/repos/dummies.rs`, tests | `demos` | The tool is "Demo content" at `/vuuut/demos/`. Rename `vuuut-db/src/demo.rs` (seeding) to avoid a clash. **Wait for the user to commit `dummies.rs` and `theme_files.rs`.** |
+| 6.2 | admin-ui `communities` | `community` | Every other crate says `community`. |
+| 6.3 | admin-ui `directories` | `directory` | Same. |
+| 6.4 | Menus: core `megamenu.rs` + `megamenu/` + `navmenus.rs`; admin-ui `megamenu.rs`, `nav_extra.rs`, `navigation.rs`; db `megamenus.rs`; front `megamenu.rs` | one `menus` module per crate | 5 names for 1 tool. |
+| 6.5 | `properties_idx` (core, api) vs `property_idx` (db) | `property_feeds` everywhere (matches the table) | |
+| 6.6 | admin-ui `calendars.rs`, `calendar_all.rs`, `calendar_apps.rs` | `calendars/` folder | |
+| 6.7 | api `announce.rs` (publish pings) beside `announcements.rs` | `pings.rs` | |
+| 6.8 | `.js` inside `src/` (`front/src/staff_toolbar.js`, `render/src/transistor.js`); `db/src/ghost_schema.json` | each crate's `assets/` | |
+
+**Done when:** tests pass after each row.
+
+---
+
+## Phase 7: splitting and grouping
+
+- [ ] 7.1 `vuuut-api/src` (83 files, flat): group into folders:
+  `admin/` (`admin`, `admin_rest`, `admin_comments`, `admin_members`),
+  `members/` (`members`, `member_events`, `member_subscriptions` — removes
+  the `#[path]` workaround in `members.rs:31` — `password_reset`),
+  `automations/` (`automations`, `automations_engine`,
+  `automation_designs`, `automation_tracking`, `automated_emails`),
+  `stripe/` (`stripe_connect`, `stripe_tiers`, `payments`,
+  `machine_payments`), `newsletters/` (`newsletter_audience`,
+  `newsletter_events`, `email_analytics`). Others as they fit.
+- [ ] 7.2 Split files over 2,000 lines by subject, behaviour unchanged:
+  `render/src/helpers.rs` (4,160), `api/src/members.rs` (3,406),
+  `front/src/shop.rs` (2,275), `api/src/admin.rs` (2,215),
+  `render/src/get_helper.rs` (2,141), `db/src/repos/ecom.rs` (2,085).
+  `vscan_rules.rs` (3,782) is a data table: leave it.
+- [ ] 7.3 Theme tests in admin-ui (`civic_theme.rs`, `dovetail_theme.rs`,
+  `groundswell_theme.rs`, `kantha_theme.rs`, `porchlight_theme.rs`,
+  `shortlist_theme.rs`, `stride_theme.rs`, `sundial_theme.rs`,
+  `threshold_theme.rs`): one `themes/` test target with a module each.
+
+**Done when:** no source file over 2,000 lines except `vscan_rules.rs`.
+
+---
+
+## Phase 8: docs and tools
+
+- [ ] 8.1 Ghost-port history: `ghost-feature-audit.md`,
+  `ghost-feature-audit-2026-10-29.md`, `ghost-feature-audit-2026-10-30.md`,
+  `parity-implementation-progress.md`, `native-parity-worklog.md` → delete
+  (git keeps them) or `docs/archive/`. Ask the user which.
+- [ ] 8.2 Theme-developer guides → `docs/themes/` (`events-for-themes.md`,
+  `people-for-themes.md`, `podcast-and-portfolio-for-themes.md`), plus a new
+  index of every `{{#get}}` resource and helper Vuuut adds over Ghost's,
+  with `{{vuuut_head}}`/`{{vuuut_foot}}`.
+- [ ] 8.3 README (38 KB): keep a short overview and quick start; move
+  install/deploy to `docs/install.md` and the configuration reference to
+  `docs/configuration.md`.
+- [ ] 8.4 `docs/table-consolidation.md` (1,100+ lines, finished): trim to the
+  outcome and rules for new tables; the step logs live in git history.
+- [ ] 8.5 `tools/`: per-theme demo generators (`*-demo.py`,
+  `theme-demo-content.py`) → `tools/demos/`; screenshot scripts
+  (`shot-*.mjs`) → `tools/screenshots/`. Fix paths that call them
+  (`run.sh`, docs, memory notes).
+
+---
+
+## Phase 9: quality before release
+
+- [ ] 9.1 Known failures to fix:
+  - admin-ui `bundled_theme_demos_are_discovered_with_their_manifests`:
+    `bundled()` in `dummies/theme_files.rs` should also look in
+    `tests/fixtures/themes` (user's file).
+  - vuuut-render vscan tests share a temp dir and flake on full runs.
+  - `koenig-saving.cjs` (if not settled in 1.5).
+  - core `ecom::tests::addresses_are_cleaned_and_checked` (listed as
+    pre-existing in the dev-traps memory; check it still fails).
+- [ ] 9.2 **MySQL end to end.** vuuut-db is 284/0 on MySQL, but the whole
+  workspace has not run on MySQL since the fix pass. Run every crate with
+  `VUUUT_TEST_MYSQL_URL`, fix what fails, then boot the real server on MySQL
+  and click through admin, every tool and app, and the public site.
+  Update the stale memory note `ghost-rust-mysql-port-state.md`.
+- [ ] 9.3 **Security review** of everything added since the 2026-11-16 audit
+  (most tools and all apps): auth on every admin route, CSRF on POSTs,
+  upload checks, SQL built from strings, secrets in logs, public endpoints'
+  rate limits.
+- [ ] 9.4 **Performance:** the remaining copies of the slow `page_views`
+  slug join (see the memory note); a release build timed on a site with
+  real content.
+- [ ] 9.5 **Fresh install test:** an empty machine, `vuuut setup`,
+  systemd unit, first owner, a theme from each family, a demo import,
+  a newsletter sent through Mailgun test mode, a Stripe test checkout.
+
+---
+
+## Phase 10: release
+
+- [ ] 10.1 Merge `table-consolidation` into `main` (27+ commits).
+- [ ] 10.2 The user renames their dev database:
+  `cd content/data && for e in "" -wal -shm; do [ -f ghost-dev.db$e ] && mv ghost-dev.db$e vuuut-dev.db$e; done`
+- [ ] 10.3 VPS: backup first (deploy memory recipe), then rebuild vuuut
+  **and** vuuut-pro together (the CMS reads only `VUUUT_*` now). Tenants
+  convert to the squashed ledger on their next start; check
+  `select min(version) from _sqlx_migrations` is 1001 on each.
+- [ ] 10.4 The user renames the GitHub repo `rust-ghost` → `vuuut`; then
+  update the URLs in README, `vuuut-cli` (`src/main.rs`, README) and
+  vuuut-pro (`INSTALL.md`, `settings.rs` default repository, tests).
+- [ ] 10.5 Tag the release with the version from 0.2.
+
+---
+
+## Later (not before launch)
+
+- Delete `migrations/legacy/` and the legacy step in `pool.rs` once every
+  known database has a ledger at 1001+.
+- Table renames to match code: `dummy_*` → `demo_*` (migration 1050+).
+- Split `vuuut-admin-ui` (130k lines) into more crates if build times hurt.
+
+---
+
+## Log
+
+Newest first. Date, phase/task, what was done, what was verified, anything
+surprising.
+
+- 2026-12-19: plan written. Phase 4 scope set by the user: remove other
+  brand names, but not payment processors and other connected services.
