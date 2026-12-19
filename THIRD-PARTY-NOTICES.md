@@ -91,6 +91,21 @@ load them from a CDN. Copied unchanged from the `umd` builds on jsDelivr.
   Authors. The full text ships beside the fonts: `fonts/OFL.txt` and
   `noto-sans-bengali-OFL.txt`.
 
+## Admin and certificate fonts
+
+- **Files:** `crates/vuuut-front/assets/apps/fonts/`: Outfit, Fraunces and
+  Roboto Mono (the admin), Fraunces and Inter (course certificates), as
+  latin and latin-ext variable woff2 files from Google Fonts, served at
+  `/public/apps/fonts/`.
+- **Licence:** SIL Open Font License 1.1. The full text for each family is
+  beside the files (`*-OFL.txt`).
+
+## Wayletter's fonts
+
+- **Files:** `content/themes/wayletter/assets/fonts/`: Instrument Serif and
+  Mulish.
+- **Licence:** SIL Open Font License 1.1, with the texts beside the files.
+
 ## Natural Earth
 
 - **Files:** `crates/vuuut-admin-ui/assets/world-map.json` (country outlines

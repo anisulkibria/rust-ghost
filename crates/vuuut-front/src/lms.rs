@@ -1356,8 +1356,7 @@ async fn certificate(State(state): State<AppState>, headers: HeaderMap, Path(cod
     let minutes = { let (_, mins) = x.lessons.get(&c.id).copied().unwrap_or((0, 0)); if c.duration_minutes > 0 { c.duration_minutes } else { mins } };
     let html = format!(
         r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Certificate · {course} · {name}</title><meta name="robots" content="noindex">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="{fonts}" rel="stylesheet">
 <style>
 @page {{ size: A4 landscape; margin: 0; }}
 *{{box-sizing:border-box}} body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#ece7df;font-family:Inter,system-ui,sans-serif;color:#1d1a16;padding:24px}}
@@ -1387,6 +1386,7 @@ h1{{font-family:Fraunces,serif;font-weight:400;font-size:clamp(34px,6vw,68px);ma
 <div class="foot"><div class="sig"><b>{signer}</b>{signer_role}</div><div class="seal">Verified<br>{year}</div>
 <div class="verify">{ins}Verify at<br><code>{code}</code><br>{url}</div></div></main></body></html>"#,
         course = esc(&c.title),
+        fonts = vuuut_core::url::base("/public/apps/fonts/certificate.css"),
         name = esc(&name),
         course_url = link(&format!("{BASE}{}/", c.slug)),
         site = esc(&site),

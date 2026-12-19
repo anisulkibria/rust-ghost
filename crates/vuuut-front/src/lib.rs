@@ -336,6 +336,7 @@ async fn public_app(axum::extract::Path(file): axum::extract::Path<String>) -> a
     const JS: &str = "text/javascript; charset=utf-8";
     const CSS: &str = "text/css; charset=utf-8";
     const PNG: &str = "image/png";
+    const WOFF2: &str = "font/woff2";
     let (kind, bytes): (&str, &'static [u8]) = match file.as_str() {
         "portal-2.72.67.min.js" => (JS, include_bytes!("../assets/apps/portal-2.72.67.min.js")),
         "sodo-search-1.9.11.min.js" => (JS, include_bytes!("../assets/apps/sodo-search-1.9.11.min.js")),
@@ -350,6 +351,18 @@ async fn public_app(axum::extract::Path(file): axum::extract::Path<String>) -> a
         "leaflet-1.9.4/images/marker-icon.png" => (PNG, include_bytes!("../assets/apps/leaflet-1.9.4/images/marker-icon.png")),
         "leaflet-1.9.4/images/marker-icon-2x.png" => (PNG, include_bytes!("../assets/apps/leaflet-1.9.4/images/marker-icon-2x.png")),
         "leaflet-1.9.4/images/marker-shadow.png" => (PNG, include_bytes!("../assets/apps/leaflet-1.9.4/images/marker-shadow.png")),
+        "fonts/admin.css" => (CSS, include_bytes!("../assets/apps/fonts/admin.css")),
+        "fonts/certificate.css" => (CSS, include_bytes!("../assets/apps/fonts/certificate.css")),
+        "fonts/fraunces.woff2" => (WOFF2, include_bytes!("../assets/apps/fonts/fraunces.woff2")),
+        "fonts/fraunces-ext.woff2" => (WOFF2, include_bytes!("../assets/apps/fonts/fraunces-ext.woff2")),
+        "fonts/fraunces-italic.woff2" => (WOFF2, include_bytes!("../assets/apps/fonts/fraunces-italic.woff2")),
+        "fonts/fraunces-italic-ext.woff2" => (WOFF2, include_bytes!("../assets/apps/fonts/fraunces-italic-ext.woff2")),
+        "fonts/inter.woff2" => (WOFF2, include_bytes!("../assets/apps/fonts/inter.woff2")),
+        "fonts/inter-ext.woff2" => (WOFF2, include_bytes!("../assets/apps/fonts/inter-ext.woff2")),
+        "fonts/outfit.woff2" => (WOFF2, include_bytes!("../assets/apps/fonts/outfit.woff2")),
+        "fonts/outfit-ext.woff2" => (WOFF2, include_bytes!("../assets/apps/fonts/outfit-ext.woff2")),
+        "fonts/roboto-mono.woff2" => (WOFF2, include_bytes!("../assets/apps/fonts/roboto-mono.woff2")),
+        "fonts/roboto-mono-ext.woff2" => (WOFF2, include_bytes!("../assets/apps/fonts/roboto-mono-ext.woff2")),
         _ => return axum::http::StatusCode::NOT_FOUND.into_response(),
     };
     (
