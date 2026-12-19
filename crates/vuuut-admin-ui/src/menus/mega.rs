@@ -1,7 +1,7 @@
 //! Tools → Navigations & Menus → Mega menus: the admin screens.
 //!
 //! The rules, renderer and templates are [`vuuut_core::megamenu`], the
-//! queries [`vuuut_db::repos::megamenus`], and the public half — swapping
+//! queries [`vuuut_db::repos::menus`], and the public half — swapping
 //! placeholders for menus, the runtime that adopts the theme's colours —
 //! is `vuuut_front::megamenu`. Here, under `/vuuut/navigations/mega/`:
 //!
@@ -27,12 +27,12 @@
 //! Administrators only, like the menus themselves: a mega menu is on every
 //! page, and its HTML block is placed as written. Every write is
 //! origin-checked. What the editor posts is one JSON document that the
-//! server passes through `vuuut_core::megamenu::normalise` before storing
+//! server passes through `vuuut_core::menus::mega::normalise` before storing
 //! or previewing it.
 
-use super::*;
-use vuuut_core::megamenu::{self as rules, MegaMenu};
-use vuuut_db::repos::megamenus as repo;
+use crate::*;
+use vuuut_core::menus::mega::{self as rules, MegaMenu};
+use vuuut_db::repos::menus as repo;
 
 const BASE: &str = "/vuuut/navigations/mega/";
 
@@ -51,7 +51,7 @@ fn flash_to(path: &str, kind: &str, message: &str) -> Response {
 }
 
 fn editor_hash() -> &'static str {
-    static HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../assets/megamenu-editor.js")));
+    static HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../../assets/megamenu-editor.js")));
     &HASH
 }
 
@@ -94,7 +94,7 @@ pub(crate) async fn active_notice(state: &AppState) -> String {
 /// A whole page for a preview frame: a mock site header holding the menu,
 /// on a light or dark page, in the site's accent colour.
 async fn preview_doc(state: &AppState, name: &str, data: &MegaMenu, open: Option<&str>, dark: bool) -> String {
-    let html = vuuut_front::megamenu::render(state, name, data, "vmm-preview", "/", open).await;
+    let html = vuuut_front::menus::render(state, name, data, "vmm-preview", "/", open).await;
     let accent = state.settings.get_str("accent_color").map(|c| rules::colour(&c, "#ff1a75")).unwrap_or_else(|| "#ff1a75".into());
     let title = state.settings.get_str("title").unwrap_or_else(|| "Your site".into());
     let body = if data.items.is_empty() { r#"<p class="pv-empty">Add an item to see the menu here.</p>"#.to_string() } else { html };
@@ -114,7 +114,7 @@ main .h{{height:44px;width:70%;margin-bottom:18px}}main .t{{height:14px;margin:1
 @media (max-width:700px){{main{{grid-template-columns:1fr}}}}</style>
 {assets}</head><body class="{cls}"><header><div class="bar"><div class="logo"><i></i>{title}</div>{body}</div></header>
 <main><div><span class="h"></span><span class="t"></span><span class="t"></span><span class="t" style="width:80%"></span><span class="b" style="margin-top:28px"></span></div><div><span class="b"></span></div></main></body></html>"#,
-        assets = vuuut_front::megamenu::asset_tags(),
+        assets = vuuut_front::menus::asset_tags(),
         cls = if dark { "dark" } else { "" },
         title = esc(&title),
     )
@@ -431,7 +431,7 @@ pub(crate) async fn edit_page(State(state): State<AppState>, headers: HeaderMap,
 <script src="{assets}/unsplash-picker.js" defer></script>
 <script src="{assets}/media-picker.js?v={mp}" defer></script>
 <script src="{assets}/megamenu-editor.js?v={hash}" defer></script>"#,
-            mp = crate::asset_hash(include_str!("../assets/media-picker.js")),
+            mp = crate::asset_hash(include_str!("../../assets/media-picker.js")),
             head = crate::tools::tool_head_back(
                 "navigations",
                 BASE,

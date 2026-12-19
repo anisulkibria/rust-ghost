@@ -1401,7 +1401,7 @@ impl HelperDef for Navigation {
         // that repeats the primary links, say.
         let mega_off = h.hash_get("mega").is_some_and(|v| matches!(v.value(), Value::Bool(false)) || v.value().as_str() == Some("false"));
         if !secondary && extra.is_none() && !mega_off {
-            if let Some(html) = root_get(rc, ctx, "site.mega_menu").as_str().and_then(vuuut_core::megamenu::placeholder) {
+            if let Some(html) = root_get(rc, ctx, "site.mega_menu").as_str().and_then(vuuut_core::menus::mega::placeholder) {
                 return write_out(rc, out, &html, false);
             }
         }
@@ -1461,7 +1461,7 @@ fn mark_nav(items: &[Value], relative: &str, depth: usize) -> Vec<Value> {
         .map(|item| {
             let url = item.get("url").and_then(|u| u.as_str()).unwrap_or_default();
             let label = item.get("label").and_then(|l| l.as_str()).unwrap_or_default();
-            let class = item.get("class").and_then(|c| c.as_str()).map(vuuut_core::megamenu::css_classes).unwrap_or_default();
+            let class = item.get("class").and_then(|c| c.as_str()).map(vuuut_core::menus::mega::css_classes).unwrap_or_default();
             let slug = vuuut_core::slug::safe_string(label);
             // `build_site` has already put the base path on these, so the
             // current-page test takes it back off: `relative` is the request
@@ -3207,7 +3207,7 @@ impl HelperDef for MapHelper {
 
 /// `{{mega_menu "main"}}` — a mega menu from Tools → Navigations & Menus,
 /// by its handle (or id), anywhere in a theme. Like `{{slider}}` it writes
-/// only the placeholder (`vuuut_core::megamenu::placeholder`), which the site
+/// only the placeholder (`vuuut_core::menus::mega::placeholder`), which the site
 /// swaps for the menu as it is now. With no handle it names the menu chosen
 /// to replace the primary navigation, and writes nothing when there is none.
 pub struct MegaMenuHelper;
@@ -3224,7 +3224,7 @@ impl HelperDef for MegaMenuHelper {
         if handle.trim().is_empty() {
             handle = root_get(rc, ctx, "site.mega_menu").as_str().unwrap_or_default().to_string();
         }
-        match vuuut_core::megamenu::placeholder(handle.trim()) {
+        match vuuut_core::menus::mega::placeholder(handle.trim()) {
             Some(html) => write_out(rc, out, &html, false),
             None => Ok(()),
         }

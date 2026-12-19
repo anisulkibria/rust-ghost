@@ -259,7 +259,7 @@ Where to look, and where a new screen goes. Everything under
 | `editor.rs` · `saving.rs` | the post/page editor, and everything saving one does |
 | `posts.rs` · `tags.rs` · `members.rs` | the three big lists |
 | `settings.rs` + `settings/` | the hub, then `general`, `email`, `newsletters`, `features`, `membership`, `growth`, `advanced` |
-| `themes.rs` · `design.rs` · `navigation.rs` · `staff.rs` | the remaining settings groups with screens of their own |
+| `themes.rs` · `design.rs` · `menus/` (navigation, extra, mega) · `staff.rs` | the remaining settings groups with screens of their own |
 | `integrations.rs` · `apps.rs` | API keys, custom integrations, and the built-in apps |
 | `dashboard.rs` | the admin home at `/vuuut/dashboard/`, where `/vuuut/` and every sign-in land |
 | `analytics.rs` · `comments.rs` · `automations.rs` · `forms.rs` · `media.rs` + `media/` · `memberships.rs` + `memberships/` · `newsletters.rs` + `newsletters/` · `security.rs` + `security/` · `seo.rs` · `social.rs` · `click.rs` · `popups.rs` · `cookies.rs` | the modules proper |

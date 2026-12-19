@@ -154,7 +154,7 @@ pub async fn render_template(
         }
     }
     // A staff "Preview on your site" link shows that mega menu instead.
-    crate::megamenu::site_handle(&mut site);
+    crate::menus::site_handle(&mut site);
     let config = render_context::build_config(
         theme.posts_per_page(),
         serde_json::to_value(&theme.pkg.config.image_sizes).unwrap_or(Value::Array(vec![])),
@@ -341,7 +341,7 @@ pub async fn render_template(
     let html = crate::maps::expand_html(state, html).await;
     // Mega menus (Tools → Navigations & Menus), and the dropdown styles a
     // nested ordinary menu needs.
-    let html = crate::megamenu::expand_html(state, html, &rctx.relative_url).await;
+    let html = crate::menus::expand_html(state, html, &rctx.relative_url).await;
     // And the popup script, when anything is live. It goes last so it sits
     // after the theme's own scripts, and it decides nothing itself: which
     // popups this reader may see on this path is answered by

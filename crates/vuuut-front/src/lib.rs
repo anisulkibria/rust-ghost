@@ -29,7 +29,7 @@ pub mod polls;
 pub mod reviews;
 pub mod calendars;
 pub mod maps;
-pub mod megamenu;
+pub mod menus;
 // Tools → Tables: the runtime, the visitor CSV, and placeholders → tables.
 pub mod tables;
 mod images;
@@ -97,7 +97,7 @@ fn site_routes(state: AppState) -> Router {
         .merge(reviews::router())
         .merge(calendars::router())
         .merge(maps::router())
-        .merge(megamenu::router())
+        .merge(menus::router())
         .merge(tables::router())
         // Tools → Live Chat & Customer Support: the widget's JSON and assets.
         .merge(vuuut_api::support::public_router())
@@ -234,7 +234,7 @@ fn site_routes(state: AppState) -> Router {
         // link. Outside the page cache, so a preview is never served from it.
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
-            megamenu::preview_layer,
+            menus::preview_layer,
         ))
         // Tools → Maintenance & Coming soon: outside the cache, so a cached
         // page is never served while the site is closed.

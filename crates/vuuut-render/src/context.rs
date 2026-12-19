@@ -214,7 +214,7 @@ pub fn build_site_for_page(
     let active = locales.resolve(locale);
     // A language set to share the default language's menus keeps the
     // site-wide ones (its own stay stored, unused).
-    let shared = vuuut_core::navmenus::shared_locales(settings.get("navigation_locales_shared").as_ref());
+    let shared = vuuut_core::menus::nav::shared_locales(settings.get("navigation_locales_shared").as_ref());
     let own_menus = !shared.iter().any(|c| *c == active);
     for (nav_key, map_key) in
         [("navigation", "navigation_locales"), ("secondary_navigation", "secondary_navigation_locales")]
@@ -293,7 +293,7 @@ pub fn build_site_for_page(
     // Extra menus (Tools → Navigations & Menus), the same in every
     // language: `@site.menus.[footer-links]`, and what
     // `{{navigation type="footer-links"}}` draws.
-    let extra = vuuut_core::navmenus::extra_menus(settings.get("navigation_extra").as_ref());
+    let extra = vuuut_core::menus::nav::extra_menus(settings.get("navigation_extra").as_ref());
     let menus: Map<String, Value> = extra
         .into_iter()
         .map(|menu| (menu.slug, Value::Array(prefix_menu(&menu.items))))
@@ -302,7 +302,7 @@ pub fn build_site_for_page(
     // Tools → Navigations & Menus: the mega menu drawn in place of the
     // primary menu, by handle. `{{navigation}}` leaves a placeholder for it
     // that the site fills in after rendering; a theme can test for it.
-    if let Some(handle) = settings.get_str("mega_menu_primary").filter(|h| vuuut_core::megamenu::is_handle(h)) {
+    if let Some(handle) = settings.get_str("mega_menu_primary").filter(|h| vuuut_core::menus::mega::is_handle(h)) {
         m.insert("mega_menu".into(), json!(handle));
     }
 

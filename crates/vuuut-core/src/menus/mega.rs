@@ -991,13 +991,13 @@ pub struct Template {
 }
 
 /// The Furniture showroom template (see [`templates`]).
-pub const FURNITURE: &str = include_str!("megamenu/furniture.json");
+pub const FURNITURE: &str = include_str!("mega/furniture.json");
 /// The Fashion & lifestyle template (see [`templates`]).
-pub const FASHION: &str = include_str!("megamenu/fashion.json");
+pub const FASHION: &str = include_str!("mega/fashion.json");
 /// The Footwear template (see [`templates`]).
-pub const FOOTWEAR: &str = include_str!("megamenu/footwear.json");
+pub const FOOTWEAR: &str = include_str!("mega/footwear.json");
 /// The Photographer template (see [`templates`]).
-pub const PHOTOGRAPHY: &str = include_str!("megamenu/photography.json");
+pub const PHOTOGRAPHY: &str = include_str!("mega/photography.json");
 
 const PHOTOS: &[&str] = &[
     "https://images.unsplash.com/photo-1519710164239-da123dc03ef4?w=900&q=80&auto=format&fit=crop",

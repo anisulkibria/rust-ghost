@@ -1,7 +1,7 @@
 //! Tools → Navigations & Menus → Mega menus: the public half.
 //!
 //! A theme never holds a mega menu, only a placeholder naming one
-//! (`vuuut_core::megamenu::placeholder`), written by `{{navigation}}` when a
+//! (`vuuut_core::menus::mega::placeholder`), written by `{{navigation}}` when a
 //! mega menu replaces the primary menu, or by `{{mega_menu "handle"}}`.
 //! [`expand_html`] runs over every page and swaps each placeholder for the
 //! menu as it is *now* — with its Latest-posts and Tags blocks filled from
@@ -30,7 +30,7 @@ use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::LazyLock;
 use vuuut_api::AppState;
-use vuuut_core::megamenu::{self as rules, MegaMenu, PostCard, RenderOpts, Resolved, TagLink};
+use vuuut_core::menus::mega::{self as rules, MegaMenu, PostCard, RenderOpts, Resolved, TagLink};
 use vuuut_db::repos;
 
 static CSS: &str = include_str!("../assets/megamenu.css");
@@ -131,7 +131,7 @@ pub async fn expand_html(state: &AppState, html: String, path: &str) -> String {
     let mut rendered: Vec<String> = Vec::with_capacity(handles.len());
     for (n, handle) in handles.iter().enumerate() {
         if !found.contains_key(handle) {
-            let row = repos::megamenus::find_by_handle(&state.db, handle).await.ok().flatten();
+            let row = repos::menus::find_by_handle(&state.db, handle).await.ok().flatten();
             found.insert(handle.clone(), row.map(|r| (r.name, r.data)));
         }
         match &found[handle] {

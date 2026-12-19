@@ -16,9 +16,9 @@
 //! `x{n}_label` … for menu `n`; names and slugs as repeated `m_name` /
 //! `m_slug`, one per menu, in order.
 
-use super::*;
-use crate::navigation::{apply_row_action, fix_depths, items_from_array, nav_clean, nav_list_html, NavItem};
-use vuuut_core::navmenus::{self, ExtraMenu, MAX_EXTRA};
+use crate::*;
+use crate::menus::navigation::{apply_row_action, fix_depths, items_from_array, nav_clean, nav_list_html, NavItem};
+use vuuut_core::menus::nav::{self as navmenus, ExtraMenu, MAX_EXTRA};
 
 const PATH: &str = "/vuuut/navigations/extra/";
 
@@ -227,9 +227,9 @@ pub(crate) fn page_html(form: &ExtraForm, banner: &str) -> String {
             None,
             &format!(r#"<button class="btn" type="submit" form="nav-form" name="action" value="save">{} Save</button>"#, svg("check")),
         ),
-        tabs = crate::megamenu::tabs("extra"),
+        tabs = crate::menus::mega::tabs("extra"),
         assets = ASSETS,
-        hash = crate::asset_hash(include_str!("../assets/nav-editor.js")),
+        hash = crate::asset_hash(include_str!("../../assets/nav-editor.js")),
     )
 }
 

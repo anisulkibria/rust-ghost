@@ -109,18 +109,18 @@ async fn draw(state: &AppState, kind: &str, id: &str, q: &Value, post: Option<&V
         "nav-menu" => {
             // A mega menu in use (Tools → Navigations & Menus) takes the
             // primary menu's place here as it does in a theme.
-            let mega = crate::megamenu::preview_id()
+            let mega = crate::menus::preview_id()
                 .or_else(|| state.settings.get_str("mega_menu_primary"))
-                .filter(|h| vuuut_core::megamenu::is_handle(h));
+                .filter(|h| vuuut_core::menus::mega::is_handle(h));
             let extra = st("extra");
             let extra = extra.trim();
             if extra.is_empty() && st("menu") != "secondary" && st("mega") != "off" {
-                if let Some(html) = mega.as_deref().and_then(vuuut_core::megamenu::placeholder) {
+                if let Some(html) = mega.as_deref().and_then(vuuut_core::menus::mega::placeholder) {
                     return html;
                 }
             }
             let nav = if !extra.is_empty() {
-                vuuut_core::navmenus::extra_menus(state.settings.get("navigation_extra").as_ref())
+                vuuut_core::menus::nav::extra_menus(state.settings.get("navigation_extra").as_ref())
                     .into_iter()
                     .find(|m| m.slug == extra)
                     .map(|m| Value::Array(m.items))
@@ -141,7 +141,7 @@ async fn draw(state: &AppState, kind: &str, id: &str, q: &Value, post: Option<&V
                         let url = i["url"].as_str().unwrap_or("/");
                         let href = if url.starts_with("http") || url.starts_with('#') || url.starts_with("mailto:") { url.to_string() } else { vuuut_core::url::base(url) };
                         let here = url.trim_end_matches('/') == path.trim_end_matches('/') || (url == "/" && path == "/");
-                        let class = vuuut_core::megamenu::css_classes(i["class"].as_str().unwrap_or(""));
+                        let class = vuuut_core::menus::mega::css_classes(i["class"].as_str().unwrap_or(""));
                         let kids = items(&i["children"], path);
                         let has = !kids.is_empty();
                         let cls = [if has { "vb-has-sub" } else { "" }, class.as_str()].iter().filter(|c| !c.is_empty()).copied().collect::<Vec<_>>().join(" ");
@@ -550,7 +550,7 @@ pub async fn expand(state: &AppState, html: &str, post: Option<&Value>, original
     out = crate::reviews::expand_html(state, out).await;
     out = crate::calendars::expand_html(state, out).await;
     out = crate::maps::expand_html(state, out).await;
-    out = crate::megamenu::expand_html(state, out, path).await;
+    out = crate::menus::expand_html(state, out, path).await;
     let title = state.settings.get_str("title").unwrap_or_default();
     let desc = state.settings.get_str("description").unwrap_or_default();
     let now = chrono::Utc::now();

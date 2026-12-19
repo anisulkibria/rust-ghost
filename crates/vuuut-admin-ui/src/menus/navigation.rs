@@ -29,7 +29,7 @@
 //! replaces it with one link per language, pointing at the page being read
 //! in that language, so a theme draws a switcher without knowing it is one.
 
-use super::*;
+use crate::*;
 use vuuut_core::locales::{self, Locales};
 use std::collections::BTreeMap;
 
@@ -428,7 +428,7 @@ pub(crate) fn nav_clean(items: &[NavItem]) -> Vec<serde_json::Value> {
             }
             let url = if url.is_empty() || !safe_menu_url(url) { "/" } else { url };
             let mut item = serde_json::json!({ "label": label, "url": url });
-            let class = vuuut_core::megamenu::css_classes(&it.class);
+            let class = vuuut_core::menus::mega::css_classes(&it.class);
             if !class.is_empty() {
                 item["class"] = class.into();
             }
@@ -520,7 +520,7 @@ fn stored_form(state: &AppState, locales: &Locales) -> NavForm {
         };
         form.locales.insert(code.clone(), LocaleMenus { primary: read(&primary_map), secondary: read(&secondary_map) });
     }
-    form.shared = vuuut_core::navmenus::shared_locales(state.settings.get("navigation_locales_shared").as_ref())
+    form.shared = vuuut_core::menus::nav::shared_locales(state.settings.get("navigation_locales_shared").as_ref())
         .into_iter()
         .filter(|c| form.locales.contains_key(c))
         .collect();
@@ -934,12 +934,12 @@ pub(crate) fn navigation_form_html(form: &NavForm, locales: &Locales, banner: &s
             None,
             &format!(r#"<button class="btn" type="submit" form="nav-form" name="action" value="save">{} Save</button>"#, svg("check")),
         ),
-        tabs = crate::megamenu::tabs("menus"),
+        tabs = crate::menus::mega::tabs("menus"),
         banner = banner,
         intro = intro,
         body = body,
         assets = ASSETS,
-        hash = crate::asset_hash(include_str!("../assets/nav-editor.js")),
+        hash = crate::asset_hash(include_str!("../../assets/nav-editor.js")),
     )
 }
 
@@ -958,7 +958,7 @@ pub(crate) async fn navigation_page(State(state): State<AppState>, headers: Head
     if let Err(e) = ensure_locale_menus(&state).await {
         tracing::error!("navigation: generating language menus failed: {}", e.message());
     }
-    let banner = format!("{}{banner}", crate::megamenu::active_notice(&state).await);
+    let banner = format!("{}{banner}", crate::menus::mega::active_notice(&state).await);
     let locales = crate::settings::site_locales(&state);
     let form = stored_form(&state, &locales);
     page_for_role(actor_role,

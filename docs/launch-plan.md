@@ -386,7 +386,7 @@ No URL, table or settings-key changes. One commit per row.
 | 6.1 | `dummies` in admin-ui (`dummies.rs`, `dummies/`), core, `db/repos/dummies.rs`, tests | `demos` | The tool is "Demo content" at `/vuuut/demos/`. Rename `vuuut-db/src/demo.rs` (seeding) to avoid a clash. **Wait for the user to commit `dummies.rs` and `theme_files.rs`.** |
 | 6.2 | admin-ui `communities` | `community` | Every other crate says `community`. **Done** (module, folder, test file; the tool key `"communities"` and URLs unchanged). A temporary `use community as communities` in `lib.rs` keeps the user's uncommitted `dummies.rs` building; remove it in 6.1. |
 | 6.3 | admin-ui `directories` | `directory` | Same. **Done** (module, folder, test file). |
-| 6.4 | Menus: core `megamenu.rs` + `megamenu/` + `navmenus.rs`; admin-ui `megamenu.rs`, `nav_extra.rs`, `navigation.rs`; db `megamenus.rs`; front `megamenu.rs` | one `menus` module per crate | 5 names for 1 tool. |
+| 6.4 | Menus: core `megamenu.rs` + `megamenu/` + `navmenus.rs`; admin-ui `megamenu.rs`, `nav_extra.rs`, `navigation.rs`; db `megamenus.rs`; front `megamenu.rs` | one `menus` module per crate | 5 names for 1 tool. **Done:** core `menus/{mega,nav}.rs` (+ `menus/mega/*.json`), admin-ui `menus/{navigation,extra,mega}.rs`, db `repos/menus.rs`, front `menus.rs`. Asset file names (`megamenu.css/js`, `megamenu-editor.js`) unchanged. Temporary aliases `vuuut_core::{megamenu,navmenus}` and `repos::megamenus` keep the user's uncommitted `theme_files.rs` building; remove in 6.1. |
 | 6.5 | `properties_idx` (core, api) vs `property_idx` (db) | `property_feeds` everywhere (matches the table) | |
 | 6.6 | admin-ui `calendars.rs`, `calendar_all.rs`, `calendar_apps.rs` | `calendars/` folder | |
 | 6.7 | api `announce.rs` (publish pings) beside `announcements.rs` | `pings.rs` | |
@@ -595,6 +595,7 @@ green on `main`.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-19: 6.4 menus: one `menus` module per crate (workspace check clean).
 - 2026-12-19: stage 3 started. 6.2 + 6.3 (one commit): admin-ui modules
   `community`, `directory`. Quick check: admin-ui lib + community +
   porchlight tests pass (bar the known `theme_files` one).

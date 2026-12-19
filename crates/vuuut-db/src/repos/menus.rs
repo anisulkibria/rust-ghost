@@ -2,8 +2,8 @@
 //!
 //! Every query binds its values. `data` is `MEDIUMTEXT` on MySQL and so is
 //! read through [`crate::types::Text`]. Documents go in only after
-//! `vuuut_core::megamenu::normalise` and come out through
-//! `vuuut_core::megamenu::parse`, which normalises again.
+//! `vuuut_core::menus::mega::normalise` and come out through
+//! `vuuut_core::menus::mega::parse`, which normalises again.
 //!
 //! Every write empties the page cache (`content::touch`): a mega menu is on
 //! every page of the site.
@@ -11,7 +11,7 @@
 use super::dberr;
 use crate::types::Text;
 use crate::Db;
-use vuuut_core::megamenu::{self as rules, MegaMenu};
+use vuuut_core::menus::mega::{self as rules, MegaMenu};
 use vuuut_core::{dates, ids, Result};
 
 #[derive(Debug, Clone)]

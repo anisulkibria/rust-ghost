@@ -713,7 +713,7 @@ pub async fn languages_page(
                     r#"<span class="chip tonal">translation</span>"#
                 },
                 menus = if can_edit_menus {
-                    let anchor = crate::navigation::language_anchor(&locales, code);
+                    let anchor = crate::menus::navigation::language_anchor(&locales, code);
                     format!(r#"<a class="btn text small" href="/vuuut/navigations/#{anchor}">Edit menus</a>"#)
                 } else {
                     String::new()
@@ -960,7 +960,7 @@ pub async fn settings_page(
             .map(|code| {
                 format!(
                     r##"<a class="chip tonal" href="/vuuut/navigations/#{anchor}">{name}</a> "##,
-                    anchor = crate::navigation::language_anchor(&locales, code),
+                    anchor = crate::menus::navigation::language_anchor(&locales, code),
                     name = esc(&vuuut_core::locales::native_name(code)),
                 )
             })
@@ -1114,7 +1114,7 @@ pub async fn settings_save(
     // A language switched on gets both menus now, generated from the
     // default language's; one switched off loses its menus. Existing menus
     // are left alone — they are somebody's work.
-    if let Err(e) = crate::navigation::ensure_locale_menus(&state).await {
+    if let Err(e) = crate::menus::navigation::ensure_locale_menus(&state).await {
         tracing::error!("languages: generating menus failed: {}", e.message());
         ok = false;
     }

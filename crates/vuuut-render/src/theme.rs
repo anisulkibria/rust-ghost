@@ -486,7 +486,7 @@ const BUILTIN_PARTIALS: &[(&str, &str)] = &[
         // Sub-menus (Tools → Navigations & Menus) nest as `ul.nav-sub`
         // inside their parent's `li.nav-has-children`, two levels deep; the
         // site adds a small dropdown stylesheet when a page has any
-        // (`vuuut_front::megamenu::NAV_DROPDOWN_CSS`).
+        // (`vuuut_front::menus::NAV_DROPDOWN_CSS`).
         r#"<ul class="nav">
     {{#foreach navigation}}
     {{#if lang_switcher}}

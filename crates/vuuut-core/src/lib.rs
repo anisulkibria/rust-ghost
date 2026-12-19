@@ -32,8 +32,11 @@ pub mod people;
 pub mod reviews;
 pub mod calendars;
 pub mod maps;
-pub mod megamenu;
-pub mod navmenus;
+pub mod menus;
+// Temporary: the user's uncommitted `dummies/theme_files.rs` still uses the
+// old paths. Remove with launch plan 6.1.
+pub use menus::mega as megamenu;
+pub use menus::nav as navmenus;
 pub mod tables;
 pub mod table_import;
 pub mod svg;

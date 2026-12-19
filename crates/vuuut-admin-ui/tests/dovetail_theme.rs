@@ -105,15 +105,15 @@ async fn the_furniture_store_renders_through_dovetail() {
     assert!(collections.iter().all(|c| c.is_smart()));
     let slider = vuuut_db::repos::sliders::find_by_handle(&state.db, "dovetail-hero").await.unwrap().expect("the hero slider");
     assert!(slider.is_active() && slider.data.slides.len() == 3 && slider.data.layout.height == "screen");
-    assert!(vuuut_db::repos::megamenus::find_by_handle(&state.db, "dovetail-rooms").await.unwrap().is_some());
+    assert!(vuuut_db::repos::menus::find_by_handle(&state.db, "dovetail-rooms").await.unwrap().is_some());
     assert_eq!(state.settings.get_str("mega_menu_primary").as_deref(), Some("dovetail-rooms"), "the mega menu takes the primary menu's place");
-    let extra = vuuut_core::navmenus::extra_menus(state.settings.get("navigation_extra").as_ref());
+    let extra = vuuut_core::menus::nav::extra_menus(state.settings.get("navigation_extra").as_ref());
     assert_eq!(extra.iter().map(|m| m.slug.as_str()).collect::<Vec<_>>(), ["footer-company", "footer-help", "footer-more"]);
     // A second install makes nothing new and changes nothing.
     vuuut_admin_ui::dummies::seed_theme_demo(&state.db, &state.settings, &themes, "dovetail").await.unwrap();
     assert_eq!(vuuut_db::repos::ecom::collections(&state.db).await.len(), 11);
     assert_eq!(vuuut_db::repos::sliders::list(&state.db).await.unwrap().len(), 1);
-    assert_eq!(vuuut_core::navmenus::extra_menus(state.settings.get("navigation_extra").as_ref()).len(), 3);
+    assert_eq!(vuuut_core::menus::nav::extra_menus(state.settings.get("navigation_extra").as_ref()).len(), 3);
 
     // Home: the slider and mega menu (filled in after rendering), rooms
     // from collections, featured pieces, tabs.
