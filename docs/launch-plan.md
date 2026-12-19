@@ -272,10 +272,18 @@ names real products go.
 - [x] 5.4 **Integrations directory link.** (now "Integration help" → vuuut.com/helpdesk) Settings → Integrations has
   "Browse integrations" → `ghost.org/integrations/`. Point it at
   vuuut.com/helpdesk (or remove) until vuuut.com has an integrations page.
-- [ ] 5.1c **Wayletter loads Google Fonts** (`fonts.googleapis.com`,
+- [x] 5.1c **Wayletter loads Google Fonts** (`fonts.googleapis.com`,
   Instrument Serif and Mulish). It is the free theme every new site starts
   with, so every visitor's browser calls Google (a GDPR problem in the EU).
   Self-host the fonts in `assets/fonts/` like the other themes do.
+  Done: 8 woff2 files (latin + latin-ext) and both OFL licences in
+  `wayletter/assets/fonts/`, `@font-face` at the top of `screen.css`.
+- [ ] 5.1d **Other Google Fonts:** the admin shell (`admin-ui/src/shell.rs`:
+  Outfit, Fraunces, Roboto Mono; staff only), the LMS certificate page
+  (`front/src/lms.rs`: Fraunces, Inter; public), and the page builder when
+  a layout picks a Google font (`core/src/builder/mod.rs`; the site owner's
+  choice). Self-host the first two; for the builder, offer to download a
+  chosen Google font into the site instead of linking Google.
 - [ ] 5.5 **Stripe Connect** moves to Vuuut's own broker: see phase 5b.
 - [x] 5.6 **Official Ghost themes list** (`api/src/themes.rs`, thumbnails
   from `ghost.org/images/marketplace`). It installs Ghost's free themes from
