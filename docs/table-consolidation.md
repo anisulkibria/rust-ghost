@@ -5,7 +5,7 @@ once. Then squash the migrations from **88 files per engine to about 45**.
 No existing site may lose data.
 
 The goal is **not** a smaller number for its own sake. An expert reviewing the
-schema won't count tables (Shopify, Magento and Discourse have hundreds). They
+schema won't count tables (large commerce and forum platforms have hundreds). They
 look for:
 
 - the same data stored twice

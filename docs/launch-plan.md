@@ -13,7 +13,7 @@ Written 2026-12-19, after the table consolidation (phases 0–3, see
 
 | | |
 |---|---|
-| **Current phase** | Stage 1: phases 1–2 done; phase 3 next |
+| **Current phase** | Stage 1: phases 1–4 done (3.4/3.5/4.4-agency wait for the user's commits); phase 8 next, then the stage 1 full test |
 | **Branch** | `table-consolidation` (merged to `main` in phase 10) |
 | **Last updated** | 2026-12-19 |
 
@@ -145,16 +145,16 @@ private data or paid theme is in what gets published.
 
 ## Phase 3: Vuuut's own identity (leftovers from the rebrand)
 
-- [ ] 3.1 **Version.** The workspace version is `6.75.0`, Ghost's number.
+- [x] 3.1 **Version.** The workspace version is `6.75.0`, Ghost's number.
   Set Vuuut's own, **7.0.0** (answer 0.2), in `Cargo.toml`. Keep
   `vuuut_core::GHOST_VERSION` only where Ghost clients and themes check it
   (Admin API site info, `Content-Version`, theme `engines.ghost`). Show
   Vuuut's version in the admin (About / footer) and in `vuuut --version`.
-- [ ] 3.2 **User-Agents still saying Ghost:** `api/src/mentions.rs`
+- [x] 3.2 **User-Agents still saying Ghost:** `api/src/mentions.rs`
   (`Ghost/… Webmention`) and `api/src/federation/network.rs`
   (`NativeGhost/… ActivityPub`). Use `Vuuut/<version>`. Check every
   `user_agent(` for consistency.
-- [ ] 3.3 **Admin Themes page** advertises the ghost-theme.com store
+- [x] 3.3 **Admin Themes page** advertises the ghost-theme.com store
   (`admin-ui/src/themes.rs:173` and the card list at `:296`). Point it at
   **vuuut.com/themes** (answer 0.3). The card list will read the store's
   catalogue once vuuut.com is live; until then, a link only.
@@ -164,10 +164,10 @@ private data or paid theme is in what gets published.
 - [ ] 3.5 **`GhostError` alias:** move the user's `dummies.rs` and
   `theme_files.rs` to `VuuutError` (after they commit), then delete the
   alias in `vuuut-core/src/error.rs` and `lib.rs`.
-- [ ] 3.6 **Stale test:** `vuuut-render/tests/helpers.rs`
+- [x] 3.6 **Stale test:** (already fixed in the rebrand) `vuuut-render/tests/helpers.rs`
   `ghost_head_emits_the_essential_tags` expects generator `Ghost 6.75`;
   the helper emits `Vuuut`. Fix the test.
-- [ ] 3.7 Remaining Ghost wording in user-facing text: grep the admin UI
+- [x] 3.7 Remaining Ghost wording in user-facing text: grep the admin UI
   strings for "Ghost" that is not about Ghost import/export or Ghost-theme
   compatibility, and reword.
 
@@ -196,38 +196,38 @@ names real products go.
   YouTube, TikTok, Threads, Bluesky, Mastodon, Behance, Dribbble, Patreon.
 
 **Remove or replace:**
-- [ ] 4.1 `admin-ui/src/tool_finder.rs`: the admin search synonyms include
+- [x] 4.1 `admin-ui/src/tool_finder.rs`: the admin search synonyms include
   competitor names (Calendly, Eventbrite, LearnDash, Bookly, Intercom,
   Zendesk, HubSpot, Salesforce, Discourse, Mailchimp…). Remove them and keep
   the generic words. Keep the importer names (WordPress, Substack…) only on
   the Backups/import entry, per 0.4.
-- [ ] 4.2 Code comments and UI text comparing a tool to a product ("like
+- [x] 4.2 Code comments and UI text comparing a tool to a product ("like
   Calendly", "Eventbrite-style", "Discourse-like", "LearnDash", "Bookly",
   "Elementor-Pro-style"): reword to say what the tool does.
   Files found: `core/src/booking.rs`, `core/src/events.rs`,
   `core/src/forums.rs`, `core/src/lms.rs`, `admin-ui/src/booking/services.rs`,
   `admin-ui/src/events/editor.rs`, `core/src/podcast.rs`,
   `admin-ui/src/podcast/shows.rs`.
-- [ ] 4.3 Builder CSS translation in
+- [x] 4.3 Builder CSS translation in
   `core/src/builder/vbuilder/style.rs:712-717`: keep it (answer 0.5), but
   rename everything around it to our brand: function and variable names,
   comments, any admin text ("Paste CSS from other page builders"). The
   `.elementor-*` selectors it matches stay as string data.
-- [ ] 4.4 Demo and sample content naming real products: Figma, Webflow,
+- [ ] 4.4 (done except `portfolio/agency.rs`, the user's file) Demo and sample content naming real products: Figma, Webflow,
   Notion in `admin-ui/src/portfolio/sample.rs`, `portfolio/agency.rs`
   (user's file: wait for their commit), `jobs/sample.rs`,
   `core/src/portfolio.rs`, `front/src/jobs.rs`,
   `tools/theme-demo-content.py`. Replace with generic skills ("design
   tools", "prototyping") or fictional names.
-- [ ] 4.5 Halyard theme: `partials/bento.hbs` and `partials/tour-screens.hbs`
+- [x] 4.5 Halyard theme: `partials/bento.hbs` and `partials/tour-screens.hbs`
   show HubSpot, Salesforce, Zendesk, Notion as integrations. Use fictional
   names.
-- [ ] 4.6 Full sweep, wider than the list above: check theme demo JSON,
+- [x] 4.6 Full sweep, wider than the list above: check theme demo JSON,
   docs, README and memory notes for any other product or company name
   (WooCommerce, Avada, Divi, Squarespace, Wix, Webflow, Kajabi, Teachable…).
   Record what was kept and why in the log.
 
-- [ ] 4.7 Code names (files, modules, functions, types, tests), per the
+- [x] 4.7 Code names (files, modules, functions, types, tests), per the
   user: "if necessary for code rename". A code name keeps a brand only when
   the code is about that brand: `shopify_csv.rs`, `content_import::wordpress`,
   `site_migration::substack`, `PaymentMethod::Gumroad`, `ghost_compat` stay.
@@ -532,6 +532,41 @@ green on `main`.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-19: flaky under load: admin-ui `tests/dummies.rs`
+  `removal_keeps_tags_in_use_by_other_batches_and_edits_with_the_same_timestamp`
+  failed once in a parallel run and passed 3/3 alone (phase 9.1). Phase 3
+  quick tests: 1739 passed, 1 failed (known `theme_files`); `social_media`
+  could not start (disk at 99%, `target/debug` cleared) and passed in the
+  phase 4 run (1440 passed, 2 failed: `theme_files` and that flake).
+- 2026-12-19: phase 4 (user: theme names and theme folder names are not
+  touched). Removed 34 competitor names from the admin search synonyms
+  (forums, support, events, booking, LMS, CRM); reworded the module headers
+  of booking, events, forums, lms and support; Figma/Webflow/Illustrator/…
+  in sample data became generic skills (portfolio, jobs, LMS, demo product,
+  placeholders, two tests); Halyard's fake integrations became Chat,
+  Payments, Email, CRM, Docs, Helpdesk, Issues, Billing; the demo script's
+  "week without Figma" and "Webflow, Framer" lines; one line in
+  `table-consolidation.md`. Test `combinations_follow_shopify_order` →
+  `combinations_follow_option_order`. Builder (4.3) was already "VBuilder";
+  only the `.elementor-*` selectors it reads remain, as data. **Kept:** the
+  event "joining link (Zoom, Meet…)" and "sign-up link (Eventbrite…)"
+  hints and the booking "Already use Calendly…? Paste the link" hint (real
+  services the field links to), Mailchimp in the members CSV import, the
+  Figma portfolio link type, React/SwiftUI-style frameworks, "Illustrator"
+  as a job title, importer code names. Brightside and `agency.rs` wait for
+  the user's commit. Memory notes are private and not published, so left.
+- 2026-12-19: phase 3 (all but 3.4/3.5, which wait for the user's
+  Brightside and demo-content commits). Version 7.0.0; About shows Vuuut's
+  version first and "Ghost compatibility" below it; danger-zone footer says
+  Vuuut. `vuuut_core::VERSION` + `user_agent(purpose)`: every outgoing
+  request sends `Vuuut/7.0.0 (purpose; +https://vuuut.com)` (oEmbed keeps a
+  browser-shaped one). Themes page: the ghost-theme.com gallery and the
+  Lemon Squeezy script are gone; one card links to vuuut.com/themes.
+  Reworded: Slack default name, Zapier heading, webhook note, journeys,
+  newsletters, email transport, routes default, popups, social web, image
+  version labels ("Imported original/size"), llms.txt intro. Kept on
+  purpose: the Zapier "Ghost" app name, the redirects format, importers,
+  gscan rule text, the official Ghost themes list (phase 5).
 - 2026-12-19: phase 2. `LICENSE` (2027 Vuuut + Ghost Foundation) and
   `THIRD-PARTY-NOTICES.md` (Ghost files, Koenig 1.8.51, gscan rules, React
   18.3.1, Noto fonts, Natural Earth, Unsplash links, host-provided MMDB).

@@ -444,8 +444,8 @@ pub fn read_options(json: &str) -> Vec<ProductOption> {
     build_options(&pairs)
 }
 
-/// Every combination of option values, in Shopify's order (the first
-/// option varies slowest). No options → one empty combination, the
+/// Every combination of option values, in option order: the first option
+/// varies slowest, the order product CSVs list variants in. No options → one empty combination, the
 /// product's default variant. Capped at [`MAX_VARIANTS`].
 pub fn combinations(options: &[ProductOption]) -> Vec<Vec<String>> {
     let mut out: Vec<Vec<String>> = vec![Vec::new()];
@@ -1352,7 +1352,7 @@ mod tests {
     }
 
     #[test]
-    fn combinations_follow_shopify_order() {
+    fn combinations_follow_option_order() {
         let o = build_options(&[("Size".into(), "S,M".into()), ("Color".into(), "Red,Blue".into())]);
         let c = combinations(&o);
         assert_eq!(c, vec![vec!["S", "Red"], vec!["S", "Blue"], vec!["M", "Red"], vec!["M", "Blue"]]);

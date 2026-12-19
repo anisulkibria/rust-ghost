@@ -1001,7 +1001,7 @@ async fn post_page(State(state): State<AppState>, headers: HeaderMap, Query(q): 
 <div class="vj-grid3"><label class="vj-label">City<input class="vj-input" name="city" maxlength="80"></label><label class="vj-label">State / region<input class="vj-input" name="region" maxlength="80"></label><label class="vj-label">Country<input class="vj-input" name="country" maxlength="60"></label></div>
 <label class="vj-label">One-line summary <small>(shown in lists)</small><input class="vj-input" name="summary" maxlength="300"></label>
 <label class="vj-label">Description<textarea class="vj-input" name="description" rows="10" required maxlength="20000" placeholder="What the role is, what they'll do, what you're looking for…"></textarea></label>
-<label class="vj-label">Skills <small>(comma-separated)</small><input class="vj-input" name="skills" maxlength="400" placeholder="Figma, user research, prototyping"></label>
+<label class="vj-label">Skills <small>(comma-separated)</small><input class="vj-input" name="skills" maxlength="400" placeholder="Interface design, user research, prototyping"></label>
 <div class="vj-grid3"><label class="vj-label">Salary from<input class="vj-input" name="salary_min" inputmode="decimal" placeholder="{cur}"></label><label class="vj-label">Salary to<input class="vj-input" name="salary_max" inputmode="decimal" placeholder="{cur}"></label><label class="vj-label">Per<select class="vj-input" name="salary_period">{periods}</select></label></div>
 </section>
 <section class="vj-card"><h2>How to apply</h2>

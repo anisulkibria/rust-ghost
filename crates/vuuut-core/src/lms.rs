@@ -1,10 +1,10 @@
 //! LMS & Online Courses: the rules.
 //!
-//! What LearnDash, LifterLMS, Tutor LMS, Sensei and LearnPress share, in one
-//! tool: courses built from sections and lessons, lessons that are text,
-//! video, a quiz or an assignment, enrolment that is open, free, for
-//! members, for chosen tiers or bought in the store, progress and drip,
-//! reviews, and certificates anybody can verify.
+//! Everything an online course site needs, in one tool: courses built from
+//! sections and lessons, lessons that are text, video, a quiz or an
+//! assignment, enrolment that is open, free, for members, for chosen tiers or
+//! bought in the store, progress and drip, reviews, and certificates anybody
+//! can verify.
 //!
 //! Pure. Staff write courses in the admin; students answer quizzes, hand in
 //! assignments and write reviews on the site. Every one of those forms is

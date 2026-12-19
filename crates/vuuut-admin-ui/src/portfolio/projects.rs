@@ -116,7 +116,7 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Project>, q: &H
         role = field("role", if s.studio() { "Our role" } else { "My role" }, &get(|v| &v.role), "text", r#" maxlength="160" placeholder="Lead designer""#),
         industry = field("industry", "Industry", &get(|v| &v.industry), "text", r#" maxlength="80""#),
         location = field("location", "Location", &get(|v| &v.location), "text", r#" maxlength="120""#),
-        tools = field("tools", "Tools and technologies, comma-separated", &p.as_ref().map(|v| v.tools().join(", ")).unwrap_or_default(), "text", r#" maxlength="1500" placeholder="Figma, React, Blender""#),
+        tools = field("tools", "Tools and technologies, comma-separated", &p.as_ref().map(|v| v.tools().join(", ")).unwrap_or_default(), "text", r#" maxlength="1500" placeholder="Interface design, React, 3D""#),
     );
     let links = format!(
         r#"<div class="ec-grid2">{live}{repo}</div>{video}<p class="muted ec-hint">A YouTube, Vimeo or Loom link (or an .mp4) plays under the cover.</p>"#,

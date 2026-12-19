@@ -141,7 +141,7 @@ async fn editor(state: &AppState, actor: &Actor, j: Option<repo::Job>, q: &HashM
 
     let skills = format!(
         "{skills}{benefits}",
-        skills = field("skills", "Skills — comma-separated (e.g. Figma, user research, prototyping)", &get(|j| &j.skills), "text", r#" maxlength="400""#),
+        skills = field("skills", "Skills — comma-separated (e.g. interface design, user research, prototyping)", &get(|j| &j.skills), "text", r#" maxlength="400""#),
         benefits = area("benefits", "Benefits — one per line (e.g. 30 days' holiday, Private health cover)", &get(|j| &j.benefits), 4, r#" maxlength="4000""#),
     );
 

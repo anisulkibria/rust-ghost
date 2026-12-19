@@ -908,7 +908,7 @@ mod tests {
             ("title", " Rebrand "), ("slug", "about"), ("image", "/content/images/a.jpg"), ("image", "https://x.com/b.jpg"), ("image", "/content/images/a.jpg"),
             ("category", "c1"), ("category", "evil"), ("service", "s1"), ("client_id", "k9"), ("accent", "#FFAA00"), ("layout", "weird"),
             ("m_value", "+42%"), ("m_label", "conversion"), ("m_value", ""), ("m_label", ""), ("c_name", "Ana"), ("c_role", "Lead"), ("c_url", ""),
-            ("tools", "Figma, figma, React"), ("status", "protected"), ("password", "open sesame"),
+            ("tools", "Wireframes, wireframes, React"), ("status", "protected"), ("password", "open sesame"),
         ]);
         let p = ProjectInput::from_form(&f, ok).unwrap();
         assert_eq!(p.title, "Rebrand");
@@ -920,7 +920,7 @@ mod tests {
         assert_eq!(p.accent, "#ffaa00");
         assert_eq!(p.layout, "case_study");
         assert_eq!(p.metrics.len(), 1);
-        assert_eq!(p.tools, vec!["Figma".to_string(), "React".to_string()]);
+        assert_eq!(p.tools, vec!["Wireframes".to_string(), "React".to_string()]);
         assert_eq!(p.status, "protected");
         assert!(ProjectInput::from_form(&form(&[("title", "x"), ("image", "javascript:alert(1)")]), ok).is_err());
         assert!(ProjectInput::from_form(&form(&[("title", "x"), ("m_value", "10")]), ok).is_err());

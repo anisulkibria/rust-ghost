@@ -1,10 +1,8 @@
 //! Event Management: the rules.
 //!
-//! What the popular event tools share — The Events Calendar, Eventbrite,
-//! Luma, Meetup, Modern Events Calendar, Sugar Calendar — in one tool:
-//! calendars to file events in, venues, one-off and repeating events, free
-//! RSVPs or ticket types with a price and a stock, a waitlist when an event
-//! is full, approval, custom questions, check-in at the door, and calendar
+//! Everything an events site needs, in one tool: calendars to file events
+//! in, venues, one-off and repeating events, free RSVPs or ticket types with
+//! a price and a stock, a waitlist when an event is full, approval, custom questions, check-in at the door, and calendar
 //! feeds (`.ics`) people subscribe to.
 //!
 //! Pure: no database, no HTTP. This module is the trust boundary for the

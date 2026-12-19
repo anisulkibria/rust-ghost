@@ -1,7 +1,6 @@
 //! Tools → Live Chat & Customer Support: the rules.
 //!
-//! What Chatway, Tawk.to, Tidio, Chatwoot, Brevo Conversations and LiveChat
-//! have in common, on the site itself:
+//! Live chat and a help desk, on the site itself:
 //!
 //! * **A chat widget** on every public page. A visitor opens it, reads the
 //!   greeting, searches the help articles, and starts a conversation. Staff

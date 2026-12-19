@@ -1,11 +1,11 @@
 //! Forums & Discussion Boards: the rules.
 //!
-//! What Discourse, phpBB, bbPress, wpForo and Asgaros Forum share, on top of
-//! the site's own members: a board of categories and forums (with
-//! subforums), each readable and writable by the audience it names; topics
-//! made of numbered posts written in Markdown; stickies, announcements,
-//! locks, Q&A forums with accepted answers, tags, likes, @mentions,
-//! watching, bookmarks, unread tracking, ranks, reports and moderation.
+//! A complete forum, on top of the site's own members: a board of categories
+//! and forums (with subforums), each readable and writable by the audience it
+//! names; topics made of numbered posts written in Markdown; stickies,
+//! announcements, locks, Q&A forums with accepted answers, tags, likes,
+//! @mentions, watching, bookmarks, unread tracking, ranks, reports and
+//! moderation.
 //!
 //! Pure: no database, no HTTP. This module is the trust boundary for the
 //! tool. Everything a member types is rebuilt here — [`ForumInput`],

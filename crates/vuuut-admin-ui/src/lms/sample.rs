@@ -200,7 +200,7 @@ const COURSES: &[Course] = &[
             P("You will redesign a cluttered settings screen step by step, and finish with a portfolio piece."),
         ],
         outcomes: "Choose and pair typefaces with confidence\nBuild a colour palette with accessible contrast\nUse a spacing scale for consistent rhythm\nCreate clear visual hierarchy\nCritique and improve existing screens",
-        requirements: "Any design tool — Figma's free plan is perfect",
+        requirements: "Any design tool — a free one is fine",
         audience: "Developers who want their work to look considered\nNew product designers\nFounders designing their first product",
         sections: &[
             ("Seeing like a designer", &[

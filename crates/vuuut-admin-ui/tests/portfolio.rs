@@ -203,7 +203,7 @@ async fn a_studio_portfolio_is_built_browsed_unlocked_and_enquired_about() {
         ("title", "Northfield <b>Coffee</b>"), ("subtitle", "A roastery brand"), ("summary", "Identity and packaging."), ("body", "The brief was simple: make mornings feel better."),
         ("image", "https://cdn.example/cover.jpg"), ("image", "https://cdn.example/g1.jpg"), ("client_id", &client), ("year", "2026"), ("role", "Brand"),
         ("category", &cat), ("service", &service), ("m_value", "2×"), ("m_label", "wholesale enquiries"), ("c_name", "Iris Calder"), ("c_role", "Creative director"),
-        ("tools", "Figma, Glyphs"), ("status", "published"), ("featured", "1"), ("accent", "#7a4b2a"), ("layout", "case_study"),
+        ("tools", "Interface design, type design"), ("status", "published"), ("featured", "1"), ("accent", "#7a4b2a"), ("layout", "case_study"),
     ]).await;
     assert_eq!(made.flash(), "Project created.");
     let needs_pw = post(&f.state, "/portfolio/projects/new/", &cookie, &[("title", "Secret"), ("status", "protected")]).await;

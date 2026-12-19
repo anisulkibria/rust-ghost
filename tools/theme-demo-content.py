@@ -366,7 +366,7 @@ def outrider():
     for i, (t, x, tag) in enumerate([('Why we stopped doing pitches', 'Free work makes worse work. Here is what we do instead.', 'Studio'),
                                      ('The brief is the product', 'Most projects fail in the first meeting. A short guide to writing a brief that works.', 'Process'),
                                      ('What a design system is actually for', 'Not consistency. Speed, and the freedom to spend attention elsewhere.', 'Design'),
-                                     ('Notes from a week without Figma', 'We went back to paper for five days. The work got better.', 'Studio')]):
+                                     ('Notes from a week without screens', 'We went back to paper for five days. The work got better.', 'Studio')]):
         e.post(t, [('p', x), ('p', 'We have run the studio this way for twelve years and have the scars to prove it.'), ('h2', 'What we learned'),
                    ('p', 'Constraints are a gift, clients are partners, and the best idea in the room rarely arrives first.'),
                    ('quote', 'Good work is mostly the decisions you did not make.')],
@@ -383,7 +383,7 @@ def monogram():
     for i, (t, x) in enumerate([('Product design', 'From research to polished interface: apps and platforms people enjoy using.'),
                                 ('Brand identity', 'Logos, type and colour systems with a reason behind every choice.'),
                                 ('Design systems', 'Components and guidelines your team can actually maintain.'),
-                                ('Web design', 'Fast, accessible websites built in Webflow, Framer or code.'),
+                                ('Web design', 'Fast, accessible websites, built with visual tools or by hand.'),
                                 ('Prototyping', 'Clickable prototypes to test ideas before they cost money.'),
                                 ('Workshops', 'Half-day sessions to align a team on what to build next.')]):
         e.post(t, [('p', x), ('p', 'Projects start with a short call and a written proposal with a fixed price.')], ['#service'], [me], x, None, days_ago=90 + i)
