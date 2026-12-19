@@ -386,6 +386,90 @@ No URL, table or settings-key changes. One commit per row.
 
 ---
 
+## Phase 9b: open-source project essentials
+
+What a public repo needs so people can trust it, use it, report problems
+and contribute. None of these exist today (checked 2026-12-19: no
+`.github/`, no format or lint config, no changelog, no contributor or
+security docs).
+
+**Community files (repo root unless noted):**
+- [ ] 9b.1 `README.md`: what Vuuut is, a screenshot, features, quick start,
+  links to docs, licence, vuuut.com, how to get help. Short (phase 8.3 moves
+  the long parts out).
+- [ ] 9b.2 `CONTRIBUTING.md`: how to build and test (SQLite and MySQL), the
+  module pattern, migrations (`1050_<word>.sql`, both engines, never edit an
+  old one), code style, commit messages, how PRs are reviewed.
+- [ ] 9b.3 `CODE_OF_CONDUCT.md` (Contributor Covenant) with a contact
+  address on vuuut.com.
+- [ ] 9b.4 `SECURITY.md`: how to report a vulnerability privately (an email
+  or GitHub private advisories), what versions get fixes, response times.
+- [ ] 9b.5 `CHANGELOG.md` (Keep a Changelog format), starting at 7.0.0, and
+  a versioning policy: semver; what counts as breaking (theme helpers,
+  Admin/Content API, config keys, `VUUUT_*` env vars, migrations).
+- [ ] 9b.6 `.github/`: issue templates (bug, feature, theme compatibility),
+  a PR template with a checklist (tests, both engines, docs, changelog),
+  `CODEOWNERS`, `FUNDING.yml` if wanted, labels incl. `good first issue`.
+- [ ] 9b.7 **Trademark policy** (`TRADEMARK.md`): the code is MIT, but the
+  name "Vuuut" and the logo are not. Forks must rename; say what use is
+  fine. Matters because the themes are sold under the brand.
+- [ ] 9b.8 **Contributor terms**: DCO sign-off (simple) or a CLA (lets you
+  relicense or sell a commercial edition later). Decide before the first
+  outside PR is merged; it cannot be added for past contributions.
+
+**Code health, enforced by CI:**
+- [ ] 9b.9 `rust-toolchain.toml` pinning the toolchain, and `rust-version`
+  (MSRV) in `Cargo.toml`. Consider edition 2024.
+- [ ] 9b.10 **Formatting.** `rustfmt.toml`, then one `cargo fmt --all`
+  commit (about 16,000 places change today) done when no one has local
+  edits, so nothing conflicts. Add that commit to
+  `.git-blame-ignore-revs`. Also `.editorconfig`.
+- [ ] 9b.11 **Lints.** `cargo clippy --workspace --all-targets` clean (or a
+  documented allow-list in `Cargo.toml` `[workspace.lints]`).
+- [ ] 9b.12 **Dependency checks.** `cargo-deny` (`deny.toml`: licences
+  allowed, banned crates, duplicate versions, advisories) and `cargo-audit`.
+  This also double-checks the licence list from phase 2.
+- [ ] 9b.13 **CI** (`.github/workflows/ci.yml`) on every PR: fmt, clippy,
+  tests on SQLite, tests on MySQL (service container), `cargo-deny`,
+  vscan over every bundled free theme, on Linux, plus a macOS and Windows
+  build (Windows is supported: `run.ps1`, `run.cmd`). Cache `target/`.
+- [ ] 9b.14 **Dependabot** (or Renovate) for Cargo and GitHub Actions.
+
+**Releases:**
+- [ ] 9b.15 **Release workflow** on a `v*` tag: build `vuuut` for Linux
+  (x86_64, aarch64, musl static), macOS (Intel, Apple Silicon) and Windows;
+  attach archives with SHA-256 checksums (and signatures, e.g. cosign or
+  minisign) and the changelog section to the GitHub release.
+- [ ] 9b.16 **Install paths**: the release binaries, `vuuut-cli`, and
+  decide on a Docker image (optional; the project promises SQLite needs no
+  Docker) and a Homebrew tap.
+- [ ] 9b.17 **Upgrade notes**: how a site moves between versions (backup,
+  replace binary, restart; migrations run themselves), and how to roll back.
+
+**Documentation and policies:**
+- [ ] 9b.18 **Docs site** at vuuut.com (or `docs.vuuut.com`): install,
+  configuration, admin guide per tool and app, theme development
+  (`{{vuuut_head}}`, every `{{#get}}` resource, vscan rules), Admin and
+  Content API, migrating from Ghost/WordPress/Substack. Source in `docs/`.
+- [ ] 9b.19 **Privacy statement**: what a Vuuut site sends to third parties
+  by default (after phase 5: nothing except services the owner turns on),
+  no telemetry. Owners need this for their own GDPR notices.
+- [ ] 9b.20 **Support channels**: where users ask questions (GitHub
+  Discussions or a forum on vuuut.com), where paid theme buyers get support
+  (vuuut.com/helpdesk), and what is out of scope for GitHub issues.
+- [ ] 9b.21 **Public roadmap**: a short `ROADMAP.md` or GitHub project, so
+  contributors see what is planned (`docs/roadmap-suggestions.md` is the
+  starting point).
+- [ ] 9b.22 **Example and starter theme**: a small free theme under MIT
+  that shows the Vuuut helpers, for theme developers (separate from the
+  paid ones).
+
+**Done when:** a stranger can clone, build, test, report a bug, report a
+vulnerability privately and open a PR using only what is in the repo; CI is
+green on `main`.
+
+---
+
 ## Phase 10: release
 
 - [ ] 10.1 Merge `table-consolidation` into `main` (27+ commits).
@@ -419,6 +503,9 @@ No URL, table or settings-key changes. One commit per row.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-19: added phase 9b (open-source essentials: community files,
+  trademark and contributor terms, fmt/clippy/deny/CI, release builds,
+  docs site, privacy statement). The code is not rustfmt-formatted today.
 - 2026-12-19: phase 0 answered (see the table). Added 2.6 (paid themes leave
   the public repo), 2.7 (open-source readiness), phase 5b (`vuuut-stripe`),
   10.6 (vuuut.com).
