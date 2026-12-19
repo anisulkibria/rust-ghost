@@ -115,6 +115,14 @@ repo don't travel:
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-19, **Ghost → Vuuut rebrand in code** (266, no migration).
+  - `{{vuuut_head}}`/`{{vuuut_foot}}` added (Ghost names still work); bundled
+    themes switched. `GhostError` → `VuuutError` (old name kept as an alias),
+    gscan module → `vscan`, `GHOST_TEST_MYSQL_URL` → `VUUUT_TEST_MYSQL_URL`,
+    private-site cookie → `vuuut-private`, brand-only comments reworded.
+  - Kept on purpose: Ghost import/export names (`ghost_compat.rs`,
+    `ghost_schema.json`), the `/ghost/api/` alias, Stripe metadata keys,
+    runtime `GHOST_*` env vars.
 - 2026-12-19, **step 2.18 done** (266, migration 0104; data only).
   - Asked for by the user: Vuuut is its own CMS, so the four built-in
     integrations are `vuuut-internal-frontend`, `vuuut-core-content`,
