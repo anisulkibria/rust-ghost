@@ -171,7 +171,7 @@ pub async fn entrypoint(State(state): State<AppState>, uri: Uri, headers: Header
     // before answering also means the endpoint cannot be used to read the
     // key — you have to know it to be told it.
     if let Some(requested) = uri.path().strip_prefix('/').and_then(|p| p.strip_suffix(".txt")) {
-        if let Some(configured) = vuuut_api::announce::indexnow_key(&state) {
+        if let Some(configured) = vuuut_api::pings::indexnow_key(&state) {
             if configured == requested {
                 return (
                     [

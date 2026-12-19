@@ -683,7 +683,7 @@ pub(crate) fn truncate_chars(s: &str, max: usize) -> String {
 /// spawned for the same reason: a publish does not wait on anybody else.
 pub(crate) async fn announce_published(state: &AppState, post: &vuuut_core::models::Post) {
     let site_url = state.site_url();
-    vuuut_api::announce::published(
+    vuuut_api::pings::published(
         state,
         crate::languages::public_url(state, post).await,
         // Absolute URLs, so a relative link in the body is not mistaken for

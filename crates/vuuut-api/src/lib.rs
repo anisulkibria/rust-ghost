@@ -1,6 +1,6 @@
 //! vuuut-api: AppState, auth and the Content + Admin HTTP APIs.
 pub mod admin;
-pub mod announce;
+pub mod pings;
 pub mod admin_members;
 pub mod admin_rest;
 pub mod apikey_auth;

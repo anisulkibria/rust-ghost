@@ -271,7 +271,7 @@ fn snapshot(state: &AppState) -> SiteSnapshot {
         site_url: state.site_url(),
         structured_data: rules::flag(&flags, "seo_structured_data"),
         llms: crate::settings::llms_enabled(state),
-        indexnow: vuuut_api::announce::indexnow_key(state).is_some(),
+        indexnow: vuuut_api::pings::indexnow_key(state).is_some(),
         is_private: state.settings.get_bool("is_private"),
         custom_robots: !s("seo_robots_txt").is_empty(),
         noindex_archives: ["seo_noindex_tag_pages", "seo_noindex_author_pages", "seo_noindex_paged_pages"]
@@ -814,7 +814,7 @@ pub async fn settings_page(
             } else {
                 format!(
                     r#" This site is serving <a href="{path}" target="_blank" rel="noopener">{path}</a>."#,
-                    path = esc(&vuuut_api::announce::key_file_path(&indexnow))
+                    path = esc(&vuuut_api::pings::key_file_path(&indexnow))
                 )
             },
             policies = select_options(rules::REFERRER_POLICIES, rules::referrer_policy(&flags)),
@@ -910,7 +910,7 @@ pub async fn settings_save(
     ok &= state.settings.set(&state.db, "seo_robots_txt", &serde_json::json!(robots)).await.is_ok();
 
     // The IndexNow key is also a URL path on this site, so it is accepted
-    // only in the shape `announce::indexnow_key` will later agree to use —
+    // only in the shape `pings::indexnow_key` will later agree to use —
     // otherwise the field would appear saved while nothing was submitted.
     let key = posted.get("indexnow_api_key").map(|k| k.trim().to_string()).unwrap_or_default();
     if !key.is_empty() && !((8..=128).contains(&key.len()) && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')) {
