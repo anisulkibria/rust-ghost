@@ -2,8 +2,9 @@
 
 Everything to do before Vuuut's first public release, in phases. Work one
 phase at a time, in order, and tick each task as it is done. Each phase ends
-with tests and one commit (more for big phases). Update § Status and the log
-at the bottom as work goes.
+with one commit (more for big phases); the full test suite runs once per
+**stage** (see § Stages), not once per phase. Update § Status and the log at
+the bottom as work goes.
 
 Written 2026-12-19, after the table consolidation (phases 0–3, see
 `table-consolidation.md`) and the Ghost → Vuuut rebrand.
@@ -12,7 +13,7 @@ Written 2026-12-19, after the table consolidation (phases 0–3, see
 
 | | |
 |---|---|
-| **Current phase** | Phase 0 answered; phase 1 next |
+| **Current phase** | Stage 1: phase 1 done; phase 2 next (needs the copyright holder name) |
 | **Branch** | `table-consolidation` (merged to `main` in phase 10) |
 | **Last updated** | 2026-12-19 |
 
@@ -23,13 +24,29 @@ Written 2026-12-19, after the table consolidation (phases 0–3, see
   the user's in-progress files alone (today: brightside, `portfolio*.rs`,
   `dummies.rs`, `dummies/theme_files.rs`, `brightside-demo.py`,
   `podcast-and-portfolio-for-themes.md`).
-- **Test before each commit:** `CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
-  CARGO_INCREMENTAL=0 cargo test --workspace --no-fail-fast`. Known failures
-  are listed in phase 9; anything else is a regression.
+- **Before each phase commit (quick):** `cargo check --workspace --tests`, plus
+  `cargo test -p <crate>` for each crate the phase touched (skip both when the
+  phase changed only docs or non-Rust files).
+- **At the end of each stage (full):** `CARGO_PROFILE_DEV_DEBUG=0
+  CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 cargo test --workspace
+  --no-fail-fast`, on SQLite, and with `VUUUT_TEST_MYSQL_URL` set from stage 3
+  on. Known failures are listed in phase 9; anything else is a regression, and
+  is fixed in a commit of its own before the next stage starts.
 - Renames: behaviour stays the same. URLs, table names and settings keys
   don't change unless the task says so.
-- `translate.py` must not be run (phase 1 deletes it).
 - If the disk fills, delete `target/debug` only.
+
+## Stages
+
+Phases are grouped so the slow full test run happens five times, not fifteen.
+
+| Stage | Phases | Why together | Full test run |
+|---|---|---|---|
+| 1. Text and identity | 1, 2, 3, 4, 8 | Mostly docs, comments, names and strings; little logic | end of stage |
+| 2. Services | 5, 5b | Swapping Ghost's services; the `vuuut-payments` rename and the new broker | end of stage (plus the broker's own tests) |
+| 3. Code shape | 6, 7 | Renames and splits across many files; behaviour must not change | end of stage, SQLite and MySQL |
+| 4. Quality and open source | 9, 9b | rustfmt/clippy/CI land here, then the real quality pass | end of stage = the release candidate run |
+| 5. Release | 10 | Merge, tag, deploy | the CI run on the tag |
 
 ---
 
@@ -50,27 +67,27 @@ Written 2026-12-19, after the table consolidation (phases 0–3, see
 
 Small, safe, no behaviour change.
 
-- [ ] 1.1 `tools/mysql-test-cleanup.sh` still deletes `ghost_test_%`; test
+- [x] 1.1 `tools/mysql-test-cleanup.sh` still deletes `ghost_test_%`; test
   databases are now `vuuut_test_…` (since the rebrand). Fix the prefix.
-- [ ] 1.2 Untrack the five committed `.pyc` files
+- [x] 1.2 Untrack the five committed `.pyc` files
   (`migrations/__pycache__`, `tools/__pycache__`,
   `tools/builder-layouts/__pycache__`); add `__pycache__/` and `*.pyc` to
   `.gitignore`.
-- [ ] 1.3 Delete `migrations/translate.py` (broken; running it would now
+- [x] 1.3 Delete `migrations/translate.py` (broken; running it would now
   overwrite the 49 generated MySQL files) and `migrations/column_kinds.py`
   (it only fed `translate.py`; `crates/vuuut-db/src/schema_kinds.rs` is the
   record). Update `migrations/README.md`, `docs/module-pattern.md` and the
   user's standing note about `translate.py`.
-- [ ] 1.4 `tools/builder-layouts/`: delete the generators for deleted themes
+- [x] 1.4 `tools/builder-layouts/`: delete the generators for deleted themes
   (`ridgecap.py`, `tempra.py`, `breezeway.py`, `bitewing.py`, `hvac.py`,
   `roofing.py`) and their `snapshots/`. Check `README.md` and `lib.py` there
   for references first; ask before deleting if any live theme uses them.
-- [ ] 1.5 `crates/vuuut-admin-ui/tests/koenig-saving.cjs`: 13 of 14 checks
+- [x] 1.5 `crates/vuuut-admin-ui/tests/koenig-saving.cjs`: 13 of 14 checks
   fail. Fix it, or delete it if it tests a flow that no longer exists.
-- [ ] 1.6 `crates/vuuut-admin-ui/src/modules.rs`: what is left of the old
+- [x] 1.6 `crates/vuuut-admin-ui/src/modules.rs`: what is left of the old
   Modules hub. Move its analytics helpers into `analytics.rs`, keep the
   redirect where routes live, delete the file.
-- [ ] 1.7 `Cargo.toml` comments still say "this port" / name Ghost as what
+- [x] 1.7 `Cargo.toml` comments still say "this port" / name Ghost as what
   the crate tracks; reword (the version itself is phase 3).
 
 **Done when:** tests pass; `git ls-files | grep pyc` is empty.
@@ -349,7 +366,11 @@ No URL, table or settings-key changes. One commit per row.
   with `{{vuuut_head}}`/`{{vuuut_foot}}`.
 - [ ] 8.3 README (38 KB): keep a short overview and quick start; move
   install/deploy to `docs/install.md` and the configuration reference to
-  `docs/configuration.md`.
+  `docs/configuration.md`. **The README covers all three major OSes**
+  (the user): Linux, macOS and Windows each get install, build-from-source,
+  run (`run.sh` / `run.ps1` / `run.cmd`), where data lives, and running as
+  a service (systemd on Linux, launchd on macOS, a Windows service or Task
+  Scheduler). Every command shown is tested on that OS (phase 9.5).
 - [ ] 8.4 `docs/table-consolidation.md` (1,100+ lines, finished): trim to the
   outcome and rules for new tables; the step logs live in git history.
 - [ ] 8.5 `tools/`: per-theme demo generators (`*-demo.py`,
@@ -361,12 +382,11 @@ No URL, table or settings-key changes. One commit per row.
 
 ## Phase 9: quality before release
 
-- [ ] 9.1 Known failures to fix:
+- [ ] 9.1 Known failures to fix (`koenig-saving.cjs` fixed in 1.5):
   - admin-ui `bundled_theme_demos_are_discovered_with_their_manifests`:
     `bundled()` in `dummies/theme_files.rs` should also look in
     `tests/fixtures/themes` (user's file).
   - vuuut-render vscan tests share a temp dir and flake on full runs.
-  - `koenig-saving.cjs` (if not settled in 1.5).
   - core `ecom::tests::addresses_are_cleaned_and_checked` (listed as
     pre-existing in the dev-traps memory; check it still fails).
 - [ ] 9.2 **MySQL end to end.** vuuut-db is 284/0 on MySQL, but the whole
@@ -381,7 +401,7 @@ No URL, table or settings-key changes. One commit per row.
 - [ ] 9.4 **Performance:** the remaining copies of the slow `page_views`
   slug join (see the memory note); a release build timed on a site with
   real content.
-- [ ] 9.5 **Fresh install test:** an empty machine, `vuuut setup`,
+- [ ] 9.5 **Fresh install test, on Linux, macOS and Windows each:** an empty machine, `vuuut setup`,
   systemd unit, first owner, a theme from each family, a demo import,
   a newsletter sent through Mailgun test mode, a Stripe test checkout.
 
@@ -395,9 +415,9 @@ and contribute. None of these exist today (checked 2026-12-19: no
 security docs).
 
 **Community files (repo root unless noted):**
-- [ ] 9b.1 `README.md`: what Vuuut is, a screenshot, features, quick start,
-  links to docs, licence, vuuut.com, how to get help. Short (phase 8.3 moves
-  the long parts out).
+- [ ] 9b.1 `README.md`: what Vuuut is, a screenshot, features, quick start
+  **for Linux, macOS and Windows**, links to docs, licence, vuuut.com, how to
+  get help. Short (phase 8.3 moves the long parts out).
 - [ ] 9b.2 `CONTRIBUTING.md`: how to build and test (SQLite and MySQL), the
   module pattern, migrations (`1050_<word>.sql`, both engines, never edit an
   old one), code style, commit messages, how PRs are reviewed.
@@ -504,6 +524,23 @@ green on `main`.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-19: phases grouped into five stages (user: tests take too long).
+  The full suite runs at the end of each stage; each phase commit gets a
+  quick check plus its crates' tests. Stage 1 baseline after phase 1:
+  2390 passed, 1 failed (the known `theme_files` test).
+- 2026-12-19, **phase 1 done.** 1.1 cleanup script prefix `vuuut_test_`.
+  1.2 five `.pyc` untracked, `__pycache__/` + `*.pyc` ignored. 1.3
+  `translate.py` and `column_kinds.py` deleted; `schema_kinds.rs` is now
+  kept by hand (header says so), README/module-pattern updated. 1.4 deleted
+  the bitewing, breezeway, ridgecap, tempra and hvac generators and three
+  snapshots; kept `roofing.py` + `snapshots/stormline.html`, which the live
+  stormline theme's generator uses; README examples now use whereas.
+  1.5 `koenig-saving.cjs` was failing on its own fake page, not the editor:
+  it lacked `documentElement` (dark mode) and the save button, still used
+  `/ghost/posts/`, and expected "Save post" where a clean editor now says
+  "Saved". 14/14 pass. 1.6 `modules.rs` → `charts.rs` (the chart and number
+  helpers several screens share; a better fit than growing `analytics.rs`),
+  the `/modules/` redirect inlined in `lib.rs`. 1.7 Cargo.toml comments.
 - 2026-12-19: crate rename confirmed: `crates/vuuut-stripe` → `vuuut-payments`.
 - 2026-12-19: added phase 9b (open-source essentials: community files,
   trademark and contributor terms, fmt/clippy/deny/CI, release builds,

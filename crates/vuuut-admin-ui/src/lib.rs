@@ -58,8 +58,8 @@ mod media;
 use media::*;
 mod members;
 use members::*;
-mod modules;
-use modules::*;
+mod charts;
+use charts::*;
 mod navigation;
 use navigation::*;
 mod roles;
@@ -343,7 +343,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/permissions/import/", post(permissions::import_json))
         .route("/analytics/", get(analytics_page))
         .route("/analytics/click/", get(click::page).post(click::action))
-        .route("/modules/", get(modules::modules_page))
+        .route("/modules/", get(|| async { Redirect::permanent("/vuuut/tools/") }))
         // Tools → Directory & Classified Listings. Literals before `{id}`.
         // Tools → Page Builder & Visual Editor. Literals before `{id}`.
         .route("/builder/", get(builder::builder_page))

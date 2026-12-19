@@ -15,9 +15,8 @@ members = [
 ]
 
 [workspace.package]
-# Tracks the Ghost release this port targets, so that the crate version and
-# `vuuut_core::GHOST_VERSION` cannot say different things about which Ghost
-# this is. Both move together.
+# Vuuut's own version. `vuuut_core::GHOST_VERSION` is separate: the Ghost
+# release whose APIs and themes Vuuut stays compatible with.
 version = "6.75.0"
 edition = "2021"
 license = "MIT"
@@ -73,10 +72,9 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 # MX lookups for the Direct transport, which delivers straight to the
 # recipient's mail server with no relay in between.
 hickory-resolver = { version = "0.26", default-features = false, features = ["system-config", "tokio"] }
-# The Rust equivalent of the `juice` Ghost pipes its newsletters through: it
-# moves the stylesheet into `style` attributes, which is what mail clients
-# actually honour. Default features would pull in a second HTTP stack to fetch
-# remote stylesheets; the email templates have none.
+# Moves the newsletter stylesheet into `style` attributes, which is what mail
+# clients actually honour. Default features would pull in a second HTTP stack
+# to fetch remote stylesheets; the email templates have none.
 css-inline = { version = "0.23", default-features = false }
 zip = { version = "2", default-features = false, features = ["deflate"] }
 

@@ -298,7 +298,7 @@ pub(crate) struct Day {
 
 /// Stacked columns of signups per day, free below and paying above.
 ///
-/// Its own chart rather than `modules::views_chart`, for two reasons that are
+/// Its own chart rather than `charts::views_chart`, for two reasons that are
 /// both about honesty rather than taste. That chart labels every tooltip and
 /// its `aria-label` "views", and a signup is not a view; and it draws one
 /// series, where the useful question here is what proportion of a day's

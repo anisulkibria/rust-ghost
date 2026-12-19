@@ -62,8 +62,7 @@ The archives can be deleted once no database anywhere has a ledger below 1000
 ## Changing the schema
 
 1. Add `1050_<name>.sql` to `sqlite/` and write its MySQL twin in `mysql/` by
-   hand. `translate.py` is broken and must not be run: it would rewrite the
-   files in `mysql/`.
+   hand.
 2. Check it: `cargo test -p vuuut-db --test schema_parity` and
    `--test table_budget` (with `VUUUT_TEST_MYSQL_URL` set for MySQL), which
    fail if the two schemas have drifted or if a column was added in a type
@@ -80,6 +79,7 @@ Code routes by key through `vuuut_db::settings_store`.
 A new column holding long text is `MEDIUMTEXT` on MySQL and has to be read
 through `vuuut_db::types::Text`, because MySQL sends it as a blob.
 
-`column_kinds.py` records which columns hold a date and which a boolean (the
-schema says `TEXT` and `INTEGER`, because the `Any` driver rejects `DATETIME`
-and `BOOLEAN`). Keep it; it is the only record of that.
+A new column holding a date or a boolean also goes in
+`crates/vuuut-db/src/schema_kinds.rs` (the schema says `TEXT` and `INTEGER`,
+because the `Any` driver rejects `DATETIME` and `BOOLEAN`; that file is the
+only record of which is which).

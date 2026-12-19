@@ -7,13 +7,13 @@ holds the scripts that write those files. Write a script here for a new theme
 too; don't edit the JSON by hand.
 
 ```sh
-python3 tools/builder-layouts/bitewing.py                # writes content/themes/bitewing/builder/bitewing-homepage.json
-sh tools/builder-layouts/themesite.sh bitewing 2001      # scratch site: demo content, theme active, layout imported; prints its URL
+python3 tools/builder-layouts/whereas.py                 # writes content/themes/whereas/builder/whereas-homepage.json
+sh tools/builder-layouts/themesite.sh whereas 2001       # scratch site: demo content, theme active, layout imported; prints its URL
 ```
 
 `lib.py` holds the widget helpers (`heading`, `text`, `button`, `posts`,
 `block`, `raw`, `section`, `col`, `inner`, …) and the CSS tools (`prefix_css`,
-`soften`). `hvac.py` and `roofing.py` hold words shared by two themes.
+`soften`). `roofing.py` holds the words `stormline.py` uses.
 `snapshots/` holds rendered theme homepages that some scripts lift markup from.
 `shot.sh` and `cmp.py` take screenshots and put them side by side.
 
@@ -93,7 +93,7 @@ the editor reads them out of the code. To keep that working:
 
 - put the real words in the markup. Never leave a container empty for a script
   to fill (`<ul data-hours-list></ul>`); the editor shows it blank and nobody
-  can edit it. Write the rows out (see `hours_li` in `bitewing.py`).
+  can edit it. Write the rows out (see `hours_li` in `whereas.py`).
 - a value that really is live (the next free appointment) gets readable
   stand-in text, not "Looking…".
 - a photo a script swaps (hover previews, quiz rounds) starts with its first

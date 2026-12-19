@@ -150,10 +150,8 @@ async fn a_database_can_be_built_to_a_version_and_finished_later() {
 
 /// Both engines build the same tables with the same columns.
 ///
-/// The MySQL migrations are hand-written twins of the SQLite ones
-/// (`translate.py` is broken), so nothing else keeps them in step. The squash
-/// in phase 4 generates both sets from built databases, which is only right
-/// if the two agree. Skipped without `VUUUT_TEST_MYSQL_URL`. The SQLite side
+/// New MySQL migrations are hand-written twins of the SQLite ones, so
+/// nothing else keeps them in step. Skipped without `VUUUT_TEST_MYSQL_URL`. The SQLite side
 /// is built through sqlx's own SQLite driver, because the `Any` engine is one
 /// per process and this process is on MySQL.
 #[tokio::test]

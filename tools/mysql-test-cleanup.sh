@@ -1,5 +1,5 @@
 #!/bin/sh
-# Remove leftover `ghost_test_%` databases from a MySQL test server.
+# Remove leftover `vuuut_test_%` databases from a MySQL test server.
 #
 # `vuuut_db::pool::connect_test` drops each test's database when the test
 # ends — killing the connections still holding it first — so a run normally
@@ -23,10 +23,10 @@ m() {
   MYSQL_PWD="$pass" mysql -h "$host" -P "$port" -u "$user" "$@"
 }
 
-dbs=$(m -N -e "SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE 'ghost_test_%'" 2>/dev/null || true)
+dbs=$(m -N -e "SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE 'vuuut_test_%'" 2>/dev/null || true)
 
 if [ -z "$dbs" ]; then
-  echo "no ghost_test_% databases to remove"
+  echo "no vuuut_test_% databases to remove"
   exit 0
 fi
 

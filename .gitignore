@@ -25,3 +25,7 @@ config.local*.json
 .idea/
 .vscode/
 *.swp
+
+# python
+__pycache__/
+*.pyc

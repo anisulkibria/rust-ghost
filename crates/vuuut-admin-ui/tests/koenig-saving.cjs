@@ -20,7 +20,7 @@ function editor({isNew = true, savedStatus = 'draft', status = 'published', link
     let timerId = 0;
     const requests = [];
     let cardConfig;
-    const form = {...events(), action: isNew ? '/ghost/posts/new/' : '/ghost/posts/p1/',
+    const form = {...events(), action: isNew ? '/vuuut/posts/new/' : '/vuuut/posts/p1/',
         querySelector(selector) { return selector === 'select[name="status"]' ? select : null; },
         getAttribute() { return this.action; },
         setAttribute(key, value) { this[key] = value; }
@@ -29,10 +29,14 @@ function editor({isNew = true, savedStatus = 'draft', status = 'published', link
         'koenig-mount': {dataset: {config: JSON.stringify({isNew, savedStatus, postType: 'post'})}},
         'editor-form': form, 'field-title': title, 'field-lexical': {value: ''}, 'field-html': {value: ''},
         'save-state': state, 'editor-view': {hidden: true},
+        // The save button, whose label and state the editor paints.
+        'editor-save': {classList: {add() {}, remove() {}}},
         // The update-collision stamp the editor loaded and posts back.
         'field-updated-at': {value: '2026-10-30 09:00:00'}
     };
     const document = {...events(),
+        // The editor reads the admin's dark mode off the root element.
+        documentElement: {classList: {contains() { return false; }}},
         body: {appendChild(element) { elements[element.id] = element; }},
         createElement() {
             const classes = new Set();
@@ -154,13 +158,14 @@ test('new post autosaves privately and Publish survives the first draft save', a
     e.type(); e.autosave();
     assert.equal(e.requests[0].fields.get('status'), 'draft');
     e.requests[0].finish(); await flush();
-    assert.equal(e.form.action, '/ghost/posts/p1/');
+    assert.equal(e.form.action, '/vuuut/posts/p1/');
     assert.equal(e.select.value, 'published');
     assert.equal(e.label.textContent, 'Publish');
     e.publish();
     assert.equal(e.requests[1].fields.get('status'), 'published');
     e.requests[1].finish(); await flush();
-    assert.equal(e.label.textContent, 'Save post');
+    // Published and nothing changed since: the button rests on "Saved".
+    assert.equal(e.label.textContent, 'Saved');
 });
 
 test('Publish clicked during autosave is queued as a publish request', async () => {
@@ -169,7 +174,7 @@ test('Publish clicked during autosave is queued as a publish request', async () 
     assert.equal(e.requests.length, 1);
     e.requests[0].finish(); await flush();
     assert.equal(e.requests.length, 2);
-    assert.equal(e.requests[1].url, '/ghost/posts/p1/');
+    assert.equal(e.requests[1].url, '/vuuut/posts/p1/');
     assert.equal(e.requests[1].fields.get('status'), 'published');
 });
 

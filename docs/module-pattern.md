@@ -498,8 +498,7 @@ what each column is for and what the enum-ish strings may be. An applied
 migration can never be edited — sqlx checksums them; a change breaks boot with
 "previously applied but has been modified". Add another file instead.
 
-`migrations/translate.py` used to generate the MySQL twins, but it stops part
-way (at `0004_email.sql`) and must not be run, so write `migrations/mysql/10NN_*.sql` by hand to match. Use
+Write the MySQL twin, `migrations/mysql/10NN_*.sql`, by hand to match. Use
 `VARCHAR(n)` with explicit lengths, `TEXT` for JSON blobs (read through
 `types::Text`), `INTEGER` for booleans, `TEXT` for dates. Index what you
 filter and sort on. `ON DELETE CASCADE` for children, and still list children

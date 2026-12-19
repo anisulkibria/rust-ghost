@@ -1,18 +1,7 @@
-//! What is left of the Modules hub (a redirect to Tools, since 2026-11-21),
-//! and the analytics helpers that grew up beside it.
+//! The small chart and number helpers the admin's report screens share:
+//! the daily-views column chart and compact numbers for tiles and ticks.
 
 use super::*;
-
-// ---------------------------------------------------------------------------
-// The Modules hub was folded into Tools on 2026-11-21: its ten cards are in
-// `crate::tools::TOOLS`, and the old address redirects so bookmarks land.
-pub(crate) async fn modules_page() -> Response {
-    Redirect::permanent("/vuuut/tools/").into_response()
-}
-
-// analytics (Ghost's Dashboard: page views recorded by vuuut-front's
-// web_analytics middleware, members, and content counts)
-// ---------------------------------------------------------------------------
 
 /// One day of the views chart.
 pub(crate) struct DayViews {
