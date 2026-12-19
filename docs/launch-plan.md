@@ -186,7 +186,16 @@ names real products go.
   (WooCommerce, Avada, Divi, Squarespace, Wix, Webflow, Kajabi, Teachable…).
   Record what was kept and why in the log.
 
-**Done when:** a grep for the names in 4.1–4.6 finds only the "keep" list.
+- [ ] 4.7 Code names (files, modules, functions, types, tests), per the
+  user: "if necessary for code rename". A code name keeps a brand only when
+  the code is about that brand: `shopify_csv.rs`, `content_import::wordpress`,
+  `site_migration::substack`, `PaymentMethod::Gumroad`, `ghost_compat` stay.
+  Names that borrow a brand as a comparison are renamed, e.g. the test
+  `ecom::tests::combinations_follow_shopify_order` →
+  `combinations_follow_option_order`. Grep identifiers
+  (`fn |struct |enum |mod |const `) for every brand in 4.1–4.6.
+
+**Done when:** a grep for the names in 4.1–4.7 finds only the "keep" list.
 
 ---
 
@@ -351,4 +360,5 @@ Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
 - 2026-12-19: plan written. Phase 4 scope set by the user: remove other
-  brand names, but not payment processors and other connected services.
+  brand names, but not payment processors and other connected services;
+  code names change only where the brand is a comparison (task 4.7).
