@@ -44,7 +44,7 @@ Written 2026-12-19, after the table consolidation (phases 0–3, see
 | 0.5 | Builder's Elementor CSS translation | **Keep the feature, under our brand/sub-brand name.** It goes on reading pasted `.elementor-*` classes (that is what such CSS contains), but nothing user-facing, no code name and no comment names Elementor; it is presented as Vuuut Builder's "paste CSS from other builders" support. Confirm the sub-brand name when reached (default "Vuuut Builder"). |
 | 0.6 | Help URL | **vuuut.com/helpdesk** |
 | 0.7 | Unsplash | **Registered.** Application ID `1167769`, Access Key `rALHt8SX0-OagwREu-Z8v90GXSjy9zgJDmxm6uMACKY`. The Access Key is a public client id (browsers send it), so it may live in the code. **The Secret key never goes in the repo, a doc or a memory note**; image search does not use it. Until Unsplash approves the app for production it is limited to 50 requests/hour, shared by every site: the user applies for production status. |
-| 0.8 | Stripe Connect | **Build a sibling app, `vuuut-stripe`** (phase 5b). Today `crates/vuuut-stripe` is the CMS's Stripe API client, so that crate is renamed (`vuuut-payments` proposed; confirm). |
+| 0.8 | Stripe Connect | **Build a sibling app, `vuuut-stripe`** (phase 5b). Today `crates/vuuut-stripe` is the CMS's Stripe API client, so that crate is renamed **`vuuut-payments`** (confirmed). |
 
 ## Phase 1: quick clean-up
 
@@ -260,8 +260,9 @@ them as one token the owner pastes back (`api/src/stripe_connect.rs`).
 `vuuut-stripe` replaces Ghost's broker with Vuuut's.
 
 - [ ] 5b.1 **Name.** Rename the CMS crate `crates/vuuut-stripe` (the Stripe
-  API client) to `vuuut-payments` (or the user's choice), so the sibling app
-  can take the name `vuuut-stripe` without confusion.
+  API client) to **`vuuut-payments`** (confirmed): directory, package name,
+  `vuuut_stripe::` paths in every crate, docs and memory notes. The sibling
+  app then takes the name `vuuut-stripe`.
 - [ ] 5b.2 **The user, in Stripe:** create Vuuut's Connect platform (Stripe
   Dashboard → Connect, Standard accounts, OAuth on), set the redirect URI to
   `https://stripe.vuuut.com/` (live and test), and keep the platform's
@@ -503,6 +504,7 @@ green on `main`.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-19: crate rename confirmed: `crates/vuuut-stripe` → `vuuut-payments`.
 - 2026-12-19: added phase 9b (open-source essentials: community files,
   trademark and contributor terms, fmt/clippy/deny/CI, release builds,
   docs site, privacy statement). The code is not rustfmt-formatted today.
