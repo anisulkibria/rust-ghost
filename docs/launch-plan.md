@@ -414,11 +414,24 @@ No URL, table or settings-key changes. One commit per row.
   `newsletters/{audience,events,analytics}`. **`payments.rs` stayed at
   the top level:** it's Gumroad and Polar checkout, not Stripe. Others left
   flat for now.
-- [ ] 7.2 Split files over 2,000 lines by subject, behaviour unchanged:
+- [x] 7.2 Split files over 2,000 lines by subject, behaviour unchanged:
   `render/src/helpers.rs` (4,160), `api/src/members.rs` (3,406),
   `front/src/shop.rs` (2,275), `api/src/admin.rs` (2,215),
   `render/src/get_helper.rs` (2,141), `db/src/repos/ecom.rs` (2,085).
   `vscan_rules.rs` (3,782) is a data table: leave it.
+  Done, one commit per file: `render/helpers/` (10 modules),
+  `api/members/{auth,checkout,gifts,portal,profile}`,
+  `front/shop/{catalogue,cart,orders}`,
+  `api/admin/{session,posts,settings,integrations}`,
+  `render/get_helper/{shop,apps,neighbours}`,
+  `db/repos/ecom/{products,orders,carts,downloads}`. Also over 2,000 and
+  split: `render/vscan/{files,package,templates}` and admin-ui
+  `members/{import_export,editor}`. Each parent re-exports its children
+  (`pub use child::*`), so outside paths are unchanged; items that cross
+  sections became `pub(crate)`. Left as is: the `api/tests/headless.rs`
+  test file (2,499 lines, 75 interleaved tests). **No test covers the
+  admin members import/export/editor routes**, so check them by hand in
+  the stage 3 run.
 - [x] 7.3 Theme tests in admin-ui (`civic_theme.rs`, `dovetail_theme.rs`,
   `groundswell_theme.rs`, `kantha_theme.rs`, `porchlight_theme.rs`,
   `shortlist_theme.rs`, `stride_theme.rs`, `sundial_theme.rs`,
@@ -604,6 +617,9 @@ green on `main`.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-20: 7.2 eight files split (render, api, front and db tests pass
+  after each). Largest non-test file now `vscan_rules.rs`; next 1,981
+  (`admin-ui/saving.rs`).
 - 2026-12-20: 7.3 nine theme tests → one `themes` test target.
 - 2026-12-20: 7.1 vuuut-api grouped into admin/, members/, automations/,
   stripe/, newsletters/ (workspace check clean first try).
