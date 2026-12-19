@@ -12,7 +12,7 @@ Written 2026-12-19, after the table consolidation (phases 0–3, see
 
 | | |
 |---|---|
-| **Current phase** | Not started. Phase 0 needs the user's answers |
+| **Current phase** | Phase 0 answered; phase 1 next |
 | **Branch** | `table-consolidation` (merged to `main` in phase 10) |
 | **Last updated** | 2026-12-19 |
 
@@ -33,22 +33,18 @@ Written 2026-12-19, after the table consolidation (phases 0–3, see
 
 ---
 
-## Phase 0: decisions (the user)
+## Phase 0: decisions (answered 2026-12-19)
 
-These block later phases. Everything else can start without them.
-
-| # | Question | Needed by | Default if no answer |
-|---|---|---|---|
-| 0.1 | Copyright holder name and year for `LICENSE` | phase 2 | — (must ask) |
-| 0.2 | Vuuut's own version number for the first release | phase 3 | `1.0.0` |
-| 0.3 | Where the admin Themes page should point instead of ghost-theme.com | phase 3 | remove the link |
-| 0.4 | Importer brand names (WordPress, Substack, Medium, Blogger, Shopify CSV): keep, like the Ghost import/export? | phase 4 | keep |
-| 0.5 | Builder's Elementor CSS translation (`.elementor-*` classes in pasted CSS → Vuuut's): keep as a compatibility feature, or remove? | phase 4 | remove |
-| 0.6 | Help URL to replace `ghost.org/help/` | phase 5 | remove the link |
-| 0.7 | Unsplash: register a Vuuut app and give the key, or turn the built-in key off (sites add their own)? | phase 5 | off |
-| 0.8 | Stripe Connect: create Vuuut's own Connect platform, or drop one-click Connect (sites paste their keys)? | phase 5 | paste keys |
-
----
+| # | Question | Answer |
+|---|---|---|
+| 0.1 | Copyright / licence | The CMS is **open source**; the **themes are paid**. Holder name still to confirm (default `Vuuut`). Licence: MIT, which the CMS already declares and Ghost's code requires keeping. Paid themes get a commercial licence and leave the public repo (phase 2). |
+| 0.2 | Version | **7.0.0** |
+| 0.3 | Themes store | **vuuut.com/themes** (domain bought, not configured yet) |
+| 0.4 | Importer brand names | **Keep** (WordPress, Substack, Medium, Blogger, Shopify CSV), like the Ghost import/export |
+| 0.5 | Builder's Elementor CSS translation | **Keep the feature, under our brand/sub-brand name.** It goes on reading pasted `.elementor-*` classes (that is what such CSS contains), but nothing user-facing, no code name and no comment names Elementor; it is presented as Vuuut Builder's "paste CSS from other builders" support. Confirm the sub-brand name when reached (default "Vuuut Builder"). |
+| 0.6 | Help URL | **vuuut.com/helpdesk** |
+| 0.7 | Unsplash | **Registered.** Application ID `1167769`, Access Key `rALHt8SX0-OagwREu-Z8v90GXSjy9zgJDmxm6uMACKY`. The Access Key is a public client id (browsers send it), so it may live in the code. **The Secret key never goes in the repo, a doc or a memory note**; image search does not use it. Until Unsplash approves the app for production it is limited to 50 requests/hour, shared by every site: the user applies for production status. |
+| 0.8 | Stripe Connect | **Build a sibling app, `vuuut-stripe`** (phase 5b). Today `crates/vuuut-stripe` is the CMS's Stripe API client, so that crate is renamed (`vuuut-payments` proposed; confirm). |
 
 ## Phase 1: quick clean-up
 
@@ -102,14 +98,30 @@ Ghost's copyright notice. There is no `LICENSE` file today, though
   Fine under the Unsplash licence, but note it in 2.2 and check none are
   committed copies without a licence.
 
-**Done when:** every vendored file has a line in the notices.
+- [ ] 2.6 **Paid themes out of the open-source repo.** `content/themes`
+  tracks 32 themes. Decide with the user which stay free in the CMS (at
+  least one default theme, so a fresh install has a site), move the rest to
+  a private repo (e.g. `../vuuut-themes`) sold at vuuut.com/themes, with a
+  commercial licence file in each. Update the demo tool, fixtures, tests and
+  `run.sh` that assume themes are in `content/themes`. Note: they stay in
+  this repo's git history, so either publish a fresh history (2.7) or accept
+  that old commits contain them.
+- [ ] 2.7 **Open-source readiness.** Before the repo is public: scan the tree
+  *and git history* for secrets (API keys, tokens, `.env`, passwords in
+  tests), private data (VPS address and tenant ids in docs, real customer
+  data in demo files), and the paid themes. If history holds any of these,
+  publish from a fresh history (squashed first commit) rather than rewriting
+  this one.
+
+**Done when:** every vendored file has a line in the notices; no secret,
+private data or paid theme is in what gets published.
 
 ---
 
 ## Phase 3: Vuuut's own identity (leftovers from the rebrand)
 
 - [ ] 3.1 **Version.** The workspace version is `6.75.0`, Ghost's number.
-  Give Vuuut its own (answer 0.2) in `Cargo.toml`. Keep
+  Set Vuuut's own, **7.0.0** (answer 0.2), in `Cargo.toml`. Keep
   `vuuut_core::GHOST_VERSION` only where Ghost clients and themes check it
   (Admin API site info, `Content-Version`, theme `engines.ghost`). Show
   Vuuut's version in the admin (About / footer) and in `vuuut --version`.
@@ -119,7 +131,8 @@ Ghost's copyright notice. There is no `LICENSE` file today, though
   `user_agent(` for consistency.
 - [ ] 3.3 **Admin Themes page** advertises the ghost-theme.com store
   (`admin-ui/src/themes.rs:173` and the card list at `:296`). Point it at
-  answer 0.3.
+  **vuuut.com/themes** (answer 0.3). The card list will read the store's
+  catalogue once vuuut.com is live; until then, a link only.
 - [ ] 3.4 **Brightside** still uses `{{ghost_head}}`/`{{ghost_foot}}`;
   switch to `{{vuuut_head}}`/`{{vuuut_foot}}` (after the user commits their
   Brightside work).
@@ -170,8 +183,11 @@ names real products go.
   `core/src/forums.rs`, `core/src/lms.rs`, `admin-ui/src/booking/services.rs`,
   `admin-ui/src/events/editor.rs`, `core/src/podcast.rs`,
   `admin-ui/src/podcast/shows.rs`.
-- [ ] 4.3 Builder Elementor CSS translation in
-  `core/src/builder/vbuilder/style.rs:712-717`, per answer 0.5.
+- [ ] 4.3 Builder CSS translation in
+  `core/src/builder/vbuilder/style.rs:712-717`: keep it (answer 0.5), but
+  rename everything around it to our brand: function and variable names,
+  comments, any admin text ("Paste CSS from other page builders"). The
+  `.elementor-*` selectors it matches stay as string data.
 - [ ] 4.4 Demo and sample content naming real products: Figma, Webflow,
   Notion in `admin-ui/src/portfolio/sample.rs`, `portfolio/agency.rs`
   (user's file: wait for their commit), `jobs/sample.rs`,
@@ -211,16 +227,16 @@ names real products go.
   Also vendor the admin editor's emoji data and spell-check dictionaries
   (also jsDelivr/unpkg).
 - [ ] 5.2 **Unsplash key.** `DEFAULT_UNSPLASH_KEY` in
-  `admin-ui/src/editor.rs` is Ghost's. Per answer 0.7.
+  `admin-ui/src/editor.rs` is Ghost's. Replace it with Vuuut's Access Key
+  (answer 0.7). Check the editor sends Unsplash's required attribution and
+  the download-tracking ping (needed for production approval).
 - [ ] 5.3 **Help link.** `DEFAULT_HELP_LINK` in `vuuut-db/src/limits.rs`
-  (`ghost.org/help/`). Per answer 0.6.
+  (`ghost.org/help/`) → **vuuut.com/helpdesk** (answer 0.6). Same for any
+  other ghost.org help or docs link in the admin.
 - [ ] 5.4 **Integrations directory link.** Settings → Integrations has
-  "Browse integrations" → `ghost.org/integrations/`. Remove it or point it
-  at Vuuut's docs.
-- [ ] 5.5 **Stripe Connect.** `api/src/stripe_connect.rs` uses Ghost's
-  broker `stripe.ghost.org`. Per answer 0.8: either Vuuut's own Connect
-  platform (redirect URI, client id, a small broker endpoint) or remove the
-  Connect button and keep manual keys. This is the biggest item here.
+  "Browse integrations" → `ghost.org/integrations/`. Point it at
+  vuuut.com/helpdesk (or remove) until vuuut.com has an integrations page.
+- [ ] 5.5 **Stripe Connect** moves to Vuuut's own broker: see phase 5b.
 - [ ] 5.6 **Official Ghost themes list** (`api/src/themes.rs`, thumbnails
   from `ghost.org/images/marketplace`). It installs Ghost's free themes from
   GitHub. Keep (Ghost-theme compatibility is a feature) but label it as
@@ -232,6 +248,47 @@ names real products go.
 **Done when:** a public page loads no script from a Ghost URL (check the
 network tab on the dev site), and no server code calls a Ghost host except
 for importing from a Ghost site.
+
+---
+
+## Phase 5b: `vuuut-stripe`, Vuuut's Stripe Connect broker
+
+Today "Connect with Stripe" in Settings → Membership sends the owner to
+Stripe's OAuth page with **Ghost's** Connect platform id; Stripe returns to
+Ghost's broker `stripe.ghost.org`, which turns the code into keys and shows
+them as one token the owner pastes back (`api/src/stripe_connect.rs`).
+`vuuut-stripe` replaces Ghost's broker with Vuuut's.
+
+- [ ] 5b.1 **Name.** Rename the CMS crate `crates/vuuut-stripe` (the Stripe
+  API client) to `vuuut-payments` (or the user's choice), so the sibling app
+  can take the name `vuuut-stripe` without confusion.
+- [ ] 5b.2 **The user, in Stripe:** create Vuuut's Connect platform (Stripe
+  Dashboard → Connect, Standard accounts, OAuth on), set the redirect URI to
+  `https://stripe.vuuut.com/` (live and test), and keep the platform's
+  `client_id` (`ca_…`, public) and secret key (private: the broker's server
+  only, never a repo).
+- [ ] 5b.3 **The app:** a new sibling repo `../vuuut-stripe` (Rust, axum,
+  same style as vuuut-pro), deployed at `stripe.vuuut.com`:
+  - `GET /` with `code` + `state` from Stripe: exchange the code at
+    `connect.stripe.com/oauth/token` with the platform secret, then show the
+    result as one copyable token (same token shape the CMS already parses,
+    so the CMS side stays small). Test and live mode both.
+  - No database. Nothing stored: the keys exist only in the page shown to
+    the owner. Rate limits, HTTPS only, CSRF `state` passed through.
+  - A plain error page for every Stripe error; logs without keys.
+  - Config by env (`VUUUT_STRIPE_CLIENT_ID`, `VUUUT_STRIPE_SECRET`,
+    test-mode twins); a systemd unit and an nginx block like vuuut-pro's.
+- [ ] 5b.4 **The CMS side:** `stripe_connect.rs` uses Vuuut's `client_id`
+  and `REDIRECT_URI = https://stripe.vuuut.com`; tests updated; Settings →
+  Membership text unchanged otherwise. Manual key entry stays as the
+  alternative.
+- [ ] 5b.5 **vuuut-pro:** tenants use the same broker; check its billing
+  code does not also point at Ghost.
+- [ ] 5b.6 **End to end** in Stripe test mode: connect from a dev site,
+  token pasted, a test checkout, a webhook received.
+
+**Done when:** a test-mode connection goes CMS → Stripe → stripe.vuuut.com →
+CMS with no Ghost host involved.
 
 ---
 
@@ -341,7 +398,10 @@ No URL, table or settings-key changes. One commit per row.
 - [ ] 10.4 The user renames the GitHub repo `rust-ghost` → `vuuut`; then
   update the URLs in README, `vuuut-cli` (`src/main.rs`, README) and
   vuuut-pro (`INSTALL.md`, `settings.rs` default repository, tests).
-- [ ] 10.5 Tag the release with the version from 0.2.
+- [ ] 10.5 Tag the release **v7.0.0**.
+- [ ] 10.6 vuuut.com: configure DNS and hosting; `/themes` (store),
+  `/helpdesk`, and `stripe.vuuut.com` (phase 5b) live before the release
+  links to them.
 
 ---
 
@@ -359,6 +419,9 @@ No URL, table or settings-key changes. One commit per row.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-19: phase 0 answered (see the table). Added 2.6 (paid themes leave
+  the public repo), 2.7 (open-source readiness), phase 5b (`vuuut-stripe`),
+  10.6 (vuuut.com).
 - 2026-12-19: plan written. Phase 4 scope set by the user: remove other
   brand names, but not payment processors and other connected services;
   code names change only where the brand is a comparison (task 4.7).
