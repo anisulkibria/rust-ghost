@@ -13,7 +13,7 @@ Written 2026-12-19, after the table consolidation (phases 0–3, see
 
 | | |
 |---|---|
-| **Current phase** | Stage 1: phases 1–4 done (3.4/3.5/4.4-agency wait for the user's commits); phase 8 done (8.2/8.5 partly wait for the user); stage 1 full test next |
+| **Current phase** | Stage 1: phases 1–4 done (3.4/3.5/4.4-agency wait for the user's commits); Stage 1 done (3.4/3.5/4.4/8.2/8.5 leftovers wait for the user's commits); stage 2 (phase 5) in progress |
 | **Branch** | `table-consolidation` (merged to `main` in phase 10) |
 | **Last updated** | 2026-12-19 |
 
@@ -264,11 +264,13 @@ names real products go.
 - [ ] 5.5 **Stripe Connect** moves to Vuuut's own broker: see phase 5b.
 - [ ] 5.6 **Official Ghost themes list** (`api/src/themes.rs`, thumbnails
   from `ghost.org/images/marketplace`). It installs Ghost's free themes from
-  GitHub. Keep (Ghost-theme compatibility is a feature) but label it as
-  Ghost's themes, or remove. Decide with the user when reached.
+  GitHub. **User (2026-12-19): keep, labelled** as Ghost's free themes,
+  with thumbnails that don't load from ghost.org.
 - [ ] 5.7 Explore (`api/src/explore.rs`) is off and posts to Ghost's
-  directory if turned on. Delete the Ghost endpoint code, or leave it off
-  until Vuuut has its own.
+  directory if turned on. **User (2026-12-19): point it at vuuut.com**, so a
+  Vuuut directory can be built there later without changing the CMS. The
+  contract (endpoint, payload, what the app must do) is in
+  [`docs/explore.md`](explore.md); the CMS code follows it.
 
 **Done when:** a public page loads no script from a Ghost URL (check the
 network tab on the dev site), and no server code calls a Ghost host except
@@ -524,6 +526,10 @@ green on `main`.
   known database has a ledger at 1001+.
 - Table renames to match code: `dummy_*` → `demo_*` (migration 1050+).
 - Split `vuuut-admin-ui` (130k lines) into more crates if build times hurt.
+- **`vuuut-explore`**: a sibling app (like `vuuut-pro`) for the public
+  directory of Vuuut sites on vuuut.com. The CMS already sends to it once
+  Explore is switched on; the contract and the app's job list are in
+  [`docs/explore.md`](explore.md).
 
 ---
 
@@ -532,6 +538,10 @@ green on `main`.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-19: **stage 1 done.** Full workspace run: 2390 passed, 1 failed
+  (the known `theme_files` test in the user's file). Explore contract
+  written (`docs/explore.md`) for the future `vuuut-explore` app; 5.6 and
+  5.7 answered.
 - 2026-12-19: phase 8. Deleted the five Ghost-port docs (user). Theme
   guides in `docs/themes/` (`events.md`, `people.md`) with a new index
   `docs/themes/README.md`: `{{vuuut_head}}`, the seven placeholder helpers,
