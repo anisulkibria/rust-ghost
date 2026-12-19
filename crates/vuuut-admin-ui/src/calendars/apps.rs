@@ -15,7 +15,7 @@
 //! Tickets, venue and description stay in the Events editor; payment and
 //! the booking's history in Booking. The side form links there.
 
-use super::*;
+use crate::*;
 use crate::reviews::{flash_to, guard, input, select, textarea};
 use chrono::{Duration, TimeZone, Utc};
 use vuuut_db::repos::booking as bk;

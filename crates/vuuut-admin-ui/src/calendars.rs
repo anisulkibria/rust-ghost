@@ -21,6 +21,11 @@
 //! app reads it.
 
 use super::*;
+
+/// Calendars & Schedules → All calendars.
+pub(crate) mod all;
+/// The apps' items (events, bookings) filed in a calendar.
+pub(crate) mod apps;
 use crate::reviews::{flash_to, guard, input, pairs, row, seg_tabs, select, switch, textarea, tile, usage_card};
 use vuuut_core::calendars::{self as rules, CalendarInput, EntryInput};
 use vuuut_db::repos::calendars::{self as repo, Calendar, EntryRow};
@@ -304,15 +309,15 @@ pub(crate) async fn calendar_page(State(state): State<AppState>, headers: Header
     } else {
         format!(r#"<div class="banner info rise" style="--i:2">{}<span class="msg">The {} app shows this calendar. Its dates are edited here.</span></div>"#, svg("info"), app_label(&cal.app))
     };
-    // What the apps filed here, edited in this page (crate::calendar_apps).
+    // What the apps filed here, edited in this page (`apps`).
     let on = q.get("event").or(q.get("booking")).cloned().unwrap_or_default();
     let apps_block = format!(
         r#"{}<div class="cl-app-add"><a class="btn text small" href="/vuuut/calendars/all/?calendar={}">{} See it all in one calendar</a></div>"#,
-        crate::calendar_apps::lists(&state, &cal, &on).await,
+        apps::lists(&state, &cal, &on).await,
         esc(&cal.id),
         svg("calendar"),
     );
-    let side = crate::calendar_apps::panel(&state, &cal, &q).await;
+    let side = apps::panel(&state, &cal, &q).await;
     let kind_now = match (q.get("new").map(String::as_str), side.is_some(), editing.is_some()) {
         (Some("event"), _, _) => "event",
         (Some("booking"), _, _) => "booking",
@@ -325,7 +330,7 @@ pub(crate) async fn calendar_page(State(state): State<AppState>, headers: Header
         head = crate::tools::item_head("calendars", BASE, &cal.name, &cal_sub(&cal, rows.len(), repo::uses(&state.db).await.get(&cal.id).copied().unwrap_or_default()), None, &view),
         tabs = tabs(&cal, "entries"),
         banner = flash_banner(&q),
-        form = format!("{}{}", crate::calendar_apps::kind_tabs(&cal, kind_now), side.unwrap_or_else(|| entry_form(&cal, editing.as_ref().unwrap_or(&blank), vuuut_front::calendars::site_tz(&state).name()))),
+        form = format!("{}{}", apps::kind_tabs(&cal, kind_now), side.unwrap_or_else(|| entry_form(&cal, editing.as_ref().unwrap_or(&blank), vuuut_front::calendars::site_tz(&state).name()))),
         id = esc(&cal.id),
         script = crate::when::SCRIPT,
     );

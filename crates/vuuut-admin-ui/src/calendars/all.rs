@@ -11,7 +11,7 @@
 //! (`vuuut_front::calendars::app_items`). An app's things are shown only to
 //! someone allowed to open that app.
 
-use super::*;
+use crate::*;
 use chrono::{DateTime, Datelike, Duration, NaiveDate, Timelike, Utc};
 use vuuut_db::repos::calendars as cal_repo;
 

@@ -388,7 +388,7 @@ No URL, table or settings-key changes. One commit per row.
 | 6.3 | admin-ui `directories` | `directory` | Same. **Done** (module, folder, test file). |
 | 6.4 | Menus: core `megamenu.rs` + `megamenu/` + `navmenus.rs`; admin-ui `megamenu.rs`, `nav_extra.rs`, `navigation.rs`; db `megamenus.rs`; front `megamenu.rs` | one `menus` module per crate | 5 names for 1 tool. **Done:** core `menus/{mega,nav}.rs` (+ `menus/mega/*.json`), admin-ui `menus/{navigation,extra,mega}.rs`, db `repos/menus.rs`, front `menus.rs`. Asset file names (`megamenu.css/js`, `megamenu-editor.js`) unchanged. Temporary aliases `vuuut_core::{megamenu,navmenus}` and `repos::megamenus` keep the user's uncommitted `theme_files.rs` building; remove in 6.1. |
 | 6.5 | `properties_idx` (core, api) vs `property_idx` (db) | `property_feeds` everywhere (matches the table) | **Done:** core, api, db repo + test, and admin-ui `properties/feeds.rs`. Settings keys `properties_idx_*`, table `property_idx_runs` and `/properties/idx/` URLs unchanged. |
-| 6.6 | admin-ui `calendars.rs`, `calendar_all.rs`, `calendar_apps.rs` | `calendars/` folder | |
+| 6.6 | admin-ui `calendars.rs`, `calendar_all.rs`, `calendar_apps.rs` | `calendars/` folder | **Done:** `calendars.rs` + `calendars/{all,apps}.rs`. |
 | 6.7 | api `announce.rs` (publish pings) beside `announcements.rs` | `pings.rs` | |
 | 6.8 | `.js` inside `src/` (`front/src/staff_toolbar.js`, `render/src/transistor.js`); `db/src/ghost_schema.json` | each crate's `assets/` | |
 
@@ -595,6 +595,7 @@ green on `main`.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-19: 6.6 calendars folder (calendar tests pass).
 - 2026-12-19: 6.5 `property_feeds` (property tests pass).
 - 2026-12-19: 6.4 menus: one `menus` module per crate (workspace check clean).
 - 2026-12-19: stage 3 started. 6.2 + 6.3 (one commit): admin-ui modules
