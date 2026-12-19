@@ -398,7 +398,7 @@ No URL, table or settings-key changes. One commit per row.
 
 ## Phase 7: splitting and grouping
 
-- [ ] 7.1 `vuuut-api/src` (83 files, flat): group into folders:
+- [x] 7.1 `vuuut-api/src` (83 files, flat): group into folders:
   `admin/` (`admin`, `admin_rest`, `admin_comments`, `admin_members`),
   `members/` (`members`, `member_events`, `member_subscriptions` — removes
   the `#[path]` workaround in `members.rs:31` — `password_reset`),
@@ -407,15 +407,24 @@ No URL, table or settings-key changes. One commit per row.
   `stripe/` (`stripe_connect`, `stripe_tiers`, `payments`,
   `machine_payments`), `newsletters/` (`newsletter_audience`,
   `newsletter_events`, `email_analytics`). Others as they fit.
+  Done: `admin/{rest,comments,members}`, `members/{events,subscriptions,
+  password_reset}` (the `#[path]` workaround is gone),
+  `automations/{engine,designs,tracking,emails}`,
+  `stripe/{connect,tiers,machine_payments}`,
+  `newsletters/{audience,events,analytics}`. **`payments.rs` stayed at
+  the top level:** it's Gumroad and Polar checkout, not Stripe. Others left
+  flat for now.
 - [ ] 7.2 Split files over 2,000 lines by subject, behaviour unchanged:
   `render/src/helpers.rs` (4,160), `api/src/members.rs` (3,406),
   `front/src/shop.rs` (2,275), `api/src/admin.rs` (2,215),
   `render/src/get_helper.rs` (2,141), `db/src/repos/ecom.rs` (2,085).
   `vscan_rules.rs` (3,782) is a data table: leave it.
-- [ ] 7.3 Theme tests in admin-ui (`civic_theme.rs`, `dovetail_theme.rs`,
+- [x] 7.3 Theme tests in admin-ui (`civic_theme.rs`, `dovetail_theme.rs`,
   `groundswell_theme.rs`, `kantha_theme.rs`, `porchlight_theme.rs`,
   `shortlist_theme.rs`, `stride_theme.rs`, `sundial_theme.rs`,
   `threshold_theme.rs`): one `themes/` test target with a module each.
+  Done: `tests/themes/main.rs` + `tests/themes/<name>.rs` (run with
+  `--test themes`).
 
 **Done when:** no source file over 2,000 lines except `vscan_rules.rs`.
 
@@ -595,6 +604,9 @@ green on `main`.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-20: 7.3 nine theme tests → one `themes` test target.
+- 2026-12-20: 7.1 vuuut-api grouped into admin/, members/, automations/,
+  stripe/, newsletters/ (workspace check clean first try).
 - 2026-12-19: 6.8 stray `src/` files → `assets/`.
 - 2026-12-19: 6.7 api `announce` → `pings` (seo tests pass).
 - 2026-12-19: 6.6 calendars folder (calendar tests pass).
