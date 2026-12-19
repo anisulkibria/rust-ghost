@@ -79,11 +79,14 @@ pub mod social_media;
 pub mod caching;
 // Tools → Directory & Classified Listings. The public directory is
 // `vuuut_front::directory`; the rules are `vuuut_core::directory`.
-pub mod directories;
+pub mod directory;
 pub mod lms;
 pub mod booking;
 pub mod events;
-pub mod communities;
+pub mod community;
+// Temporary: `dummies.rs` (uncommitted work) still says `crate::communities`.
+// Remove with launch plan 6.1, which renames that file anyway.
+pub(crate) use community as communities;
 mod flash;
 pub mod forums;
 pub mod ims;
@@ -744,7 +747,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/forums/members/{id}/", post(forums::member_action))
         .route("/forums/settings/", get(forums::forums_settings_page).post(forums::forums_settings_save))
         // Tools → Social Networking. Static segments before {id}.
-        .route("/networks/", get(communities::communities_page))
+        .route("/networks/", get(community::communities_page))
         .route("/networks", get(|| async { Redirect::permanent("/vuuut/networks/") }))
         // The tool's old address, kept for bookmarks.
         .route("/communities", get(|| async { Redirect::permanent("/vuuut/networks/") }))
@@ -756,17 +759,17 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
                 Redirect::permanent(&format!("/vuuut/networks/{}{query}", rest.trim_start_matches('/')))
             }),
         )
-        .route("/networks/sample/", post(communities::community_sample_load))
-        .route("/networks/activity/", get(communities::activity_page))
-        .route("/networks/activity/{id}/", post(communities::post_action))
-        .route("/networks/members/", get(communities::members_page))
-        .route("/networks/members/{id}/", post(communities::member_action))
-        .route("/networks/groups/", get(communities::groups_page))
-        .route("/networks/groups/new/", get(communities::group_new).post(communities::group_create))
-        .route("/networks/groups/{id}/", get(communities::group_edit).post(communities::group_save))
-        .route("/networks/groups/{id}/delete/", post(communities::group_delete))
+        .route("/networks/sample/", post(community::community_sample_load))
+        .route("/networks/activity/", get(community::activity_page))
+        .route("/networks/activity/{id}/", post(community::post_action))
+        .route("/networks/members/", get(community::members_page))
+        .route("/networks/members/{id}/", post(community::member_action))
+        .route("/networks/groups/", get(community::groups_page))
+        .route("/networks/groups/new/", get(community::group_new).post(community::group_create))
+        .route("/networks/groups/{id}/", get(community::group_edit).post(community::group_save))
+        .route("/networks/groups/{id}/delete/", post(community::group_delete))
         .route("/networks/reports/", get(|| async { axum::response::Redirect::permanent("/vuuut/moderation/?source=networks") }))
-        .route("/networks/settings/", get(communities::community_settings_page).post(communities::community_settings_save))
+        .route("/networks/settings/", get(community::community_settings_page).post(community::community_settings_save))
         // Tools → Event Management. Static segments before {id}.
         .route("/events/", get(events::events_page))
         .route("/events", get(|| async { Redirect::permanent("/vuuut/events/") }))
@@ -849,17 +852,17 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/lms/categories/{id}/", post(lms::category_save))
         .route("/lms/categories/{id}/delete/", post(lms::category_delete))
         .route("/lms/settings/", get(lms::lms_settings_page).post(lms::lms_settings_save))
-        .route("/directories/", get(directories::directories_page))
-        .route("/directories/export.csv", get(directories::export_csv))
-        .route("/directories/listings/", get(directories::listings_page))
-        .route("/directories/listings/new/", get(directories::listing_new).post(directories::listing_create))
-        .route("/directories/listings/{id}/", get(directories::listing_edit).post(directories::listing_save))
-        .route("/directories/listings/{id}/status/", post(directories::listing_status))
-        .route("/directories/listings/{id}/delete/", post(directories::listing_delete))
-        .route("/directories/categories/", get(directories::categories_page).post(directories::category_create))
-        .route("/directories/categories/{id}/", post(directories::category_save))
-        .route("/directories/categories/{id}/delete/", post(directories::category_delete))
-        .route("/directories/settings/", get(directories::dir_settings_page).post(directories::dir_settings_save))
+        .route("/directories/", get(directory::directories_page))
+        .route("/directories/export.csv", get(directory::export_csv))
+        .route("/directories/listings/", get(directory::listings_page))
+        .route("/directories/listings/new/", get(directory::listing_new).post(directory::listing_create))
+        .route("/directories/listings/{id}/", get(directory::listing_edit).post(directory::listing_save))
+        .route("/directories/listings/{id}/status/", post(directory::listing_status))
+        .route("/directories/listings/{id}/delete/", post(directory::listing_delete))
+        .route("/directories/categories/", get(directory::categories_page).post(directory::category_create))
+        .route("/directories/categories/{id}/", post(directory::category_save))
+        .route("/directories/categories/{id}/delete/", post(directory::category_delete))
+        .route("/directories/settings/", get(directory::dir_settings_page).post(directory::dir_settings_save))
         // Tools → Caching.
         // Tools → Dummy content.
         // Tools → Custom fields. Static segments before {id}.

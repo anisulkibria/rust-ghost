@@ -10,11 +10,11 @@
 //!   latest activity, the busiest groups.
 //! * **Activity** — every post: approve, hide, restore, pin, delete.
 //! * **Members** — community profiles: suspend, restore, remove.
-//! * **Groups** (`communities/groups.rs`) — create, edit, feature, archive,
+//! * **Groups** (`community/groups.rs`) — create, edit, feature, archive,
 //!   delete.
 //! * **Reports** — Tools → Moderation & Reports since 0081: what members flagged, with the
 //!   action to take beside each.
-//! * **Settings** (`communities/settings.rs`, Administrator) — on/off,
+//! * **Settings** (`community/settings.rs`, Administrator) — on/off,
 //!   address, who can read and join, moderation, groups, messaging, blocked
 //!   words, profile fields, guidelines.
 //!

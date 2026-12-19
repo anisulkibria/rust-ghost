@@ -7,8 +7,8 @@
 //! * **Overview** (`/vuuut/directories/`) — what is live, what is waiting
 //!   for review (with Approve and Reject on each), what expires soon.
 //! * **Listings** — every listing, filterable, and the editor.
-//! * **Categories** — `directories/categories.rs`.
-//! * **Settings** — `directories/settings.rs`: the public directory, the
+//! * **Categories** — `directory/categories.rs`.
+//! * **Settings** — `directory/settings.rs`: the public directory, the
 //!   submission form, moderation, lifetimes.
 //!
 //! ## The security contract

@@ -324,7 +324,7 @@ async fn main() {
         // `vuuut seed-community`: the sample community for Tools → Community.
         if matches!(command, cli::Command::SeedCommunity) {
             let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
-            match vuuut_admin_ui::communities::seed_sample_community(&db, &settings).await {
+            match vuuut_admin_ui::community::seed_sample_community(&db, &settings).await {
                 Ok(made) => tracing::info!("sample community seeded: {made} members"),
                 Err(e) => {
                     tracing::error!("community seeding failed: {}", e.message());

@@ -27,7 +27,7 @@ fn ago(t: &str) -> String {
 
 fn plain(html: &str, n: usize) -> String {
     let text = vuuut_core::content_import::strip_tags(html);
-    crate::communities::excerpt(&text, n)
+    crate::community::excerpt(&text, n)
 }
 
 /// Whether this viewer moderates comments: what the Comments tool allows
@@ -102,7 +102,7 @@ pub(crate) async fn moderation_page(State(state): State<AppState>, headers: Head
     let n_profiles = nets::profiles_by_ids(&state.db, &n_people).await;
     let names = repo::member_names(&state.db, &member_ids).await;
     let fs = crate::forums::forum_settings(&state);
-    let ns = crate::communities::community_settings(&state);
+    let ns = crate::community::community_settings(&state);
 
     let mut cards = String::new();
     for i in &list {
@@ -125,7 +125,7 @@ pub(crate) async fn moderation_page(State(state): State<AppState>, headers: Head
                 let who = i.reporters.first().and_then(|r| n_profiles.get(r)).map(|p| p.display_name.clone()).unwrap_or_else(|| "a former member".into());
                 if i.target_kind == "post" {
                     match n_posts.get(&i.target_id) {
-                        Some(p) => (who, crate::communities::post_row(&ns, p, n_profiles.get(&p.member_id), None, &here), String::new()),
+                        Some(p) => (who, crate::community::post_row(&ns, p, n_profiles.get(&p.member_id), None, &here), String::new()),
                         None => (who, r#"<p class="muted">The post has since been deleted.</p>"#.to_string(), String::new()),
                     }
                 } else {
@@ -134,7 +134,7 @@ pub(crate) async fn moderation_page(State(state): State<AppState>, headers: Head
                             who,
                             format!(
                                 r#"<div class="row dr-listing">{av}<div class="body"><span class="title">{n} <span class="muted">@{h}</span></span><span class="detail">A member, reported as a person</span></div></div>"#,
-                                av = crate::communities::avatar(Some(p)),
+                                av = crate::community::avatar(Some(p)),
                                 n = esc(&p.display_name),
                                 h = esc(&p.handle),
                             ),

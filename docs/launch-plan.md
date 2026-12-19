@@ -384,8 +384,8 @@ No URL, table or settings-key changes. One commit per row.
 | # | Now | To | Notes |
 |---|---|---|---|
 | 6.1 | `dummies` in admin-ui (`dummies.rs`, `dummies/`), core, `db/repos/dummies.rs`, tests | `demos` | The tool is "Demo content" at `/vuuut/demos/`. Rename `vuuut-db/src/demo.rs` (seeding) to avoid a clash. **Wait for the user to commit `dummies.rs` and `theme_files.rs`.** |
-| 6.2 | admin-ui `communities` | `community` | Every other crate says `community`. |
-| 6.3 | admin-ui `directories` | `directory` | Same. |
+| 6.2 | admin-ui `communities` | `community` | Every other crate says `community`. **Done** (module, folder, test file; the tool key `"communities"` and URLs unchanged). A temporary `use community as communities` in `lib.rs` keeps the user's uncommitted `dummies.rs` building; remove it in 6.1. |
+| 6.3 | admin-ui `directories` | `directory` | Same. **Done** (module, folder, test file). |
 | 6.4 | Menus: core `megamenu.rs` + `megamenu/` + `navmenus.rs`; admin-ui `megamenu.rs`, `nav_extra.rs`, `navigation.rs`; db `megamenus.rs`; front `megamenu.rs` | one `menus` module per crate | 5 names for 1 tool. |
 | 6.5 | `properties_idx` (core, api) vs `property_idx` (db) | `property_feeds` everywhere (matches the table) | |
 | 6.6 | admin-ui `calendars.rs`, `calendar_all.rs`, `calendar_apps.rs` | `calendars/` folder | |
@@ -595,6 +595,9 @@ green on `main`.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-19: stage 3 started. 6.2 + 6.3 (one commit): admin-ui modules
+  `community`, `directory`. Quick check: admin-ui lib + community +
+  porchlight tests pass (bar the known `theme_files` one).
 - 2026-12-19: 5.1b editor assets self-hosted (Font Awesome + en_US
   dictionary beside the Koenig bundle, help links → vuuut.com/helpdesk);
   new admin-ui test pins it.

@@ -173,7 +173,7 @@ pub(crate) async fn former_module_states(state: &AppState) -> Vec<(&'static str,
         (false, _) => format!("Closed · {}", plural(active, "product", "products")),
     })));
 
-    let ds = crate::directories::dir_settings(state);
+    let ds = crate::directory::dir_settings(state);
     let live = count("SELECT COUNT(*) FROM directory_listings WHERE status = 'published'").await;
     let pending = count("SELECT COUNT(*) FROM directory_listings WHERE status = 'pending'").await;
     out.push(("directories", (ds.enabled, match (ds.enabled, pending) {
