@@ -593,7 +593,7 @@ pub(crate) async fn fetch(url: &str) -> Result<(String, Vec<u8>), String> {
             .timeout(std::time::Duration::from_secs(20))
             .redirect(reqwest::redirect::Policy::none())
             .resolve_to_addrs(&host, &addrs)
-            .user_agent("vuuut-tables/1 (+import)")
+            .user_agent(vuuut_core::user_agent("table import"))
             .build()
             .map_err(|_| "The import could not start.".to_string())?;
         let mut resp = client.get(current.clone()).send().await.map_err(|_| "That address did not answer.".to_string())?;

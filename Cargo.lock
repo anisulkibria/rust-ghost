@@ -8484,7 +8484,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vuuut"
-version = "6.75.0"
+version = "7.0.0"
 dependencies = [
  "axum",
  "futures",
@@ -8517,7 +8517,7 @@ dependencies = [
 
 [[package]]
 name = "vuuut-admin-ui"
-version = "6.75.0"
+version = "7.0.0"
 dependencies = [
  "axum",
  "bcrypt",
@@ -8550,7 +8550,7 @@ dependencies = [
 
 [[package]]
 name = "vuuut-api"
-version = "6.75.0"
+version = "7.0.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -8600,7 +8600,7 @@ dependencies = [
 
 [[package]]
 name = "vuuut-core"
-version = "6.75.0"
+version = "7.0.0"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -8623,7 +8623,7 @@ dependencies = [
 
 [[package]]
 name = "vuuut-db"
-version = "6.75.0"
+version = "7.0.0"
 dependencies = [
  "bcrypt",
  "chrono",
@@ -8642,7 +8642,7 @@ dependencies = [
 
 [[package]]
 name = "vuuut-front"
-version = "6.75.0"
+version = "7.0.0"
 dependencies = [
  "avif-decode",
  "axum",
@@ -8675,7 +8675,7 @@ dependencies = [
 
 [[package]]
 name = "vuuut-mail"
-version = "6.75.0"
+version = "7.0.0"
 dependencies = [
  "css-inline",
  "handlebars",
@@ -8696,7 +8696,7 @@ dependencies = [
 
 [[package]]
 name = "vuuut-nql"
-version = "6.75.0"
+version = "7.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -8706,7 +8706,7 @@ dependencies = [
 
 [[package]]
 name = "vuuut-render"
-version = "6.75.0"
+version = "7.0.0"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -8732,7 +8732,7 @@ dependencies = [
 
 [[package]]
 name = "vuuut-routing"
-version = "6.75.0"
+version = "7.0.0"
 dependencies = [
  "once_cell",
  "regex",
@@ -8746,7 +8746,7 @@ dependencies = [
 
 [[package]]
 name = "vuuut-stripe"
-version = "6.75.0"
+version = "7.0.0"
 dependencies = [
  "chrono",
  "hex",

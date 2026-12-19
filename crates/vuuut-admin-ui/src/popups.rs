@@ -439,7 +439,7 @@ A rule covers that page and everything under it; <code>/</code> on its own means
             "pages",
             "teal",
             "What kind of page",
-            "Posts, static pages, the home page or the archives. Ghost puts a post at /slug/, beside the pages, so this cannot be written as a path.",
+            "Posts, static pages, the home page or the archives. Vuuut puts a post at /slug/, beside the pages, so this cannot be written as a path.",
             &picker("surface", "Show on", Surface::ALL, Surface::from_name(&p.surface), Surface::name, Surface::label),
         ),
         targeting = row(

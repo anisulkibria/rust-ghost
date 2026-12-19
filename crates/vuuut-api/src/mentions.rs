@@ -158,7 +158,7 @@ fn client() -> reqwest::Client {
         // A redirect is how a name that passed the host check becomes an
         // address that would not have.
         .redirect(reqwest::redirect::Policy::none())
-        .user_agent(format!("Ghost/{} Webmention", vuuut_core::GHOST_VERSION))
+        .user_agent(vuuut_core::user_agent("webmention"))
         .build()
         .unwrap_or_default()
 }

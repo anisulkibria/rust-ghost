@@ -511,7 +511,7 @@ pub(crate) async fn versions_section(
             VersionKind::GhostOriginal => row(
                 "history",
                 "amber",
-                "Ghost's original",
+                "Imported original",
                 &format!("{d} · {} · from the site this was imported from, and public", vuuut_core::media::format_bytes(v.bytes)),
                 &v.url.as_deref().map(open).unwrap_or_default(),
             ),
@@ -519,8 +519,8 @@ pub(crate) async fn versions_section(
                 "panel-show",
                 "blue",
                 &match format {
-                    Some(f) => format!("Ghost size {spec} · {f}"),
-                    None => format!("Ghost size {spec}"),
+                    Some(f) => format!("Imported size {spec} · {f}"),
+                    None => format!("Imported size {spec}"),
                 },
                 &format!("{d} · {} · from the site this was imported from", vuuut_core::media::format_bytes(v.bytes)),
                 &v.url.as_deref().map(open).unwrap_or_default(),

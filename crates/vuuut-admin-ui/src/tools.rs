@@ -654,7 +654,7 @@ fn redirects_html(rules: &[Rule], banner: &str, test: &str, file: Option<&str>, 
 <form method="post" action="/vuuut/routes/redirects/upload/" enctype="multipart/form-data" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0" data-confirm="Replace every rule|The uploaded file replaces all the rules above.">
 <input type="file" name="file" accept=".yaml,.yml,.json" required class="filefield">
 <button class="btn tonal small" type="submit">{upload} Upload &amp; replace</button></form></div>
-<p class="muted" style="margin:10px 0 0">Ghost's format — <code>301:</code> and <code>302:</code> groups, or a <code>redirects.json</code> list. The file is checked before it replaces anything.</p>
+<p class="muted" style="margin:10px 0 0">Ghost-compatible format — <code>301:</code> and <code>302:</code> groups, or a <code>redirects.json</code> list. The file is checked before it replaces anything.</p>
 {file_view}
 </div>
 <script src="{assets}/tools-editor.js" defer></script>"#,
@@ -1160,7 +1160,7 @@ fn routes_html(v: RoutesView) -> String {
 <form method="post" action="/vuuut/routes/" id="routes-form">
 <div class="section">Collections · a post belongs to the first one whose filter it matches</div>
 <div class="rt-list rise" style="--i:2" id="rt-collections">{collections}
-<div class="rx-empty"><span class="ic tint-amber">{flag}</span><div><b>No collections</b><span>Without one, posts have no address. Add one — <code>/</code> with <code>/{{slug}}/</code> is Ghost's default.</span></div></div>
+<div class="rx-empty"><span class="ic tint-amber">{flag}</span><div><b>No collections</b><span>Without one, posts have no address. Add one — <code>/</code> with <code>/{{slug}}/</code> is the default.</span></div></div>
 </div>
 <div class="rt-add"><button class="btn tonal small" type="button" data-add-row="rt-c-template" data-target="rt-collections">{add} Add collection</button></div>
 

@@ -1522,26 +1522,7 @@ a.sw-count:hover { color: var(--on-surface); }
 .gallery .actions { display: flex; align-items: center; gap: 8px; padding: 0 16px 14px; }
 .gallery .actions form { display: contents; }
 .gallery .actions .btn { flex: 1; }
-/* Premium cards, four to a line. The store's screenshots are landscape crops
-   of a homepage, so the box is 4:3 rather than the marketplace's 4:5, and
-   the price rides on the picture the way it does on the store. */
-.gallery.premium { grid-template-columns: repeat(4, 1fr); gap: 12px; }
-.gallery.premium .card { border-radius: 20px; }
-.gallery.premium .shot { aspect-ratio: 4 / 3; }
-.gallery .shot .price { position: absolute; top: 10px; right: 10px; z-index: 1; height: 24px; padding: 0 10px;
-  display: inline-flex; align-items: center; border-radius: 999px; font-size: 12px; font-weight: 600;
-  background: var(--sc-lowest); color: var(--on-surface);
-  box-shadow: 0 1px 3px color-mix(in srgb, #000 22%, transparent); }
-.gallery .shot .price.free { background: var(--primary); color: var(--on-primary); }
-.gallery.premium .meta { padding: 12px 14px 10px; align-items: flex-start; }
-.gallery.premium .meta .title { font-size: 14.5px; }
-.gallery.premium .meta .detail { font-size: 12px; line-height: 1.4; margin-top: 2px; }
-/* Pinned to the bottom, so a two-line pitch next to a three-line one does
-   not leave the buttons of one row at different heights. */
-.gallery.premium .card { display: flex; flex-direction: column; }
-.gallery.premium .actions { margin-top: auto; gap: 6px; padding: 0 14px 14px; }
-.gallery.premium .actions .btn { height: 32px; padding: 0 8px; font-size: 12.5px; white-space: nowrap; }
-/* Free themes: the same card a size further down, six to a line, so eighteen
+/* Free themes: a compact card, six to a line, so eighteen
    of them take three rows. Padding and type shrink with the card so the
    name and both buttons still fit. */
 .gallery.compact { grid-template-columns: repeat(6, 1fr); gap: 10px; }
@@ -1555,9 +1536,9 @@ a.sw-count:hover { color: var(--on-surface); }
 /* Each step down drops one column, keeping the cards near the same size
    rather than letting them balloon back to the old portraits. */
 @media (max-width: 1200px) { .gallery.compact { grid-template-columns: repeat(5, 1fr); } }
-@media (max-width: 1000px) { .gallery.premium { grid-template-columns: repeat(3, 1fr); } .gallery.compact { grid-template-columns: repeat(4, 1fr); } }
-@media (max-width: 719px) { .gallery.premium { grid-template-columns: 1fr 1fr; } .gallery.compact { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 479px) { .gallery.premium { grid-template-columns: 1fr; } .gallery.compact { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 1000px) { .gallery.compact { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 719px) { .gallery.compact { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 479px) { .gallery.compact { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 1100px) { .gallery { grid-template-columns: 1fr 1fr; } }
 /* Two columns are held all the way down to the narrowest tablets. Dropping
    to one at 719px handed every 4:5 thumbnail the full page width — a 560px

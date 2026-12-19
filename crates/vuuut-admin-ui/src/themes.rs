@@ -81,7 +81,6 @@ pub(crate) async fn themes_page(State(state): State<AppState>, headers: HeaderMa
 
     let installed = vuuut_api::themes::list(&state);
     let gallery = official_theme_gallery(&installed);
-    let premium = premium_theme_gallery(&installed);
 
     let rows: String = installed
         .iter()
@@ -170,9 +169,7 @@ pub(crate) async fn themes_page(State(state): State<AppState>, headers: HeaderMa
 <div class="section">Installed</div>
 <div class="card rows rise" style="--i:3">{rows}</div>
 <div class="section big">Premium themes</div>
-<p class="muted" style="margin:-6px 0 14px">Hand-crafted themes from <a href="https://ghost-theme.com/themes/" target="_blank" rel="noopener noreferrer">ghost-theme.com</a>. Get the zip from the store, then upload it above.</p>
-<div class="gallery premium rise" style="--i:4">{premium}</div>
-<script src="https://assets.lemonsqueezy.com/lemon.js" defer></script>
+<div class="card padded rise" style="--i:4"><p style="margin:0">Themes made for Vuuut, with the apps built in: shops, bookings, events, portfolios and more. Buy one at <a href="https://vuuut.com/themes/" target="_blank" rel="noopener noreferrer">vuuut.com/themes</a>, then upload its zip above.</p></div>
 <div class="section big">More free themes</div>
 <p class="muted" style="margin:-6px 0 14px">Free themes built by Ghost. Installing downloads the latest version from GitHub; it does not change the active theme.</p>
 <div class="gallery compact rise" style="--i:5">{gallery}</div>
@@ -180,7 +177,6 @@ pub(crate) async fn themes_page(State(state): State<AppState>, headers: HeaderMa
             banner = banner,
             up = svg("upload"),
             rows = rows,
-            premium = premium,
             gallery = gallery,
             preview_dialog = theme_preview_dialog()
         ),
@@ -292,51 +288,6 @@ pub(crate) const THEME_PREVIEW_JS: &str = r#"
   });
 })();
 "#;
-
-/// The ghost-theme.com collection, as large cards: the store's screenshot
-/// with the price on it, the pitch, and a way to the demo and the store.
-///
-/// These cannot be installed from here — the zip is bought (or, for the free
-/// ones, downloaded) on the store and comes in through the upload form — so
-/// the main button opens the store's checkout for that theme as an overlay
-/// (Lemon Squeezy's `lemon.js`, loaded by the page, picks up the
-/// `lemonsqueezy-button` class) until the theme is found installed,
-/// after which it activates it.
-pub(crate) fn premium_theme_gallery(installed: &[vuuut_api::themes::InstalledTheme]) -> String {
-    vuuut_api::themes::PREMIUM_THEMES
-        .iter()
-        .map(|t| {
-            let action = match installed.iter().find(|i| i.name == t.slug) {
-                Some(i) if i.active => r#"<span class="chip published" style="flex:1;justify-content:center">Active</span>"#.to_string(),
-                Some(_) => format!(
-                    r#"<form method="post" action="/vuuut/themes/{slug}/activate/"><button class="btn tonal small" type="submit">Activate</button></form>"#,
-                    slug = esc(t.slug)
-                ),
-                None => format!(
-                    r#"<a class="btn small lemonsqueezy-button" href="{store}" target="_blank" rel="noopener noreferrer">{label}</a>"#,
-                    store = esc(&t.checkout_url()),
-                    label = if t.is_free() { "Get free" } else { "Get theme" },
-                ),
-            };
-
-            format!(
-                r#"<div class="card rise" data-filterable>
-<a class="shot" href="{preview}" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true" data-theme-preview="{name}" data-theme-kind="{category}"><img src="{thumb}" alt="" width="800" height="600" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"><span class="price{free}">{price}</span></a>
-<div class="meta"><div class="body"><span class="title">{name}</span><span class="detail">{category} · {tagline}</span></div></div>
-<div class="actions"><a class="btn outlined small" href="{preview}" target="_blank" rel="noopener noreferrer" data-theme-preview="{name}" data-theme-kind="{category}">Preview</a>{action}</div>
-</div>"#,
-                preview = esc(t.preview_url),
-                thumb = esc(&t.thumbnail_url()),
-                free = if t.is_free() { " free" } else { "" },
-                price = esc(t.price),
-                name = esc(t.name),
-                category = esc(t.category),
-                tagline = esc(t.tagline),
-                action = action,
-            )
-        })
-        .collect()
-}
 
 /// Ghost's official themes, as small cards: the marketplace screenshot, the
 /// name with a Free tag, and one button whose job depends on whether the

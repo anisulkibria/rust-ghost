@@ -40,7 +40,7 @@ pub(crate) async fn zapier_page(
         Some(&user),
         &format!(
             r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/integrations/" title="Back to integrations">{back}</a>
-<div><h1>Zapier</h1><p class="sub">Automate Ghost with 6,000+ apps</p></div></header>
+<div><h1>Zapier</h1><p class="sub">Automate your site with 6,000+ apps</p></div></header>
 {banner}
 <div class="banner info rise" style="--i:1">{bulb}<span class="msg">Paste these into Zapier when it asks to connect to Ghost. The Admin API key lets a Zap create and edit content, so treat it like a password.</span></div>
 <div class="section">Credentials</div>
@@ -127,7 +127,7 @@ pub(crate) async fn slack_save(
     }
     let url = form.slack_url.trim().to_string();
     let username = match form.slack_username.trim() {
-        "" => "Ghost".to_string(),
+        "" => "Vuuut".to_string(),
         u => u.to_string(),
     };
     for (key, value) in [("slack_url", url), ("slack_username", username)] {

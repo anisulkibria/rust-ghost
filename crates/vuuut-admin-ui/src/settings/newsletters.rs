@@ -872,7 +872,7 @@ pub(crate) async fn newsletters_settings_page(State(state): State<AppState>, hea
 <div style="flex:1;min-width:220px">{new_name}</div>
 <button class="btn tonal" type="submit">{add} Add newsletter</button>
 </form>
-<p class="muted" style="margin:10px 0 0">A new newsletter starts from Ghost's defaults. Open it to set the design — colours, typography, header and footer.</p></div>
+<p class="muted" style="margin:10px 0 0">A new newsletter starts from the default design. Open it to set the design — colours, typography, header and footer.</p></div>
 <form method="post" action="/vuuut/newsletters/settings/" id="newsletters-form">
 {managed_notice}
 <fieldset {managed_disabled} style="border:0;padding:0;margin:0;min-width:0">

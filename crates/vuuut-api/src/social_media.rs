@@ -45,7 +45,7 @@ fn client() -> reqwest::Client {
     reqwest::Client::builder()
         .timeout(Duration::from_secs(20))
         .redirect(reqwest::redirect::Policy::none())
-        .user_agent("Vuuut social sharing")
+        .user_agent(vuuut_core::user_agent("social sharing"))
         .build()
         .expect("http client")
 }

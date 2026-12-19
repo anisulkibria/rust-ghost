@@ -94,7 +94,7 @@ pub(crate) async fn email_page(State(state): State<AppState>, headers: HeaderMap
 <div class="card rows rise" style="--i:2">
 <div class="row" style="align-items:center"><span class="ic tint-blue">{mail}</span>
 <div class="body"><label class="field fixed" style="margin:0"><select name="mail_transport">{transport_opts}</select><span>Transport</span>{car}</label>
-<p class="muted" style="margin:6px 0 0">Carries member signup and signin magic links, and password resets. Ghost sets this as <code>mail.transport</code> in <code>config.production.json</code>; here it lives in Settings. <strong>Direct</strong> is Ghost’s default and needs no credentials.</p></div></div>
+<p class="muted" style="margin:6px 0 0">Carries member signup and signin magic links, and password resets. <strong>Direct</strong> is the default and needs no credentials.</p></div></div>
 </div>
 <div class="section">SMTP server</div>
 <div class="card rows rise" style="--i:3">

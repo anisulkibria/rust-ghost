@@ -216,7 +216,7 @@ async fn post(config: &Config, lines: &[String]) -> Result<(), String> {
         .post(&config.endpoint)
         .header("Authorization", format!("Bearer {}", config.token))
         .header("Content-Type", "application/x-ndjson")
-        .header("User-Agent", "Vuuut")
+        .header("User-Agent", vuuut_core::user_agent("analytics sync"))
         .header("x-site-uuid", &config.site_uuid)
         .body(lines.join("\n"))
         .send()

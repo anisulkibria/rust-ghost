@@ -601,7 +601,7 @@ pub fn recommended_publications(hosts: &[(String, String)]) -> String {
         .collect();
     format!(
         r#"<div class="section">Publications you recommend</div>
-<p class="sw-section-note">A Ghost publication federates as <code>@index@its-domain</code>. These are the sites from Settings &rsaquo; Growth &rsaquo; Recommendations.</p>
+<p class="sw-section-note">A Vuuut site federates as <code>@index@its-domain</code>. These are the sites from Settings &rsaquo; Growth &rsaquo; Recommendations.</p>
 <div class="card rows rise">{rows}</div>"#
     )
 }

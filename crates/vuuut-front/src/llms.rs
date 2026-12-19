@@ -11,7 +11,7 @@ use vuuut_api::AppState;
 use vuuut_db::repos;
 
 /// Ghost's own wording, kept so the file reads the same to a crawler.
-const INTRO: &str = "Public Ghost content for AI and LLM tooling.";
+const INTRO: &str = "Public site content for AI and LLM tooling.";
 const MARKDOWN_DISCOVERABILITY: &str =
     "Append `.md` to any post or page URL to get the content in Markdown (for example, `/example-post.md`).";
 const EMPTY_SECTION: &str = "_No public content available._";
@@ -84,7 +84,7 @@ pub async fn llms_txt(State(state): State<AppState>) -> Response {
         .get_str("meta_description")
         .filter(|d| !d.is_empty())
         .or_else(|| state.settings.get_str("description").filter(|d| !d.is_empty()))
-        .unwrap_or_else(|| "Public Ghost publication content.".into());
+        .unwrap_or_else(|| "Public site content.".into());
 
     let header_block = format!("# {title}\n> {description}");
 

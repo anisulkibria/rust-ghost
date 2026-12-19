@@ -210,7 +210,7 @@ fn client(state: &AppState) -> reqwest::Client {
     let dev = state.config.env == "development";
     reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(60))
-        .user_agent(concat!("Vuuut-Migration/", env!("CARGO_PKG_VERSION")))
+        .user_agent(vuuut_core::user_agent("site migration"))
         .redirect(reqwest::redirect::Policy::custom(move |a| {
             let u = a.url().as_str().replacen("http://", "https://", 1);
             if a.previous().len() < 6 && (dev || vuuut_core::properties_idx::public_host(&u)) {

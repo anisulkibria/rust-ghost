@@ -49,9 +49,9 @@ pub fn oembed_router() -> Router<AppState> {
 
 const MAX_BYTES: usize = 2 * 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(10);
-// Some providers serve a stripped page to unknown agents; Ghost sends a
-// browser-shaped UA for the same reason.
-const USER_AGENT: &str = "Mozilla/5.0 (compatible; Ghost/6.0; +https://ghost.org)";
+// Some providers serve a stripped page to unknown agents, so this one is
+// browser-shaped.
+const USER_AGENT: &str = concat!("Mozilla/5.0 (compatible; Vuuut/", env!("CARGO_PKG_VERSION"), "; +https://vuuut.com)");
 
 fn error(status: StatusCode, message: &str) -> Response {
     (status, Json(json!({ "errors": [{ "message": message, "errorType": "ValidationError" }] }))).into_response()

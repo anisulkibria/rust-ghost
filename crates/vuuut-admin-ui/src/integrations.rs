@@ -19,7 +19,7 @@ use super::*;
 /// split Ghost makes — so the hub lists all three but each page works
 /// differently underneath.
 pub(crate) const BUILTIN_APPS: &[(&str, &str, &str, &str, &str)] = &[
-    ("zapier", "Zapier", "Automate Ghost with 6,000+ apps", "share", "amber"),
+    ("zapier", "Zapier", "Automate your site with 6,000+ apps", "share", "amber"),
     ("slack", "Slack", "Post to a channel when you publish", "send", "purple"),
     ("unsplash", "Unsplash", "Free photography inside the editor", "image", "green"),
     ("firstpromoter", "FirstPromoter", "Referral and affiliate tracking for members", "share", "blue"),
@@ -284,7 +284,7 @@ pub(crate) async fn custom_integration_page(
 <label class="field" style="min-width:150px;margin:0"><input name="secret" placeholder=" " maxlength="191"><span>Secret · optional</span></label>
 <button class="btn tonal" type="submit">{add} Add webhook</button>
 </form>
-<p class="muted" style="margin:12px 0 0">Ghost POSTs the changed resource as JSON when the event fires. Give a secret and each
+<p class="muted" style="margin:12px 0 0">Vuuut POSTs the changed resource as JSON when the event fires. Give a secret and each
 delivery carries an <code>X-Vuuut-Signature</code> header (also sent as <code>X-Ghost-Signature</code>) — HMAC-SHA256 of the body — so your endpoint can tell a real
 delivery from anyone who learned the URL.</p>
 </div>

@@ -32,7 +32,7 @@ fn client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(90))
         .connect_timeout(std::time::Duration::from_secs(15))
-        .user_agent("Vuuut-IDX/1.0")
+        .user_agent(vuuut_core::user_agent("property feed"))
         .redirect(reqwest::redirect::Policy::custom(|a| if a.previous().len() < 5 && idx::public_host(a.url().as_str()) { a.follow() } else { a.stop() }))
         .build()
         .map_err(|e| format!("could not start the HTTP client: {e}"))

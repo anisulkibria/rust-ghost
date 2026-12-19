@@ -95,6 +95,17 @@ pub use error::GhostError;
 /// anything added or renamed between the two is not reflected there yet.
 pub const GHOST_VERSION: &str = "6.75.0";
 
+/// Vuuut's own release, the workspace version. Not [`GHOST_VERSION`], which
+/// is the Ghost release Vuuut stays compatible with.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// The `User-Agent` for every request Vuuut makes to another server:
+/// `Vuuut/7.0.0 (webmention; +https://vuuut.com)`. One format, so a site
+/// owner reading their logs can tell what fetched them and why.
+pub fn user_agent(purpose: &str) -> String {
+    format!("Vuuut/{VERSION} ({purpose}; +https://vuuut.com)")
+}
+
 /// `major.minor` of [`GHOST_VERSION`] — Ghost's `version.safe`.
 pub const GHOST_VERSION_SAFE: &str = "6.75";
 

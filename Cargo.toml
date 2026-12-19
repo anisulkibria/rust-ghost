@@ -17,7 +17,7 @@ members = [
 [workspace.package]
 # Vuuut's own version. `vuuut_core::GHOST_VERSION` is separate: the Ghost
 # release whose APIs and themes Vuuut stays compatible with.
-version = "6.75.0"
+version = "7.0.0"
 edition = "2021"
 license = "MIT"
 

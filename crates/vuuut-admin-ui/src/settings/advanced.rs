@@ -1172,7 +1172,7 @@ pub(crate) async fn danger_page(State(state): State<AppState>, headers: HeaderMa
 <form method="post" action="/vuuut/danger/site/" data-confirm="Delete this site|ALL content, users and integrations will be permanently deleted and you will be signed out. This cannot be undone.">
 <button class="btn text danger" type="submit">Delete…</button></form></div></div>
 </div>
-<p class="muted" style="margin:14px 0 0 16px">Ghost version {version} · {env} · SQLite · <a href="/vuuut/about/">About this site</a></p>"#,
+<p class="muted" style="margin:14px 0 0 16px">Vuuut {version} · {env} · SQLite · <a href="/vuuut/about/">About this site</a></p>"#,
             head = group_head(group, None),
             banner = flash_banner(&q),
             posts = svg("delete"),
@@ -1189,7 +1189,7 @@ pub(crate) async fn danger_page(State(state): State<AppState>, headers: HeaderMa
             lock = svg("lock"),
             gift = svg("mail"),
             ghost = svg("ghost"),
-            version = GHOST_VERSION,
+            version = env!("CARGO_PKG_VERSION"),
             env = esc(&state.config.env),
         ),
         true,
@@ -1315,12 +1315,12 @@ pub(crate) async fn about_page(State(state): State<AppState>, headers: HeaderMap
             r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/settings/" title="Back to settings">{back}</a>
 <div><h1>About</h1><p class="sub">What is running on this site</p></div></header>
 <div class="card rows rise" style="--i:1">
-{version_row}{port_row}{env_row}{db_row}{mail_row}{theme_row}
+{port_row}{version_row}{env_row}{db_row}{mail_row}{theme_row}
 </div>
-<p class="muted" style="margin:14px 0 0 16px">Vuuut is an independent reimplementation of Ghost in Rust. It tracks the Ghost
-release above for its admin, Content API and theme behaviour; it is not affiliated with the Ghost Foundation.</p>"#,
+<p class="muted" style="margin:14px 0 0 16px">Vuuut is compatible with the Ghost release above: Ghost themes, the Content
+and Admin APIs, and Ghost imports and exports. Vuuut is not affiliated with the Ghost Foundation.</p>"#,
             back = svg("chevron"),
-            version_row = row("Ghost version", GHOST_VERSION),
+            version_row = row("Ghost compatibility", GHOST_VERSION),
             port_row = row("Vuuut", env!("CARGO_PKG_VERSION")),
             env_row = row("Environment", &state.config.env),
             db_row = row("Database", &format!("{} · {}", state.config.database.client, db_where)),

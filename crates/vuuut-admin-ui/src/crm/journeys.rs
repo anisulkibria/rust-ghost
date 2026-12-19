@@ -133,7 +133,7 @@ pub(crate) async fn automations_hub(State(state): State<AppState>, headers: Head
         let view = q.get("view").map(String::as_str).unwrap_or("active");
         format!(
             r#"<div class="crm-auto-head rise" style="--i:5" id="members"><div><div class="section" style="margin:0">Member email sequences</div>
-<p class="muted">Ghost-compatible welcome flows for your members. They start when someone signs up free or paid, send emails written in the post editor, and work with Ghost's Admin API and apps.</p></div></div>
+<p class="muted">Welcome flows for your members. They start when someone signs up free or paid, send emails written in the post editor, and work with the Admin API and apps.</p></div></div>
 <div class="rise" style="--i:5">{list}</div>"#,
             list = crate::automations::member_section(&state, view).await,
         )

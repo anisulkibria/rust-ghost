@@ -29,7 +29,7 @@ async fn fetch(url: &str) -> Result<String, String> {
     let client = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .timeout(std::time::Duration::from_secs(30))
-        .user_agent("Vuuut podcast importer")
+        .user_agent(vuuut_core::user_agent("podcast import"))
         .build()
         .map_err(|_| "The importer could not start.".to_string())?;
     let resp = client.get(parsed).send().await.map_err(|_| "The feed could not be reached.".to_string())?;
