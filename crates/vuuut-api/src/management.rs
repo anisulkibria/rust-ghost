@@ -319,7 +319,7 @@ async fn write_tier(
     if kind == "paid" {
         if let Some(cfg) = vuuut_payments::StripeConfig::from_settings(&state.settings) {
             if let Err(e) =
-                crate::stripe_tiers::sync_tier(&state, &cfg, &id, name, &currency, monthly, yearly)
+                crate::stripe::tiers::sync_tier(&state, &cfg, &id, name, &currency, monthly, yearly)
                     .await
             {
                 return failed(e);

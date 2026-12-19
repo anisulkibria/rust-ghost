@@ -528,7 +528,7 @@ async fn label_by_slug(State(state): State<AppState>, headers: HeaderMap, Path(s
 ///
 /// Upstream mints a `state` onto the caller's session and answers `302` to
 /// Stripe's OAuth URL, and this does the same, through the shared
-/// [`crate::stripe_connect`] module the native admin's form also uses.
+/// [`crate::stripe::connect`] module the native admin's form also uses.
 ///
 /// It is a redirect rather than a JSON document because the client's job here
 /// is to put a browser in front of Stripe, and a body describing where to go
@@ -549,19 +549,19 @@ async fn stripe_connect(
     if let Err(r) = permissions::require(&state, &headers, Role::Administrator).await {
         return r;
     }
-    let mode = match crate::stripe_connect::mode_from(query.get("mode").map(String::as_str)) {
+    let mode = match crate::stripe::connect::mode_from(query.get("mode").map(String::as_str)) {
         Ok(mode) => mode,
         Err(message) => return error(StatusCode::UNPROCESSABLE_ENTITY, message),
     };
-    if let Err(message) = crate::stripe_connect::can_connect(&state.config.env, &state.site_url()) {
+    if let Err(message) = crate::stripe::connect::can_connect(&state.config.env, &state.site_url()) {
         return error(StatusCode::BAD_REQUEST, message);
     }
     let Some(sid) = crate::admin::session_id_from(&headers) else {
         return error(StatusCode::FORBIDDEN, "Stripe Connect must be started from a signed-in admin session.");
     };
-    match crate::stripe_connect::mint_state(&state.db, &sid, mode).await {
+    match crate::stripe::connect::mint_state(&state.db, &sid, mode).await {
         Some(minted) => {
-            axum::response::Redirect::to(&crate::stripe_connect::oauth_url(mode, &minted)).into_response()
+            axum::response::Redirect::to(&crate::stripe::connect::oauth_url(mode, &minted)).into_response()
         }
         None => error(
             StatusCode::FORBIDDEN,
@@ -1076,7 +1076,7 @@ async fn remove_member_suppression(
     let Some(email) = email else {
         return error(StatusCode::NOT_FOUND, "Member not found.");
     };
-    match crate::newsletter_events::remove_suppression(&state, &email).await {
+    match crate::newsletters::events::remove_suppression(&state, &email).await {
         Ok(()) => StatusCode::NO_CONTENT.into_response(),
         Err(e) => error(StatusCode::INTERNAL_SERVER_ERROR, &e.message()),
     }
@@ -1098,8 +1098,8 @@ async fn disconnect_stripe(State(state): State<AppState>, headers: HeaderMap) ->
     if let Err(r) = permissions::require(&state, &headers, Role::Administrator).await {
         return r;
     }
-    if crate::stripe_connect::has_paid_members(&state.db).await {
-        return error(StatusCode::BAD_REQUEST, crate::stripe_connect::HAS_SUBSCRIPTIONS);
+    if crate::stripe::connect::has_paid_members(&state.db).await {
+        return error(StatusCode::BAD_REQUEST, crate::stripe::connect::HAS_SUBSCRIPTIONS);
     }
     if let Some(cfg) = vuuut_payments::StripeConfig::from_settings(&state.settings) {
         if let Some(id) =

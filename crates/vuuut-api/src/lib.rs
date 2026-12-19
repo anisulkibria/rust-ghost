@@ -1,13 +1,8 @@
 //! vuuut-api: AppState, auth and the Content + Admin HTTP APIs.
 pub mod admin;
 pub mod pings;
-pub mod admin_members;
-pub mod admin_rest;
 pub mod apikey_auth;
-pub mod admin_comments;
 pub mod automations;
-pub mod automation_designs;
-pub mod automations_engine;
 pub mod backups;
 pub mod site_migration;
 pub mod brute;
@@ -45,15 +40,10 @@ pub mod podcast;
 pub mod portfolio;
 pub mod properties;
 pub mod property_feeds;
-pub mod payments;
 pub mod forms;
-pub mod member_events;
 pub mod members;
 pub mod mentions;
 pub mod management;
-pub mod machine_payments;
-pub mod newsletter_events;
-pub mod newsletter_audience;
 pub mod notifications;
 pub mod oembed;
 pub mod permissions;
@@ -74,12 +64,15 @@ pub mod caching;
 pub mod cookies;
 pub mod publishing;
 pub mod reset_auth;
-pub mod password_reset;
 pub mod security_settings;
 pub mod slack;
 pub mod snippets;
-pub mod stripe_connect;
-pub mod stripe_tiers;
+/// Stripe: Connect, tier prices and machine payments.
+pub mod stripe;
+/// Hosted checkout for e-commerce orders (Gumroad, Polar).
+pub mod payments;
+/// Newsletter audiences, email events and email analytics.
+pub mod newsletters;
 pub mod state;
 pub mod stats;
 pub mod storage;
@@ -119,11 +112,5 @@ pub async fn api_headers(request: axum::extract::Request, next: axum::middleware
 }
 
 pub mod compat;
-
-pub mod automation_tracking;
-
-pub mod automated_emails;
-
-pub mod email_analytics;
 
 pub mod apps;

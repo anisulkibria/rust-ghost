@@ -61,7 +61,7 @@ pub(crate) struct EditorForm {
     pub(crate) preview_email: Option<String>,
     /// `publish_only` | `publish_email` | `email_only`.
     pub(crate) publish_action: String,
-    pub(crate) audience: vuuut_api::newsletter_audience::Audience,
+    pub(crate) audience: vuuut_api::newsletters::audience::Audience,
     pub(crate) audience_present: bool,
     /// The post's `updated_at` as it stood when this editor loaded it.
     ///
@@ -436,7 +436,7 @@ pub(crate) async fn editor_create_impl(state: &AppState, headers: &HeaderMap, mu
         }
     }
     let user = actor.user;
-    if form.audience_present {if let Err(e)=vuuut_api::newsletter_audience::validate(state,&form.audience).await{return editor_error_json(&e.message(),StatusCode::UNPROCESSABLE_ENTITY)}}
+    if form.audience_present {if let Err(e)=vuuut_api::newsletters::audience::validate(state,&form.audience).await{return editor_error_json(&e.message(),StatusCode::UNPROCESSABLE_ENTITY)}}
     let action = PublishAction::parse(&form.publish_action);
     let schedule = scheduling(&form, post_type, action);
     if matches!(schedule, Scheduling::Undated) {
@@ -462,7 +462,7 @@ pub(crate) async fn editor_create_impl(state: &AppState, headers: &HeaderMap, mu
     let json_mode = wants_json(headers);
     match repos::posts::insert(&state.db, &new, &user.id).await {
         Ok(post) => {
-            if form.audience_present {if let Err(e)=vuuut_api::newsletter_audience::save(state,&post.id,&form.audience).await{return editor_error_json(&e.message(),StatusCode::UNPROCESSABLE_ENTITY)}}
+            if form.audience_present {if let Err(e)=vuuut_api::newsletters::audience::save(state,&post.id,&form.audience).await{return editor_error_json(&e.message(),StatusCode::UNPROCESSABLE_ENTITY)}}
             let _ = repos::actions::record(&state.db, post_type, &post.id, &user.id, "added").await;
             fire_post_webhooks(state, post_type, &post, "added", false);
             if post.status == "published" {
@@ -858,7 +858,7 @@ pub(crate) async fn newsletter_audience(
     post: &vuuut_core::models::Post,
     newsletter: &repos::newsletters::Newsletter,
 ) -> Result<Vec<Subscriber>, String> {
-    let audience = vuuut_api::newsletter_audience::load(state, &post.id).await.map_err(|e| e.message())?;
+    let audience = vuuut_api::newsletters::audience::load(state, &post.id).await.map_err(|e| e.message())?;
     let mut recipients = newsletter_recipients(
         &state.db,
         &newsletter.id,
@@ -1187,11 +1187,11 @@ pub(crate) async fn deliver_newsletter(state: &AppState, post_id: &str, retry: O
             variant.html=vuuut_core::url::absolutize_html(&site_url,&vuuut_core::models::segment_html(raw,Some(&sub.status)));
             variant.plaintext=vuuut_mail::newsletter::plaintext(&variant.html);variant.paywall=!access;
             let body=or_abort!(vuuut_mail::newsletter::NewsletterEmail{site:&site_ctx,newsletter:&newsletter,post:&variant,latest_posts:&latest,comments_enabled:rendered.comments_enabled}.render().map_err(|e|e.message()));
-            let body=or_abort!(vuuut_api::newsletter_events::track_edition_links(state,&post.id,&email_id,&body).await.map_err(|e|e.message()));
+            let body=or_abort!(vuuut_api::newsletters::events::track_edition_links(state,&post.id,&email_id,&body).await.map_err(|e|e.message()));
             // Plaintext is taken before the pixel goes in: an invisible image
             // has nothing to say in a text-only reader.
             let text=vuuut_mail::newsletter::plaintext(&body);
-            let body=vuuut_api::newsletter_events::track_opens(state,&email_id,&body);
+            let body=vuuut_api::newsletters::events::track_opens(state,&email_id,&body);
             variants.insert(variant_key.clone(),(body,text));
         }
         let name = Some(sub.name.clone()).filter(|n| !n.trim().is_empty());
@@ -1261,7 +1261,7 @@ pub(crate) async fn deliver_newsletter(state: &AppState, post_id: &str, retry: O
         );
         let segment = format!("status:{status} access:{access} named:{named}");
         for chunk in members.chunks(bulk.batch_size()) {
-            let batch_id = match vuuut_api::newsletter_events::create_batch(state, &email_id, &segment, chunk.len()).await {
+            let batch_id = match vuuut_api::newsletters::events::create_batch(state, &email_id, &segment, chunk.len()).await {
                 Ok(id) => id,
                 Err(e) => {
                     // Without a batch record the send would be unreportable
@@ -1290,9 +1290,9 @@ pub(crate) async fn deliver_newsletter(state: &AppState, post_id: &str, retry: O
                 // Losing a record must not stop a send: the subscriber has
                 // the email either way, and a missing statistic is the
                 // lesser problem.
-                if let Err(e) = vuuut_api::newsletter_events::record_recipient(
+                if let Err(e) = vuuut_api::newsletters::events::record_recipient(
                     state,
-                    vuuut_api::newsletter_events::RecipientRecord {
+                    vuuut_api::newsletters::events::RecipientRecord {
                         email_id: &email_id,
                         batch_id: Some(&batch_id),
                         member_id: &member.member_id,
@@ -1308,7 +1308,7 @@ pub(crate) async fn deliver_newsletter(state: &AppState, post_id: &str, retry: O
                 }
             }
             let accepted = chunk.len() - outcome.failed;
-            let _ = vuuut_api::newsletter_events::settle_batch(
+            let _ = vuuut_api::newsletters::events::settle_batch(
                 state,
                 &batch_id,
                 outcome.provider_id.as_deref(),
@@ -1542,7 +1542,7 @@ pub(crate) async fn editor_save(State(state): State<AppState>, Path(id): Path<St
     }
     let actor_role = actor.role;
     let user = actor.user;
-    if form.audience_present {if let Err(e)=vuuut_api::newsletter_audience::validate(&state,&form.audience).await{return editor_error_json(&e.message(),StatusCode::UNPROCESSABLE_ENTITY)}}
+    if form.audience_present {if let Err(e)=vuuut_api::newsletters::audience::validate(&state,&form.audience).await{return editor_error_json(&e.message(),StatusCode::UNPROCESSABLE_ENTITY)}}
     let existing = repos::posts::find_by_id(&state.db, &id).await.ok().flatten();
     // Someone else may have saved this post while this editor sat open. Refuse
     // rather than overwrite them — the editor turns this into a prompt that
@@ -1682,7 +1682,7 @@ pub(crate) async fn editor_save(State(state): State<AppState>, Path(id): Path<St
     let json_mode = wants_json(&headers);
     match repos::posts::update(&state.db, &id, &changes).await {
         Ok(post) => {
-            if form.audience_present {if let Err(e)=vuuut_api::newsletter_audience::save(&state,&post.id,&form.audience).await{return editor_error_json(&e.message(),StatusCode::UNPROCESSABLE_ENTITY)}}
+            if form.audience_present {if let Err(e)=vuuut_api::newsletters::audience::save(&state,&post.id,&form.audience).await{return editor_error_json(&e.message(),StatusCode::UNPROCESSABLE_ENTITY)}}
             let _ = repos::actions::record(&state.db, &post_type, &post.id, &user.id, "edited").await;
             fire_post_webhooks_from(
                 &state,

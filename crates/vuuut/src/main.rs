@@ -550,7 +550,7 @@ async fn main() {
     // The automations engine. Like the publisher above it runs for the life
     // of the process: a member waiting three days for the next email in a
     // chain has nobody making a request when it comes due.
-    vuuut_api::automations_engine::spawn(state.clone());
+    vuuut_api::automations::engine::spawn(state.clone());
     // Tools → Booking: release unpaid holds, send reminders.
     vuuut_api::booking::spawn(state.clone());
     vuuut_api::events::spawn(state.clone());
@@ -560,7 +560,7 @@ async fn main() {
     vuuut_api::support::spawn(state.clone());
     vuuut_api::crm::spawn(state.clone());
     vuuut_api::members::spawn_gift_delivery(state.clone());
-    vuuut_api::email_analytics::spawn(state.clone());
+    vuuut_api::newsletters::analytics::spawn(state.clone());
     // Ships operational rows to the analytics warehouse, if one is
     // configured. A self-hosted site has none and this does nothing.
     vuuut_api::tinybird_sync::spawn(state.clone());
@@ -671,7 +671,7 @@ fn build_app(state: AppState) -> axum::Router {
     let api = axum::Router::new()
         .nest("/content", vuuut_api::content::content_router(state.clone()))
         .nest("/admin", vuuut_api::admin::admin_router()
-            .merge(vuuut_api::admin_comments::admin_comments_router())
+            .merge(vuuut_api::admin::comments::admin_comments_router())
             .merge(vuuut_api::automations::automations_router())
             // Retrying an email means rendering and sending it again, which
             // lives in the admin crate; the rest of the emails family is in
@@ -700,11 +700,11 @@ fn build_app(state: AppState) -> axum::Router {
     // session cookie is scoped — the whole point is that it can reach the
     // Admin API with credentials, which a script on the site origin cannot.
     let auth_frame = axum::Router::new()
-        .route("/auth-frame/", axum::routing::get(vuuut_api::admin_comments::auth_frame))
-        .route("/auth-frame", axum::routing::get(vuuut_api::admin_comments::auth_frame))
+        .route("/auth-frame/", axum::routing::get(vuuut_api::admin::comments::auth_frame))
+        .route("/auth-frame", axum::routing::get(vuuut_api::admin::comments::auth_frame))
         .route(
             "/auth-frame/admin-auth.min.js",
-            axum::routing::get(vuuut_api::admin_comments::auth_frame_script),
+            axum::routing::get(vuuut_api::admin::comments::auth_frame_script),
         )
         .with_state(state.clone());
 
@@ -726,7 +726,7 @@ fn build_app(state: AppState) -> axum::Router {
     // the public half of the signing key, and a member's entitlement token.
     let open_endpoints = vuuut_api::mentions::public_router()
         .merge(vuuut_api::identity::public_router())
-        .merge(vuuut_api::automation_tracking::public_router())
+        .merge(vuuut_api::automations::tracking::public_router())
         .with_state(state.clone());
 
     let members = vuuut_api::members::members_router()

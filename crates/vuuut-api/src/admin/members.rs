@@ -150,7 +150,7 @@ async fn add(
     // `admin` is Ghost's source for a member staff added by hand. There is
     // no page history to attribute it to, and inventing one would put a
     // staff action into the "which post brought them in" figures.
-    let _ = crate::member_events::record_signup(&state, &id, "admin", &Default::default()).await;
+    let _ = crate::members::events::record_signup(&state, &id, "admin", &Default::default()).await;
     match repos::members::find(&state.db, &id).await {
         Ok(Some(row)) => (
             StatusCode::CREATED,
@@ -264,14 +264,14 @@ async fn edit(
     }
     // A staff member moving somebody's address is as much a part of their
     // history as the member doing it themselves.
-    let _ = crate::member_events::record_email_change(&state, &id, &existing.email, &email).await;
+    let _ = crate::members::events::record_email_change(&state, &id, &existing.email, &email).await;
     match repos::members::find(&state.db, &id).await {
         Ok(Some(row)) => {
             // Tier edits above can move a member between free, comped and
             // paid, and the status timeline should say so.
             if row.status != existing.status {
                 let _ =
-                    crate::member_events::record_status_change(&state, &id, Some(&existing.status), &row.status).await;
+                    crate::members::events::record_status_change(&state, &id, Some(&existing.status), &row.status).await;
             }
             Json(json!({"members":[value(&state,row).await]})).into_response()
         }

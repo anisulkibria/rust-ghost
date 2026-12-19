@@ -340,8 +340,8 @@ async fn a_new_member_with_the_cookie_is_one_signup_referral() {
     // Recurring commission follows that member's payments when switched on.
     let admin_cookie = f.session().await;
     post(&f.state, "/affiliates/settings/", &admin_cookie, &[("affiliates_enabled", "1"), ("affiliates_rate_type", "percentage"), ("affiliates_rate", "20"), ("affiliates_signup_commission", "5"), ("affiliates_min_payout", "50"), ("affiliates_recurring", "1"), ("affiliates_links_enabled", "1")]).await;
-    vuuut_api::member_events::record_payment_once(&f.state, &member_id, 1_000, Some("usd"), "stripe", "in_123").await.unwrap();
-    vuuut_api::member_events::record_payment_once(&f.state, &member_id, 1_000, Some("usd"), "stripe", "in_123").await.unwrap();
+    vuuut_api::members::events::record_payment_once(&f.state, &member_id, 1_000, Some("usd"), "stripe", "in_123").await.unwrap();
+    vuuut_api::members::events::record_payment_once(&f.state, &member_id, 1_000, Some("usd"), "stripe", "in_123").await.unwrap();
     let sub = repo::referral_by_reference(&f.state.db, "subscription", "stripe:in_123").await.expect("a recurring commission");
     assert_eq!((sub.commission_cents, sub.affiliate_name.as_str()), (200, "Leo Grant"));
 }

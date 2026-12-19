@@ -235,7 +235,7 @@ pub(crate) async fn features_save(State(state): State<AppState>, headers: Header
 
     // Turning the system back on should not wait for the next tick to notice
     if automations_on {
-        vuuut_api::automations_engine::request_poll();
+        vuuut_api::automations::engine::request_poll();
     }
     if saved_moderation.is_ok() && saved_automations.is_ok() && saved_flags.is_ok() {
         settings_flash("features", "ok", "Feature settings saved.")

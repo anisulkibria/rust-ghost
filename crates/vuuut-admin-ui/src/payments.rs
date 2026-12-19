@@ -104,19 +104,19 @@ pub(crate) struct StripeConnectForm {
 
 /// Start Connect: mint a state onto this session and send the admin to Stripe.
 ///
-/// The URL, the nonce and its window all live in [`vuuut_api::stripe_connect`],
+/// The URL, the nonce and its window all live in [`vuuut_api::stripe::connect`],
 /// shared with the Admin API's `GET /members/stripe_connect`. This handler is
 /// only the difference between the two: a form post that reports failure as a
 /// flash message on the Payments screen.
 pub(crate) async fn stripe_oauth_start(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
     if let Err(response) = guard_write(&state, &headers).await { return response; }
-    if vuuut_api::stripe_connect::can_connect(&state.config.env, &state.site_url()).is_err() {
+    if vuuut_api::stripe::connect::can_connect(&state.config.env, &state.site_url()).is_err() {
         return stripe_flash("error", "Stripe Connect requires HTTPS in production.");
     }
     let Some(sid) = session_id_from(&headers) else { return stripe_flash("error", "Sign in again before connecting Stripe."); };
-    let mode = vuuut_api::stripe_connect::mode_from(form.get("mode").map(String::as_str)).unwrap_or("live");
-    match vuuut_api::stripe_connect::mint_state(&state.db, &sid, mode).await {
-        Some(minted) => Redirect::to(&vuuut_api::stripe_connect::oauth_url(mode, &minted)).into_response(),
+    let mode = vuuut_api::stripe::connect::mode_from(form.get("mode").map(String::as_str)).unwrap_or("live");
+    match vuuut_api::stripe::connect::mint_state(&state.db, &sid, mode).await {
+        Some(minted) => Redirect::to(&vuuut_api::stripe::connect::oauth_url(mode, &minted)).into_response(),
         None => stripe_flash("error", "Could not start the Stripe connection. Sign in again and retry."),
     }
 }
@@ -127,19 +127,19 @@ pub(crate) struct StripeSecureKeyForm { secure_key: String }
 pub(crate) async fn stripe_oauth_finish(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<StripeSecureKeyForm>) -> Response {
     if let Err(response) = guard_write(&state, &headers).await { return response; }
     let Some(sid) = session_id_from(&headers) else { return stripe_flash("error", "Sign in again before connecting Stripe."); };
-    let Some(expected) = vuuut_api::stripe_connect::pending_state(&state.db, &sid).await else {
+    let Some(expected) = vuuut_api::stripe::connect::pending_state(&state.db, &sid).await else {
         return stripe_flash("error", "Start Connect with Stripe before pasting its secure key, and within thirty minutes of doing so.");
     };
-    let key = match vuuut_api::stripe_connect::decode_secure_key(&form.secure_key, &expected) {
+    let key = match vuuut_api::stripe::connect::decode_secure_key(&form.secure_key, &expected) {
         Ok(key) => key,
-        Err(vuuut_api::stripe_connect::INCORRECT_STATE) => {
+        Err(vuuut_api::stripe::connect::INCORRECT_STATE) => {
             return stripe_flash("error", "The Stripe connection belongs to another session. Start the connection again.");
         }
         Err(message) => return stripe_flash("error", message),
     };
     // Spend the nonce before adopting the keys, not after: a blob that got as
     // far as a Stripe call must not stay replayable because that call failed.
-    if !vuuut_api::stripe_connect::clear_state(&state.db, &sid).await {
+    if !vuuut_api::stripe::connect::clear_state(&state.db, &sid).await {
         return stripe_flash("error", "Could not complete the Stripe connection. Sign in again and retry.");
     }
     stripe_connect(State(state), headers, Form(StripeConnectForm {secret_key: key.secret_key, publishable_key: key.publishable_key})).await
@@ -150,7 +150,7 @@ pub(crate) async fn stripe_oauth_finish(State(state): State<AppState>, headers: 
 /// Ghost(Pro) uses Stripe Connect's OAuth; a self-hosted site pastes its own
 /// keys, and both arrive here. The work — verifying the key against
 /// `/v1/account`, clearing price ids that belonged to another account,
-/// registering the webhook — is [`vuuut_api::stripe_connect::adopt_keys`],
+/// registering the webhook — is [`vuuut_api::stripe::connect::adopt_keys`],
 /// shared with the Admin API's Connect token so the two cannot drift. What is
 /// left in this handler is how the Payments screen says what happened.
 pub(crate) async fn stripe_connect(
@@ -161,7 +161,7 @@ pub(crate) async fn stripe_connect(
     if let Err(r) = guard_write(&state, &headers).await {
         return r;
     }
-    match vuuut_api::stripe_connect::adopt_keys(&state, &form.secret_key, &form.publishable_key).await {
+    match vuuut_api::stripe::connect::adopt_keys(&state, &form.secret_key, &form.publishable_key).await {
         Ok(adopted) => {
             let mode = if adopted.livemode { "live" } else { "test" };
             let notes = adopted.notes.iter().map(|note| format!(" {note}")).collect::<String>();
@@ -280,8 +280,8 @@ pub(crate) async fn stripe_disconnect(State(state): State<AppState>, headers: He
     // keys are what reconciles a subscription, so clearing them while members
     // still hold one leaves them paying Stripe for access this site can no
     // longer confirm, with nothing in the admin able to show it.
-    if vuuut_api::stripe_connect::has_paid_members(&state.db).await {
-        return stripe_flash("error", vuuut_api::stripe_connect::HAS_SUBSCRIPTIONS);
+    if vuuut_api::stripe::connect::has_paid_members(&state.db).await {
+        return stripe_flash("error", vuuut_api::stripe::connect::HAS_SUBSCRIPTIONS);
     }
     // Remove the registered webhook first, while the key still works.
     if let Some(cfg) = vuuut_payments::StripeConfig::from_settings(&state.settings) {

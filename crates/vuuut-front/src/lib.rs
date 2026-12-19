@@ -86,7 +86,7 @@ pub fn site_router(state: AppState) -> Router {
 
 fn site_routes(state: AppState) -> Router {
     Router::new()
-        .merge(vuuut_api::newsletter_events::public_router())
+        .merge(vuuut_api::newsletters::events::public_router())
         .merge(vuuut_api::federation::public_router())
         // form responses; inside this router so a private site's gate covers
         // them like any page

@@ -39,7 +39,7 @@ pub fn router() -> Router<AppState> {
             .route(&format!("/posts/upload{s}"), post(import_posts))
             .route(
                 &format!("/members/upload{s}"),
-                get(crate::admin_members::export).post(import_members),
+                get(crate::admin::members::export).post(import_members),
             )
             .route(
                 &format!("/members/{{id}}/subscriptions{s}"),
@@ -769,7 +769,7 @@ async fn create_subscription(
     };
     match vuuut_payments::create_subscription(&cfg, &customer, price).await {
         Ok(sub) => match crate::members::handle_subscription_change(&state, &sub).await {
-            Ok(()) => crate::admin_members::read(State(state), headers, Path(id)).await,
+            Ok(()) => crate::admin::members::read(State(state), headers, Path(id)).await,
             Err(e) => crate::error_json(&e),
         },
         Err(e) => crate::error_json(&e),
@@ -811,7 +811,7 @@ async fn edit_subscription(
     };
     match result {
         Ok(sub) => match crate::members::handle_subscription_change(&state, &sub).await {
-            Ok(()) => crate::admin_members::read(State(state), headers, Path(id)).await,
+            Ok(()) => crate::admin::members::read(State(state), headers, Path(id)).await,
             Err(e) => crate::error_json(&e),
         },
         Err(e) => crate::error_json(&e),

@@ -171,7 +171,7 @@ async fn open(State(state): State<AppState>, method: Method, Path(token): Path<S
             ("content-type", "image/gif"),
             ("cache-control", "private,no-store"),
         ],
-        crate::newsletter_events::PIXEL,
+        crate::newsletters::events::PIXEL,
     )
         .into_response()
 }

@@ -325,7 +325,7 @@ async fn send_automation_email_tracked(state:&AppState,member:&MemberSnapshotLik
             "No newsletter to send on. Create one in Settings → Newsletters.".to_string()
         })?;
 
-    let newsletter=crate::automation_designs::apply(state,newsletter,design_id).await.map_err(|e|e.message())?;
+    let newsletter=crate::automations::designs::apply(state,newsletter,design_id).await.map_err(|e|e.message())?;
 
     // The newsletter supplies the design, but not its post-shaped furniture.
     // An automation email has no post behind it, so the title block, byline,
@@ -391,7 +391,7 @@ async fn send_automation_email_tracked(state:&AppState,member:&MemberSnapshotLik
     let html = rendered
         .render()
         .map_err(|e| format!("could not render the automation email: {}", e.message()))?;
-    let html=match revision {Some((revision,send_id))=>crate::automation_tracking::instrument_for_send(state,revision,member.uuid,send_id,&html).await.map_err(|e|e.message())?,None=>html};
+    let html=match revision {Some((revision,send_id))=>crate::automations::tracking::instrument_for_send(state,revision,member.uuid,send_id,&html).await.map_err(|e|e.message())?,None=>html};
     let text = vuuut_mail::newsletter::plaintext(&html);
 
     // The unsubscribe link lands on the updates-and-announcements preference
@@ -595,7 +595,7 @@ mod tests {
 
 pub async fn preview_email(state:&AppState,subject:&str,lexical:&str,design:Option<&str>)->Result<String,String>{
     let newsletter=vuuut_db::repos::newsletters::default_newsletter(&state.db).await.map_err(|e|e.message())?.ok_or("Create a newsletter first")?;
-    let newsletter=crate::automation_designs::apply(state,newsletter,design).await.map_err(|e|e.message())?;
+    let newsletter=crate::automations::designs::apply(state,newsletter,design).await.map_err(|e|e.message())?;
     let newsletter=vuuut_db::repos::newsletters::Newsletter{show_post_title_section:false,show_feature_image:false,show_latest_posts:false,show_share_button:false,feedback_enabled:false,show_comment_cta:false,..newsletter};
     let site=vuuut_mail::newsletter::SiteContext{title:state.settings.site_name(),url:state.site_url(),icon_url:state.settings.get_str("icon"),locale:state.settings.get_str("locale").unwrap_or_else(||"en".into()),direction:"ltr".into(),accent_color:state.settings.get_str("accent_color").unwrap_or_default()};
     let post=vuuut_mail::newsletter::PostContext{title:subject.into(),html:vuuut_core::url::absolutize_html(&state.site_url(),&vuuut_render::lexical::to_html(lexical)),email_only:true,..Default::default()};

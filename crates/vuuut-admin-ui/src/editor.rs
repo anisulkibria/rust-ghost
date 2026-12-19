@@ -37,7 +37,7 @@ pub(crate) struct Editor<'a> {
     all_newsletters: Vec<(String, String)>,
     /// Which newsletter this post is aimed at, and at which slice of its
     /// subscribers. Default for a post that has not chosen yet.
-    audience: vuuut_api::newsletter_audience::Audience,
+    audience: vuuut_api::newsletters::audience::Audience,
     /// False for Contributors, who may only save drafts.
     can_publish: bool,
     all_tiers: Vec<(String, String)>,
@@ -1098,8 +1098,8 @@ pub(crate) async fn editor_context<'a>(
     // A post that does not exist yet has made no choice, so it takes the
     // default rather than the error `load` would return for a missing row.
     let audience = match post {
-        Some(p) => vuuut_api::newsletter_audience::load(state, &p.id).await.unwrap_or_default(),
-        None => vuuut_api::newsletter_audience::Audience::default(),
+        Some(p) => vuuut_api::newsletters::audience::load(state, &p.id).await.unwrap_or_default(),
+        None => vuuut_api::newsletters::audience::Audience::default(),
     };
     Editor {
         post_type,

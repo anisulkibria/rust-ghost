@@ -28,7 +28,8 @@ use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 
 use crate::AppState;
-#[path = "member_subscriptions.rs"]
+pub mod events;
+pub mod password_reset;
 mod subscriptions;
 
 /// The member session cookie.
@@ -283,7 +284,7 @@ async fn create_checkout_session(
     }
     let mut price_id = if yearly { tier.6.clone() } else { tier.5.clone() };
     if price_id.as_deref().is_none_or(str::is_empty) {
-        if let Err(error) = crate::stripe_tiers::sync_tier(&state, &cfg, &tier.0, &tier.1,
+        if let Err(error) = crate::stripe::tiers::sync_tier(&state, &cfg, &tier.0, &tier.1,
             tier.2.as_deref().unwrap_or("usd"), tier.3, tier.4).await {
             tracing::error!("stripe: tier price setup failed: {}", error.message());
             return api_error(StatusCode::BAD_REQUEST, "This site is not accepting payments at the moment.", "BadRequestError");
@@ -1297,7 +1298,7 @@ async fn handle_checkout_completed(state: &AppState, cfg: &vuuut_payments::Strip
         if let Some(amount)=obj.get("amount_total").and_then(Value::as_i64).filter(|a|*a>0) {
             let reference=obj.get("payment_intent").and_then(Value::as_str)
                 .or_else(||obj.get("id").and_then(Value::as_str)).unwrap_or("");
-            crate::member_events::record_payment_once(state,&member.id,amount,obj.get("currency").and_then(Value::as_str),"stripe",reference).await?;
+            crate::members::events::record_payment_once(state,&member.id,amount,obj.get("currency").and_then(Value::as_str),"stripe",reference).await?;
         }
     }
 
@@ -1334,7 +1335,7 @@ async fn handle_invoice_paid(state: &AppState, invoice: &Value) -> vuuut_core::R
             .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     if let Some(member) = member {
         let reference=invoice.get("id").and_then(Value::as_str).unwrap_or("");
-        crate::member_events::record_payment_once(state,&member,amount,invoice.get("currency").and_then(Value::as_str),"stripe",reference).await?;
+        crate::members::events::record_payment_once(state,&member,amount,invoice.get("currency").and_then(Value::as_str),"stripe",reference).await?;
     }
     Ok(())
 }
@@ -1352,7 +1353,7 @@ async fn handle_refunds(state:&AppState,cfg:&vuuut_payments::StripeConfig,charge
         for refund in &refunds {
             if refund.get("status").and_then(Value::as_str)!=Some("succeeded") {continue;}
             if let Some(amount)=refund.get("amount").and_then(Value::as_i64).filter(|a|*a>0) {
-                crate::member_events::record_payment_once(state,&member,-amount,refund.get("currency").and_then(Value::as_str),"stripe",refund.get("id").and_then(Value::as_str).unwrap_or("")).await?;
+                crate::members::events::record_payment_once(state,&member,-amount,refund.get("currency").and_then(Value::as_str),"stripe",refund.get("id").and_then(Value::as_str).unwrap_or("")).await?;
             }
         }
     }
@@ -1379,7 +1380,7 @@ pub(crate) async fn handle_subscription_change(state: &AppState, sub: &Value) ->
         .ok()
         .flatten();
     if let Some(status) = status.as_deref() {
-        let _ = crate::member_events::record_status_change(state, &member, before.status.as_deref(), status).await;
+        let _ = crate::members::events::record_status_change(state, &member, before.status.as_deref(), status).await;
     }
 
     let currency = after.currency.clone().or_else(|| before.currency.clone());
@@ -1389,9 +1390,9 @@ pub(crate) async fn handle_subscription_change(state: &AppState, sub: &Value) ->
         (prior, 0) if prior > 0 => "canceled",
         _ => "updated",
     };
-    let _ = crate::member_events::record_paid_change(
+    let _ = crate::members::events::record_paid_change(
         state,
-        crate::member_events::PaidChange {
+        crate::members::events::PaidChange {
             member_id: &member,
             kind,
             subscription_id: Some(subscription_id),
@@ -1409,18 +1410,18 @@ pub(crate) async fn handle_subscription_change(state: &AppState, sub: &Value) ->
     if kind == "created" {
         // A paid signup carries the same attribution a free one does, from
         // the page history Portal put in the checkout session's metadata.
-        let attribution = crate::member_events::attribution_from_history(
+        let attribution = crate::members::events::attribution_from_history(
             state,
             sub.pointer("/metadata/vuuut_url_history").or_else(|| sub.pointer("/metadata/ghost_url_history")).and_then(|h| h.as_str()).and_then(|h| serde_json::from_str(h).ok()).as_ref().unwrap_or(&Value::Null),
         )
         .await;
         let _ =
-            crate::member_events::record_subscription_created(state, &member, Some(subscription_id), &attribution).await;
+            crate::members::events::record_subscription_created(state, &member, Some(subscription_id), &attribution).await;
     }
     // A cancellation at period end is not a status change yet — they keep
     // their access until it runs out — so it is its own event.
     if after.cancel_at_period_end && !before.cancel_at_period_end {
-        let _ = crate::member_events::record_cancellation(
+        let _ = crate::members::events::record_cancellation(
             state,
             &member,
             Some(subscription_id),
@@ -1430,7 +1431,7 @@ pub(crate) async fn handle_subscription_change(state: &AppState, sub: &Value) ->
     }
 
     if matches!(sub["status"].as_str(), Some("active" | "trialing")) {
-        crate::automations_engine::trigger_for_member(state, &member).await;
+        crate::automations::engine::trigger_for_member(state, &member).await;
     }
     Ok(())
 }
@@ -1678,7 +1679,7 @@ pub(crate) async fn create_member_from_popup(
     if let Some(existing) = member_by_email(state, email).await {
         return Some(existing.id);
     }
-    let attribution = crate::member_events::Attribution {
+    let attribution = crate::members::events::Attribution {
         url: (!source_url.is_empty()).then(|| source_url.to_string()),
         kind: Some("url".into()),
         referrer_medium: Some("popup".into()),
@@ -1786,7 +1787,7 @@ async fn member_json(state: &AppState, m: &Member) -> Value {
         "can_comment": can_comment(state, m).await,
         "commenting": m.commenting.to_json(),
         "newsletters": newsletters,
-        "email_suppression": crate::newsletter_events::suppression(state, &m.email).await,
+        "email_suppression": crate::newsletters::events::suppression(state, &m.email).await,
     })
 }
 
@@ -2593,11 +2594,11 @@ async fn verify_otc(
 
     let member = match member_by_email(&state, &email).await {
         Some(m) => {
-            let _ = crate::member_events::record_login(&state, &m.id).await;
+            let _ = crate::members::events::record_login(&state, &m.id).await;
             m
         }
         None => {
-            let attribution = crate::member_events::attribution_from_history(&state, &url_history).await;
+            let attribution = crate::members::events::attribution_from_history(&state, &url_history).await;
             match create_member(&state, &email, name.as_deref(), &requested_newsletters, &attribution).await {
                 Some(m) => m,
                 None => return refused(),
@@ -2736,13 +2737,13 @@ async fn magic_link_landing(
             // An existing member following a magic link is signing in, which
             // is the one thing that makes a login timeline possible: there
             // is no password here to count attempts of.
-            if let Err(e) = crate::member_events::record_login(&state, &m.id).await {
+            if let Err(e) = crate::members::events::record_login(&state, &m.id).await {
                 tracing::warn!("members: could not record the signin for {email}: {}", e.message());
             }
             m
         }
         None => {
-            let attribution = crate::member_events::attribution_from_history(&state, &url_history).await;
+            let attribution = crate::members::events::attribution_from_history(&state, &url_history).await;
             match create_member(&state, &email, name.as_deref(), &requested_newsletters, &attribution).await {
                 Some(m) => m,
                 None => return fail("InvalidLink"),
@@ -2785,7 +2786,7 @@ async fn create_member(
     email: &str,
     name: Option<&str>,
     requested_newsletters: &Value,
-    attribution: &crate::member_events::Attribution,
+    attribution: &crate::members::events::Attribution,
 ) -> Option<Member> {
     let id = ids::new_id();
     let now = now_rfc3339();
@@ -2808,7 +2809,7 @@ async fn create_member(
     // `member` is Ghost's source for a signup the visitor made themselves,
     // as against `import` or `admin`. The attribution beside it is which
     // page they were reading when they did.
-    if let Err(e) = crate::member_events::record_signup(state, &id, "member", attribution).await {
+    if let Err(e) = crate::members::events::record_signup(state, &id, "member", attribution).await {
         tracing::warn!("members: could not record the signup for {email}: {}", e.message());
     }
 
@@ -2846,7 +2847,7 @@ async fn create_member(
     // place a signup can enrol someone. It runs after the newsletter
     // subscriptions are written, because whether the member wants updates at
     // all is read from them.
-    crate::automations_engine::trigger_for_member(state, &id).await;
+    crate::automations::engine::trigger_for_member(state, &id).await;
 
     // Tell the integrations. This is the signup every "new member" trigger
     // is really waiting on — the admin's own form fired one and this path,
@@ -3019,11 +3020,11 @@ async fn set_member_newsletters(state: &AppState, member_id: &str, list: &[Value
         after.insert(nid.to_string());
     }
     for subscribed in after.difference(&before) {
-        let _ = crate::member_events::record_newsletter_change(state, member_id, Some(subscribed), true, "member").await;
+        let _ = crate::members::events::record_newsletter_change(state, member_id, Some(subscribed), true, "member").await;
     }
     for unsubscribed in before.difference(&after) {
         let _ =
-            crate::member_events::record_newsletter_change(state, member_id, Some(unsubscribed), false, "member").await;
+            crate::members::events::record_newsletter_change(state, member_id, Some(unsubscribed), false, "member").await;
     }
 }
 
@@ -3106,7 +3107,7 @@ async fn delete_suppression(State(state): State<AppState>, headers: HeaderMap) -
     let Some(member) = current_member(&state, &headers).await else {
         return api_error(StatusCode::UNAUTHORIZED, "You must be signed in.", "UnauthorizedError");
     };
-    if crate::newsletter_events::remove_suppression(&state, &member.email).await.is_err() {
+    if crate::newsletters::events::remove_suppression(&state, &member.email).await.is_err() {
         return api_error(StatusCode::INTERNAL_SERVER_ERROR, "Could not remove suppression.", "InternalServerError");
     }
     private_json(StatusCode::OK, json!({}))
@@ -3358,7 +3359,7 @@ pub async fn ensure_member_for_purchase(state: &AppState, email: &str, name: Opt
     if let Some(m) = member_by_email(state, &email).await {
         return Some((m.id, false));
     }
-    let attribution = crate::member_events::Attribution {
+    let attribution = crate::members::events::Attribution {
         url: Some(format!("{}/shop/", state.site_url())),
         kind: Some("url".into()),
         referrer_medium: Some("shop".into()),

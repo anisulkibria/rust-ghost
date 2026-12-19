@@ -337,7 +337,7 @@ pub(crate) async fn sync_tier_to_stripe(
     state: &AppState, cfg: &vuuut_payments::StripeConfig, tier_id: &str, name: &str,
     currency: &str, monthly: Option<i64>, yearly: Option<i64>,
 ) -> vuuut_core::Result<()> {
-    vuuut_api::stripe_tiers::sync_tier(state, cfg, tier_id, name, currency, monthly, yearly).await
+    vuuut_api::stripe::tiers::sync_tier(state, cfg, tier_id, name, currency, monthly, yearly).await
 }
 
 pub(crate) fn membership_flash(kind: &str, message: &str) -> Response {

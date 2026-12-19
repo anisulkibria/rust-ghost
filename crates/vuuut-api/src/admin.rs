@@ -1,4 +1,8 @@
 //! Admin API (`/vuuut/api/admin/*`) — setup flow, session auth, CRUD.
+pub mod comments;
+pub mod members;
+pub mod rest;
+
 use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -13,25 +17,25 @@ use crate::state::AppState;
 pub fn admin_router() -> Router<AppState> {
     Router::new()
         .merge(crate::snippets::router())
-        .merge(crate::newsletter_events::admin_router())
+        .merge(crate::newsletters::events::admin_router())
         .merge(crate::publishing::router())
-        .merge(crate::admin_members::router())
-        .merge(crate::password_reset::router())
+        .merge(crate::admin::members::router())
+        .merge(crate::members::password_reset::router())
         .merge(crate::management::router())
-        .merge(crate::member_events::admin_router())
+        .merge(crate::members::events::admin_router())
         .merge(crate::stats::admin_router())
         .merge(crate::mentions::admin_router())
         .merge(crate::notifications::admin_router())
         .merge(crate::identity::admin_router())
-        .merge(crate::admin_rest::admin_router())
+        .merge(crate::admin::rest::admin_router())
         .merge(crate::compat::router())
         .merge(crate::apps::router())
-        .merge(crate::email_analytics::router())
-        .merge(crate::automated_emails::router())
-        .merge(crate::automation_tracking::admin_router())
+        .merge(crate::newsletters::analytics::router())
+        .merge(crate::automations::emails::router())
+        .merge(crate::automations::tracking::admin_router())
         .merge(crate::federation::admin_router())
-        .merge(crate::machine_payments::admin_router())
-        .merge(crate::automation_designs::router())
+        .merge(crate::stripe::machine_payments::admin_router())
+        .merge(crate::automations::designs::router())
         .merge(crate::checkout_design::router())
         // setup + auth
         .route("/authentication/setup", get(setup_status).post(complete_setup))
@@ -1667,7 +1671,7 @@ async fn admin_edit_settings(State(state): State<AppState>, headers: HeaderMap, 
         // silently is upstream's behaviour and the right one: Ghost's admin
         // sends the whole settings document back, so refusing the request
         // would make an unrelated save fail.
-        if crate::stripe_connect::DERIVED_SETTINGS.contains(&key) {
+        if crate::stripe::connect::DERIVED_SETTINGS.contains(&key) {
             continue;
         }
 
@@ -1737,7 +1741,7 @@ async fn admin_edit_settings(State(state): State<AppState>, headers: HeaderMap, 
 
     if let Some(key) = connect_key {
         if let Err(message) =
-            crate::stripe_connect::adopt_keys(&state, &key.secret_key, &key.publishable_key).await
+            crate::stripe::connect::adopt_keys(&state, &key.secret_key, &key.publishable_key).await
         {
             return err(StatusCode::BAD_REQUEST, &message, "BadRequestError");
         }
@@ -1763,7 +1767,7 @@ async fn verified_connect_key(
     state: &AppState,
     headers: &HeaderMap,
     token: &str,
-) -> Result<crate::stripe_connect::SecureKey, Response> {
+) -> Result<crate::stripe::connect::SecureKey, Response> {
     let check = vuuut_db::limits::Check::default();
     if let Err(e) = state.limits.error_if_would_go_over(&state.db, "limitStripeConnect", check).await {
         return Err(from_ghost(e));
@@ -1773,11 +1777,11 @@ async fn verified_connect_key(
     // a pasted blob being redeemed by anyone who intercepts it, and a request
     // with no session has nothing to bind to.
     let Some(sid) = session_id_from(headers) else {
-        return Err(err(StatusCode::FORBIDDEN, crate::stripe_connect::INCORRECT_STATE, "NoPermissionError"));
+        return Err(err(StatusCode::FORBIDDEN, crate::stripe::connect::INCORRECT_STATE, "NoPermissionError"));
     };
-    let pending = crate::stripe_connect::pending_state(&state.db, &sid).await.unwrap_or_default();
-    let key = crate::stripe_connect::decode_secure_key(token, &pending).map_err(|message| {
-        if message == crate::stripe_connect::INCORRECT_STATE {
+    let pending = crate::stripe::connect::pending_state(&state.db, &sid).await.unwrap_or_default();
+    let key = crate::stripe::connect::decode_secure_key(token, &pending).map_err(|message| {
+        if message == crate::stripe::connect::INCORRECT_STATE {
             err(StatusCode::FORBIDDEN, message, "NoPermissionError")
         } else {
             err(StatusCode::BAD_REQUEST, message, "BadRequestError")
@@ -1786,7 +1790,7 @@ async fn verified_connect_key(
     // Single-use, and spent here rather than after the keys are adopted: a
     // blob that got as far as a Stripe call must not stay replayable because
     // that call failed.
-    crate::stripe_connect::clear_state(&state.db, &sid).await;
+    crate::stripe::connect::clear_state(&state.db, &sid).await;
     Ok(key)
 }
 

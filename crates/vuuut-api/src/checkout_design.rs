@@ -169,7 +169,7 @@ async fn preview(
     let Some((name, currency, monthly, yearly)) = tier else {
         return failure("Choose an active paid tier");
     };
-    if let Err(e) = crate::stripe_tiers::sync_tier(
+    if let Err(e) = crate::stripe::tiers::sync_tier(
         &state,
         &config,
         tier_id,

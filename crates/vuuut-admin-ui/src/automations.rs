@@ -762,7 +762,7 @@ pub async fn automation_save(
     };
     match repo::update(&state.db, &id, &input).await {
         Ok(true) => {
-            vuuut_api::automations_engine::request_poll();
+            vuuut_api::automations::engine::request_poll();
             flash_to(&id, "ok", "Automation saved.")
         }
         Ok(false) => flash("error", "That automation no longer exists."),
@@ -820,7 +820,7 @@ pub async fn automation_set_status(
 
     match repo::set_status(&state.db, &id, status).await {
         Ok(true) => {
-            vuuut_api::automations_engine::request_poll();
+            vuuut_api::automations::engine::request_poll();
             let was_archived =
                 Status::parse(&existing.summary.status) == Some(Status::Archived);
             let message = match status {
@@ -868,7 +868,7 @@ pub async fn automation_delete(
     }
     match repo::delete(&state.db, &id).await {
         Ok(true) => {
-            vuuut_api::automations_engine::request_poll();
+            vuuut_api::automations::engine::request_poll();
             flash("ok", "Automation deleted.")
         }
         Ok(false) => flash("error", "That automation no longer exists."),
@@ -1014,7 +1014,7 @@ async fn save_chain(
     };
     match repo::update(&state.db, id, &input).await {
         Ok(true) => {
-            vuuut_api::automations_engine::request_poll();
+            vuuut_api::automations::engine::request_poll();
             flash_to(id, "ok", message)
         }
         Ok(false) => flash("error", "That automation no longer exists."),
@@ -1067,13 +1067,13 @@ pub async fn action_test(
         return flash_to(&id, "error", "Please enter a valid email address.");
     }
 
-    let recipient = vuuut_api::automations_engine::MemberSnapshotLike {
+    let recipient = vuuut_api::automations::engine::MemberSnapshotLike {
         uuid: "preview",
         email: &to,
         name: actor.user.name.as_deref(),
         status: "free",
     };
-    match vuuut_api::automations_engine::send_automation_email_with_design(&state, &recipient, subject, lexical,action.email_design_setting_id.as_deref())
+    match vuuut_api::automations::engine::send_automation_email_with_design(&state, &recipient, subject, lexical,action.email_design_setting_id.as_deref())
         .await
     {
         Ok(()) => flash_to(&id, "ok", &format!("Test email sent to {to}.")),

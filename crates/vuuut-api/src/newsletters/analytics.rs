@@ -259,7 +259,7 @@ async fn reconcile(
             .trim_matches(|c| c == '<' || c == '>');
         let belongs: bool = sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM email_recipients WHERE email_id=? AND mailgun_message_id=?)").bind(email).bind(provider).fetch_one(&state.db).await.map_err(db)? != 0;
         if belongs {
-            let response = crate::newsletter_events::ingest_provider_event(state, event).await;
+            let response = crate::newsletters::events::ingest_provider_event(state, event).await;
             if !response.status().is_success() {
                 return Err(VuuutError::EmailError(
                     "Could not store provider event".into(),

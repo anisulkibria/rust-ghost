@@ -11,7 +11,7 @@
 //!   arrives with the cookie.
 //! * The store's checkout calls [`attach_order`] when an order is placed, and
 //!   `ecom::on_paid` calls [`on_order_paid`] when it is paid — a **sale**.
-//! * `member_events::record_payment_once` calls [`on_member_payment`] — a
+//! * `members::events::record_payment_once` calls [`on_member_payment`] — a
 //!   **subscription** commission, when the programme pays recurring
 //!   commission and the member was referred.
 //!

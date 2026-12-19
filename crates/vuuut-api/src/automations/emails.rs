@@ -186,7 +186,7 @@ async fn design_data(state: &AppState) -> vuuut_core::Result<Value> {
     let newsletter = vuuut_db::repos::newsletters::default_newsletter(&state.db)
         .await?
         .ok_or_else(|| vuuut_core::VuuutError::BadRequest("Create a newsletter first".into()))?;
-    let mut data = crate::automation_designs::design_values(&newsletter);
+    let mut data = crate::automations::designs::design_values(&newsletter);
     if let Some(Value::Object(saved)) = state.settings.get("automated_email_design") {
         for (key, value) in saved {
             data[key] = value;
@@ -226,7 +226,7 @@ async fn save_design(
             data[key] = value.clone();
         }
     }
-    if let Err(e) = crate::automation_designs::validate(&data) {
+    if let Err(e) = crate::automations::designs::validate(&data) {
         return crate::error_json(&e);
     }
     match state
@@ -311,7 +311,7 @@ async fn preview(
         return bad("A valid subject and Lexical body are required");
     }
     let design = email.and_then(|a| a.email_design_setting_id.as_deref());
-    match crate::automations_engine::preview_email(&state, subject, lexical, design).await {
+    match crate::automations::engine::preview_email(&state, subject, lexical, design).await {
         Ok(html) => {
             let text = vuuut_mail::newsletter::plaintext(&html);
             Json(json!({"html":html,"text":text,"plaintext":text,"subject":subject,"email_preview":[{"html":html,"text":text,"plaintext":text,"subject":subject}]})).into_response()

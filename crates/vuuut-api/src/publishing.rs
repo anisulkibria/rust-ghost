@@ -520,14 +520,14 @@ async fn editor_context(
 
 async fn audience(State(state):State<AppState>,headers:HeaderMap,Path(id):Path<String>)->Response{
     if let Err(r)=authorize(&state,&headers,&id).await{return r}
-    match crate::newsletter_audience::load(&state,&id).await{Ok(audience)=>Json(json!({"audience":audience})).into_response(),Err(e)=>failed(e)}
+    match crate::newsletters::audience::load(&state,&id).await{Ok(audience)=>Json(json!({"audience":audience})).into_response(),Err(e)=>failed(e)}
 }
-async fn save_audience(State(state):State<AppState>,headers:HeaderMap,Path(id):Path<String>,Json(body):Json<crate::newsletter_audience::Audience>)->Response{
+async fn save_audience(State(state):State<AppState>,headers:HeaderMap,Path(id):Path<String>,Json(body):Json<crate::newsletters::audience::Audience>)->Response{
     if let Err(r)=authorize(&state,&headers,&id).await{return r}
     // `EXISTS` is 0/1; `Any` does not decode an integer as a `bool`. The
     // fallback stays "assume already emailed", which is the safe answer.
     if sqlx::query_scalar::<_,i64>("SELECT EXISTS(SELECT 1 FROM emails WHERE post_id=?)").bind(&id).fetch_one(&state.db).await.unwrap_or(1)!=0{return error(StatusCode::CONFLICT,"This post has already been emailed")}
-    match crate::newsletter_audience::save(&state,&id,&body).await{Ok(())=>Json(json!({"audience":body})).into_response(),Err(e)=>failed(e)}
+    match crate::newsletters::audience::save(&state,&id,&body).await{Ok(())=>Json(json!({"audience":body})).into_response(),Err(e)=>failed(e)}
 }
 async fn editor_newsletters(State(state):State<AppState>,headers:HeaderMap)->Response{
     if let Err(r)=permissions::require(&state,&headers,Role::Contributor).await{return r}

@@ -334,7 +334,7 @@ fn a_typed_filter_narrows_the_tab_rather_than_replacing_it() {
 
 // The Connect handshake these two screens drive — the OAuth URL, the
 // session-bound state and the secure key's shape — now lives in
-// `vuuut_api::stripe_connect`, shared with the Admin API endpoint, and is
+// `vuuut_api::stripe::connect`, shared with the Admin API endpoint, and is
 // tested there against the same Ghost 6.73 values.
 
 #[test]

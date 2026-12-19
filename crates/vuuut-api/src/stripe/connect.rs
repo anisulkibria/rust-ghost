@@ -321,7 +321,7 @@ pub async fn adopt_keys(
         checkout_design: None,
     };
     let mut notes = Vec::new();
-    if let Err(error) = crate::stripe_tiers::sync_active_tiers(state, &cfg).await {
+    if let Err(error) = crate::stripe::tiers::sync_active_tiers(state, &cfg).await {
         notes.push(format!(
             "Tier price setup failed: {}. Checkout will retry setup when needed.",
             error.message()

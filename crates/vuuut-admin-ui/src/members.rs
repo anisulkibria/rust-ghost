@@ -1225,7 +1225,7 @@ pub(crate) async fn post_paths_for(state: &AppState, post: &vuuut_core::models::
 /// One line per event, newest first, in the member's own words rather than
 /// the event table's: "Opened Issue 14" rather than `email_opened_event`.
 pub(crate) async fn member_activity_card(state: &AppState, member_id: &str) -> String {
-    let events = vuuut_api::member_events::events_for_member(state, member_id, 30).await;
+    let events = vuuut_api::members::events::events_for_member(state, member_id, 30).await;
     if events.is_empty() {
         return String::new();
     }

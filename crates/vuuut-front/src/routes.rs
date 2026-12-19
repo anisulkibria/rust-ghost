@@ -216,7 +216,7 @@ pub async fn entrypoint(State(state): State<AppState>, uri: Uri, headers: Header
                 })
             });
             if let Ok(Some(post)) = found {
-                if let Some(response)=vuuut_api::machine_payments::serve(&state,&post,&uri,&headers).await{return response}
+                if let Some(response)=vuuut_api::stripe::machine_payments::serve(&state,&post,&uri,&headers).await{return response}
                 // Markdown is a public representation, like Ghost's LLM feed:
                 // browser membership must never put private bodies into it.
                 let html = vuuut_api::content::public_html(&post);

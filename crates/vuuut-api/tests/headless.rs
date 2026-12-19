@@ -110,7 +110,7 @@ impl Fixture {
             // Empty: a fixture firewall lets everybody through.
             firewall: vuuut_db::repos::firewall::RuleCache::empty(),
         };
-        let app = Router::new().nest("/admin", vuuut_api::admin::admin_router().merge(vuuut_api::automations::automations_router()).merge(vuuut_api::admin_comments::admin_comments_router()))
+        let app = Router::new().nest("/admin", vuuut_api::admin::admin_router().merge(vuuut_api::automations::automations_router()).merge(vuuut_api::admin::comments::admin_comments_router()))
             .nest("/content", vuuut_api::content::content_router(state.clone()))
             .merge(vuuut_api::members::members_router()).with_state(state.clone());
         Self {_db: test_db, state, app, cookie: format!("vuuut-admin-session={sid}"), content_key}
@@ -544,7 +544,7 @@ async fn stripe_sync_repairs_missing_tier_ids_and_reuses_unchanged_prices() {
     }
     let cfg = vuuut_payments::StripeConfig {secret_key: "sk_test_never_sent".into(), publishable_key: String::new(), webhook_secret: String::new(), checkout_design: None};
     for _ in 0..2 {
-        vuuut_api::stripe_tiers::sync_tier(&f.state, &cfg, &tier, "Fixture", "USD", Some(500), Some(5000)).await.unwrap();
+        vuuut_api::stripe::tiers::sync_tier(&f.state, &cfg, &tier, "Fixture", "USD", Some(500), Some(5000)).await.unwrap();
     }
     let ids: (Option<String>, Option<String>) = sqlx::query_as("SELECT monthly_price_id, yearly_price_id FROM products WHERE id = ?").bind(&tier).fetch_one(&f.state.db).await.unwrap();
     assert_eq!(ids.0.as_deref(), Some("price_month_fixture"));
@@ -696,7 +696,7 @@ async fn newsletter_links_can_be_edited_and_suppression_events_require_valid_sig
     assert_eq!(f.request("PUT","/admin/links/link/",json!({"links":[{"to":"javascript:alert(1)"}]}),None).await.0,StatusCode::UNPROCESSABLE_ENTITY);
     let (status,links)=f.request("PUT","/admin/links/link/",json!({"links":[{"to":"https://new.example/article"}]}),None).await;
     assert_eq!(status,StatusCode::OK,"{links}");assert_eq!(links["links"][0]["to"],"https://new.example/article");
-    let events=vuuut_api::newsletter_events::public_router().with_state(f.state.clone());
+    let events=vuuut_api::newsletters::events::public_router().with_state(f.state.clone());
     let response=events.oneshot(Request::builder().method("POST").uri("/members/webhooks/mailgun/").header("content-type","application/json").body(Body::from(json!({"signature":{"timestamp":"0","token":"bad","signature":"bad"},"event-data":{"id":"event","event":"complained","recipient":"victim@example.test"}}).to_string())).unwrap()).await.unwrap();
     assert_eq!(response.status(),StatusCode::UNAUTHORIZED);
     let total:i64=sqlx::query_scalar("SELECT COUNT(*) FROM email_suppressions").fetch_one(&f.state.db).await.unwrap();assert_eq!(total,0);
@@ -766,7 +766,7 @@ async fn machine_payment_challenges_are_article_bound_and_never_grant_membership
         ("labs".into(),json!({"machinePayments":true}))
     ]));
     let uri:Uri="/paid-machine-article.md".parse().unwrap();
-    let response=vuuut_api::machine_payments::serve(&state,&post,&uri,&HeaderMap::new()).await.unwrap();
+    let response=vuuut_api::stripe::machine_payments::serve(&state,&post,&uri,&HeaderMap::new()).await.unwrap();
     assert_eq!(response.status(),StatusCode::PAYMENT_REQUIRED);assert_eq!(response.headers()["cache-control"],"private, no-store");assert!(!response.headers().contains_key("set-cookie"));
     let challenge=mpp::PaymentChallenge::from_header(response.headers()["www-authenticate"].to_str().unwrap()).unwrap();
     let body=to_bytes(response.into_body(),1_000_000).await.unwrap();assert!(!String::from_utf8_lossy(&body).contains("PRIVATE-MACHINE-CONTENT"));
@@ -774,11 +774,11 @@ async fn machine_payment_challenges_are_article_bound_and_never_grant_membership
     let mut headers=HeaderMap::new();headers.insert("authorization",mpp::format_authorization(&credential).unwrap().parse().unwrap());
     // A validly signed challenge for another URL must fail before contacting Stripe.
     let other:Uri="/another-article.md".parse().unwrap();
-    let response=tokio::time::timeout(std::time::Duration::from_secs(2),vuuut_api::machine_payments::serve(&state,&post,&other,&headers)).await.unwrap().unwrap();assert_eq!(response.status(),StatusCode::PAYMENT_REQUIRED);
+    let response=tokio::time::timeout(std::time::Duration::from_secs(2),vuuut_api::stripe::machine_payments::serve(&state,&post,&other,&headers)).await.unwrap().unwrap();assert_eq!(response.status(),StatusCode::PAYMENT_REQUIRED);
     let attempts:i64=sqlx::query_scalar("SELECT COUNT(*) FROM machine_payment_attempts").fetch_one(&state.db).await.unwrap();assert_eq!(attempts,0);
     let members:i64=sqlx::query_scalar("SELECT COUNT(*) FROM members").fetch_one(&state.db).await.unwrap();assert_eq!(members,0);
     let members_post=vuuut_core::models::Post{visibility:"members".into(),..post.clone()};
-    assert!(vuuut_api::machine_payments::serve(&state,&members_post,&uri,&headers).await.is_none());
+    assert!(vuuut_api::stripe::machine_payments::serve(&state,&members_post,&uri,&headers).await.is_none());
 }
 
 #[tokio::test]
@@ -842,7 +842,7 @@ async fn signed_mailgun_events_are_idempotent_after_suppression_is_removed() {
     use sha2::{Digest,Sha256};
     let f=Fixture::new().await;
     let mut state=f.state.clone();state.settings=Arc::new(state.settings.with_overrides([("mailgun_webhook_signing_key".into(),json!("fixture-signing-key"))]));
-    let app=vuuut_api::newsletter_events::public_router().with_state(state.clone());
+    let app=vuuut_api::newsletters::events::public_router().with_state(state.clone());
     let timestamp=chrono::Utc::now().timestamp().to_string();let token="fixture-token";
     // Independent RFC 2104 construction: no dependency on the webhook's signer.
     let mut key=[0u8;64];key[..19].copy_from_slice(b"fixture-signing-key");
@@ -852,8 +852,8 @@ async fn signed_mailgun_events_are_idempotent_after_suppression_is_removed() {
     for replay in [false,true] {
         let response=app.clone().oneshot(Request::builder().method("POST").uri("/members/webhooks/mailgun/").header("content-type","application/json").body(Body::from(event.to_string())).unwrap()).await.unwrap();
         assert_eq!(response.status(),StatusCode::OK);
-        assert_eq!(vuuut_api::newsletter_events::suppression(&state,"reader@example.test").await["suppressed"],!replay);
-        vuuut_api::newsletter_events::remove_suppression(&state,"reader@example.test").await.unwrap();
+        assert_eq!(vuuut_api::newsletters::events::suppression(&state,"reader@example.test").await["suppressed"],!replay);
+        vuuut_api::newsletters::events::remove_suppression(&state,"reader@example.test").await.unwrap();
     }
 }
 
@@ -884,7 +884,7 @@ async fn newsletter_opens_are_recorded_once_per_recipient_and_only_for_signed_re
     state.settings=Arc::new(state.settings.with_overrides([("email_track_opens".into(),json!(true)),("members_email_auth_secret".into(),json!("fixture-open-secret"))]));
     sqlx::query(vuuut_db::dialect::sql("INSERT INTO members (id,uuid,transient_id,email,status,created_at) VALUES ('open-member','open-uuid','open-transient','reader@example.test','free',datetime('now'))")).execute(&state.db).await.unwrap();
     sqlx::query(vuuut_db::dialect::sql("INSERT INTO emails (id,post_id,status,email_count,created_at) VALUES ('open-email','open-post','submitting',1,datetime('now'))")).execute(&state.db).await.unwrap();
-    vuuut_api::newsletter_events::record_recipient(&state,vuuut_api::newsletter_events::RecipientRecord{
+    vuuut_api::newsletters::events::record_recipient(&state,vuuut_api::newsletters::events::RecipientRecord{
         email_id:"open-email",batch_id:None,member_id:"open-member",member_uuid:"open-uuid",
         email:"reader@example.test",provider_id:Some("<provider-id@mg.example>"),error:None,
     }).await.unwrap();
@@ -908,7 +908,7 @@ async fn newsletter_opens_are_recorded_once_per_recipient_and_only_for_signed_re
     let mut inner=Sha256::new();inner.update(padded.map(|b|b^0x36));inner.update("open-uuid");
     let mut outer=Sha256::new();outer.update(padded.map(|b|b^0x5c));outer.update(inner.finalize());
     let signature=hex::encode(outer.finalize());
-    let app=vuuut_api::newsletter_events::public_router().with_state(state.clone());
+    let app=vuuut_api::newsletters::events::public_router().with_state(state.clone());
     let pixel=|uri:String| {
         let app=app.clone();
         async move { app.oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap()).await.unwrap() }
@@ -941,7 +941,7 @@ async fn newsletter_opens_are_recorded_once_per_recipient_and_only_for_signed_re
     // recipient by the provider id, and guarded against the pixel's count.
     let mut state=state.clone();
     state.settings=Arc::new(state.settings.with_overrides([("mailgun_webhook_signing_key".into(),json!("fixture-signing-key"))]));
-    let app=vuuut_api::newsletter_events::public_router().with_state(state.clone());
+    let app=vuuut_api::newsletters::events::public_router().with_state(state.clone());
     let timestamp=chrono::Utc::now().timestamp().to_string();let token="open-token";
     let mut padded=[0u8;64];padded[..19].copy_from_slice(b"fixture-signing-key");
     let mut inner=Sha256::new();inner.update(padded.map(|b|b^0x36));inner.update(format!("{timestamp}{token}"));
@@ -962,15 +962,15 @@ async fn newsletter_opens_are_recorded_once_per_recipient_and_only_for_signed_re
 #[tokio::test]
 async fn the_open_pixel_goes_inside_the_body_and_only_when_tracking_is_on() {
     let f=Fixture::new().await;
-    let off=vuuut_api::newsletter_events::track_opens(&f.state,"an-email","<html><body><p>Hi</p></body></html>");
+    let off=vuuut_api::newsletters::events::track_opens(&f.state,"an-email","<html><body><p>Hi</p></body></html>");
     assert_eq!(off,"<html><body><p>Hi</p></body></html>","tracking is off by default, so nothing is added");
     let mut state=f.state.clone();
     state.settings=Arc::new(state.settings.with_overrides([("email_track_opens".into(),json!(true))]));
-    let on=vuuut_api::newsletter_events::track_opens(&state,"an-email","<html><body><p>Hi</p></body></html>");
+    let on=vuuut_api::newsletters::events::track_opens(&state,"an-email","<html><body><p>Hi</p></body></html>");
     assert!(on.contains(r#"<p>Hi</p><img src="https://example.test/r/o/an-email/?m=%%{uuid}%%&amp;k=%%{key}%%" width="1" height="1""#),"{on}");
     assert!(on.ends_with("</body></html>"),"{on}");
     // No body element to sit inside: appended rather than dropped.
-    assert!(vuuut_api::newsletter_events::track_opens(&state,"an-email","<p>Fragment</p>").starts_with("<p>Fragment</p><img src="),"fragment");
+    assert!(vuuut_api::newsletters::events::track_opens(&state,"an-email","<p>Fragment</p>").starts_with("<p>Fragment</p><img src="),"fragment");
 }
 
 #[tokio::test]
@@ -1066,12 +1066,12 @@ async fn a_provider_failure_event_records_who_was_missed_and_corrects_the_counts
     state.settings=Arc::new(state.settings.with_overrides([("mailgun_webhook_signing_key".into(),json!("fixture-signing-key"))]));
     sqlx::query(vuuut_db::dialect::sql("INSERT INTO members (id,uuid,transient_id,email,status,created_at) VALUES ('fm','fu','ft','gone@example.test','free',datetime('now'))")).execute(&state.db).await.unwrap();
     sqlx::query(vuuut_db::dialect::sql("INSERT INTO emails (id,post_id,status,email_count,delivered_count,created_at) VALUES ('fe','fp','submitted',1,1,datetime('now'))")).execute(&state.db).await.unwrap();
-    vuuut_api::newsletter_events::record_recipient(&state,vuuut_api::newsletter_events::RecipientRecord{
+    vuuut_api::newsletters::events::record_recipient(&state,vuuut_api::newsletters::events::RecipientRecord{
         email_id:"fe",batch_id:None,member_id:"fm",member_uuid:"fu",email:"gone@example.test",
         provider_id:Some("fe.digest@mg.example"),error:None,
     }).await.unwrap();
 
-    let app=vuuut_api::newsletter_events::public_router().with_state(state.clone());
+    let app=vuuut_api::newsletters::events::public_router().with_state(state.clone());
     let timestamp=chrono::Utc::now().timestamp().to_string();let token="fail-token";
     let mut padded=[0u8;64];padded[..19].copy_from_slice(b"fixture-signing-key");
     let mut inner=Sha256::new();inner.update(padded.map(|b|b^0x36));inner.update(format!("{timestamp}{token}"));
@@ -1117,7 +1117,7 @@ async fn a_signup_is_attributed_to_the_post_it_came_from() {
         {"path":"/tag/topic/"},
         {"path":"/converter/"}
     ]);
-    let attribution=vuuut_api::member_events::attribution_from_history(&f.state,&history).await;
+    let attribution=vuuut_api::members::events::attribution_from_history(&f.state,&history).await;
     // The most recent resolvable page is the one credited — the last thing
     // they were reading when they signed up.
     assert_eq!(attribution.kind.as_deref(),Some("post"));
@@ -1131,19 +1131,19 @@ async fn a_signup_is_attributed_to_the_post_it_came_from() {
     assert_eq!(attribution.utm_campaign.as_deref(),Some("launch"));
 
     // A tag archive is a resource too, when it is the last page they saw.
-    let tagged=vuuut_api::member_events::attribution_from_history(&f.state,&json!([{"path":"/tag/topic/"}])).await;
+    let tagged=vuuut_api::members::events::attribution_from_history(&f.state,&json!([{"path":"/tag/topic/"}])).await;
     assert_eq!((tagged.kind.as_deref(),tagged.id.as_deref()),(Some("tag"),Some(tag_id.as_str())));
     // A page that resolves to nothing creditable still answers the question.
-    let home=vuuut_api::member_events::attribution_from_history(&f.state,&json!([{"path":"/"}])).await;
+    let home=vuuut_api::members::events::attribution_from_history(&f.state,&json!([{"path":"/"}])).await;
     assert_eq!(home.kind.as_deref(),Some("url"));
     assert_eq!(home.id,None);
     // Nothing at all is not an error.
-    assert_eq!(vuuut_api::member_events::attribution_from_history(&f.state,&Value::Null).await.kind,None);
+    assert_eq!(vuuut_api::members::events::attribution_from_history(&f.state,&Value::Null).await.kind,None);
 
     // And the recorded signup carries all of it, which is what makes the
     // post's own analytics answerable.
     sqlx::query(vuuut_db::dialect::sql("INSERT INTO members (id,uuid,transient_id,email,status,created_at) VALUES ('am','au','at','attributed@example.test','free',datetime('now'))")).execute(&f.state.db).await.unwrap();
-    vuuut_api::member_events::record_signup(&f.state,"am","member",&attribution).await.unwrap();
+    vuuut_api::members::events::record_signup(&f.state,"am","member",&attribution).await.unwrap();
     let row:(Option<String>,Option<String>,Option<String>,Option<String>,String)=sqlx::query_as(
         "SELECT attribution_id,attribution_type,referrer_source,utm_campaign,source FROM members_created_events WHERE member_id='am'",
     ).fetch_one(&f.state.db).await.unwrap();
@@ -1173,24 +1173,24 @@ async fn the_member_activity_feed_merges_every_kind_of_event() {
     sqlx::query(vuuut_db::dialect::sql("INSERT INTO members (id,uuid,transient_id,email,name,status,created_at) VALUES ('fm','fu','ft','busy@example.test','Busy','paid',datetime('now'))")).execute(&f.state.db).await.unwrap();
     sqlx::query(vuuut_db::dialect::sql("INSERT INTO members (id,uuid,transient_id,email,status,created_at) VALUES ('other','ou','ot','quiet@example.test','free',datetime('now'))")).execute(&f.state.db).await.unwrap();
     let events=&f.state;
-    vuuut_api::member_events::record_signup(events,"fm","member",&Default::default()).await.unwrap();
-    vuuut_api::member_events::record_login(events,"fm").await.unwrap();
-    vuuut_api::member_events::record_status_change(events,"fm",Some("free"),"paid").await.unwrap();
-    vuuut_api::member_events::record_email_change(events,"fm","old@example.test","busy@example.test").await.unwrap();
-    vuuut_api::member_events::record_newsletter_change(events,"fm",None,false,"member").await.unwrap();
-    vuuut_api::member_events::record_payment(events,"fm",1200,Some("usd"),"stripe").await.unwrap();
-    vuuut_api::member_events::record_subscription_created(events,"fm",Some("sub_1"),&Default::default()).await.unwrap();
-    vuuut_api::member_events::record_cancellation(events,"fm",Some("sub_1"),Some("price_1")).await.unwrap();
-    vuuut_api::member_events::record_paid_change(events,vuuut_api::member_events::PaidChange{
+    vuuut_api::members::events::record_signup(events,"fm","member",&Default::default()).await.unwrap();
+    vuuut_api::members::events::record_login(events,"fm").await.unwrap();
+    vuuut_api::members::events::record_status_change(events,"fm",Some("free"),"paid").await.unwrap();
+    vuuut_api::members::events::record_email_change(events,"fm","old@example.test","busy@example.test").await.unwrap();
+    vuuut_api::members::events::record_newsletter_change(events,"fm",None,false,"member").await.unwrap();
+    vuuut_api::members::events::record_payment(events,"fm",1200,Some("usd"),"stripe").await.unwrap();
+    vuuut_api::members::events::record_subscription_created(events,"fm",Some("sub_1"),&Default::default()).await.unwrap();
+    vuuut_api::members::events::record_cancellation(events,"fm",Some("sub_1"),Some("price_1")).await.unwrap();
+    vuuut_api::members::events::record_paid_change(events,vuuut_api::members::events::PaidChange{
         member_id:"fm",kind:"created",subscription_id:Some("sub_1"),from_plan:None,to_plan:Some("price_1"),
         from_status:None,to_status:Some("active"),currency:Some("usd"),source:"stripe",mrr_delta:500,
     }).await.unwrap();
-    vuuut_api::member_events::record_signup(events,"other","admin",&Default::default()).await.unwrap();
+    vuuut_api::members::events::record_signup(events,"other","admin",&Default::default()).await.unwrap();
 
     // Emails this member was sent, which only exist because sending now
     // writes a row per recipient.
     sqlx::query(vuuut_db::dialect::sql("INSERT INTO emails (id,post_id,status,email_count,created_at) VALUES ('fe','fp','submitted',1,datetime('now'))")).execute(&f.state.db).await.unwrap();
-    vuuut_api::newsletter_events::record_recipient(events,vuuut_api::newsletter_events::RecipientRecord{
+    vuuut_api::newsletters::events::record_recipient(events,vuuut_api::newsletters::events::RecipientRecord{
         email_id:"fe",batch_id:None,member_id:"fm",member_uuid:"fu",email:"busy@example.test",provider_id:Some("p1"),error:None,
     }).await.unwrap();
 
@@ -1230,11 +1230,11 @@ async fn member_and_revenue_stats_are_built_from_the_event_timeline() {
         sqlx::query(vuuut_db::dialect::sql("INSERT INTO members (id,uuid,transient_id,email,status,created_at) VALUES (?,?,?,?,?,datetime('now'))"))
             .bind(id).bind(format!("u{id}")).bind(format!("t{id}")).bind(format!("{id}@example.test")).bind(status)
             .execute(&f.state.db).await.unwrap();
-        vuuut_api::member_events::record_signup(&f.state,id,"member",&Default::default()).await.unwrap();
+        vuuut_api::members::events::record_signup(&f.state,id,"member",&Default::default()).await.unwrap();
     }
     // An upgrade partway through: the member counts as paid from the day it
     // happened, not from the day they signed up.
-    vuuut_api::member_events::record_status_change(&f.state,"s1",Some("free"),"paid").await.unwrap();
+    vuuut_api::members::events::record_status_change(&f.state,"s1",Some("free"),"paid").await.unwrap();
 
     let (status,counts)=f.request("GET","/admin/stats/member_count/?days=7",Value::Null,None).await;
     assert_eq!(status,StatusCode::OK,"{counts}");
@@ -1248,7 +1248,7 @@ async fn member_and_revenue_stats_are_built_from_the_event_timeline() {
     // MRR is a running total of deltas, so a cancellation takes it back down
     // rather than leaving history that never happened.
     for (kind,delta) in [("created",1000),("updated",500),("canceled",-400)] {
-        vuuut_api::member_events::record_paid_change(&f.state,vuuut_api::member_events::PaidChange{
+        vuuut_api::members::events::record_paid_change(&f.state,vuuut_api::members::events::PaidChange{
             member_id:"s1",kind,subscription_id:Some("sub_1"),from_plan:None,to_plan:None,
             from_status:None,to_status:None,currency:Some("usd"),source:"stripe",mrr_delta:delta,
         }).await.unwrap();
@@ -1261,9 +1261,9 @@ async fn member_and_revenue_stats_are_built_from_the_event_timeline() {
     // Newsletter subscribers: both directions are events, so an unsubscribe
     // is visible rather than just absent.
     sqlx::query(vuuut_db::dialect::sql("INSERT INTO newsletters (id,name,slug,created_at) VALUES ('nl','Weekly','weekly',datetime('now'))")).execute(&f.state.db).await.unwrap();
-    vuuut_api::member_events::record_newsletter_change(&f.state,"s1",Some("nl"),true,"member").await.unwrap();
-    vuuut_api::member_events::record_newsletter_change(&f.state,"s2",Some("nl"),true,"member").await.unwrap();
-    vuuut_api::member_events::record_newsletter_change(&f.state,"s2",Some("nl"),false,"member").await.unwrap();
+    vuuut_api::members::events::record_newsletter_change(&f.state,"s1",Some("nl"),true,"member").await.unwrap();
+    vuuut_api::members::events::record_newsletter_change(&f.state,"s2",Some("nl"),true,"member").await.unwrap();
+    vuuut_api::members::events::record_newsletter_change(&f.state,"s2",Some("nl"),false,"member").await.unwrap();
     let (_,subscribers)=f.request("GET","/admin/stats/subscriber-count/?days=7",Value::Null,None).await;
     let today=subscribers["stats"].as_array().unwrap().last().unwrap().clone();
     assert_eq!((today["subscribed"].as_i64(),today["unsubscribed"].as_i64(),today["net"].as_i64()),(Some(2),Some(1),Some(1)));
@@ -1751,7 +1751,7 @@ async fn ghost_bulk_link_payload_is_filtered_and_invalid_filters_never_edit_ever
     f.state.settings.set(&f.state.db,"email_track_clicks",&json!(true)).await.unwrap();
     let mut post_ids=Vec::new();
     for title in ["One","Two"] {let (_,post)=f.request("POST","/admin/posts/",json!({"posts":[{"title":title}]}),None).await;post_ids.push(post["posts"][0]["id"].as_str().unwrap().to_string());}
-    for id in &post_ids{vuuut_api::newsletter_events::track_links(&f.state,id,"<a href=\"https://old.example/path\">Old</a>").await.unwrap();}
+    for id in &post_ids{vuuut_api::newsletters::events::track_links(&f.state,id,"<a href=\"https://old.example/path\">Old</a>").await.unwrap();}
     let body=json!({"bulk":{"action":"updateLink","meta":{"link":{"to":"https://new.example/path"}}}});
     assert_eq!(f.request("PUT","/admin/links/bulk/",body.clone(),None).await.0,StatusCode::UNPROCESSABLE_ENTITY);
     let path=format!("/admin/links/bulk/?filter=post_id:{}",post_ids[0]);
@@ -1770,11 +1770,11 @@ async fn automation_opens_and_clicks_update_the_original_revision_once(){
     let actions=[Action{id:"tracked-action".into(),kind:ActionKind::SendEmail{subject:"Hello".into(),lexical:"{}".into()}}];
     repos::automations::create(&f.state.db,&repos::automations::AutomationInput{name:"Tracked",description:"",status:Status::Inactive,trigger_tier_scope:None,trigger_tier_ids:&[],actions:&actions,edges:&[]}).await.unwrap();
     let revision:String=sqlx::query_scalar("SELECT id FROM automation_action_revisions WHERE action_id='tracked-action'").fetch_one(&f.state.db).await.unwrap();
-    let body=vuuut_api::automation_tracking::instrument(&f.state,&revision,"reader-uuid","<body><a href=\"https://example.org/article\">Read</a></body>").await.unwrap();
+    let body=vuuut_api::automations::tracking::instrument(&f.state,&revision,"reader-uuid","<body><a href=\"https://example.org/article\">Read</a></body>").await.unwrap();
     assert!(body.contains("/r/a/o/"));assert!(body.contains("/r/a/c/"));
     let token:String=sqlx::query_scalar("SELECT token FROM automation_tracking").fetch_one(&f.state.db).await.unwrap();
     let link:String=sqlx::query_scalar("SELECT id FROM automation_links").fetch_one(&f.state.db).await.unwrap();
-    let app=vuuut_api::automation_tracking::public_router().with_state(f.state.clone());
+    let app=vuuut_api::automations::tracking::public_router().with_state(f.state.clone());
     for path in [format!("/r/a/o/{token}"),format!("/r/a/c/{link}/{token}")] {
         let response=app.clone().oneshot(Request::builder().method("HEAD").uri(&path).body(Body::empty()).unwrap()).await.unwrap();
         assert!(response.status().is_success() || response.status()==StatusCode::TEMPORARY_REDIRECT);
@@ -1782,9 +1782,9 @@ async fn automation_opens_and_clicks_update_the_original_revision_once(){
     }
     let counts:(i64,i64)=sqlx::query_as("SELECT email_opened_count,email_clicked_count FROM automation_action_revisions WHERE id=?").bind(&revision).fetch_one(&f.state.db).await.unwrap();
     assert_eq!(counts,(0,0),"HEAD must not record automation engagement");
-    assert!(vuuut_api::automation_tracking::record(&f.state,&token,None).await.unwrap());assert!(!vuuut_api::automation_tracking::record(&f.state,&token,None).await.unwrap());
-    assert!(vuuut_api::automation_tracking::record(&f.state,&token,Some(&link)).await.unwrap());assert!(!vuuut_api::automation_tracking::record(&f.state,&token,Some(&link)).await.unwrap());
-    assert!(!vuuut_api::automation_tracking::record(&f.state,&token,Some("other-link")).await.unwrap());
+    assert!(vuuut_api::automations::tracking::record(&f.state,&token,None).await.unwrap());assert!(!vuuut_api::automations::tracking::record(&f.state,&token,None).await.unwrap());
+    assert!(vuuut_api::automations::tracking::record(&f.state,&token,Some(&link)).await.unwrap());assert!(!vuuut_api::automations::tracking::record(&f.state,&token,Some(&link)).await.unwrap());
+    assert!(!vuuut_api::automations::tracking::record(&f.state,&token,Some("other-link")).await.unwrap());
     let counts:(i64,i64)=sqlx::query_as("SELECT email_opened_count,email_clicked_count FROM automation_action_revisions WHERE id=?").bind(revision).fetch_one(&f.state.db).await.unwrap();assert_eq!(counts,(1,1));
 }
 
@@ -1794,10 +1794,10 @@ async fn newsletter_redirects_ignore_head_and_respect_click_tracking_settings(){
     f.state.settings.set(&f.state.db,"email_track_clicks",&json!(true)).await.unwrap();
     let (_,post)=f.request("POST","/admin/posts/",json!({"posts":[{"title":"Click tracking"}]}),None).await;
     let id=post["posts"][0]["id"].as_str().unwrap();
-    vuuut_api::newsletter_events::track_links(&f.state,id,"<a href=\"https://example.org/article\">Read</a>").await.unwrap();
+    vuuut_api::newsletters::events::track_links(&f.state,id,"<a href=\"https://example.org/article\">Read</a>").await.unwrap();
     let link:String=sqlx::query_scalar("SELECT id FROM newsletter_links WHERE post_id=?").bind(id).fetch_one(&f.state.db).await.unwrap();
     sqlx::query(vuuut_db::dialect::sql("INSERT INTO members(id,uuid,transient_id,email,status,created_at)VALUES('click-member','click-uuid','click-transient','click@example.test','free',datetime('now'))")).execute(&f.state.db).await.unwrap();
-    let app=vuuut_api::newsletter_events::public_router().with_state(f.state.clone());
+    let app=vuuut_api::newsletters::events::public_router().with_state(f.state.clone());
     let path=format!("/r/{link}/?m=click-uuid");
     for (method,enabled,expected) in [("HEAD",true,0),("GET",false,0),("GET",true,1)] {
         f.state.settings.set(&f.state.db,"email_track_clicks",&json!(enabled)).await.unwrap();
@@ -2198,7 +2198,7 @@ async fn a_connect_token_is_verified_against_the_session_and_never_stored() {
     assert_eq!(body["errors"][0]["message"], "State did not match.");
 
     // A pending handshake does not make somebody else's blob redeemable.
-    let minted = vuuut_api::stripe_connect::mint_state(&f.state.db, &sid, "test").await.unwrap();
+    let minted = vuuut_api::stripe::connect::mint_state(&f.state.db, &sid, "test").await.unwrap();
     let (status, body) = put(blob("some-other-session")).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
     assert_eq!(body["errors"][0]["message"], "State did not match.");
@@ -2211,7 +2211,7 @@ async fn a_connect_token_is_verified_against_the_session_and_never_stored() {
     // The matching blob is the one that would be adopted. It is not sent
     // here, because adopting it means a live call to Stripe to verify the
     // key — so the gate it has to pass is checked directly instead.
-    assert!(vuuut_api::stripe_connect::decode_secure_key(&blob(&minted), &minted).is_ok());
+    assert!(vuuut_api::stripe::connect::decode_secure_key(&blob(&minted), &minted).is_ok());
 
     // None of the refused attempts stored the token. It carries a live secret
     // key, and a settings row is readable back through `GET /settings`.
@@ -2221,13 +2221,13 @@ async fn a_connect_token_is_verified_against_the_session_and_never_stored() {
 
     // The nonce is single-use and time-boxed, which is what stops an
     // intercepted blob being redeemed later.
-    assert_eq!(vuuut_api::stripe_connect::pending_state(&f.state.db, &sid).await.as_deref(), Some(minted.as_str()));
-    assert!(vuuut_api::stripe_connect::clear_state(&f.state.db, &sid).await);
-    assert_eq!(vuuut_api::stripe_connect::pending_state(&f.state.db, &sid).await, None);
-    vuuut_api::stripe_connect::mint_state(&f.state.db, &sid, "test").await.unwrap();
+    assert_eq!(vuuut_api::stripe::connect::pending_state(&f.state.db, &sid).await.as_deref(), Some(minted.as_str()));
+    assert!(vuuut_api::stripe::connect::clear_state(&f.state.db, &sid).await);
+    assert_eq!(vuuut_api::stripe::connect::pending_state(&f.state.db, &sid).await, None);
+    vuuut_api::stripe::connect::mint_state(&f.state.db, &sid, "test").await.unwrap();
     sqlx::query("UPDATE sessions SET session_data = json_set(session_data, '$.stripe-connect-started-at', 1) WHERE session_id = ?")
         .bind(&sid).execute(&f.state.db).await.unwrap();
-    assert_eq!(vuuut_api::stripe_connect::pending_state(&f.state.db, &sid).await, None, "an expired handshake is still pending");
+    assert_eq!(vuuut_api::stripe::connect::pending_state(&f.state.db, &sid).await, None, "an expired handshake is still pending");
 }
 
 /// The settings a Connect handshake owns cannot be assigned directly, and the
@@ -2408,18 +2408,18 @@ async fn native_newsletter_editions_require_signed_recipient_links_and_keep_unca
     for (edition,post) in [("edition-one","edition-post"),("edition-two","edition-post-two")]{
         if post=="edition-post-two" {sqlx::query("INSERT INTO posts(id,uuid,title,slug,status,type,created_at) VALUES('edition-post-two','edition-post-two','Second edition','edition-post-two','published','post',?)").bind(&now).execute(&state.db).await.unwrap();}
         sqlx::query("INSERT INTO emails(id,post_id,status,created_at) VALUES(?,?,'submitted',?)").bind(edition).bind(post).bind(&now).execute(&state.db).await.unwrap();
-        vuuut_api::newsletter_events::record_recipient(&state,vuuut_api::newsletter_events::RecipientRecord{email_id:edition,batch_id:None,member_id:"edition-member",member_uuid:"edition-uuid",email:"reader@edition.test",provider_id:None,error:None}).await.unwrap();
+        vuuut_api::newsletters::events::record_recipient(&state,vuuut_api::newsletters::events::RecipientRecord{email_id:edition,batch_id:None,member_id:"edition-member",member_uuid:"edition-uuid",email:"reader@edition.test",provider_id:None,error:None}).await.unwrap();
     }
-    assert!(vuuut_api::newsletter_events::record_open(&state,"edition-one","edition-uuid").await.unwrap());
+    assert!(vuuut_api::newsletters::events::record_open(&state,"edition-one","edition-uuid").await.unwrap());
     let rate:Option<i64>=sqlx::query_scalar("SELECT email_open_rate FROM members WHERE uuid='edition-uuid'").fetch_one(&state.db).await.unwrap();assert_eq!(rate,Some(50));
-    let html=vuuut_api::newsletter_events::track_edition_links(&state,"edition-post","edition-one","<a href=\"https://example.org/article\">Read</a>").await.unwrap();assert!(html.contains("e=edition-one&amp;k=%%{key}%%"));
+    let html=vuuut_api::newsletters::events::track_edition_links(&state,"edition-post","edition-one","<a href=\"https://example.org/article\">Read</a>").await.unwrap();assert!(html.contains("e=edition-one&amp;k=%%{key}%%"));
     let link:String=sqlx::query_scalar("SELECT id FROM newsletter_links WHERE post_id='edition-post'").fetch_one(&state.db).await.unwrap();
     let mut mac=Hmac::<Sha256>::new_from_slice(b"fixture-edition-secret").unwrap();mac.update(b"edition-uuid");let key=hex::encode(mac.finalize().into_bytes());
-    let app=vuuut_api::newsletter_events::public_router().with_state(state.clone());
+    let app=vuuut_api::newsletters::events::public_router().with_state(state.clone());
     let get=|uri:String|app.clone().oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap());
     let bad=get(format!("/r/{link}/?m=edition-uuid&e=edition-one&k=invalid")).await.unwrap();assert_eq!(bad.status(),StatusCode::TEMPORARY_REDIRECT);
     assert_eq!(sqlx::query_scalar::<_,i64>("SELECT COUNT(*) FROM newsletter_clicks").fetch_one(&state.db).await.unwrap(),0);
-    vuuut_api::newsletter_events::track_edition_links(&state,"edition-post-two","edition-two","<a href=\"https://example.org/article\">Read</a>").await.unwrap();
+    vuuut_api::newsletters::events::track_edition_links(&state,"edition-post-two","edition-two","<a href=\"https://example.org/article\">Read</a>").await.unwrap();
     let link_two:String=sqlx::query_scalar("SELECT id FROM newsletter_links WHERE post_id='edition-post-two'").fetch_one(&state.db).await.unwrap();
     for (edition,link) in [("edition-one",&link),("edition-one",&link),("edition-two",&link_two)]{get(format!("/r/{link}/?m=edition-uuid&e={edition}&k={key}")).await.unwrap();}
     let grouped:Vec<(String,String)>=sqlx::query_as("SELECT edition_id,recipient_id FROM click_outbox WHERE kind='newsletter_click' ORDER BY edition_id").fetch_all(&state.db).await.unwrap();

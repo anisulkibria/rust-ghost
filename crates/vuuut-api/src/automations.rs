@@ -20,6 +20,11 @@
 //!   feature behind a flag the UI then has to explain is worse than showing
 //!   it.
 
+pub mod designs;
+pub mod emails;
+pub mod engine;
+pub mod tracking;
+
 use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -536,7 +541,7 @@ async fn edit(
         Ok(true) => {
             // Turning one on may make steps due that were cancelled while it
             // was off, and a newly active chain should not wait for a tick.
-            crate::automations_engine::request_poll();
+            crate::automations::engine::request_poll();
             match repo::find(&state.db, &id).await {
                 Ok(Some(a)) => {
                     let last = repo::last_run_at(&state.db, &id).await.ok().flatten();
@@ -557,7 +562,7 @@ async fn poll(State(state): State<AppState>, headers: HeaderMap) -> Response {
     if let Err(r) = require_user(&state, &headers).await {
         return r;
     }
-    crate::automations_engine::request_poll();
+    crate::automations::engine::request_poll();
     StatusCode::NO_CONTENT.into_response()
 }
 
@@ -741,13 +746,13 @@ pub(crate) async fn send_test_email(
 
     // A test send is addressed to a staff user, who is not a member, so the
     // personalisation tokens get placeholder values rather than a lookup.
-    let recipient = crate::automations_engine::MemberSnapshotLike {
+    let recipient = crate::automations::engine::MemberSnapshotLike {
         uuid: "preview",
         email: &to,
         name: user.name.as_deref(),
         status: "free",
     };
-    match crate::automations_engine::send_automation_email_with_design(&state, &recipient, subject, lexical,email_design_setting_id.as_deref())
+    match crate::automations::engine::send_automation_email_with_design(&state, &recipient, subject, lexical,email_design_setting_id.as_deref())
         .await
     {
         Ok(()) => ok_json(json!({ "sent": true, "email": to })),
