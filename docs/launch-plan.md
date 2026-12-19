@@ -242,31 +242,49 @@ names real products go.
 
 ## Phase 5: services and scripts that still belong to Ghost
 
-- [ ] 5.1 **Public scripts from Ghost's CDN.** Portal (signup/login),
+- [x] 5.1 **Public scripts from Ghost's CDN.** Portal (signup/login),
   comments-ui, sodo-search, signup-form and announcement-bar load from
   `cdn.jsdelivr.net/ghost/…`. Every visitor's browser calls a third party
   (privacy/GDPR), and a Ghost release can change a live site. Vendor pinned
   copies into `vuuut-front/assets/`, serve them from `/public/…` with a
   content hash, and keep the system-skin injection working
   (`render/src/system_skin.rs`). Check each package's licence (phase 2).
-  Also vendor the admin editor's emoji data and spell-check dictionaries
-  (also jsDelivr/unpkg).
-- [ ] 5.2 **Unsplash key.** `DEFAULT_UNSPLASH_KEY` in
+  Done 2026-12-19: Portal 2.72.67, Sodo Search 1.9.11 (+css), comments-ui
+  1.6.463, signup-form 0.4.12, announcement-bar 1.1.680 and Leaflet 1.9.4 in
+  `vuuut-front/assets/apps/`, served at `/public/apps/<name>-<version>`.
+- [ ] 5.1b **Admin editor only** (staff, not visitors): the Koenig bundle
+  loads emoji-mart data (`@latest`) and codemirror spell-check dictionaries
+  from jsDelivr, four icons from `static.ghost.org`, and links to
+  `ghost.org/help/…` and `ghost.org/docs/config/#tenor`. Vendoring means
+  rewriting URLs inside the minified bundle (base-path aware); do it as one
+  careful change with the editor tested by hand.
+- [x] 5.2 **Unsplash key.** `DEFAULT_UNSPLASH_KEY` in
   `admin-ui/src/editor.rs` is Ghost's. Replace it with Vuuut's Access Key
   (answer 0.7). Check the editor sends Unsplash's required attribution and
-  the download-tracking ping (needed for production approval).
-- [ ] 5.3 **Help link.** `DEFAULT_HELP_LINK` in `vuuut-db/src/limits.rs`
+  the download-tracking ping (needed for production approval). Done: key
+  swapped, `utm_source=vuuut` in our picker and the 3 credit links in the
+  Koenig bundle (noted in THIRD-PARTY-NOTICES), both send the download
+  ping. **The user:** the app is in Unsplash's demo tier (50 requests an
+  hour); apply for production in the Unsplash dashboard before launch.
+- [x] 5.3 **Help link.** `DEFAULT_HELP_LINK` in `vuuut-db/src/limits.rs`
   (`ghost.org/help/`) → **vuuut.com/helpdesk** (answer 0.6). Same for any
   other ghost.org help or docs link in the admin.
-- [ ] 5.4 **Integrations directory link.** Settings → Integrations has
+- [x] 5.4 **Integrations directory link.** (now "Integration help" → vuuut.com/helpdesk) Settings → Integrations has
   "Browse integrations" → `ghost.org/integrations/`. Point it at
   vuuut.com/helpdesk (or remove) until vuuut.com has an integrations page.
+- [ ] 5.1c **Wayletter loads Google Fonts** (`fonts.googleapis.com`,
+  Instrument Serif and Mulish). It is the free theme every new site starts
+  with, so every visitor's browser calls Google (a GDPR problem in the EU).
+  Self-host the fonts in `assets/fonts/` like the other themes do.
 - [ ] 5.5 **Stripe Connect** moves to Vuuut's own broker: see phase 5b.
-- [ ] 5.6 **Official Ghost themes list** (`api/src/themes.rs`, thumbnails
+- [x] 5.6 **Official Ghost themes list** (`api/src/themes.rs`, thumbnails
   from `ghost.org/images/marketplace`). It installs Ghost's free themes from
   GitHub. **User (2026-12-19): keep, labelled** as Ghost's free themes,
-  with thumbnails that don't load from ghost.org.
-- [ ] 5.7 Explore (`api/src/explore.rs`) is off and posts to Ghost's
+  with thumbnails that don't load from ghost.org. Done: headed "Free Ghost
+  themes". GitHub has screenshots for only a few of them, so the server
+  still fetches each thumbnail once from ghost.org and serves it from its
+  own cache; no browser contacts ghost.org.
+- [x] 5.7 Explore (`api/src/explore.rs`) is off and posts to Ghost's
   directory if turned on. **User (2026-12-19): point it at vuuut.com**, so a
   Vuuut directory can be built there later without changing the CMS. The
   contract (endpoint, payload, what the app must do) is in
@@ -538,6 +556,16 @@ green on `main`.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-19: phase 5 (all but 5.1b/5.1c and 5.5/5b). Explore → vuuut.com
+  (`EXPLORE_URL`, payload gains `vuuut`); help and integrations links →
+  vuuut.com/helpdesk; Unsplash key swapped and credits tagged `vuuut`
+  (editor asset version 1.8.52); "Free Ghost themes" label; Ghost's five
+  frontend apps and Leaflet vendored and served from `/public/apps/`. Caught
+  in review: the page-builder canvas stripped Portal by the name
+  `portal.min.js`, which the versioned file no longer matched; the pattern
+  now matches both. Tests: 2390 passed, 1 failed (known). Live check on the
+  dev site: Portal opens, no request to a Ghost or CDN host; Wayletter's
+  Google Fonts found (5.1c).
 - 2026-12-19: **stage 1 done.** Full workspace run: 2390 passed, 1 failed
   (the known `theme_files` test in the user's file). Explore contract
   written (`docs/explore.md`) for the future `vuuut-explore` app; 5.6 and

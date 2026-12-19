@@ -3,7 +3,7 @@
 //!
 //! ## Why the routes look like this
 //!
-//! Ghost's comments widget (`comments-ui`, loaded from the CDN by the
+//! Ghost's comments widget (`comments-ui`, served from `/public/apps/` by the
 //! `{{comments}}` theme helper) hardcodes every path it calls against the
 //! site origin — `{siteUrl}/members/api/comments/...`. So the shapes here are
 //! a contract with a script this server does not ship, not a design choice:

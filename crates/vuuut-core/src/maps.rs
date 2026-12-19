@@ -79,10 +79,12 @@ pub fn is_source(key: &str) -> bool {
     SOURCES.iter().any(|(k, _, _)| *k == key)
 }
 
-/// Leaflet, pinned, with its published integrity hashes.
-pub const LEAFLET_CSS: &str = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+/// Leaflet 1.9.4, vendored in `vuuut-front/assets/apps/` and served by the
+/// site (root-relative; put the base path in front), with its published
+/// integrity hashes, which the vendored files match.
+pub const LEAFLET_CSS: &str = "/public/apps/leaflet-1.9.4/leaflet.css";
 pub const LEAFLET_CSS_SRI: &str = "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=";
-pub const LEAFLET_JS: &str = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+pub const LEAFLET_JS: &str = "/public/apps/leaflet-1.9.4/leaflet.js";
 pub const LEAFLET_JS_SRI: &str = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=";
 
 // ---------------------------------------------------------------------------

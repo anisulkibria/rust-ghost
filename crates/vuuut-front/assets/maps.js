@@ -15,9 +15,9 @@
   'use strict';
   var me = document.currentScript || document.querySelector('script[src*="/maps/assets/"]');
   var LEAFLET = {
-    css: (me && me.getAttribute('data-leaflet-css')) || 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+    css: (me && me.getAttribute('data-leaflet-css')) || '/public/apps/leaflet-1.9.4/leaflet.css',
     cssSri: (me && me.getAttribute('data-leaflet-css-sri')) || '',
-    js: (me && me.getAttribute('data-leaflet-js')) || 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+    js: (me && me.getAttribute('data-leaflet-js')) || '/public/apps/leaflet-1.9.4/leaflet.js',
     jsSri: (me && me.getAttribute('data-leaflet-js-sri')) || ''
   };
   var loading = null;

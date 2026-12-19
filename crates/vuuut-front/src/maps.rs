@@ -65,9 +65,9 @@ pub fn asset_tags() -> String {
         r#"<link rel="stylesheet" href="{css}"><script defer src="{js}" data-leaflet-css="{lc}" data-leaflet-css-sri="{lcs}" data-leaflet-js="{lj}" data-leaflet-js-sri="{ljs}"></script>"#,
         css = rules::esc(&vuuut_core::url::base(&format!("/maps/assets/{}/maps.css", version()))),
         js = rules::esc(&vuuut_core::url::base(&format!("/maps/assets/{}/maps.js", version()))),
-        lc = rules::LEAFLET_CSS,
+        lc = rules::esc(&vuuut_core::url::base(rules::LEAFLET_CSS)),
         lcs = rules::LEAFLET_CSS_SRI,
-        lj = rules::LEAFLET_JS,
+        lj = rules::esc(&vuuut_core::url::base(rules::LEAFLET_JS)),
         ljs = rules::LEAFLET_JS_SRI,
     )
 }

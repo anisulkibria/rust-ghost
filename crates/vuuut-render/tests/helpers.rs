@@ -919,7 +919,7 @@ fn comments_emits_the_widget_script_tag() {
     // failing test that says nothing about the thing being tested.
     assert!(
         out.contains(&format!(
-            r#"<script defer src="https://cdn.jsdelivr.net/ghost/comments-ui@~{}/umd/comments-ui.min.js""#,
+            r#"<script defer src="/public/apps/comments-ui-{}.min.js""#,
             vuuut_render::apps::COMMENTS_VERSION
         )),
         "{out}"
@@ -1023,7 +1023,7 @@ fn ghost_head_links_the_announcement_bar_widget() {
     let out = render("{{ghost_head}}", &data);
     assert!(
         out.contains(&format!(
-            r#"<script defer src="https://cdn.jsdelivr.net/ghost/announcement-bar@~{}/umd/announcement-bar.min.js""#,
+            r#"<script defer src="/public/apps/announcement-bar-{}.min.js""#,
             vuuut_render::apps::ANNOUNCEMENT_BAR_VERSION
         )),
         "{out}"
@@ -1268,7 +1268,7 @@ fn the_comments_flag_answers_the_themes_guard() {
     let mut root = commentable();
     root["comments"] = json!(true);
     assert_eq!(render("{{#if comments}}YES{{else}}NO{{/if}}", &root), "YES");
-    assert!(render("{{comments}}", &root).contains("comments-ui.min.js"));
+    assert!(render("{{comments}}", &root).contains("/public/apps/comments-ui-"));
 
     root["comments"] = json!(false);
     assert_eq!(render("{{#if comments}}YES{{else}}NO{{/if}}", &root), "NO");

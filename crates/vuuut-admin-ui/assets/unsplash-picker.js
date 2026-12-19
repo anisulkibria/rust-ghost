@@ -29,7 +29,7 @@
   function uReferral(href) {
     try {
       var url = new URL(href);
-      url.searchParams.set('utm_source', 'ghost');
+      url.searchParams.set('utm_source', 'vuuut');
       url.searchParams.set('utm_medium', 'referral');
       url.searchParams.set('utm_campaign', 'api-credit');
       return url.href;

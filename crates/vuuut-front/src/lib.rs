@@ -159,6 +159,10 @@ fn site_routes(state: AppState) -> Router {
         .route("/public/cards.min.js", get(cards::cards_js))
         // Newsletter feedback-button icons, linked from every email.
         .route("/public/email/{name}", get(email_icon))
+        // Portal, search, comments, the signup form, the announcement bar
+        // and Leaflet: vendored copies, served from the site itself rather
+        // than a CDN. Each name carries its version, so they cache for good.
+        .route("/public/apps/{*file}", get(public_app))
         .route("/public/staff-toolbar.js", get(|axum::extract::State(state): axum::extract::State<AppState>| async move {
             use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
             let script = vuuut_core::dev_asset!(include_str!("staff_toolbar.js"), "staff_toolbar.js").replace("base+'vuuut/", &format!("base+'{}/", state.admin_slug()));
@@ -324,6 +328,41 @@ async fn security_headers(
 pub async fn resolver_now(state: &vuuut_api::AppState) -> vuuut_render::helpers::UrlResolver {
     let router = state.router.read().await.clone();
     vuuut_api::themes::url_resolver_live(router, state.settings.clone())
+}
+
+/// A vendored frontend app (`assets/apps/`, listed in THIRD-PARTY-NOTICES.md).
+async fn public_app(axum::extract::Path(file): axum::extract::Path<String>) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    const JS: &str = "text/javascript; charset=utf-8";
+    const CSS: &str = "text/css; charset=utf-8";
+    const PNG: &str = "image/png";
+    let (kind, bytes): (&str, &'static [u8]) = match file.as_str() {
+        "portal-2.72.67.min.js" => (JS, include_bytes!("../assets/apps/portal-2.72.67.min.js")),
+        "sodo-search-1.9.11.min.js" => (JS, include_bytes!("../assets/apps/sodo-search-1.9.11.min.js")),
+        "sodo-search-1.9.11.css" => (CSS, include_bytes!("../assets/apps/sodo-search-1.9.11.css")),
+        "comments-ui-1.6.463.min.js" => (JS, include_bytes!("../assets/apps/comments-ui-1.6.463.min.js")),
+        "signup-form-0.4.12.min.js" => (JS, include_bytes!("../assets/apps/signup-form-0.4.12.min.js")),
+        "announcement-bar-1.1.680.min.js" => (JS, include_bytes!("../assets/apps/announcement-bar-1.1.680.min.js")),
+        "leaflet-1.9.4/leaflet.js" => (JS, include_bytes!("../assets/apps/leaflet-1.9.4/leaflet.js")),
+        "leaflet-1.9.4/leaflet.css" => (CSS, include_bytes!("../assets/apps/leaflet-1.9.4/leaflet.css")),
+        "leaflet-1.9.4/images/layers.png" => (PNG, include_bytes!("../assets/apps/leaflet-1.9.4/images/layers.png")),
+        "leaflet-1.9.4/images/layers-2x.png" => (PNG, include_bytes!("../assets/apps/leaflet-1.9.4/images/layers-2x.png")),
+        "leaflet-1.9.4/images/marker-icon.png" => (PNG, include_bytes!("../assets/apps/leaflet-1.9.4/images/marker-icon.png")),
+        "leaflet-1.9.4/images/marker-icon-2x.png" => (PNG, include_bytes!("../assets/apps/leaflet-1.9.4/images/marker-icon-2x.png")),
+        "leaflet-1.9.4/images/marker-shadow.png" => (PNG, include_bytes!("../assets/apps/leaflet-1.9.4/images/marker-shadow.png")),
+        _ => return axum::http::StatusCode::NOT_FOUND.into_response(),
+    };
+    (
+        [
+            (axum::http::header::CONTENT_TYPE, kind),
+            (axum::http::header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+            // The signup form is embedded on other sites, and Portal and
+            // search are loaded with `crossorigin`.
+            (axum::http::header::ACCESS_CONTROL_ALLOW_ORIGIN, "*"),
+        ],
+        bytes,
+    )
+        .into_response()
 }
 
 /// The four newsletter feedback-button icons, compiled in.

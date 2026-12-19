@@ -170,8 +170,8 @@ pub(crate) async fn themes_page(State(state): State<AppState>, headers: HeaderMa
 <div class="card rows rise" style="--i:3">{rows}</div>
 <div class="section big">Premium themes</div>
 <div class="card padded rise" style="--i:4"><p style="margin:0">Themes made for Vuuut, with the apps built in: shops, bookings, events, portfolios and more. Buy one at <a href="https://vuuut.com/themes/" target="_blank" rel="noopener noreferrer">vuuut.com/themes</a>, then upload its zip above.</p></div>
-<div class="section big">More free themes</div>
-<p class="muted" style="margin:-6px 0 14px">Free themes built by Ghost. Installing downloads the latest version from GitHub; it does not change the active theme.</p>
+<div class="section big">Free Ghost themes</div>
+<p class="muted" style="margin:-6px 0 14px">Ghost's own free themes, which run on Vuuut as they are. Installing downloads the latest version from Ghost's GitHub; it does not change the active theme.</p>
 <div class="gallery compact rise" style="--i:5">{gallery}</div>
 {preview_dialog}"#,
             banner = banner,

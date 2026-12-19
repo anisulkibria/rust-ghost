@@ -141,7 +141,7 @@ pub(crate) async fn integrations_page(
 <button class="btn" type="submit">{add} Add integration</button></div></form></div>
 <div class="section">Content API</div>
 <div class="card rows rise" style="--i:4">{internal}</div>"#,
-            head = crate::settings_head("integrations", None, r#"<a class="btn text" href="https://ghost.org/integrations/" target="_blank" rel="noopener">Browse integrations</a>"#),
+            head = crate::settings_head("integrations", None, r#"<a class="btn text" href="https://vuuut.com/helpdesk/" target="_blank" rel="noopener">Integration help</a>"#),
             banner = flash_banner(&q),
             apps = apps,
             custom_rows = custom_rows,

@@ -14,7 +14,7 @@ use super::*;
 /// editor (and a word count that never counts) until its cache expired.
 macro_rules! koenig_version {
     () => {
-        "1.8.51"
+        "1.8.52"
     };
 }
 pub(crate) const KOENIG_VERSION: &str = koenig_version!();

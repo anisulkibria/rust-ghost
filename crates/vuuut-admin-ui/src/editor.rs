@@ -95,17 +95,16 @@ pub(crate) struct Editor<'a> {
     field_groups: Vec<vuuut_db::repos::custom_fields::Group>,
 }
 
-/// Ghost's registered Unsplash application — a public Client-ID, the one
-/// Ghost's own admin ships and talks to api.unsplash.com with. An install
-/// that has not supplied its own key gets the same out-of-the-box picker
-/// Ghost gives.
-pub(crate) const DEFAULT_UNSPLASH_KEY: &str = "8672af113b0a8573edae3aa3713886265d9bb741d707f6c01a486cde8c278980";
+/// Vuuut's registered Unsplash application (id 1167769): its Access Key, a
+/// public Client-ID that the browser sends to api.unsplash.com. An install
+/// that has not supplied its own key uses this one. The application's
+/// secret key is never needed here and must never be stored in the repo.
+pub(crate) const DEFAULT_UNSPLASH_KEY: &str = "rALHt8SX0-OagwREu-Z8v90GXSjy9zgJDmxm6uMACKY";
 
 /// The Authorization header Koenig needs to query Unsplash, if this site can.
 ///
-/// The app has to be switched on; the access key is optional, because Ghost's
-/// own registered application key stands in for one, exactly as Ghost's admin
-/// does it. Koenig uses this object verbatim.
+/// The app has to be switched on; the access key is optional, because
+/// Vuuut's own registered application key stands in for one. Koenig uses this object verbatim.
 pub(crate) fn unsplash_headers(state: &AppState) -> serde_json::Value {
     if !state.settings.get_bool("unsplash") {
         return serde_json::Value::Null;

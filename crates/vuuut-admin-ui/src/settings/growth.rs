@@ -24,10 +24,9 @@ pub(crate) struct SignupFormEmbed<'a> {
 /// The `<script>` embed for the signup form, as Ghost's `generateCode` writes
 /// it.
 ///
-/// Three things here are load-bearing and were all wrong before. The script
-/// comes from the CDN — the previous snippet pointed at
-/// `{site}/public/signup-form.min.js`, which this server does not serve, so
-/// every embed handed out was a 404 and the form never appeared. The script
+/// Three things here are load-bearing. The script is the site's own vendored
+/// copy (`/public/apps/`), at the site's full address because the snippet
+/// runs on other sites; the route sends CORS headers for that. The script
 /// is wrapped in a sized `<div>`, because the form renders into its container
 /// and an unsized one collapses to nothing. And the two computed contrast
 /// colours are sent: without `text-color` the copy on a dark background is
@@ -76,7 +75,11 @@ pub(crate) fn signup_form_snippet(e: SignupFormEmbed<'_>) -> String {
     format!(
         r#"<div style="{style}"><script src="{src}"{data} async></script></div>"#,
         style = esc(style),
-        src = vuuut_render::apps::signup_form_script_url(),
+        src = format!(
+            "{}/public/apps/signup-form-{}.min.js",
+            e.site_url.trim_end_matches('/'),
+            vuuut_render::apps::SIGNUP_FORM_VERSION
+        ),
         data = data,
     )
 }

@@ -30,8 +30,8 @@ use serde_json::Value;
 use crate::Db;
 use std::collections::BTreeMap;
 
-/// Ghost's default help link when the host has not configured a billing URL.
-const DEFAULT_HELP_LINK: &str = "https://ghost.org/help/";
+/// The help link when the host has not configured a billing URL.
+const DEFAULT_HELP_LINK: &str = "https://vuuut.com/helpdesk/";
 
 /// Which count a max limit measures, as Ghost's `config.js` defines them.
 ///

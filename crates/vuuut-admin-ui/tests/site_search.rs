@@ -423,5 +423,5 @@ async fn the_migrated_search_defaults_load_a_working_homepage_engine() {
     let html = std::str::from_utf8(&body).unwrap();
     // The engine is the script; the button it binds to is the theme's own
     // (`{{search}}`), and the Atrium fixture has none.
-    assert!(html.contains("/umd/sodo-search.min.js"), "the Sodo script loads");
+    assert!(html.contains("/public/apps/sodo-search-"), "the Sodo script loads");
 }

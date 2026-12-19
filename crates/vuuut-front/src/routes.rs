@@ -924,7 +924,7 @@ async fn render_preview(state: AppState, uuid: String, path: &str, query: Option
 /// layout being edited; the published page keeps every one of them.
 fn strip_overlays(html: &str) -> String {
     static RE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r#"(?is)<script\b[^>]*\bsrc="[^"]*(?:/popups/api/|/support/api/|/cookies/api/|/ads/api/|staff-toolbar\.js|portal\.min\.js)[^"]*"[^>]*>\s*</script>"#).unwrap()
+        regex::Regex::new(r#"(?is)<script\b[^>]*\bsrc="[^"]*(?:/popups/api/|/support/api/|/cookies/api/|/ads/api/|staff-toolbar\.js|/portal-[0-9.]+\.min\.js|portal\.min\.js)[^"]*"[^>]*>\s*</script>"#).unwrap()
     });
     RE.replace_all(html, "").into_owned()
 }
@@ -933,7 +933,7 @@ fn strip_overlays(html: &str) -> String {
 mod canvas_tests {
     #[test]
     fn the_canvas_drops_overlay_scripts_only() {
-        let html = r#"<script src="/popups/api/assets/1/popups.js"></script><script src="/cookies/api/assets/2/cookies.js"></script><script defer src="https://cdn.jsdelivr.net/ghost/portal@~2.72/umd/portal.min.js" data-x="1"></script><script src="/assets/built/theme.js"></script>"#;
+        let html = r#"<script src="/popups/api/assets/1/popups.js"></script><script src="/cookies/api/assets/2/cookies.js"></script><script defer src="/public/apps/portal-2.72.67.min.js" data-x="1"></script><script src="/assets/built/theme.js"></script>"#;
         let out = super::strip_overlays(html);
         assert_eq!(out, r#"<script src="/assets/built/theme.js"></script>"#);
     }

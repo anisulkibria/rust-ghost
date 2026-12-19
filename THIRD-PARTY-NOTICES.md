@@ -25,12 +25,40 @@ Ghost, and several files are taken from it directly.
   - `crates/vuuut-db/src/ghost_schema.json`: Ghost 6.76 schema, used for
     Ghost import and export.
 
+## Ghost's frontend apps
+
+Served by every Vuuut site from `/public/apps/`, so visitors' browsers do not
+load them from a CDN. Copied unchanged from the `umd` builds on jsDelivr.
+
+- **Files** in `crates/vuuut-front/assets/apps/`:
+  - `portal-2.72.67.min.js`: `@tryghost/portal`, member signup, sign-in
+    and account.
+  - `sodo-search-1.9.11.min.js` and `.css`: `@tryghost/sodo-search`, the
+    search overlay.
+  - `comments-ui-1.6.463.min.js`: `@tryghost/comments-ui`.
+  - `signup-form-0.4.12.min.js`: `@tryghost/signup-form`, the embeddable
+    signup form.
+  - `announcement-bar-1.1.680.min.js`: `@tryghost/announcement-bar`.
+- **Source:** https://github.com/TryGhost/Ghost (`apps/`)
+- **Licence:** MIT. Copyright (c) 2013-2026 Ghost Foundation.
+
+## Leaflet
+
+- **Files:** `crates/vuuut-front/assets/apps/leaflet-1.9.4/` (script,
+  stylesheet, five images, and its `LICENSE`), for the Maps tool. They match
+  the published integrity hashes of Leaflet 1.9.4.
+- **Source:** https://leafletjs.com
+- **Licence:** BSD 2-Clause. Copyright (c) 2010-2023, Volodymyr Agafonkin;
+  Copyright (c) 2010-2011, CloudMade.
+
 ## Koenig editor
 
 - **File:** `crates/vuuut-admin-ui/assets/koenig-lexical.umd.js`, the post
   editor (`@tryghost/koenig-lexical` 1.8.51).
 - **Source:** https://github.com/TryGhost/Koenig
 - **Licence:** MIT. Copyright (c) 2013-2026 Ghost Foundation.
+- **Modified:** the three Unsplash credit links say `utm_source=vuuut`
+  instead of `ghost`, as Unsplash requires the registered app's name.
 - **Bundled inside it:** Lexical (MIT, Meta Platforms, Inc.) and Koenig's
   other npm dependencies, under their own permissive licences (see Koenig's
   `package.json`).

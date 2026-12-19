@@ -1,9 +1,14 @@
-//! Explore synchronization uses Ghost's public registration contract directly.
+//! Vuuut Explore: the public directory of Vuuut sites on vuuut.com, served by
+//! the `vuuut-explore` app. `docs/explore.md` is the contract this file
+//! follows (endpoint, payload, what is never sent); change both together.
 use crate::AppState;
 use serde_json::json;
-/// Vuuut Explore is not open yet (the admin shows it as coming soon), so the
-/// daily sync does not start: nothing about the site is sent to Ghost's
-/// directory any more. `ping` stays for when Explore has its own endpoint.
+
+/// Where a listed site sends its daily update.
+pub const EXPLORE_URL: &str = "https://vuuut.com/explore/api/update";
+
+/// Explore is not open yet (the admin shows it as coming soon), so the
+/// daily sync does not start and nothing about the site is sent.
 pub fn spawn(state: AppState) {
     let _ = state;
 }
@@ -34,7 +39,7 @@ pub async fn ping(state: &AppState) -> vuuut_core::Result<()> {
         return Ok(());
     }
     let (total,first,last):(i64,Option<String>,Option<String>)=sqlx::query_as("SELECT COUNT(*),MIN(published_at),MAX(published_at) FROM posts WHERE status='published' AND type='post'").fetch_one(&state.db).await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
-    let mut payload = json!({"ghost":vuuut_core::GHOST_VERSION,"site_uuid":state.settings.get_str("site_uuid"),"url":url,"theme":state.settings.get_str("active_theme"),"facebook":state.settings.get_str("facebook"),"twitter":state.settings.get_str("twitter"),"posts_total":total,"posts_first":first,"posts_last":last});
+    let mut payload = json!({"vuuut":vuuut_core::VERSION,"ghost":vuuut_core::GHOST_VERSION,"site_uuid":state.settings.get_str("site_uuid"),"url":url,"theme":state.settings.get_str("active_theme"),"facebook":state.settings.get_str("facebook"),"twitter":state.settings.get_str("twitter"),"posts_total":total,"posts_first":first,"posts_last":last});
     if state.settings.get_bool("explore_ping_growth") {
         let members: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM members")
             .fetch_one(&state.db)
@@ -52,9 +57,10 @@ pub async fn ping(state: &AppState) -> vuuut_core::Result<()> {
     }
     let response = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(15))
+        .user_agent(vuuut_core::user_agent("explore"))
         .build()
         .map_err(|e| vuuut_core::VuuutError::BadRequest(e.to_string()))?
-        .post("https://explore.ghost.org/api/update")
+        .post(EXPLORE_URL)
         .json(&payload)
         .send()
         .await

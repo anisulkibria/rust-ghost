@@ -3298,7 +3298,7 @@ impl HelperDef for CommentCount {
 
 /// `{{comments}}` — the script tag that mounts Ghost's comments widget.
 ///
-/// The widget itself is `comments-ui`, loaded from the CDN like Portal and
+/// The widget itself is `comments-ui`, served from `/public/apps/` like Portal and
 /// Sodo Search. It inserts a `<div id="ghost-comments-root">` immediately
 /// before its own script tag and renders the thread into it, reading every
 /// setting it needs off the `data-*` attributes here. Which means this
