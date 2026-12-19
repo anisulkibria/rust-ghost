@@ -1207,11 +1207,19 @@ pub fn compact_url_history_for_test(history: Option<&Value>) -> Option<String> {
 
 /// A completed checkout: find or create the member, attach the customer.
 async fn handle_checkout_completed(state: &AppState, cfg: &vuuut_stripe::StripeConfig, obj: &Value) -> vuuut_core::Result<()> {
-    if obj.pointer("/metadata/ghost_checkout_preview").is_some_and(|value|value=="true"||value==true){return Ok(())}
+    // Metadata keys are `vuuut_*`; the `ghost_*` reads cover Stripe objects
+    // created by Ghost before a site moved here.
+    if ["/metadata/vuuut_checkout_preview", "/metadata/ghost_checkout_preview"]
+        .iter()
+        .any(|key| obj.pointer(key).is_some_and(|value| value == "true" || value == true))
+    {
+        return Ok(());
+    }
     // A gift's buyer is not necessarily becoming a member — the gift itself
     // is the product — so it never reaches the member logic below.
     if let Some(token) = obj
-        .pointer("/metadata/ghost_gift")
+        .pointer("/metadata/vuuut_gift")
+        .or_else(|| obj.pointer("/metadata/ghost_gift"))
         .and_then(|t| t.as_str())
         .filter(|t| !t.is_empty())
     {
@@ -1403,7 +1411,7 @@ pub(crate) async fn handle_subscription_change(state: &AppState, sub: &Value) ->
         // the page history Portal put in the checkout session's metadata.
         let attribution = crate::member_events::attribution_from_history(
             state,
-            sub.pointer("/metadata/ghost_url_history").and_then(|h| h.as_str()).and_then(|h| serde_json::from_str(h).ok()).as_ref().unwrap_or(&Value::Null),
+            sub.pointer("/metadata/vuuut_url_history").or_else(|| sub.pointer("/metadata/ghost_url_history")).and_then(|h| h.as_str()).and_then(|h| serde_json::from_str(h).ok()).as_ref().unwrap_or(&Value::Null),
         )
         .await;
         let _ =

@@ -247,7 +247,7 @@ pub async fn create_gift_checkout_session(
         customer_email,
         success_url,
         cancel_url,
-        metadata: vec![("ghost_gift".to_string(), gift_token.to_string())],
+        metadata: vec![("vuuut_gift".to_string(), gift_token.to_string())],
     };
     let form = one_time_form(&p, "pay");
     let mut form = form;
@@ -350,7 +350,7 @@ pub async fn create_checkout_session(
 ) -> Result<String> {
     let mut form = subscription_checkout_form(price_id, customer_email, success_url, cancel_url, member_uuid, trial_days, offer);
     if let Some(history) = url_history.filter(|h| !h.is_empty()) {
-        form.push(("subscription_data[metadata][ghost_url_history]".to_string(), history.to_string()));
+        form.push(("subscription_data[metadata][vuuut_url_history]".to_string(), history.to_string()));
     }
     let v = post(cfg, "/checkout/sessions", &form).await?;
     v.get("url")
@@ -715,14 +715,14 @@ pub async fn machine_payment_intent(cfg:&StripeConfig,token:&str,amount:i64,curr
 }
 
 pub async fn checkout_branding(cfg:&StripeConfig,site_url:&str)->Result<serde_json::Value>{
-    let form=vec![("mode".into(),"setup".into()),("managed_payments[enabled]".into(),"false".into()),("payment_method_types[0]".into(),"card".into()),("success_url".into(),site_url.into()),("metadata[ghost_checkout_preview]".into(),"true".into())];
+    let form=vec![("mode".into(),"setup".into()),("managed_payments[enabled]".into(),"false".into()),("payment_method_types[0]".into(),"card".into()),("success_url".into(),site_url.into()),("metadata[vuuut_checkout_preview]".into(),"true".into())];
     let session=post_raw(cfg,"/checkout/sessions",&form).await?;
     if let Some(id)=session["id"].as_str(){let _=post_raw(cfg,&format!("/checkout/sessions/{id}/expire"),&[]).await;}
     session.get("branding_settings").cloned().ok_or_else(||VuuutError::BadRequest("Stripe did not return checkout branding".into()))
 }
 pub async fn checkout_preview(cfg:&StripeConfig,price_id:&str,site_url:&str)->Result<String>{
     let mut form=subscription_checkout_form(price_id,None,site_url,site_url,"",0,None);
-    form.push(("metadata[ghost_checkout_preview]".into(),"true".into()));form.push(("expires_at".into(),(chrono::Utc::now().timestamp()+31*60).to_string()));
+    form.push(("metadata[vuuut_checkout_preview]".into(),"true".into()));form.push(("expires_at".into(),(chrono::Utc::now().timestamp()+31*60).to_string()));
     let session=post(cfg,"/checkout/sessions",&form).await?;session["url"].as_str().map(str::to_owned).ok_or_else(||VuuutError::BadRequest("Stripe returned no checkout page".into()))
 }
 
