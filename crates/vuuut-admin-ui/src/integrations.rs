@@ -285,7 +285,7 @@ pub(crate) async fn custom_integration_page(
 <button class="btn tonal" type="submit">{add} Add webhook</button>
 </form>
 <p class="muted" style="margin:12px 0 0">Ghost POSTs the changed resource as JSON when the event fires. Give a secret and each
-delivery carries an <code>X-Ghost-Signature</code> header — HMAC-SHA256 of the body — so your endpoint can tell a real
+delivery carries an <code>X-Vuuut-Signature</code> header (also sent as <code>X-Ghost-Signature</code>) — HMAC-SHA256 of the body — so your endpoint can tell a real
 delivery from anyone who learned the URL.</p>
 </div>
 <div class="section">Danger zone</div>

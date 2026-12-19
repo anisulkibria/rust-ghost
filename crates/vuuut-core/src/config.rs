@@ -1,7 +1,7 @@
 //! Ghost-compatible layered configuration.
 //!
 //! Priority (highest wins), mirroring Ghost's nconf stack:
-//! 1. `GHOST_*` environment variables (`__` = nesting separator)
+//! 1. `VUUUT_*` environment variables (`__` = nesting separator)
 //! 2. `config.<env>.json` next to the binary / in working dir
 //! 3. Built-in defaults
 use serde::{Deserialize, Serialize};
@@ -222,11 +222,11 @@ impl Default for PathsConfig {
 }
 
 impl Config {
-    /// Load config for `env` (from `GHOST_ENV` or NODE_ENV or "development").
+    /// Load config for `env` (from `VUUUT_ENV` or NODE_ENV or "development").
     pub fn load(env: Option<&str>) -> Result<Self> {
         let env = env
             .map(str::to_string)
-            .or_else(|| std::env::var("GHOST_ENV").ok().or_else(|| std::env::var("NODE_ENV").ok()))
+            .or_else(|| std::env::var("VUUUT_ENV").ok().or_else(|| std::env::var("NODE_ENV").ok()))
             .unwrap_or_else(|| "development".into());
 
         let base_dir = std::env::current_dir()?;
@@ -241,7 +241,7 @@ impl Config {
             merge_into(&mut merged, val);
         }
 
-        // Environment variable overrides: GHOST_DATABASE__CONNECTION__FILENAME=x
+        // Environment variable overrides: VUUUT_DATABASE__CONNECTION__FILENAME=x
         apply_env_overrides(&mut merged);
 
         let mut cfg: Config = serde_json::from_value(merged)
@@ -295,11 +295,11 @@ impl Config {
     ///
     /// Still meaningful on a MySQL site: it is where a local database *would*
     /// live, which is what an import or an export needs in order to name the
-    /// file being moved. Falls back to Ghost's own default when the config
+    /// file being moved. Falls back to the default file when the config
     /// names no filename, which is the case on a MySQL site.
     pub fn db_path(&self) -> PathBuf {
         let configured =
-            self.database.connection.filename.as_deref().unwrap_or("content/data/ghost.db");
+            self.database.connection.filename.as_deref().unwrap_or("content/data/vuuut.db");
         let f = Path::new(configured);
         if f.is_absolute() {
             f.to_path_buf()
@@ -531,7 +531,7 @@ fn port_in_url(url: &str) -> Option<u16> {
 }
 
 fn default_config(env: &str) -> serde_json::Value {
-    let db_file = if env == "production" { "content/data/ghost.db" } else { "content/data/ghost-dev.db" };
+    let db_file = if env == "production" { "content/data/vuuut.db" } else { "content/data/vuuut-dev.db" };
     serde_json::json!({
         "url": format!("http://localhost:{DEFAULT_PORT}"),
         // port is left out on purpose: its default depends on whether TLS is
@@ -564,10 +564,10 @@ fn merge_into(target: &mut serde_json::Value, src: serde_json::Value) {
 
 fn apply_env_overrides(cfg: &mut serde_json::Value) {
     for (k, v) in std::env::vars() {
-        if !k.starts_with("GHOST_") || k == "GHOST_ENV" {
+        if !k.starts_with("VUUUT_") || k == "VUUUT_ENV" {
             continue;
         }
-        let path: Vec<String> = k["GHOST_".len()..].split("__").map(|s| snake_to_camel(s)).collect();
+        let path: Vec<String> = k["VUUUT_".len()..].split("__").map(|s| snake_to_camel(s)).collect();
         let val: serde_json::Value = parse_env_value(&v);
         // navigate + set
         set_path(cfg, &path, val);

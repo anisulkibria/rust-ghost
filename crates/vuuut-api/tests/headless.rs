@@ -482,6 +482,7 @@ async fn api_publishing_delivers_signed_webhooks_with_previous_values() {
         assert_eq!(status, StatusCode::OK, "{body}");
         let (headers, body) = tokio::time::timeout(std::time::Duration::from_secs(5), rx.recv()).await.unwrap().unwrap();
         assert!(headers["x-ghost-signature"].to_str().unwrap().starts_with("sha256="));
+        assert_eq!(headers["x-vuuut-signature"], headers["x-ghost-signature"]);
         let body: Value = serde_json::from_str(&body).unwrap();
         assert_eq!(body["event"], event);
         if let Some(title) = old_title { assert_eq!(body["post"]["previous"]["title"], title); }

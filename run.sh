@@ -13,7 +13,7 @@ esac
 
 # Private per-machine settings, never committed (see .env.example). Plain
 # KEY=value lines, '#' comments, optional quotes. A variable already set in the
-# shell wins over the file, so a one-off `GHOST_SERVER__PORT=2000 ./run.sh …` still works.
+# shell wins over the file, so a one-off `VUUUT_SERVER__PORT=2000 ./run.sh …` still works.
 load_env_file() {
     local line key value
     while IFS= read -r line || [ -n "$line" ]; do
@@ -28,8 +28,8 @@ load_env_file() {
     done < "$1"
 }
 # The port, the content directory, a reference Ghost install for the parity
-# tests: every GHOST_* variable is read by the server itself (GHOST_SERVER__PORT
-# sets server.port, GHOST_PATHS__CONTENT_PATH sets paths.contentPath, and so
+# tests: every VUUUT_* variable is read by the server itself (VUUUT_SERVER__PORT
+# sets server.port, VUUUT_PATHS__CONTENT_PATH sets paths.contentPath, and so
 # on), so this is the one place a checkout learns about the machine it landed
 # on and nothing in the tree has to name a directory.
 [ -f .env ] && load_env_file .env
@@ -43,7 +43,7 @@ BIN=./target/release/vuuut
 # The server binds the configured port and fails if it is taken — it does not
 # go looking for a free one, so this is also the port to check for an instance
 # that is already up.
-PORT=${GHOST_SERVER__PORT:-1971}
+PORT=${VUUUT_SERVER__PORT:-1971}
 URL="http://localhost:$PORT"
 # One pidfile per port, so two instances on one machine cannot stop each
 # other. The default port keeps the unsuffixed names.
@@ -103,7 +103,7 @@ start)
     if [ -n "$(listener)" ]; then
         echo "port $PORT is held by something that is not this server:"
         echo "  $(describe_listener)"
-        echo "stop it, or set GHOST_SERVER__PORT to a free port."
+        echo "stop it, or set VUUUT_SERVER__PORT to a free port."
         exit 1
     fi
 

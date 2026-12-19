@@ -653,3 +653,32 @@ async fn m0104_gives_the_builtin_integrations_vuuuts_name() {
         ("zapier".to_string(), "Zapier".to_string()),
     ]);
 }
+
+#[tokio::test]
+async fn m0105_drops_ghosts_seeded_accounts_but_keeps_a_sites_own() {
+    let test = connect_test_at(104).await.unwrap();
+    let db = test.pool();
+    for (key, value) in [
+        ("cover_image", "https://static.ghost.org/v5.0.0/images/publication-cover.jpg"),
+        ("facebook", "ghost"),
+        ("twitter", "@mysite"),
+        ("slack_username", "Ghost"),
+    ] {
+        sqlx::query("INSERT INTO settings (id, `group`, `key`, value, type, created_at) VALUES (?, 'site', ?, ?, 'string', '2026-01-01 00:00:00')")
+            .bind(vuuut_core::ids::new_id()).bind(key).bind(value).execute(&db).await.unwrap();
+    }
+    migrate_to(&db, 105).await.unwrap();
+    let rows: Vec<(String, vuuut_db::types::Text)> = sqlx::query_as(
+        "SELECT `key`, value FROM settings WHERE `key` IN ('cover_image', 'facebook', 'twitter', 'slack_username') ORDER BY `key`",
+    )
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    let rows: Vec<(String, String)> = rows.into_iter().map(|(k, v)| (k, v.0)).collect();
+    assert_eq!(rows, vec![
+        ("cover_image".to_string(), String::new()),
+        ("facebook".to_string(), String::new()),
+        ("slack_username".to_string(), "Vuuut".to_string()),
+        ("twitter".to_string(), "@mysite".to_string()),
+    ]);
+}

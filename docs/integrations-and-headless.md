@@ -14,12 +14,12 @@ Both keys are created together, including when an integration is created through
 the Admin API.
 
 This example uses `fetch` and works in a server-side Next.js, Nuxt, Astro, or other
-JavaScript build. `GHOST_URL` is the site origin, including any installation
+JavaScript build. `VUUUT_URL` is the site origin, including any installation
 subdirectory, without `/vuuut/api`.
 
 ```js
-const origin = process.env.GHOST_URL.replace(/\/$/, '');
-const key = process.env.GHOST_CONTENT_API_KEY;
+const origin = process.env.VUUUT_URL.replace(/\/$/, '');
+const key = process.env.VUUUT_CONTENT_API_KEY;
 let page = 1;
 const posts = [];
 do {

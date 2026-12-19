@@ -94,7 +94,6 @@ pub async fn send_test(cfg: &SlackConfig, site_title: &str, site_url: &str) -> R
             "username": cfg.username,
             "text": format!("*{site_title}* is connected to Slack :tada:\n<{site_url}|{site_url}>"),
             "unfurl_links": false,
-            "icon_url": "https://ghost.org/images/logos/ghost-logo-square.png",
         }),
     )
     .await
@@ -119,7 +118,6 @@ pub async fn notify_published(
             "username": cfg.username,
             "text": format!("<{post_url}|{post_title}>"),
             "unfurl_links": true,
-            "icon_url": "https://ghost.org/images/logos/ghost-logo-square.png",
             // the attachment is what gives Slack a title, snippet and footer
             // rather than a bare link
             "attachments": [{

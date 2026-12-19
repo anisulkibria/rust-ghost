@@ -707,7 +707,7 @@ pub async fn machine_deposit_address(cfg:&StripeConfig,network:&str)->Result<ser
         .header("Stripe-Version","2026-05-27.preview").form(&[("network",network)]).send().await.map_err(|e|VuuutError::BadRequest(e.to_string()))?;parse(response).await
 }
 pub async fn machine_payment_intent(cfg:&StripeConfig,token:&str,amount:i64,currency:&str,idempotency_key:&str,post_id:&str)->Result<serde_json::Value>{
-    let form=vec![("amount".to_string(),amount.to_string()),("currency".into(),currency.to_lowercase()),("confirm".into(),"true".into()),("automatic_payment_methods[enabled]".into(),"true".into()),("automatic_payment_methods[allow_redirects]".into(),"never".into()),("shared_payment_granted_token".into(),token.into()),("metadata[ghost_machine_payment_post_id]".into(),post_id.into())];
+    let form=vec![("amount".to_string(),amount.to_string()),("currency".into(),currency.to_lowercase()),("confirm".into(),"true".into()),("automatic_payment_methods[enabled]".into(),"true".into()),("automatic_payment_methods[allow_redirects]".into(),"never".into()),("shared_payment_granted_token".into(),token.into()),("metadata[vuuut_machine_payment_post_id]".into(),post_id.into())];
     let response=client().post(format!("{API}/payment_intents")).basic_auth(&cfg.secret_key,None::<&str>).header("Stripe-Version","2026-05-27.preview").header("Idempotency-Key",idempotency_key).form(&form).send().await.map_err(|_|VuuutError::BadRequest("Payment processor could not be reached".into()))?;
     // The persistent receipt constraint in the caller permits recovery after a
     // timeout while still granting an individual settlement only once.

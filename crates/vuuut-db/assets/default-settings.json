@@ -193,7 +193,7 @@
     "key": "cover_image",
     "type": "string",
     "flags": "",
-    "value": "https://static.ghost.org/v5.0.0/images/publication-cover.jpg"
+    "value": ""
   },
   {
     "group": "site",
@@ -242,14 +242,14 @@
     "key": "facebook",
     "type": "string",
     "flags": "",
-    "value": "ghost"
+    "value": ""
   },
   {
     "group": "site",
     "key": "twitter",
     "type": "string",
     "flags": "",
-    "value": "@ghost"
+    "value": ""
   },
   {
     "group": "site",
@@ -760,7 +760,7 @@
     "key": "slack_username",
     "type": "string",
     "flags": "",
-    "value": "Ghost"
+    "value": "Vuuut"
   },
   {
     "group": "unsplash",

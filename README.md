@@ -1,7 +1,7 @@
 # Vuuut
 
-A Rust port of the [Ghost](https://ghost.org) publishing platform, converted
-from the Node.js source in `Ghost-main`. It runs real Ghost themes, exposes the Content and Admin REST APIs, and ships
+A publishing platform written in Rust. It runs its own themes and ordinary
+Ghost themes, exposes Ghost-compatible Content and Admin REST APIs, and ships
 a built-in server-rendered admin UI.
 
 SQLite is the default database. MySQL and Docker are not required to build or
@@ -49,7 +49,7 @@ cargo run
 The first build takes a few minutes. After that you should see:
 
 ```
-INFO vuuut: database ready at .../content/data/ghost-dev.db
+INFO vuuut: database ready at .../content/data/vuuut-dev.db
 INFO vuuut: seeded initial data (roles, settings, fixture posts)
 INFO vuuut: theme 'source' activated
 INFO vuuut: Vuuut ready in 0.6s — http://localhost:1971 (admin at http://localhost:1971/vuuut/)
@@ -89,7 +89,7 @@ Adds ten posts across seven tags, so archives, tag pages and theme layouts
 have something to show.
 
 **That's it.** The database, images and themes all live under `content/`.
-Delete `content/data/ghost-dev.db` to start over.
+Delete `content/data/vuuut-dev.db` to start over.
 
 To try the Content API, the seeded key is printed to the boot log and shown in
 Admin → Integrations:
@@ -227,19 +227,19 @@ Running as a dedicated account with no login shell keeps the site's files
 separate from the rest of the machine:
 
 ```bash
-sudo useradd --system --create-home --shell /usr/sbin/nologin ghost
+sudo useradd --system --create-home --shell /usr/sbin/nologin vuuut
 sudo mkdir -p /var/www/example.com
-sudo chown -R ghost:ghost /var/www/example.com
+sudo chown -R vuuut:vuuut /var/www/example.com
 ```
 
 Copy the bundled themes into the site directory (the server needs at least
 one, and `source` is the default):
 
 ```bash
-sudo -u ghost mkdir -p /var/www/example.com/content/themes
+sudo -u vuuut mkdir -p /var/www/example.com/content/themes
 sudo cp -r ~/vuuut/content/themes/source /var/www/example.com/content/themes/
 sudo cp -r ~/vuuut/content/themes/casper /var/www/example.com/content/themes/
-sudo chown -R ghost:ghost /var/www/example.com/content
+sudo chown -R vuuut:vuuut /var/www/example.com/content
 ```
 
 This directory is everything that is yours — config, database, uploads,
@@ -250,7 +250,7 @@ back up.
 
 ```bash
 cd /var/www/example.com
-sudo -u ghost vuuut setup --url https://example.com --ssl --email you@example.com
+sudo -u vuuut vuuut setup --url https://example.com --ssl --email you@example.com
 ```
 
 That writes `config.production.json`:
@@ -262,7 +262,7 @@ That writes `config.production.json`:
   "server": { "host": "0.0.0.0" },
   "database": {
     "client": "sqlite3",
-    "connection": { "filename": "content/data/ghost.db" }
+    "connection": { "filename": "content/data/vuuut.db" }
   },
   "paths": { "contentPath": "content" },
   "mail": { "transport": "Direct" }
@@ -297,14 +297,14 @@ That writes `config.production.json`:
 ### Step 7 — Check the server can serve it
 
 ```bash
-sudo -u ghost GHOST_ENV=production vuuut doctor
+sudo -u vuuut VUUUT_ENV=production vuuut doctor
 ```
 
 ```
   ok    config         loaded for env 'production'
   ok    url            https://example.com
   ok    content        /var/www/example.com/content is writable
-  ok    database       /var/www/example.com/content/data/ghost.db (migrated)
+  ok    database       /var/www/example.com/content/data/vuuut.db (migrated)
   ok    themes         2 installed
   ok    port           0.0.0.0:443 is free
   ok    port           0.0.0.0:80 is free
@@ -335,12 +335,12 @@ group as well.
 
 ```bash
 cd /var/www/example.com
-sudo GHOST_ENV=production vuuut systemd --user ghost --write
-sudo systemctl enable --now ghost
-systemctl status ghost
+sudo VUUUT_ENV=production vuuut systemd --user vuuut --write
+sudo systemctl enable --now vuuut
+systemctl status vuuut
 ```
 
-The generated unit runs as the `ghost` user, restarts on failure, starts on
+The generated unit runs as the `vuuut` user, restarts on failure, starts on
 boot, and grants `CAP_NET_BIND_SERVICE` so an unprivileged account can bind
 ports 80 and 443 without running as root.
 
@@ -360,7 +360,7 @@ The first HTTPS request is also when the certificate is issued, so that first
 page load takes a few seconds. Watch it happen:
 
 ```bash
-journalctl -u ghost -f
+journalctl -u vuuut -f
 ```
 
 Your site is now live at **https://example.com**.
@@ -390,7 +390,7 @@ A subdomain is just a hostname, so there are no extra steps. Two things change:
 2. **Step 6**, the url is the subdomain:
 
    ```bash
-   sudo -u ghost vuuut setup --url https://blog.example.com --ssl --email you@example.com
+   sudo -u vuuut vuuut setup --url https://blog.example.com --ssl --email you@example.com
    ```
 
 Everything else — the service user, `doctor`, `systemd`, the firewall, the
@@ -402,7 +402,7 @@ certificate — is identical. The admin ends up at
 Also the same as Guide 2, with **one** change: put the path on the url.
 
 ```bash
-sudo -u ghost vuuut setup --url https://example.com/blog --ssl --email you@example.com
+sudo -u vuuut vuuut setup --url https://example.com/blog --ssl --email you@example.com
 ```
 
 That moves the whole install:
@@ -446,16 +446,16 @@ of giving each one its own directory, port and service name.
 
 ```bash
 # first site
-sudo mkdir -p /var/www/first.com && sudo chown -R ghost:ghost /var/www/first.com
+sudo mkdir -p /var/www/first.com && sudo chown -R vuuut:vuuut /var/www/first.com
 cd /var/www/first.com
-sudo -u ghost vuuut setup --url https://first.com --no-ssl
+sudo -u vuuut vuuut setup --url https://first.com --no-ssl
 sudo vuuut systemd --write --name first
 sudo systemctl enable --now first
 
 # second site — same commands, different directory and name
-sudo mkdir -p /var/www/second.com && sudo chown -R ghost:ghost /var/www/second.com
+sudo mkdir -p /var/www/second.com && sudo chown -R vuuut:vuuut /var/www/second.com
 cd /var/www/second.com
-sudo -u ghost vuuut setup --url https://second.com --no-ssl
+sudo -u vuuut vuuut setup --url https://second.com --no-ssl
 sudo vuuut systemd --write --name second
 sudo systemctl enable --now second
 ```
@@ -468,7 +468,7 @@ Three things make this work:
   on 1973, and so on. Pass `--port` to choose instead.
 
 - **`--name` gives each instance its own service.** Without it every install
-  writes `ghost.service`, and the second would take over the first. `vuuut
+  writes `vuuut.service`, and the second would take over the first. `vuuut
   systemd --write` now refuses to overwrite a unit that belongs to another
   directory, and tells you the name flag — but it is simpler to pass it from
   the start. The name is also what `systemctl` uses: `systemctl status first`.
@@ -501,7 +501,7 @@ A stock Ghost install usually holds 2368 — often several, on 2368, 2369, 2370
 
 ```bash
 cd /var/www/new-site
-sudo -u ghost vuuut setup --url https://new-site.com --no-ssl
+sudo -u vuuut vuuut setup --url https://new-site.com --no-ssl
 ```
 
 The port search steps over whatever is already listening, including the
@@ -529,7 +529,7 @@ that instance's own ports, database and certificate state.
 `vuuut doctor` exits non-zero when something must be fixed, so it works in a
 provisioning script.
 
-Which config file is read depends on `GHOST_ENV`: `config.production.json`
+Which config file is read depends on `VUUUT_ENV`: `config.production.json`
 when it is `production`, `config.development.json` otherwise (the default).
 `vuuut setup` writes the production one unless you pass `--env development`.
 
@@ -699,7 +699,7 @@ Everything that matters is the site directory. Stop the server for a consistent
 SQLite copy, or use `sqlite3 .backup`, which is safe on a running database:
 
 ```bash
-sqlite3 content/data/ghost.db ".backup '/backup/ghost-$(date +%F).db'"
+sqlite3 content/data/vuuut.db ".backup '/backup/vuuut-$(date +%F).db'"
 tar czf /backup/content-$(date +%F).tar.gz content/images content/media content/files content/themes
 ```
 
@@ -733,11 +733,11 @@ before the executable was renamed, update its `ExecStart` to
 
 ```bash
 cd vuuut && git pull && cargo build --release
-sudo systemctl stop ghost
+sudo systemctl stop vuuut
 sudo install -m 755 target/release/vuuut /usr/local/bin/vuuut
 sudo systemctl daemon-reload
-sudo systemctl start ghost
-journalctl -u ghost -n 50
+sudo systemctl start vuuut
+journalctl -u vuuut -n 50
 ```
 
 Database migrations run automatically at startup. Back the database up first.
@@ -750,7 +750,7 @@ Database migrations run automatically at startup. Back the database up first.
 |---|---|
 | `cannot listen on 0.0.0.0:443: Permission denied` | Ports under 1024 need a capability. Use the systemd unit from `vuuut systemd`, or `sudo setcap 'cap_net_bind_service=+ep' $(which vuuut)`. |
 | `cannot listen on …: Address in use` | Something else holds the port — often an existing nginx or Apache. Find it with `sudo lsof -i :443`. To move this install instead, re-run `vuuut setup --force --port <n>`, or drop `--port` and let it find a free one. The server itself never changes port on its own: the port is part of the url every link is built from, so moving silently would break them all. |
-| Browser shows a certificate warning | Either `"staging": true` is still set, or the certificate has not been issued yet. Check `journalctl -u ghost` for the ACME exchange. |
+| Browser shows a certificate warning | Either `"staging": true` is still set, or the certificate has not been issued yet. Check `journalctl -u vuuut` for the ACME exchange. |
 | Certificate never issues | Almost always DNS or a blocked port 443. Run `vuuut doctor`; it checks both. Cloudflare's orange-cloud proxy also intercepts the challenge — set that record to "DNS only". |
 | `ssl is on but url is 'http://…'` | Change `url` to `https://`. The message names the exact value. |
 | `'/ghost' is reserved … as a base path` | Those path segments belong to the app. Pick another, e.g. `/blog`. |
@@ -762,17 +762,17 @@ Database migrations run automatically at startup. Back the database up first.
 Raise the log level for more detail:
 
 ```bash
-sudo systemctl edit ghost     # add: Environment=RUST_LOG=debug
+sudo systemctl edit vuuut     # add: Environment=RUST_LOG=debug
 ```
 
 ---
 
 ## Configuration reference
 
-`config.<env>.json` in the working directory, where `<env>` is `GHOST_ENV`
+`config.<env>.json` in the working directory, where `<env>` is `VUUUT_ENV`
 (default `development`; `vuuut setup` writes `production`). Every key can also
-be set as an environment variable with `GHOST_` and `__` for nesting —
-`GHOST_SERVER__PORT=8080`, `GHOST_DATABASE__CONNECTION__FILENAME=/data/g.db`.
+be set as an environment variable with `VUUUT_` and `__` for nesting —
+`VUUUT_SERVER__PORT=8080`, `VUUUT_DATABASE__CONNECTION__FILENAME=/data/g.db`.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -780,7 +780,7 @@ be set as an environment variable with `GHOST_` and `__` for nesting —
 | `ssl` | `false` | `true` for automatic certificates, `false` for plain HTTP, or an object (see above). |
 | `server.host` | `127.0.0.1` | Address to bind. `vuuut setup` writes `0.0.0.0` when serving the public directly. |
 | `server.port` | 443 with TLS, else the port in `url`, else 1971 | Port to bind. Left unset, a port in `url` is used, so the listener and every link the site writes always agree. |
-| `database.connection.filename` | `content/data/ghost.db` | SQLite file, relative to the config's directory. |
+| `database.connection.filename` | `content/data/vuuut.db` | SQLite file, relative to the config's directory. |
 | `paths.contentPath` | `content` | Themes, images, data, the ACME cache. |
 | `mail.transport` | `Direct` | Starting value only; email is configured in the admin. |
 
@@ -791,7 +791,7 @@ be set as an environment variable with `GHOST_` and `__` for nesting —
 | Theme engine (Handlebars) | ✅ layouts (`{{!< default}}`), theme partials override builtins, `@site`/`@config` data, `{{^helper}}` inverted sections, ~40 helpers incl. `foreach`, `content`, `excerpt`, `img_url`, `date`, `is`, `has`, `pagination`, `ghost_head`/`ghost_foot`, `asset` fingerprinting, `tags`/`authors`, `navigation`, `{{#get}}` with NQL filters + `{{path}}` interpolation, `prev_post`/`next_post`, `match`, `plural`, `t` |
 | Dynamic routing | ✅ `content/routes.yaml` (routes/collections/taxonomies, permalinks, `/page/N/`, RSS mounts), `content/redirects.yaml` (301/302 + regex + `$n` captures) |
 | Content API | ✅ `/vuuut/api/content/{posts,pages,tags,authors,settings,tiers,newsletters}` browse + read by id/slug, `?key=` auth (required Content key), NQL `filter=`/`include=`/`order=`/`limit=`/`fields=`/`formats=`, Ghost envelope shapes |
-| Admin API | ✅ setup flow, bcrypt session login (DB-backed, `ghost-admin-api-session` cookie), posts/pages/tags/users/settings/integrations CRUD, actions audit log, image/media upload |
+| Admin API | ✅ setup flow, bcrypt session login (DB-backed, `vuuut-admin-session` cookie), posts/pages/tags/users/settings/integrations CRUD, actions audit log, image/media upload |
 | Admin UI | ✅ server-rendered: setup wizard, sign in/out, posts/pages list, Koenig/Lexical editor with Markdown cards (tags, featured, status), tags, full Ghost-style settings hub — general, meta data, social accounts, analytics, site (announcement bar w/ server-rendered bar), membership (access, tiers, signup portal, newsletters), growth (recommendations, signup forms, native social web and Explore synchronization), advanced (integrations, Ghost-format import/export, code injection, labs), history (audit log), danger zone — plus navigation editor (primary + secondary menus) |
 | Integrations | ✅ built-in apps — Zapier (Admin API key + URL), Slack (incoming webhook, test send, notify on publish), Unsplash (editor picker, own access key) — plus custom integrations with a Content and Admin API key each |
 | Forms | ✅ Modules → Forms: a form builder (text, email, phone, URL, number, date, long text, dropdown, single/multiple choice, consent) and the responses sent through each form, with a CSV export. A **Form** card in the post/page editor (`+` or `/form`) embeds a form by reference, so edits apply everywhere it is used. After a response a form shows a message, shows a link to a URL or uploaded file, or redirects. Notifications go to the form's own addresses, else the site-wide list, else the owner, through the transactional mail in Settings → Email. Responses pass a same-origin check, per-address and per-form rate limits, a signed single-use token with a minimum fill time, a decoy field and server-side validation against the form's definition. Site-wide switches are in Settings → Forms |
@@ -818,7 +818,7 @@ compatibility checks cover.
 
 ```
 crates/
-  vuuut-core      config (Ghost-style layered JSON + GHOST_* env), errors,
+  vuuut-core      config (Ghost-style layered JSON + VUUUT_* env), errors,
                   24-hex ObjectIds, Ghost slug rules, dates, domain models
                   + Content-API JSON serializers, base-path URL handling
                   (`url`: the subdirectory install's single choke point)
@@ -858,7 +858,7 @@ and testing rules every module keeps. Forms is the worked example.
   `posts.markdown` column), so a future `INSERT INTO … SELECT` import from a
   real Ghost database works. Passwords are bcrypt like Ghost.
 - **Config**: `config.development.json` / `config.production.json` in the
-  working directory, `GHOST_…__…` env overrides, defaults like Ghost
+  working directory, `VUUUT_…__…` env overrides, defaults like Ghost
   (port 1971, `content/` path).
 - **HTTPS**: terminated in-process, with certificates from Let's Encrypt
   requested and renewed automatically (`"ssl": true`). Ghost itself has no

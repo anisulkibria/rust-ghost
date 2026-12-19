@@ -43,8 +43,8 @@ point and be picked up again from here alone.
 | **Next step** | Phase 3 (squash), when the user says go |
 | **Tables now** | 266 (+ `_sqlx_migrations`) |
 | **Target** | about 266 (2.7, 2.14, 2.15 skipped after their checks) |
-| **Migration files now** | 104 per engine (0001–0104) |
-| **Next free migration number** | 0105 |
+| **Migration files now** | 105 per engine (0001–0105) |
+| **Next free migration number** | 0106 |
 | **Branch** | `table-consolidation` (one commit per step in phase 2) |
 | **Last updated** | 2026-12-19 |
 
@@ -115,6 +115,17 @@ repo don't travel:
 Newest first. Each entry: date, step, tables before → after, migration
 number, what was verified, anything surprising.
 
+- 2026-12-19, **rebrand, second pass** (266, migration 0105; data only).
+  The user: nothing is published yet, so names kept "for live sites" change
+  now. Runtime env vars `GHOST_*` → `VUUUT_*` (also in vuuut-pro and
+  vuuut-cli, which start the server); default database `vuuut.db` /
+  `vuuut-dev.db`; systemd unit and user `vuuut`; Stripe metadata `vuuut_*`
+  (webhooks still read `ghost_*` for subscriptions brought from Ghost);
+  Mailgun tag `vuuut-email`; webhook `X-Vuuut-Signature` (plus
+  `X-Ghost-Signature`); newsletter icons served by the site at
+  `/public/email/`, not Ghost's CDN. 0105 clears Ghost's seeded
+  `facebook`/`twitter`/`cover_image` and renames the Slack username, only
+  where a row still holds Ghost's seed value.
 - 2026-12-19, **Ghost → Vuuut rebrand in code** (266, no migration).
   - `{{vuuut_head}}`/`{{vuuut_foot}}` added (Ghost names still work); bundled
     themes switched. `GhostError` → `VuuutError` (old name kept as an alias),

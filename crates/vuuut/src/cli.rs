@@ -286,7 +286,7 @@ pub fn setup(args: &Args) -> Result<(), String> {
     let (port, url) = choose_port(&host, &url, asked_for, ssl)?;
 
     // --- write -------------------------------------------------------------
-    let db = if env == "production" { "content/data/ghost.db" } else { "content/data/ghost-dev.db" };
+    let db = if env == "production" { "content/data/vuuut.db" } else { "content/data/vuuut-dev.db" };
 
     // Built as text rather than through serde, which sorts object keys
     // alphabetically — `url` and `ssl` belong at the top of a file people are
@@ -354,11 +354,11 @@ pub fn setup(args: &Args) -> Result<(), String> {
 
     println!("\nNext:");
     if env == "production" {
-        println!("  GHOST_ENV=production vuuut doctor     # check this machine can serve it");
+        println!("  VUUUT_ENV=production vuuut doctor     # check this machine can serve it");
         if plan.port < 1024 {
             println!("  vuuut systemd --write                 # run as a service on port {}", plan.port);
         }
-        println!("  GHOST_ENV=production vuuut            # or start it in the foreground");
+        println!("  VUUUT_ENV=production vuuut            # or start it in the foreground");
     } else {
         println!("  vuuut                                 # start the server");
     }
@@ -879,7 +879,7 @@ const UNIT_DIR: &str = "/etc/systemd/system";
 /// Validate a `--name` into something that can only ever be a filename in
 /// `/etc/systemd/system`, never a path out of it.
 fn unit_name(args: &Args) -> Result<String, String> {
-    let name = args.get("name").unwrap_or("ghost").trim().to_string();
+    let name = args.get("name").unwrap_or("vuuut").trim().to_string();
     let ok = !name.is_empty()
         && name.len() <= 64
         && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
@@ -894,7 +894,7 @@ fn unit_name(args: &Args) -> Result<String, String> {
 /// Stop a second site from quietly taking over the first one's unit.
 ///
 /// Installing another instance and forgetting `--name` would otherwise
-/// overwrite `ghost.service`, leaving one of the two services pointed at the
+/// overwrite `vuuut.service`, leaving one of the two services pointed at the
 /// wrong directory — and the symptom (a site serving someone else's content)
 /// is a long way from the cause. The existing unit's `WorkingDirectory` goes
 /// into the message, because that is what identifies which site is already
@@ -929,8 +929,8 @@ pub fn systemd(args: &Args) -> Result<(), String> {
         .get("user")
         .map(String::from)
         .or_else(|| std::env::var("USER").ok())
-        .unwrap_or_else(|| "ghost".into());
-    let env = std::env::var("GHOST_ENV").unwrap_or_else(|_| "production".into());
+        .unwrap_or_else(|| "vuuut".into());
+    let env = std::env::var("VUUUT_ENV").unwrap_or_else(|_| "production".into());
 
     // only ask for the port capability when a privileged port is actually in
     // play, so the unit stays as unprivileged as the config allows
@@ -947,7 +947,6 @@ pub fn systemd(args: &Args) -> Result<(), String> {
     let unit = format!(
         r#"[Unit]
 Description=Vuuut publishing platform ({name})
-Documentation=https://github.com/TryGhost/Ghost
 # network-online rather than network: binding a specific address, and
 # requesting certificates, both need routing to actually be up.
 After=network-online.target
@@ -957,7 +956,7 @@ Wants=network-online.target
 Type=simple
 User={user}
 WorkingDirectory={workdir}
-Environment=GHOST_ENV={env}
+Environment=VUUUT_ENV={env}
 ExecStart={binary}
 Restart=on-failure
 RestartSec=5s
@@ -1127,8 +1126,8 @@ mod service_tests {
     }
 
     #[test]
-    fn defaults_to_one_service_called_ghost() {
-        assert_eq!(unit_name(&args(&[])).unwrap(), "ghost");
+    fn defaults_to_one_service_called_vuuut() {
+        assert_eq!(unit_name(&args(&[])).unwrap(), "vuuut");
     }
 
     #[test]

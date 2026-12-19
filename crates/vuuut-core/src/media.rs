@@ -479,7 +479,7 @@ mod tests {
             "images/x\0.jpg",
             // not a family directory
             "themes/casper/package.json",
-            "data/ghost-dev.db",
+            "data/vuuut-dev.db",
             "x.jpg",
             // a family with nothing under it names a directory, not a file
             "images",

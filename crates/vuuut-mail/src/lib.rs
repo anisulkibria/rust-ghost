@@ -604,7 +604,7 @@ async fn send_mailgun_batch_unmetered(
         .text("h:X-Auto-Response-Suppress", "OOF, AutoReply")
         // Echoed back on every event, so an event can be traced to the send.
         .text("v:email-id", msg.email_id.clone())
-        .text("o:tag", "ghost-email")
+        .text("o:tag", "vuuut-email")
         .text("o:tag", "bulk-email")
         .text("o:tracking-opens", if msg.track_opens { "yes" } else { "no" })
         .text("o:tracking-clicks", if msg.track_clicks { "yes" } else { "no" });

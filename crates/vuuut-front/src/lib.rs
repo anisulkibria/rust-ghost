@@ -157,6 +157,8 @@ fn site_routes(state: AppState) -> Router {
             vuuut_core::dev_asset!(vuuut_core::builder::RUNTIME, "../../vuuut-core/src/builder/builder.js"),
         )}))
         .route("/public/cards.min.js", get(cards::cards_js))
+        // Newsletter feedback-button icons, linked from every email.
+        .route("/public/email/{name}", get(email_icon))
         .route("/public/staff-toolbar.js", get(|axum::extract::State(state): axum::extract::State<AppState>| async move {
             use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
             let script = vuuut_core::dev_asset!(include_str!("staff_toolbar.js"), "staff_toolbar.js").replace("base+'vuuut/", &format!("base+'{}/", state.admin_slug()));
@@ -322,4 +324,24 @@ async fn security_headers(
 pub async fn resolver_now(state: &vuuut_api::AppState) -> vuuut_render::helpers::UrlResolver {
     let router = state.router.read().await.clone();
     vuuut_api::themes::url_resolver_live(router, state.settings.clone())
+}
+
+/// The four newsletter feedback-button icons, compiled in.
+async fn email_icon(axum::extract::Path(name): axum::extract::Path<String>) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    let bytes: &'static [u8] = match name.as_str() {
+        "more-like-this.png" => include_bytes!("../assets/email/more-like-this.png"),
+        "less-like-this.png" => include_bytes!("../assets/email/less-like-this.png"),
+        "comment.png" => include_bytes!("../assets/email/comment.png"),
+        "share.png" => include_bytes!("../assets/email/share.png"),
+        _ => return axum::http::StatusCode::NOT_FOUND.into_response(),
+    };
+    (
+        [
+            (axum::http::header::CONTENT_TYPE, "image/png"),
+            (axum::http::header::CACHE_CONTROL, "public, max-age=31536000"),
+        ],
+        bytes,
+    )
+        .into_response()
 }

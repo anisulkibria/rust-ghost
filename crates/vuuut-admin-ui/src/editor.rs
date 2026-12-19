@@ -99,7 +99,7 @@ pub(crate) struct Editor<'a> {
 /// Ghost's own admin ships and talks to api.unsplash.com with. An install
 /// that has not supplied its own key gets the same out-of-the-box picker
 /// Ghost gives.
-pub(crate) const GHOST_UNSPLASH_KEY: &str = "8672af113b0a8573edae3aa3713886265d9bb741d707f6c01a486cde8c278980";
+pub(crate) const DEFAULT_UNSPLASH_KEY: &str = "8672af113b0a8573edae3aa3713886265d9bb741d707f6c01a486cde8c278980";
 
 /// The Authorization header Koenig needs to query Unsplash, if this site can.
 ///
@@ -112,7 +112,7 @@ pub(crate) fn unsplash_headers(state: &AppState) -> serde_json::Value {
     }
     let key = state.settings.get_str("unsplash_access_key").unwrap_or_default();
     let key = key.trim();
-    let key = if key.is_empty() { GHOST_UNSPLASH_KEY } else { key };
+    let key = if key.is_empty() { DEFAULT_UNSPLASH_KEY } else { key };
     serde_json::json!({
         "Authorization": format!("Client-ID {key}"),
         "Accept-Version": "v1",

@@ -240,8 +240,12 @@ pub fn fire(state: &AppState, event: &'static str, payload: Value) {
                 .body(body.clone());
             if let Some(secret) = hook.secret.as_deref().filter(|s| !s.is_empty()) {
                 let ts = chrono::Utc::now().timestamp_millis();
-                req_builder =
-                    req_builder.header("X-Ghost-Signature", signature_header(secret, &body, ts));
+                let signature = signature_header(secret, &body, ts);
+                // X-Ghost-Signature carries the same value, for receivers
+                // written against Ghost's webhooks.
+                req_builder = req_builder
+                    .header("X-Vuuut-Signature", signature.clone())
+                    .header("X-Ghost-Signature", signature);
             }
             // Ghost retries a delivery five times before giving up. A
             // receiver restarting, or rate-limiting, or briefly 502-ing

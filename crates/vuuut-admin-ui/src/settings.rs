@@ -356,7 +356,7 @@ pub(crate) const SETTINGS_INDEX: &[(&str, &str, &str)] = &[
     ("integrations", "Custom integrations", "API URL"),
     ("integrations", "Webhooks", "Webhooks"),
     ("integrations", "Webhooks", "Webhook secret"),
-    ("integrations", "Webhooks", "X-Ghost-Signature"),
+    ("integrations", "Webhooks", "X-Vuuut-Signature"),
     ("code-injection", "Code injection", "Code injection"),
     ("code-injection", "Code injection", "Site head"),
     ("code-injection", "Code injection", "Site foot"),

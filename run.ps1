@@ -22,7 +22,7 @@ Set-Location -LiteralPath $root
 
 # Private per-machine settings, never committed (see .env.example). Plain
 # KEY=value lines, '#' comments, optional quotes. A variable already set in the
-# shell wins over the file, so a one-off `$env:GHOST_SERVER__PORT=2000; .\run start`
+# shell wins over the file, so a one-off `$env:VUUUT_SERVER__PORT=2000; .\run start`
 # still works.
 function Import-EnvFile([string]$Path) {
     foreach ($line in [IO.File]::ReadAllLines($Path)) {
@@ -50,13 +50,13 @@ if (-not $env:VUUUT_DEV_ASSETS) { $env:VUUUT_DEV_ASSETS = '1' }
 
 $bin = Join-Path $root 'target\release\vuuut.exe'
 
-# The port, the site's URL and the content directory are read from GHOST_*
-# by the server itself (GHOST_SERVER__PORT sets server.port, and so on), so
+# The port, the site's URL and the content directory are read from VUUUT_*
+# by the server itself (VUUUT_SERVER__PORT sets server.port, and so on), so
 # this is the one place a checkout learns about the machine it landed on.
-$port = $env:GHOST_SERVER__PORT
+$port = $env:VUUUT_SERVER__PORT
 if (-not $port) { $port = '1971' }
 if ($port -notmatch '^\d+$') {
-    Write-Output "GHOST_SERVER__PORT must be a port number, not '$port'"
+    Write-Output "VUUUT_SERVER__PORT must be a port number, not '$port'"
     exit 1
 }
 $url = "http://localhost:$port"
@@ -289,7 +289,7 @@ function Start-Server {
     if ($other) {
         Write-Output "port $port is held by something that is not this server:"
         Write-Output ('  ' + (Get-ListenerDescription $other))
-        Write-Output 'stop it, or set GHOST_SERVER__PORT to a free port.'
+        Write-Output 'stop it, or set VUUUT_SERVER__PORT to a free port.'
         $script:code = 1
         return
     }

@@ -115,7 +115,7 @@ async fn backup(State(state): State<AppState>, headers: HeaderMap) -> Response {
     if let Err(e) = tokio::fs::create_dir_all(&dir).await {
         return error(StatusCode::INTERNAL_SERVER_ERROR, &format!("The backup directory could not be created: {e}"));
     }
-    let name = format!("ghost-backup.{}.json", crate::export_date_stamp());
+    let name = format!("vuuut-backup.{}.json", crate::export_date_stamp());
     match tokio::fs::write(dir.join(&name), crate::build_content_export(&state).await).await {
         Ok(()) => Json(json!({"db": [{"filename": name}]})).into_response(),
         Err(e) => error(StatusCode::INTERNAL_SERVER_ERROR, &format!("The backup could not be written: {e}")),
@@ -382,9 +382,9 @@ fn export_filename(state: &AppState, kind: &str, extension: &str) -> String {
     let slug = vuuut_core::slug::safe_string(&state.settings.site_name());
     let date = crate::export_date_stamp();
     if slug.is_empty() {
-        format!("ghost.{kind}.{date}.{extension}")
+        format!("vuuut.{kind}.{date}.{extension}")
     } else {
-        format!("{slug}.ghost.{kind}.{date}.{extension}")
+        format!("{slug}.vuuut.{kind}.{date}.{extension}")
     }
 }
 

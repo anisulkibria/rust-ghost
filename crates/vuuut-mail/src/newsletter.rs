@@ -488,6 +488,17 @@ impl NewsletterEmail<'_> {
                 "direction": self.site.direction,
             }),
         );
+        // The feedback-button icons are served by the site itself.
+        let icons = format!("{}/public/email", self.site.url.trim_end_matches('/'));
+        data.insert(
+            "emailIcons".into(),
+            json!({
+                "moreLikeThis": format!("{icons}/more-like-this.png"),
+                "lessLikeThis": format!("{icons}/less-like-this.png"),
+                "comment": format!("{icons}/comment.png"),
+                "share": format!("{icons}/share.png"),
+            }),
+        );
         data.insert("preheader".into(), json!(self.preheader()));
         // Zero-width characters, so a client's preview pane shows only the
         // preheader instead of running on into the body text.

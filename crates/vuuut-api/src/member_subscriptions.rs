@@ -108,5 +108,5 @@ pub(super) async fn apply_offer(State(state): State<AppState>, Path(id): Path<St
     if !applicable { return api_error(StatusCode::BAD_REQUEST,"This offer does not apply to your subscription.","BadRequestError"); }
     let Some(coupon) = offer.stripe_coupon_id else { return api_error(StatusCode::BAD_REQUEST,"This offer is unavailable.","BadRequestError"); };
     let Some(cfg) = stripe_cfg(&state) else { return stripe_unavailable().await; };
-    finish(&state, vuuut_stripe::update_subscription(&cfg,&id,&[("coupon".into(),coupon),("cancel_at_period_end".into(),"false".into()),("metadata[ghost_offer_id]".into(),offer.id)]).await).await
+    finish(&state, vuuut_stripe::update_subscription(&cfg,&id,&[("coupon".into(),coupon),("cancel_at_period_end".into(),"false".into()),("metadata[vuuut_offer_id]".into(),offer.id)]).await).await
 }
