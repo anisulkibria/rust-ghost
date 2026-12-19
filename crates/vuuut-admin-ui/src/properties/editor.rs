@@ -385,7 +385,7 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Property>, q: &
         save = if p.is_none() { "Create" } else { "Save" },
         banner = format!("{}{}", flash_banner(q), p.as_ref().filter(|p| p.is_idx()).map(|p| format!(
             r#"<div class="banner info rise" style="--i:1"><b>From an MLS feed</b> — MLS # {}, listed by {}. Each sync updates the facts, photos, price and status; what you set here by hand stays: featured, the agent, the publishing status and the search engine fields.</div>"#,
-            esc(&p.mls_number), esc(&vuuut_core::properties_idx::courtesy(&p.list_office, &p.list_agent).trim_start_matches("Listing courtesy of ").to_string()),
+            esc(&p.mls_number), esc(&vuuut_core::property_feeds::courtesy(&p.list_office, &p.list_agent).trim_start_matches("Listing courtesy of ").to_string()),
         )).unwrap_or_default()),
         purpose = purpose.key(),
         hash = editor_script_hash(),

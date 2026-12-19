@@ -555,7 +555,7 @@ async fn main() {
     vuuut_api::booking::spawn(state.clone());
     vuuut_api::events::spawn(state.clone());
     // Tools → Properties: IDX feed syncs and saved-search alerts.
-    vuuut_api::properties_idx::spawn(state.clone());
+    vuuut_api::property_feeds::spawn(state.clone());
     vuuut_api::jobs::spawn(state.clone());
     vuuut_api::support::spawn(state.clone());
     vuuut_api::crm::spawn(state.clone());

@@ -56,7 +56,7 @@ pub mod affiliates;
 pub mod support;
 pub mod crm;
 pub mod properties;
-pub mod properties_idx;
+pub mod property_feeds;
 pub mod podcast;
 pub mod portfolio;
 pub mod dummies;

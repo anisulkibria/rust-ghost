@@ -6,7 +6,7 @@
 //!   holds, and once a day it runs in full so listings the MLS dropped come
 //!   down. JSON and CSV feeds are fetched whole each time. Every address
 //!   the server fetches — the feed, each next page, each redirect — must be
-//!   https on the public internet (`properties_idx::public_host`), and a
+//!   https on the public internet (`property_feeds::public_host`), and a
 //!   response is read to at most 40 MB.
 //! * [`send_alerts`] — email members the new listings that match their saved
 //!   searches, as often as each asked, never the same listing twice.
@@ -17,9 +17,9 @@
 use crate::AppState;
 use std::collections::HashSet;
 use vuuut_core::properties::{Filters, Settings};
-use vuuut_core::properties_idx::{self as idx, FeedKind, Frequency};
+use vuuut_core::property_feeds::{self as idx, FeedKind, Frequency};
 use vuuut_db::repos::properties as repo;
-use vuuut_db::repos::property_idx as feeds;
+use vuuut_db::repos::property_feeds as feeds;
 use vuuut_db::Db;
 
 const MAX_BODY: usize = 40 * 1024 * 1024;

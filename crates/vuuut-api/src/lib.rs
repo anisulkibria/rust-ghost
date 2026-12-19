@@ -44,7 +44,7 @@ pub mod crm;
 pub mod podcast;
 pub mod portfolio;
 pub mod properties;
-pub mod properties_idx;
+pub mod property_feeds;
 pub mod payments;
 pub mod forms;
 pub mod member_events;

@@ -47,9 +47,9 @@ use serde_json::json;
 use std::collections::HashMap;
 use vuuut_api::AppState;
 use vuuut_core::properties::{self as rules, Filters, Market, Purpose, Settings};
-use vuuut_core::properties_idx::{self as idx, Frequency, IdxSettings};
+use vuuut_core::property_feeds::{self as idx, Frequency, IdxSettings};
 use vuuut_db::repos::properties as repo;
-use vuuut_db::repos::property_idx as feeds;
+use vuuut_db::repos::property_feeds as feeds;
 
 const BASE: &str = "/properties/";
 static CSS: &str = include_str!("../assets/properties.css");
@@ -476,7 +476,7 @@ async fn type_page(State(state): State<AppState>, headers: HeaderMap, Path(slug)
 async fn results_page(state: &AppState, headers: &HeaderMap, c: &Ctx, f: Filters, path: &str, ty: Option<&repo::PropertyType>) -> Response {
     let map_style = vuuut_core::maps::style(&crate::maps::settings(state).style);
     let per = c.s.per_page;
-    let (list, total) = vuuut_api::properties_idx::search(&state.db, &c.s, &f, per, (f.page - 1) * per, None, false).await;
+    let (list, total) = vuuut_api::property_feeds::search(&state.db, &c.s, &f, per, (f.page - 1) * per, None, false).await;
     let cities = repo::cities(&state.db).await;
     let pages = ((total + per - 1) / per).max(1);
     let qs = f.query_string(0);
@@ -575,7 +575,7 @@ async fn map_json(State(state): State<AppState>, uri: axum::http::Uri, Query(q):
     }
     let q = normalized_query(&q, uri.query());
     let f = filters(&state, &q).await;
-    let (list, _) = vuuut_api::properties_idx::search(&state.db, &s, &f, 1000, 0, None, true).await;
+    let (list, _) = vuuut_api::property_feeds::search(&state.db, &s, &f, 1000, 0, None, true).await;
     let pins: Vec<serde_json::Value> = list
         .iter()
         .filter_map(|p| {

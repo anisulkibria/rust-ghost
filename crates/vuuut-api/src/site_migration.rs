@@ -131,7 +131,7 @@ pub fn allowed(state: &AppState, url: &str) -> bool {
     if !as_https.starts_with("https://") {
         return false;
     }
-    if vuuut_core::properties_idx::public_host(&as_https) {
+    if vuuut_core::property_feeds::public_host(&as_https) {
         return true;
     }
     state.config.env == "development" && !as_https["https://".len()..].split(['/', '?', '#']).next().unwrap_or("").contains('@')
@@ -213,7 +213,7 @@ fn client(state: &AppState) -> reqwest::Client {
         .user_agent(vuuut_core::user_agent("site migration"))
         .redirect(reqwest::redirect::Policy::custom(move |a| {
             let u = a.url().as_str().replacen("http://", "https://", 1);
-            if a.previous().len() < 6 && (dev || vuuut_core::properties_idx::public_host(&u)) {
+            if a.previous().len() < 6 && (dev || vuuut_core::property_feeds::public_host(&u)) {
                 a.follow()
             } else {
                 a.stop()

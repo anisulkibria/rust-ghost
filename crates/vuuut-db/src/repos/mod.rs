@@ -63,7 +63,7 @@ pub mod crm;
 pub mod podcast;
 pub mod portfolio;
 pub mod properties;
-pub mod property_idx;
+pub mod property_feeds;
 pub mod dummies;
 pub mod ecom;
 pub mod payments;

@@ -134,7 +134,7 @@ async fn the_catalogue_renders_through_threshold() {
 
     // IDX lead capture: past the limit (this visitor has seen 5 listings,
     // the limit is 3), the sign-in prompt instead of the details.
-    state.settings.set(&state.db, vuuut_core::properties_idx::SETTING_REGISTRATION, &serde_json::json!("3")).await.unwrap();
+    state.settings.set(&state.db, vuuut_core::property_feeds::SETTING_REGISTRATION, &serde_json::json!("3")).await.unwrap();
     let req = Request::builder().method("GET").uri(format!("/properties/{slug}/")).header("host", HOST).header("accept", "text/html").header("cookie", "vh-seen=5").body(Body::empty()).unwrap();
     let resp = vuuut_front::site_router(state.clone()).oneshot(req).await.unwrap();
     assert_eq!(resp.status(), StatusCode::OK);

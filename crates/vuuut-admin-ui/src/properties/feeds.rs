@@ -7,11 +7,11 @@
 //! down thousands of listings. The token is write-only here: the form never
 //! shows it back, and a blank token field keeps the stored one. A feed's
 //! address must be https on the public internet; the rules are
-//! `vuuut_core::properties_idx`, the fetching `vuuut_api::properties_idx`.
+//! `vuuut_core::property_feeds`, the fetching `vuuut_api::property_feeds`.
 
 use super::*;
-use vuuut_core::properties_idx::{self as idx, FeedKind, IdxSettings};
-use vuuut_db::repos::property_idx as feeds;
+use vuuut_core::property_feeds::{self as idx, FeedKind, IdxSettings};
+use vuuut_db::repos::property_feeds as feeds;
 
 const IDX: &str = "/vuuut/properties/idx/";
 
@@ -310,7 +310,7 @@ pub(crate) async fn feed_sync(State(state): State<AppState>, headers: HeaderMap,
     let db = state.db.clone();
     let full = f.full == "1";
     tokio::spawn(async move {
-        let _ = vuuut_api::properties_idx::sync_feed(&db, &feed, full).await;
+        let _ = vuuut_api::property_feeds::sync_feed(&db, &feed, full).await;
     });
     flash_to(&format!("{IDX}{id}/"), "ok", "Sync started. Reload in a moment to see what it did.")
 }
@@ -321,7 +321,7 @@ pub(crate) async fn feed_test(State(state): State<AppState>, headers: HeaderMap,
     }
     let Some(feed) = (if vuuut_core::ids::is_objectid(&id) { feeds::find_feed(&state.db, &id).await } else { None }) else { return flash_to(IDX, "error", "That feed could not be found.") };
     let back = format!("{IDX}{id}/");
-    match vuuut_api::properties_idx::test_feed(&feed).await {
+    match vuuut_api::property_feeds::test_feed(&feed).await {
         Ok((0, _)) => flash_to(&back, "error", "Connected, but the feed sent no listings. Check the resource and filter."),
         Ok((n, Some(l))) => flash_to(&back, "ok", &format!("Connected: {n} listings on the first page. The first reads as “{}”, {}.", idx::title_for(&l), if l.price_cents > 0 { vuuut_core::properties::amount(l.price_cents, &property_settings(&state).currency) } else { "no price".into() })),
         Ok((n, None)) => flash_to(&back, "error", &format!("Connected and got {n} records, but none had a listing key. Is this a listings feed?")),

@@ -12,7 +12,7 @@ use super::properties as props;
 use crate::types::Text;
 use crate::Db;
 use chrono::Utc;
-use vuuut_core::properties_idx::{FeedInput, IdxListing};
+use vuuut_core::property_feeds::{FeedInput, IdxListing};
 use vuuut_core::{dates, ids, Result};
 
 // ---------------------------------------------------------------------------
@@ -242,7 +242,7 @@ pub async fn upsert_listing(pool: &Db, feed: &props_feed::FeedRef<'_>, l: &IdxLi
             if !l.modified.is_empty() && p.mls_updated_at == l.modified {
                 return Ok(Upsert::Unchanged);
             }
-            let mut input = vuuut_core::properties_idx::to_input(l, type_id, p.is_published());
+            let mut input = vuuut_core::property_feeds::to_input(l, type_id, p.is_published());
             // What staff chose by hand stays.
             input.slug = p.slug.clone();
             input.status = p.status.clone();
@@ -259,7 +259,7 @@ pub async fn upsert_listing(pool: &Db, feed: &props_feed::FeedRef<'_>, l: &IdxLi
             Ok(Upsert::Updated)
         }
         None => {
-            let input = vuuut_core::properties_idx::to_input(l, type_id, feed.auto_publish);
+            let input = vuuut_core::property_feeds::to_input(l, type_id, feed.auto_publish);
             let id = props::insert(pool, &input).await?;
             set_idx_fields(pool, &id, feed.id, l).await?;
             Ok(Upsert::Added)

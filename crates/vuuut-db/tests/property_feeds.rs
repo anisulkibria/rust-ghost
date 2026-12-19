@@ -2,10 +2,10 @@
 //! MySQL when VUUUT_TEST_MYSQL_URL is set.
 use serde_json::json;
 use std::collections::HashSet;
-use vuuut_core::properties_idx::{map_record, FeedInput};
+use vuuut_core::property_feeds::{map_record, FeedInput};
 use vuuut_db::pool::connect_test;
 use vuuut_db::repos::properties as props;
-use vuuut_db::repos::property_idx as idx;
+use vuuut_db::repos::property_feeds as idx;
 
 fn feed_input() -> FeedInput {
     FeedInput { name: "Maine MLS".into(), kind: "reso".into(), url: "https://api.mls.test/odata".into(), token: Some("secret".into()), resource: "Property".into(), auto_publish: true, sync_minutes: 60, status: "active".into(), ..Default::default() }

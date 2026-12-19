@@ -227,7 +227,7 @@ async fn multi(f: &Fixture, uri: &str, cookie: &str, fields: &[(&str, &str)], fi
 
 
 use vuuut_db::repos::properties as repo;
-use vuuut_db::repos::property_idx as idx;
+use vuuut_db::repos::property_feeds as idx;
 
 async fn open_catalogue(f: &Fixture) -> String {
     let cookie = f.session().await;
@@ -342,7 +342,7 @@ async fn members_save_homes_and_searches_and_idx_listings_carry_their_rules() {
     let rec = serde_json::json!({"ListingKey": "K1", "ListingId": "ME-777", "StandardStatus": "Active", "PropertyType": "Residential", "ListPrice": 525000, "BedroomsTotal": 3,
         "UnparsedAddress": "9 Harbor View Rd", "City": "Portland", "Latitude": 43.65, "Longitude": -70.24, "ListOfficeName": "Seaside Brokers", "ListAgentFullName": "Pat Kim",
         "PublicRemarks": "<script>alert(1)</script> Sunny cape.", "Media": [{"MediaURL": "https://cdn.test/k1.jpg"}], "ModificationTimestamp": "2026-11-20T00:00:00Z"});
-    let l = vuuut_core::properties_idx::map_record(&rec).unwrap();
+    let l = vuuut_core::property_feeds::map_record(&rec).unwrap();
     idx::upsert_listing(&f.state.db, &idx::props_feed::FeedRef { id: &feed.id, auto_publish: true, include_closed: false }, &l).await.unwrap();
     let mls = idx::find_by_key(&f.state.db, &feed.id, "K1").await.unwrap();
     let shown = page(&f, &format!("/properties/{}/", mls.slug), None).await;
