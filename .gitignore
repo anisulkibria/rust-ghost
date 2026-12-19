@@ -29,3 +29,5 @@ config.local*.json
 # python
 __pycache__/
 *.pyc
+# files tests upload when run from a crate directory
+crates/*/content/

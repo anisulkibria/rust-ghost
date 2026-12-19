@@ -13,7 +13,7 @@ Written 2026-12-19, after the table consolidation (phases 0–3, see
 
 | | |
 |---|---|
-| **Current phase** | Stage 1: phase 1 done; phase 2 next (needs the copyright holder name) |
+| **Current phase** | Stage 1: phases 1–2 done; phase 3 next |
 | **Branch** | `table-consolidation` (merged to `main` in phase 10) |
 | **Last updated** | 2026-12-19 |
 
@@ -98,32 +98,40 @@ Small, safe, no behaviour change.
 
 Vuuut started from Ghost's MIT-licensed code and ships vendored Ghost pieces
 (Koenig editor bundle, newsletter email templates). MIT requires keeping
-Ghost's copyright notice. There is no `LICENSE` file today, though
-`Cargo.toml` says MIT.
+Ghost's copyright notice.
 
-- [ ] 2.1 `LICENSE`: MIT, Vuuut's copyright (answer 0.1).
-- [ ] 2.2 `THIRD-PARTY-NOTICES.md`: Ghost (MIT, its copyright line), Koenig
+- [x] 2.1 `LICENSE`: MIT, "Copyright (c) 2027 Vuuut" (launch year) above
+  "Copyright (c) 2013-2026 Ghost Foundation".
+- [x] 2.2 `THIRD-PARTY-NOTICES.md`: Ghost (MIT, its copyright line), Koenig
   (MIT), React (MIT), Noto Sans Bengali (OFL, file already in assets),
   DB-IP country lite (CC BY 4.0, needs attribution), the email templates,
   emoji data and anything else found by 2.3.
-- [ ] 2.3 Inventory every vendored file: `crates/*/assets/**` (admin-ui is
+- [x] 2.3 Inventory every vendored file: `crates/*/assets/**` (admin-ui is
   4.5 MB, api 1.5 MB, front 0.7 MB), `*.umd.js`, `*.min.js`, fonts, the
   `.mmdb`. Record source and licence for each in 2.2.
-- [ ] 2.4 Bundled themes: each theme's `package.json` has a `license`
-  field. Make them consistent and correct.
-- [ ] 2.5 Demo content images: the theme demos hotlink `images.unsplash.com`.
+- [ ] 2.4 Bundled themes: every `package.json` says MIT today. Wayletter
+  (the one free theme) stays MIT; the paid themes switch to their EULA when
+  they move out (2.6, at release).
+- [x] 2.5 Demo content images: the theme demos hotlink `images.unsplash.com`.
   Fine under the Unsplash licence, but note it in 2.2 and check none are
   committed copies without a licence.
 
-- [ ] 2.6 **Paid themes out of the open-source repo.** `content/themes`
-  tracks 32 themes. Decide with the user which stay free in the CMS (at
-  least one default theme, so a fresh install has a site), move the rest to
-  a private repo (e.g. `../vuuut-themes`) sold at vuuut.com/themes, with a
-  commercial licence file in each. Update the demo tool, fixtures, tests and
-  `run.sh` that assume themes are in `content/themes`. Note: they stay in
-  this repo's git history, so either publish a fresh history (2.7) or accept
-  that old commits contain them.
-- [ ] 2.7 **Open-source readiness.** Before the repo is public: scan the tree
+- [ ] 2.6 **Paid themes out of the open-source repo — at release (phase
+  10), not now.** User, 2026-12-19: only **Wayletter** ships free with the
+  CMS; every other theme is sold at vuuut.com/themes under an EULA. All
+  themes stay in this repo until launch because they are used for testing.
+  At release: the published repo (fresh history, 2.7) holds only Wayletter
+  plus the test fixtures; the rest go to a private `vuuut-themes` repo with
+  an EULA each. Before that, switch the generic tests that borrow Margin
+  (`builder`, `dashboard`, `languages_nav`, `memberships`,
+  `newsletter_send`, `social_media`, `headless`) to Wayletter or a fixture,
+  and make the 9 `*_theme.rs` tests and the demo tool skip a theme that
+  isn't installed (or move them to `vuuut-themes`).
+- [ ] 2.7 **Open-source readiness.** (2026-12-19 scan: tree and history
+  clean of keys, tokens, `.env`/`.pem`/database files and the VPS address.
+  Left: personal local paths in `tools/*.mjs` and three
+  `docs/ghost-feature-audit*.md` (phase 8), the README clone URL (phase 10).
+  Run the scan again just before publishing.) Before the repo is public: scan the tree
   *and git history* for secrets (API keys, tokens, `.env`, passwords in
   tests), private data (VPS address and tenant ids in docs, real customer
   data in demo files), and the paid themes. If history holds any of these,
@@ -524,6 +532,13 @@ green on `main`.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-19: phase 2. `LICENSE` (2027 Vuuut + Ghost Foundation) and
+  `THIRD-PARTY-NOTICES.md` (Ghost files, Koenig 1.8.51, gscan rules, React
+  18.3.1, Noto fonts, Natural Earth, Unsplash links, host-provided MMDB).
+  Removed 27 test-upload images committed under
+  `crates/vuuut-admin-ui/content/` and ignored `crates/*/content/`. Secret
+  scan of tree and history clean. 2.6 moved to release time: only Wayletter
+  ships free; the other themes stay here for testing until then.
 - 2026-12-19: phases grouped into five stages (user: tests take too long).
   The full suite runs at the end of each stage; each phase commit gets a
   quick check plus its crates' tests. Stage 1 baseline after phase 1:
