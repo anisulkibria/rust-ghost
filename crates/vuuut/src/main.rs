@@ -735,6 +735,8 @@ fn build_app(state: AppState) -> axum::Router {
         // the rest of the members API rather than nested.
         .merge(vuuut_api::comments::comments_router())
         .merge(vuuut_api::payments::router())
+        // A write that rides a member's login must come from this site.
+        .layer(axum::middleware::from_fn_with_state(state.clone(), vuuut_api::members::member_same_origin_guard))
         .with_state(state.clone());
 
     // `nest` binds the admin UI's own `/` route at `/vuuut` but not at
@@ -742,7 +744,13 @@ fn build_app(state: AppState) -> axum::Router {
     // the site's `/{*path}` catch-all and bounce back to itself.
     let admin_root = vuuut_admin_ui::admin_root_router().with_state(state.clone());
 
-    site.nest("/vuuut", backend.merge(admin_ui))
+    // Every state-changing request that rides a staff login must come from
+    // this site's own pages: the session cookie is SameSite=Lax, which other
+    // tenants on a shared parent domain can still send.
+    let admin_backend = backend
+        .merge(admin_ui)
+        .layer(axum::middleware::from_fn_with_state(state.clone(), vuuut_api::admin::same_origin_guard));
+    site.nest("/vuuut", admin_backend)
         .merge(admin_root)
         .merge(members)
         .merge(open_endpoints)

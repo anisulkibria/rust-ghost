@@ -2497,3 +2497,45 @@ async fn verified_polar_payment_settles_an_order_once() {
     let events = store::order_events(&f.state.db, &order.id).await;
     assert_eq!(events.iter().filter(|event| event.kind == "paid").count(), 1);
 }
+
+/// A write that rides a staff or member login is refused unless it came from
+/// this site's own pages. `SameSite=Lax` alone lets another tenant on a
+/// shared parent domain (same-site) send the cookie.
+#[tokio::test]
+async fn a_login_cookie_only_changes_things_from_this_sites_own_pages() {
+    let f = Fixture::new().await;
+    let ok = || async { "done" };
+    let staff = Router::new()
+        .route("/w", axum::routing::post(ok).get(ok))
+        .layer(axum::middleware::from_fn_with_state(f.state.clone(), vuuut_api::admin::same_origin_guard))
+        .with_state(f.state.clone());
+    let member = Router::new()
+        .route("/members/api/member/", axum::routing::put(ok))
+        .route("/members/api/send-magic-link/", axum::routing::post(ok))
+        .layer(axum::middleware::from_fn_with_state(f.state.clone(), vuuut_api::members::member_same_origin_guard))
+        .with_state(f.state.clone());
+    let send = |app: Router, method: &str, uri: &str, cookie: Option<&str>, origin: Option<&str>, fetch_site: Option<&str>| {
+        let mut req = Request::builder().method(method).uri(uri);
+        if let Some(c) = cookie { req = req.header("cookie", c); }
+        if let Some(o) = origin { req = req.header("origin", o); }
+        if let Some(s) = fetch_site { req = req.header("sec-fetch-site", s); }
+        let req = req.body(Body::empty()).unwrap();
+        async move { app.oneshot(req).await.unwrap().status() }
+    };
+    let staff_cookie = Some("vuuut-admin-session=abc");
+    let sibling = Some("https://other.example.test");
+    // Another tenant's page, cookie attached: refused.
+    assert_eq!(send(staff.clone(), "POST", "/w", staff_cookie, sibling, Some("same-site")).await, StatusCode::FORBIDDEN);
+    assert_eq!(send(staff.clone(), "POST", "/w", staff_cookie, None, Some("cross-site")).await, StatusCode::FORBIDDEN);
+    assert_eq!(send(staff.clone(), "POST", "/w", staff_cookie, Some("null"), None).await, StatusCode::FORBIDDEN);
+    // The admin's own pages, a non-browser client, a read, no login: allowed.
+    assert_eq!(send(staff.clone(), "POST", "/w", staff_cookie, Some("https://example.test"), Some("same-origin")).await, StatusCode::OK);
+    assert_eq!(send(staff.clone(), "POST", "/w", staff_cookie, None, None).await, StatusCode::OK);
+    assert_eq!(send(staff.clone(), "GET", "/w", staff_cookie, sibling, Some("same-site")).await, StatusCode::OK);
+    assert_eq!(send(staff.clone(), "POST", "/w", None, sibling, Some("cross-site")).await, StatusCode::OK);
+    // Members: the same rule, but signing in may be posted from elsewhere.
+    let member_cookie = Some("vuuut-members-ssr=abc");
+    assert_eq!(send(member.clone(), "PUT", "/members/api/member/", member_cookie, sibling, Some("same-site")).await, StatusCode::FORBIDDEN);
+    assert_eq!(send(member.clone(), "PUT", "/members/api/member/", member_cookie, Some("https://example.test"), None).await, StatusCode::OK);
+    assert_eq!(send(member.clone(), "POST", "/members/api/send-magic-link/", member_cookie, sibling, Some("cross-site")).await, StatusCode::OK);
+}

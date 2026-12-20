@@ -323,3 +323,60 @@ pub(crate) async fn logout(State(state): State<AppState>, headers: HeaderMap) ->
     )
         .into_response()
 }
+
+/// Refuse a state-changing request that carries the staff session cookie but
+/// was sent from another origin.
+///
+/// The cookie is `SameSite=Lax`, which stops a cross-*site* form post but not
+/// a same-site one — and on a shared parent domain every other tenant's
+/// pages are same-site. So a POST, PUT, PATCH or DELETE that brings the
+/// session must also say it came from this site's own pages (see
+/// [`crate::forms::same_origin`]). A request with no session cookie is not
+/// riding a login (an integration key, a webhook) and passes through.
+pub async fn same_origin_guard(
+    axum::extract::State(state): axum::extract::State<AppState>,
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    use axum::http::Method;
+    use axum::response::IntoResponse;
+    let unsafe_method = !matches!(*req.method(), Method::GET | Method::HEAD | Method::OPTIONS);
+    if unsafe_method && carries_session(req.headers()) && !crate::forms::same_origin(req.headers(), &state.site_url()) {
+        tracing::warn!("refused a cross-origin {} {} carrying a staff session", req.method(), req.uri().path());
+        return (
+            axum::http::StatusCode::FORBIDDEN,
+            axum::Json(serde_json::json!({"errors": [{"message": "This request did not come from this site's admin.", "type": "NoPermissionError"}]})),
+        )
+            .into_response();
+    }
+    next.run(req).await
+}
+
+fn carries_session(headers: &HeaderMap) -> bool {
+    headers
+        .get_all(axum::http::header::COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(';'))
+        .any(|c| c.trim().split_once('=').is_some_and(|(k, v)| k == SESSION_COOKIE && !v.is_empty()))
+}
+
+#[cfg(test)]
+mod same_origin_guard_tests {
+    use super::*;
+
+    fn cookies(v: &str) -> HeaderMap {
+        let mut h = HeaderMap::new();
+        h.insert(axum::http::header::COOKIE, v.parse().unwrap());
+        h
+    }
+
+    #[test]
+    fn only_a_non_empty_staff_session_counts_as_riding_a_login() {
+        assert!(carries_session(&cookies("a=1; vuuut-admin-session=abc; b=2")));
+        assert!(!carries_session(&cookies("vuuut-admin-session=")));
+        assert!(!carries_session(&cookies("vuuut-members-ssr=abc")));
+        assert!(!carries_session(&cookies("xvuuut-admin-session=abc")));
+        assert!(!carries_session(&HeaderMap::new()));
+    }
+}

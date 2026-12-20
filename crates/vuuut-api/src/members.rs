@@ -377,3 +377,35 @@ pub async fn send_signup_email(state: &AppState, email: &str, link: &str) -> vuu
 pub async fn send_signin_email(state: &AppState, email: &str, link: &str) -> vuuut_core::Result<()> {
     send_magic_link_email(state, email, "signin", link, None).await
 }
+
+/// Refuse a state-changing members-API request that carries the member's
+/// session cookie but was sent from another origin — the member-side twin of
+/// [`crate::admin::same_origin_guard`]. Without it, a page on any other
+/// tenant of a shared parent domain (same-site, so the `SameSite=Lax` cookie
+/// still goes) could change a member's email or cancel their subscription.
+///
+/// Signing in is exempt: `send-magic-link` and `verify-otc` do not act on an
+/// existing session, and an embedded signup form legitimately posts them
+/// from elsewhere (Settings → Security decides whether it may).
+pub async fn member_same_origin_guard(
+    State(state): State<AppState>,
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
+    use axum::http::Method;
+    let path = req.uri().path();
+    let signing_in = path.contains("/send-magic-link") || path.contains("/verify-otc");
+    let unsafe_method = !matches!(*req.method(), Method::GET | Method::HEAD | Method::OPTIONS);
+    let riding_session = req
+        .headers()
+        .get_all(header::COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(';'))
+        .any(|c| c.trim().split_once('=').is_some_and(|(k, v)| k == SESSION_COOKIE && !v.is_empty()));
+    if unsafe_method && riding_session && !signing_in && !crate::forms::same_origin(req.headers(), &state.site_url()) {
+        tracing::warn!("refused a cross-origin {} {} carrying a member session", req.method(), path);
+        return api_error(StatusCode::FORBIDDEN, "This request did not come from this site.", "NoPermissionError");
+    }
+    next.run(req).await
+}
