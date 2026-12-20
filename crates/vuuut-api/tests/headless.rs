@@ -1323,6 +1323,14 @@ async fn traffic_stats_report_sources_locations_and_one_posts_numbers() {
     let (_,views)=f.request("GET","/admin/stats/top-posts-views/?days=7",Value::Null,None).await;
     assert_eq!(views["stats"][0]["post_id"],post_id.as_str());
     assert_eq!(views["stats"][0]["views"],3);
+    assert_eq!(views["stats"][0]["visitors"],visitors["stats"][0][&post_id]);
+
+    // The posts CSV export carries the same view count.
+    let req=Request::builder().uri("/admin/posts/export/").header("cookie",&f.cookie).body(Body::empty()).unwrap();
+    let csv=to_bytes(f.app.clone().oneshot(req).await.unwrap().into_body(),1_000_000).await.unwrap();
+    let csv=String::from_utf8(csv.to_vec()).unwrap();
+    let row=csv.lines().find(|l|l.starts_with(post_id.as_str())).unwrap_or_else(||panic!("{csv}"));
+    assert_eq!(row.split(',').nth(7),Some("3"),"{row}");
 }
 
 #[tokio::test]
@@ -1351,6 +1359,16 @@ async fn a_posts_email_figures_come_from_its_recipient_records() {
     let (_,newsletters)=f.request("GET","/admin/stats/newsletter-stats/?days=7",Value::Null,None).await;
     assert_eq!(newsletters["stats"][0]["title"],"Emailed");
     assert_eq!(newsletters["stats"][0]["open_rate"],50);
+
+    // The per-send report and the click counts read the same email row
+    // (its counters are unsigned on MySQL).
+    let (_,basic)=f.request("GET","/admin/stats/newsletter-basic-stats/?days=7",Value::Null,None).await;
+    let sent=basic["stats"].as_array().unwrap().iter().find(|r|r["post_id"]==post_id.as_str()).unwrap_or_else(||panic!("{basic}")).clone();
+    assert_eq!((sent["sent_to"].as_i64(),sent["total_opens"].as_i64(),sent["total_clicks"].as_i64()),(Some(10),Some(4),Some(1)),"{sent}");
+    assert!((sent["open_rate"].as_f64().unwrap()-0.4).abs()<1e-9,"{sent}");
+    let (_,clicks)=f.request("GET",&format!("/admin/stats/newsletter-click-stats/?post_ids={post_id}"),Value::Null,None).await;
+    assert_eq!(clicks["stats"][0]["email_count"],10,"{clicks}");
+    assert_eq!(clicks["stats"][0]["total_clicks"],1,"{clicks}");
 
     // A send with nothing delivered yet has an unknown rate, not a zero one.
     sqlx::query("UPDATE emails SET delivered_count=0, opened_count=0 WHERE id='pe'").execute(&f.state.db).await.unwrap();
