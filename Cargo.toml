@@ -21,7 +21,7 @@ version = "7.0.0"
 edition = "2021"
 # The oldest Rust that builds Vuuut; CI builds with rust-toolchain.toml.
 rust-version = "1.99"
-license = "MIT"
+license = "AGPL-3.0-only"
 # The crates are parts of one program, not libraries for other projects.
 publish = false
 

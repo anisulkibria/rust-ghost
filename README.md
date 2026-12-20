@@ -14,7 +14,7 @@ site needs it.
   required: SQLite is built in, and HTTPS certificates are requested and
   renewed automatically. MySQL is optional.
 - **Runs on Linux, macOS and Windows.**
-- **MIT licensed.** See [LICENSE](LICENSE) and
+- **Open source under the AGPL v3.** See [LICENSE](LICENSE) and
   [third-party notices](THIRD-PARTY-NOTICES.md).
 
 ## Quick start
@@ -151,11 +151,19 @@ listed in the [changelog](CHANGELOG.md), and what's planned is in the
 
 ## Licence
 
-MIT. Vuuut began as a Rust port of [Ghost](https://github.com/TryGhost/Ghost)
-and keeps Ghost's copyright notice. It is not affiliated with the Ghost
-Foundation.
+Copyright (c) 2027 Vuuut. Vuuut is free software under the
+[GNU Affero General Public License, version 3](LICENSE) (AGPL-3.0-only).
+In short: you may use, change and share it, and if you run a **changed**
+version for other people over a network, you must offer them its source
+code under the same licence. Running an unchanged copy needs nothing extra.
 
-The name "Vuuut" and the logo are not covered by the MIT licence; see the
-[trademark policy](TRADEMARK.md).
+Vuuut began as a Rust port of [Ghost](https://github.com/TryGhost/Ghost),
+which is MIT-licensed; Ghost's copyright notice and licence text are kept in
+[third-party notices](THIRD-PARTY-NOTICES.md). Vuuut is not affiliated with
+the Ghost Foundation.
+
+Themes are separate works with their own licences: Wayletter is MIT, the
+others are sold under their own terms. The name "Vuuut" and the logo are not
+covered by any of these licences; see the [trademark policy](TRADEMARK.md).
 
 More at [vuuut.com](https://vuuut.com).

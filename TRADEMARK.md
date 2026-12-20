@@ -1,7 +1,8 @@
 # Trademark policy
 
-Vuuut's **code** is open source under the [MIT licence](LICENSE): you may
-use, copy, change and sell it. The **name "Vuuut" and the Vuuut logo** are
+Vuuut's **code** is open source under the [GNU AGPL v3](LICENSE): you may
+use, copy, change and sell it, as long as changed versions you distribute or
+run for others stay under the same licence with their source available. The **name "Vuuut" and the Vuuut logo** are
 not covered by that licence. They identify the official project, its
 releases and its themes, and they stay with the project.
 

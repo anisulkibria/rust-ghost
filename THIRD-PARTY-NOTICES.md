@@ -1,6 +1,7 @@
 # Third-party notices
 
-Vuuut is MIT-licensed (see `LICENSE`). It began as a Rust port of
+Vuuut is licensed under the GNU Affero General Public License, version 3
+(see `LICENSE`). It began as a Rust port of
 [Ghost](https://github.com/TryGhost/Ghost), and it ships some files made by
 others. This file lists them, where they came from and their licences.
 
@@ -13,7 +14,8 @@ Vuuut's APIs, theme engine, card output, settings and database schema follow
 Ghost, and several files are taken from it directly.
 
 - **Licence:** MIT. Copyright (c) 2013-2026 Ghost Foundation. The full text
-  is in `LICENSE`.
+  is [at the end of this file](#ghost-mit-licence); it covers the files
+  below and the parts of Vuuut derived from Ghost.
 - **Files taken directly:**
   - `crates/vuuut-mail/assets/email-templates/**`: newsletter templates and
     partials.
@@ -150,3 +152,31 @@ Vuuut can read an IP-to-country database the host provides
 (`dbip-country-lite.mmdb` or `GeoLite2-Country.mmdb`). It is not shipped.
 DB-IP Lite is CC BY 4.0, so a site that uses it should credit DB-IP
 (https://db-ip.com). GeoLite2 has its own MaxMind licence.
+
+## Ghost MIT licence
+
+The licence of Ghost, kept as its terms require:
+
+```
+MIT License
+
+Copyright (c) 2013-2026 Ghost Foundation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

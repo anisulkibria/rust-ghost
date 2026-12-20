@@ -98,7 +98,7 @@ Write the commit subject as what the change does, in the present tense
 Every commit must be **signed off** under the
 [Developer Certificate of Origin](https://developercertificate.org/): by
 adding the line below you confirm that you wrote the change, or have the
-right to submit it, under the project's MIT licence.
+right to submit it, under the project's licence, the GNU AGPL v3 (AGPL-3.0-only).
 
 ```
 Signed-off-by: Your Name <you@example.com>

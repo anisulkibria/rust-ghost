@@ -7,7 +7,7 @@ class Vuuut < Formula
   desc "Open-source publishing platform: blog, newsletter, members and shop"
   homepage "https://vuuut.com"
   version "@VERSION@"
-  license "MIT"
+  license "AGPL-3.0-only"
 
   on_macos do
     on_arm do

@@ -53,7 +53,7 @@ Phases are grouped so the slow full test run happens five times, not fifteen.
 
 | # | Question | Answer |
 |---|---|---|
-| 0.1 | Copyright / licence | The CMS is **open source**; the **themes are paid**. Holder name still to confirm (default `Vuuut`). Licence: MIT, which the CMS already declares and Ghost's code requires keeping. Paid themes get a commercial licence and leave the public repo (phase 2). |
+| 0.1 | Copyright / licence | The CMS is **open source**; the **themes are paid**. Holder name still to confirm (default `Vuuut`). Licence: **AGPL-3.0-only** (changed from MIT on 2026-12-20); Ghost's MIT notice is kept in THIRD-PARTY-NOTICES.md. Paid themes get a commercial licence and leave the public repo (phase 2). |
 | 0.2 | Version | **7.0.0** |
 | 0.3 | Themes store | **vuuut.com/themes** (domain bought, not configured yet) |
 | 0.4 | Importer brand names | **Keep** (WordPress, Substack, Medium, Blogger, Shopify CSV), like the Ghost import/export |
@@ -99,8 +99,9 @@ Vuuut started from Ghost's MIT-licensed code and ships vendored Ghost pieces
 (Koenig editor bundle, newsletter email templates). MIT requires keeping
 Ghost's copyright notice.
 
-- [x] 2.1 `LICENSE`: MIT, "Copyright (c) 2027 Vuuut" (launch year) above
-  "Copyright (c) 2013-2026 Ghost Foundation".
+- [x] 2.1 `LICENSE`: the verbatim GNU AGPL v3 text (since 2026-12-20; was
+  MIT). "Copyright (c) 2027 Vuuut" is in the README; Ghost's copyright line
+  and full MIT text are in `THIRD-PARTY-NOTICES.md`.
 - [x] 2.2 `THIRD-PARTY-NOTICES.md`: Ghost (MIT, its copyright line), Koenig
   (MIT), React (MIT), Noto Sans Bengali (OFL, file already in assets),
   DB-IP country lite (CC BY 4.0, needs attribution), the email templates,
@@ -597,7 +598,7 @@ security docs).
 - [x] 9b.6 `.github/`: issue templates (bug, feature, theme compatibility),
   a PR template with a checklist (tests, both engines, docs, changelog),
   `CODEOWNERS`, `FUNDING.yml` if wanted, labels incl. `good first issue`.
-- [x] 9b.7 **Trademark policy** (`TRADEMARK.md`): the code is MIT, but the
+- [x] 9b.7 **Trademark policy** (`TRADEMARK.md`): the code is AGPL v3, but the
   name "Vuuut" and the logo are not. Forks must rename; say what use is
   fine. Matters because the themes are sold under the brand.
 - [x] 9b.8 **Contributor terms**: DCO sign-off (simple) or a CLA (lets you
@@ -890,3 +891,4 @@ surprising.
   passed, 0 failed; MySQL 2397 passed, 1 failed (`sitemap` migration hit
   "error reading communication packets" from the local MySQL; reran 3/3
   green). Remaining work: [future-work.md](future-work.md).
+- 2026-12-20: CMS licence changed from MIT to AGPL-3.0-only (LICENSE, Cargo `license`, Homebrew formula, README, notices, trademark, contributing). Ghost's MIT text kept in THIRD-PARTY-NOTICES.md; themes keep their own licences.

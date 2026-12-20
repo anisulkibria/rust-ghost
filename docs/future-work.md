@@ -29,6 +29,12 @@ merge `main` back first: the refinements will have landed since.
   is not installed locally).
 - **Starter theme** (9b.22): decide whether the second free theme is a
   small MIT starter theme for theme developers.
+- **AGPL follow-ups** (licence changed 2026-12-20): consider an "About /
+  Source code" link in the admin that shows the copyright, the no-warranty
+  line and a link to the source (AGPL §0 "Appropriate Legal Notices" and
+  §13 for modified network copies), and decide whether the paid-theme EULA
+  should say themes are separate works that only interact with Vuuut through
+  templates.
 
 ## 2. Release day (plan phase 10)
 
