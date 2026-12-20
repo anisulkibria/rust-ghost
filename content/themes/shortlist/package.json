@@ -3,7 +3,7 @@
     "description": "A job board theme for Tools → Jobs: salary-first job cards, a shortlist that remembers saved jobs, company pages and one-click applications.",
     "version": "1.0.0",
     "engines": { "ghost": ">=5.0.0" },
-    "license": "MIT",
+    "license": "SEE LICENSE IN LICENSE",
     "author": { "name": "Vuuut", "email": "hello@vuuut.com", "url": "https://vuuut.com" },
     "gpm": { "type": "theme", "categories": ["Business", "Community"] },
     "keywords": ["ghost-theme", "vuuut-theme", "jobs", "job-board", "careers", "recruitment", "hiring", "remote"],

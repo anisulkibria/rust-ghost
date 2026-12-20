@@ -3,7 +3,7 @@
     "description": "A school theme for Vuuut, from Playgroup to A level: the school journey by stage, today at school, a notice board, term dates, the Principal's letter, events, admissions and news. Live from the Institute and Events tools.",
     "version": "1.0.0",
     "engines": { "ghost": ">=5.0.0" },
-    "license": "MIT",
+    "license": "SEE LICENSE IN LICENSE",
     "author": { "name": "Vuuut", "email": "hello@vuuut.com", "url": "https://vuuut.com" },
     "gpm": { "type": "theme", "categories": ["Education", "Blog"] },
     "keywords": ["ghost-theme", "vuuut-theme", "school", "kindergarten", "primary", "secondary", "a-level", "education", "institute", "events"],

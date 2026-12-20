@@ -3,7 +3,7 @@
     "description": "An editorial Vuuut storefront for homewares, ceramics and independent design.",
     "version": "1.0.0",
     "engines": { "ghost": ">=5.0.0" },
-    "license": "MIT",
+    "license": "SEE LICENSE IN LICENSE",
     "author": { "name": "Vuuut", "email": "themes@vuuut.com", "url": "https://vuuut.com" },
     "keywords": ["vuuut", "vuuut-theme", "ghost-theme", "ecommerce", "homewares"],
     "config": {

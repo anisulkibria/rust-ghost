@@ -3,7 +3,7 @@
     "description": "A portfolio theme for Tools → Portfolio, for one person or a whole studio: a statement homepage, case studies in each project's own colour, an index of all work, services, clients, a printable résumé and an enquiry form.",
     "version": "1.0.0",
     "engines": { "ghost": ">=5.0.0" },
-    "license": "MIT",
+    "license": "SEE LICENSE IN LICENSE",
     "author": { "name": "Vuuut", "email": "themes@vuuut.com", "url": "https://vuuut.com" },
     "keywords": ["vuuut", "vuuut-theme", "ghost-theme", "portfolio", "agency", "studio", "personal"],
     "config": {

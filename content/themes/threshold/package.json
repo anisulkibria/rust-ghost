@@ -3,7 +3,7 @@
     "description": "A real estate theme for Tools → Properties: full-bleed homes, prices in a fine serif, map search, and listing pages built for booking a viewing.",
     "version": "1.0.0",
     "engines": { "ghost": ">=5.0.0" },
-    "license": "MIT",
+    "license": "SEE LICENSE IN LICENSE",
     "author": { "name": "Vuuut", "email": "hello@vuuut.com", "url": "https://vuuut.com" },
     "gpm": { "type": "theme", "categories": ["Business", "Directory"] },
     "keywords": ["ghost-theme", "vuuut-theme", "real-estate", "property", "homes", "listings", "estate-agent", "realtor", "idx"],

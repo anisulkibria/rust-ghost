@@ -3,7 +3,7 @@
     "description": "A university theme for Vuuut: crest and three-tier header, study mega menu, course finder, faculties grid, programmes, online courses, events, academic calendar, notices and news — all live from the Institute, LMS and Events tools.",
     "version": "1.0.0",
     "engines": { "ghost": ">=5.0.0" },
-    "license": "MIT",
+    "license": "SEE LICENSE IN LICENSE",
     "author": { "name": "Vuuut", "email": "hello@vuuut.com", "url": "https://vuuut.com" },
     "gpm": { "type": "theme", "categories": ["Education", "Blog"] },
     "keywords": ["ghost-theme", "vuuut-theme", "university", "college", "education", "institute", "courses", "events", "news"],

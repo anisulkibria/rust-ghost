@@ -3,7 +3,7 @@
     "description": "A premium discussion-board theme for Tools → Forums & Discussion Boards: a search-first home with live board stats, trending conversations, category tiles, a rich latest feed and contributor leaderboard, and a complete redesign of every forum screen — boards, topics, threads, profiles, search and the composer — in light, dark or system mode.",
     "version": "1.0.0",
     "engines": { "ghost": ">=5.0.0" },
-    "license": "MIT",
+    "license": "SEE LICENSE IN LICENSE",
     "author": { "name": "Vuuut", "email": "themes@vuuut.com", "url": "https://vuuut.com" },
     "keywords": ["vuuut", "vuuut-theme", "ghost-theme", "forum", "forums", "community", "discussion", "q-and-a"],
     "config": {

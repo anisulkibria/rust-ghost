@@ -6,7 +6,7 @@
   "engines": {
     "ghost": ">=5.0.0"
   },
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "zip": "mkdir -p dist && rm -f dist/$npm_package_name.zip && zip -rq dist/$npm_package_name.zip . -x 'dist/*' 'node_modules/*' '.*' '*/.*' '*.zip' && echo \"dist/$npm_package_name.zip\""
   },

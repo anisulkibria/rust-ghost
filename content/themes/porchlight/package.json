@@ -3,7 +3,7 @@
     "description": "A community theme for Tools → Social Networking: a homepage that shows your members, a calm three-column app for the feed, groups and messages, and an app-style tab bar on phones.",
     "version": "1.0.0",
     "engines": { "ghost": ">=5.0.0" },
-    "license": "MIT",
+    "license": "SEE LICENSE IN LICENSE",
     "author": { "name": "Vuuut", "email": "hello@vuuut.com", "url": "https://vuuut.com" },
     "gpm": { "type": "theme", "categories": ["Community", "Membership"] },
     "keywords": ["ghost-theme", "vuuut-theme", "community", "social", "network", "members", "groups", "forum", "feed"],

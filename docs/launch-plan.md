@@ -109,9 +109,11 @@ Ghost's copyright notice.
 - [x] 2.3 Inventory every vendored file: `crates/*/assets/**` (admin-ui is
   4.5 MB, api 1.5 MB, front 0.7 MB), `*.umd.js`, `*.min.js`, fonts, the
   `.mmdb`. Record source and licence for each in 2.2.
-- [ ] 2.4 Bundled themes: every `package.json` says MIT today. Wayletter
-  (the one free theme) stays MIT; the paid themes switch to their EULA when
-  they move out (2.6, at release).
+- [x] 2.4 Bundled themes: Wayletter (the one free theme) is MIT with its
+  own `LICENSE`; every other theme has the Vuuut theme EULA as `LICENSE`
+  (template `docs/themes/theme-eula.txt`) and `"license": "SEE LICENSE IN
+  LICENSE"` in `package.json` (2026-12-20). They still move out at release
+  (2.6).
 - [x] 2.5 Demo content images: the theme demos hotlink `images.unsplash.com`.
   Fine under the Unsplash licence, but note it in 2.2 and check none are
   committed copies without a licence.
@@ -892,3 +894,4 @@ surprising.
   "error reading communication packets" from the local MySQL; reran 3/3
   green). Remaining work: [future-work.md](future-work.md).
 - 2026-12-20: CMS licence changed from MIT to AGPL-3.0-only (LICENSE, Cargo `license`, Homebrew formula, README, notices, trademark, contributing). Ghost's MIT text kept in THIRD-PARTY-NOTICES.md; themes keep their own licences.
+- 2026-12-20: 2.4 done. Wayletter MIT, the other 32 themes under the theme EULA; Vuuut copyright year is 2027 everywhere (launch year).

@@ -3,7 +3,7 @@
     "description": "A quiet, tactile theme for interior design studios on Vuuut: a portfolio of before-and-after transformations, and a lead system built in — a style quiz, a multi-step project brief, free discovery calls and an exit-intent guide, all flowing into the CRM.",
     "version": "1.0.0",
     "engines": { "ghost": ">=5.0.0" },
-    "license": "MIT",
+    "license": "SEE LICENSE IN LICENSE",
     "author": { "name": "Vuuut", "email": "hello@vuuut.com", "url": "https://vuuut.com" },
     "gpm": { "type": "theme", "categories": ["Portfolio", "Business"] },
     "keywords": ["ghost-theme", "vuuut-theme", "interior-design", "interiors", "architecture", "portfolio", "studio", "lead-generation", "booking"],

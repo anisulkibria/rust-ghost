@@ -3,7 +3,7 @@
     "description": "A government theme for Vuuut: a public counter, not a brochure. Live service search, a Today panel with office hours, meetings and closing tenders, services by topic, notices with every document, and an official seal drawn from your site's name.",
     "version": "1.0.0",
     "engines": { "ghost": ">=5.0.0" },
-    "license": "MIT",
+    "license": "SEE LICENSE IN LICENSE",
     "author": { "name": "Vuuut", "email": "hello@vuuut.com", "url": "https://vuuut.com" },
     "gpm": { "type": "theme", "categories": ["Government", "Non-profit"] },
     "keywords": ["ghost-theme", "vuuut-theme", "government", "city", "council", "municipality", "ministry", "public services", "notices", "tenders", "ngo"],

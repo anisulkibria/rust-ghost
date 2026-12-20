@@ -3,7 +3,7 @@
     "description": "A considered, editorial theme for law firms on Vuuut: consultations booked online with the lawyer of your choice, an urgent line for arrests, conflict checks built into booking, fees in writing, and the disclaimers a firm needs.",
     "version": "1.0.0",
     "engines": { "ghost": ">=5.0.0" },
-    "license": "MIT",
+    "license": "SEE LICENSE IN LICENSE",
     "author": { "name": "Vuuut", "email": "hello@vuuut.com", "url": "https://vuuut.com" },
     "gpm": { "type": "theme", "categories": ["Business"] },
     "keywords": ["ghost-theme", "vuuut-theme", "law", "law-firm", "lawyer", "attorney", "legal", "booking", "consultation"],
