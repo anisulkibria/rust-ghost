@@ -522,14 +522,17 @@ async fn removal_keeps_tags_in_use_by_other_batches_and_edits_with_the_same_time
         .flash()
         .starts_with("Generated "));
     let tag_batch = batch_id(&f, "tags").await;
-    assert!(submit(&f, &cookie, "custom", &[("count_posts", "4")])
+    // Posts pick from the generated tag and the seeded "news" tag at random;
+    // with 4 posts all of them missed the generated one about 1 run in 50.
+    // With 12 that is about 1 in 130,000.
+    assert!(submit(&f, &cookie, "custom", &[("count_posts", "12")])
         .await
         .flash()
         .starts_with("Generated "));
     let posts_batch = batch_id(&f, "posts").await;
     let tagged: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM posts_tags WHERE tag_id IN (SELECT item_id FROM dummy_items WHERE kind = 'tags')")
         .fetch_one(db).await.unwrap();
-    assert!(tagged > 0);
+    assert!(tagged > 0, "no generated post took the generated tag");
 
     let result = submit(&f, &cookie, "remove", &[("batch", &tag_batch)]).await;
     assert!(result.flash().contains("Kept 1"), "{}", result.flash());

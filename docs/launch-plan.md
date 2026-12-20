@@ -484,7 +484,10 @@ No URL, table or settings-key changes. One commit per row.
   - admin-ui `tests/dummies.rs`
     `removal_keeps_tags_in_use_by_other_batches_and_edits_with_the_same_timestamp`
     (flaked once on 2026-12-19): not reproduced in 6 targeted and 4 full
-    runs on 2026-12-20. Watch for it.
+    runs on 2026-12-20, then failed once on MySQL. Cause: the 4 generated
+    posts pick tags at random from the generated tag and the seeded "news"
+    tag, so all 4 missed the generated one about 1 run in 50. Now 12 posts
+    (~1 in 130,000). Fixed 2026-12-20.
 - [x] 9.2 **MySQL end to end.** vuuut-db is 284/0 on MySQL, but the whole
   workspace has not run on MySQL since the fix pass. Run every crate with
   `VUUUT_TEST_MYSQL_URL`, fix what fails, then boot the real server on MySQL
@@ -513,10 +516,35 @@ No URL, table or settings-key changes. One commit per row.
   legacy→squashed ledger move marked *every* migration applied, which would
   have skipped 1050+ on an older site; it now stops at `LAST_SQUASHED`.
   Not covered by any test yet: a `dialect_coverage` rule for `||`.
-- [ ] 9.3 **Security review** of everything added since the 2026-11-16 audit
+- [x] 9.3 **Security review** of everything added since the 2026-11-16 audit
   (most tools and all apps): auth on every admin route, CSRF on POSTs,
   upload checks, SQL built from strings, secrets in logs, public endpoints'
   rate limits.
+  **Done 2026-12-20.** Probed on a scratch release server with the full demo:
+  - Auth: all 1003 admin-ui routes refuse a request with no session (the 15
+    flags were moved-page redirects). Of 248 Admin API routes only the
+    public ones answer (setup status, password-reset request, session
+    DELETE, site). A Contributor reaches only dashboard, omnisearch, posts
+    and pages; none of the 1003 POSTs succeeds for them.
+  - **CSRF gap, fixed.** The staff cookie is `SameSite=Lax`, which browsers
+    still send from a *same-site* page (a sibling subdomain, e.g. another
+    vuuut-pro tenant). Such a page could make a signed-in Owner change the
+    site title through both the admin and the Admin API; members could have
+    their email changed or subscription cancelled the same way. Now
+    `admin::same_origin_guard` (on everything under `/vuuut`) and
+    `members::member_same_origin_guard` refuse a write that carries a login
+    cookie and a foreign or `null` Origin / cross-site `Sec-Fetch-Site`
+    with 403. Requests from the site's own pages, cookie-less API
+    integrations, webhooks and embedded signup forms (`send-magic-link`,
+    `verify-otc` are exempt) are unaffected. Verified live; test
+    `a_login_cookie_only_changes_things_from_this_sites_own_pages`.
+  - SQL: every interpolated identifier comes from an allow-list or a literal.
+  - Uploads: zip extraction refuses path traversal (`safe_entry_path` /
+    `enclosed_name`).
+  - Logs: no secrets (the startup Content API key is public; the DB
+    password is masked).
+  - Public anonymous POSTs: each has a brute budget, a honeypot, or needs a
+    signed-in member.
 - [ ] 9.4 **Performance:** the remaining copies of the slow `page_views`
   slug join (see the memory note); a release build timed on a site with
   real content.
