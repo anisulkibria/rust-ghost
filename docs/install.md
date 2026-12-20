@@ -652,6 +652,29 @@ journalctl -u vuuut -n 50
 
 Database migrations run automatically at startup. Back the database up first.
 
+### Before upgrading
+
+1. Read the [changelog](../CHANGELOG.md) entries between your version
+   (`vuuut --version`) and the new one. A new **major** version lists what
+   you may need to change; minor and patch releases need nothing.
+2. Back up the database and uploads (see [Backups](#backups)), and keep
+   the current binary: `cp /usr/local/bin/vuuut /usr/local/bin/vuuut.previous`.
+
+### Rolling back
+
+Migrations only run forward, so an older binary can't open a database a
+newer one has migrated. To go back:
+
+```bash
+sudo systemctl stop vuuut
+sudo install -m 755 /usr/local/bin/vuuut.previous /usr/local/bin/vuuut
+cp /backup/vuuut-2027-01-01.db content/data/vuuut.db   # the backup from before the upgrade
+sudo systemctl start vuuut
+```
+
+Anything written after the upgrade (new posts, members, orders) is in the
+newer database only; export it first if you need it.
+
 ---
 
 ## Troubleshooting

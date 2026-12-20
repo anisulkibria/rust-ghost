@@ -127,8 +127,27 @@ service](docs/install.md#running-as-a-service).
 | [Development](docs/development.md) | How the code is organised, compatibility notes, running the tests |
 | [Adding an admin tool](docs/module-pattern.md) | The pattern every admin tool follows |
 
+## Getting help
+
+- **Questions:** [GitHub Discussions](https://github.com/anisulkibria/rust-ghost/discussions).
+- **Bugs and feature requests:** [GitHub Issues](https://github.com/anisulkibria/rust-ghost/issues).
+- **Paid themes from [vuuut.com/themes](https://vuuut.com/themes):** [vuuut.com/helpdesk](https://vuuut.com/helpdesk).
+- **Security problems:** privately, as described in [SECURITY.md](SECURITY.md), never in a public issue.
+
+## Contributing
+
+Pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how
+to build, test on SQLite and MySQL, and sign off your commits. Everyone
+taking part follows the [code of conduct](CODE_OF_CONDUCT.md). Changes are
+listed in the [changelog](CHANGELOG.md).
+
 ## Licence
 
 MIT. Vuuut began as a Rust port of [Ghost](https://github.com/TryGhost/Ghost)
 and keeps Ghost's copyright notice. It is not affiliated with the Ghost
 Foundation.
+
+The name "Vuuut" and the logo are not covered by the MIT licence; see the
+[trademark policy](TRADEMARK.md).
+
+More at [vuuut.com](https://vuuut.com).

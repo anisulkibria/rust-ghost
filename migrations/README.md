@@ -45,7 +45,8 @@ indexes, triggers and seeded rows into the file that owns it. The same file's
 tests prove both engines' squashed files build exactly the legacy schema.
 
 These are applied history now: **do not edit them.** A schema change is a new
-file, `1050_<name>.sql` onward, in both directories.
+file with the next free number (`1050_demo_labels.sql` is the first; the
+next is `1051_<name>.sql`), in both directories.
 
 ## Older databases
 
@@ -61,8 +62,9 @@ The archives can be deleted once no database anywhere has a ledger below 1000
 
 ## Changing the schema
 
-1. Add `1050_<name>.sql` to `sqlite/` and write its MySQL twin in `mysql/` by
-   hand.
+1. Add `<next number>_<name>.sql` to `sqlite/` and write its MySQL twin in
+   `mysql/` by hand. Both files exist even when one engine needs nothing
+   (`SELECT 1;` with a comment saying why).
 2. Check it: `cargo test -p vuuut-db --test squash` and
    `--test table_budget` (with `VUUUT_TEST_MYSQL_URL` set for MySQL), which
    fail if the two schemas have drifted or if a column was added in a type
